@@ -35,26 +35,23 @@ const singles = entries.map(([hunter,name,effect,kind,warning,cue,variant='']) =
  ({hunter,name,effect,kind,warning,cue,variant}));
 const byName = new Map(singles.map(move=>[move.name,move]));
 
-// Each list is one stage. Choose its move once, so pausing never rerolls an ambush.
+// Named encounters keep their opening scene. The rest of the round is dealt freely.
 const routes = [
- ['판자 뒤의 매복', ['판자 사이로'], ['갈퀴 사슬','안개 칼날']],
- ['암실에서 탈출', ['사진관의 섬광'], ['마지막 비밀번호','해독기 교정']],
- ['안개 속 신호', ['해독기 교정','인형의 해독기 교정'], ['안개 칼날','원혼의 급습']],
- ['조각상 사이의 길', ['숭고의 형상'], ['격벽','덫']],
- ['종소리 뒤의 추격', ['탕백'], ['날아드는 검은 우산','찰나의 생멸']],
- ['끊어진 물길', ['물고기 사냥'], ['악몽의 습격','치명 추격']],
- ['철문 앞 추격전', ['가시 바퀴 돌진','로켓 돌진'], ['갈퀴 사슬','거울 그림자'], ['마지막 비밀번호']],
- ['장원의 마지막 연주', ['두 박자 조율','조율'], ['소나타'], ['원혼의 급습','실 뱉기']]
+ ['판자 뒤의 매복', ['판자 사이로']],
+ ['암실에서 탈출', ['사진관의 섬광']],
+ ['안개 속 신호', ['해독기 교정','인형의 해독기 교정']],
+ ['조각상 사이의 길', ['숭고의 형상']],
+ ['종소리 뒤의 추격', ['탕백']],
+ ['끊어진 물길', ['물고기 사냥']],
+ ['철문 앞 추격전', ['가시 바퀴 돌진','로켓 돌진']],
+ ['장원의 마지막 연주', ['두 박자 조율','조율']]
 ];
-const sequences=routes.map(([name,...stages])=>({
- name, stages:stages.map(options=>options.map(key=>byName.get(key))),
- kind:byName.get(stages[0][0]).kind, hunter:byName.get(stages[0][0]).hunter
+const sequences=routes.map(([name,options])=>({
+ name, openers:options.map(key=>byName.get(key)),
+ kind:byName.get(options[0]).kind, hunter:byName.get(options[0]).hunter
 }));
 export const encounters=[...singles,...sequences];
-
-export function dealStages(card,random=Math.random) {
- return card.stages ? card.stages.map(options=>options[Math.floor(random()*options.length)]) : [card];
-}
+const pick=(options,random)=>options[Math.floor(random()*options.length)];
 
 export function shuffleEncounters(random=Math.random, previous='', previousCard=null,difficulty='nightmare') {
  const pool=(difficulty==='nightmare'?encounters:singles).slice();
@@ -67,8 +64,8 @@ export function shuffleEncounters(random=Math.random, previous='', previousCard=
   const last=deck.at(-1);
   const wantNewKind=last ? deck.at(-2)?.kind===last.kind : !!previous;
   const lastKind=last?.kind||previous;
-  const needSequence=difficulty==='nightmare'&&deck.length>=6 && deck.slice(-6).every(card=>!card.stages);
-  const different=card=>(deck.length>0||card!==previousCard)&&(!needSequence||card.stages)&&(!last||card.hunter!==last.hunter)&&(!wantNewKind||card.kind!==lastKind);
+  const needSequence=difficulty==='nightmare'&&deck.length>=6 && deck.slice(-6).every(card=>!card.openers);
+  const different=card=>(deck.length>0||card!==previousCard)&&(!needSequence||card.openers)&&(!last||card.hunter!==last.hunter)&&(!wantNewKind||card.kind!==lastKind);
   let i=pool.findIndex(different);
   if(i<0)i=pool.findIndex(card=>card.kind!==lastKind);
   deck.push(pool.splice(Math.max(0,i),1)[0]);
@@ -76,25 +73,28 @@ export function shuffleEncounters(random=Math.random, previous='', previousCard=
  return deck;
 }
 
-// The second beat is chosen at deal time so pausing cannot reroll the attack.
-const replies = {
- rocket:['로켓 돌진'], wheel:['가시 바퀴 돌진'], fence:['격벽'],
- statue:['숭고의 형상'], tentacle:['악몽의 습격'], lizard:['치명 추격'],
- bomb:['폭탄 연쇄'], butterfly:['연이은 생멸'], violin:['소나타'],
- trap:['갈퀴 사슬'], chain:['덫','갈퀴 사슬'], wax:['응고'], 'wax-drop':['밀랍 사격'],
- bell:['날아드는 검은 우산'], umbrella:['탕백'], water:['물고기 사냥'],
- cipher:['연속 교정'], puppet:['인형의 해독기 교정'], note:['두 박자 조율']
-};
+// Deal the entire round once, including the delay after a feint.
 export function roundStages(card, difficulty, random=Math.random){
- const moves=dealStages(card,random);
- if(difficulty==='nightmare'&&!card.stages){
-  const choices=replies[card.effect]||[card.name];
-  moves.push(byName.get(choices[Math.floor(random()*choices.length)]));
-  if(['bomb','statue','tentacle','butterfly','wheel'].includes(card.effect)&&random()<.28)moves.push(moves[1]);
- }
+ const nightmare=difficulty==='nightmare';
+ const length=nightmare ? 2+Math.floor(random()*2) : 1;
  const stages=[];
- for(const move of moves){
+ let move=card.openers?pick(card.openers,random):card;
+ for(let index=0;index<length;index++){
   const previous=stages.at(-1);
+  let rush='';
+  if(previous?.rush==='double'){
+   move=previous.move;
+   rush='return';
+  }else{
+   if(previous){
+    const pool=previous.rush?singles.filter(option=>option.effect!==previous.move.effect):singles;
+    move=pick(pool,random);
+   }
+   if(nightmare&&(move.effect==='rocket'||move.effect==='wheel')){
+    rush=pick(index+1<length?['pass','double','feint']:['pass','feint'],random);
+   }
+  }
+  const feintDelay=rush==='feint'?300+Math.floor(random()*601):0;
   const repeat=previous?.move.effect===move.effect;
   const pace=.86+random()*.30;
   const wait=800+Math.floor(random()*2201);
@@ -103,7 +103,7 @@ export function roundStages(card, difficulty, random=Math.random){
    facing=previous.facing==='reverse'?'normal':'reverse';
    if(move.kind==='lane')safeSide=previous.safeSide==='left'?'right':'left';
   }
-  stages.push({move,repeat,pace,wait,safeSide,facing});
+  stages.push({move,repeat,rush,feintDelay,pace,wait,safeSide,facing});
  }
  return stages;
 }

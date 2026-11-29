@@ -496,18 +496,27 @@ html[data-arcade] #main .page {animation:none;padding-top:clamp(18px,3vw,36px);p
  --trace-motion:manor-shutter .48s steps(5,end) both
 }
 
-/* Keep the player still in the middle while a charge doubles back. */
-.px-cabinet[data-chain-rush=yes] .px-actors {--body-x:calc(50% + var(--hero-size)*.133)}
-.px-cabinet[data-chain-rush=yes] .px-hero {left:calc(50% - var(--hero-size)*.5)}
-.px-cabinet[data-turn=rocket][data-scene=result] .px-performer,
-.px-cabinet[data-turn=wheel][data-scene=result] .px-foe {animation:manor-coast-through var(--rest) cubic-bezier(.18,.63,.46,1) both}
-.px-cabinet[data-turn=rocket][data-scene=result][data-performance=strike] .px-actors [data-flight]>i {animation:manor-bank-turn var(--rest) steps(5,end) both}
+/* All nightmare charges start from the same setup, including a single pass. */
+.px-cabinet[data-rush] .px-actors {--body-x:calc(50% + var(--hero-size)*.133)}
+.px-cabinet[data-rush] .px-hero {left:calc(50% - var(--hero-size)*.5)}
+.px-cabinet[data-rush] .px-dodge-signal {left:50%;right:auto;transform:translateX(-50%)}
+.px-cabinet[data-feint=yes][data-performance=tell] .px-actors [data-flight] {
+ display:block;bottom:var(--contact-y);animation:rush-feint var(--feint-travel) ease-in-out both
+}
+.px-cabinet[data-feint=yes][data-performance=tell] .px-actors [data-flight]>i {
+ background-position-x:60%;animation:rush-pivot var(--feint-travel) steps(4,end) both
+}
+@keyframes rush-feint {
+ from,to{left:100%}
+ 44%,55%{left:calc(var(--contact-x) + (var(--from-x) - var(--contact-x))*.45)}
+}
+@keyframes rush-pivot {from,40%{transform:none}55%{transform:scaleX(.35) rotate(-12deg)}66%,to{transform:scaleX(-1)}}
+.px-cabinet[data-rush][data-scene=result][data-hit=yes][data-performance=strike] .px-actors [data-flight] {animation:manor-coast-through var(--rest) cubic-bezier(.18,.63,.46,1) both}
 .px-cabinet[data-turn=wheel][data-scene=result][data-performance=strike] .px-actors [data-flight]>i {animation:manor-wheel-turn var(--rest) linear both}
 @keyframes manor-coast-through {
  0%{left:calc(var(--from-x) + (var(--contact-x) - var(--from-x))*var(--flight) + var(--hero-size)*var(--clearance))}
  80%,100%{left:calc(0% - var(--size))}
 }
-@keyframes manor-bank-turn {0%{transform:rotate(0)}45%{transform:rotate(-14deg)}80%,100%{transform:scaleX(-1) rotate(8deg)}}
 @keyframes manor-wheel-turn {to{transform:rotate(-300deg)}}
 .px-cabinet[data-turn=fence][data-effect=fence][data-performance=strike][data-scene=result] .px-foe {animation:manor-wall-cycle var(--rest) steps(7,end) both}
 @keyframes manor-wall-cycle {from{scale:1 .12}26%,63%{scale:1 1}to{scale:1 .03}}
