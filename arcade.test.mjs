@@ -369,12 +369,10 @@ test('rush contact gives a visible approach and the wheel always arrives before 
 
 test('all dodge attacks reach the contact pose on the same clock used by input',t=>{
  for(const card of encounters.filter(e=>!e.openers&&e.kind==='dodge')){
-  startWith(t,card);const x=setup();x.touch();x.release();
+  const [stage]=startWith(t,card);const x=setup();x.touch();x.release();
   const b=x.el('.px-cabinet'),part=['.px-performer','.px-cast','.px-foe'].map(x.el).find(el=>el.dataset.flight===card.effect);
-  const duration=Number.parseFloat(b.style['--travel']);
-  const rush=encounterTiming(card,1).hitAt===0;
-  const window=rush?duration:encounterTiming(card,1,1,'nightmare').window, cueAt=duration-window;
-  const contactAt=rush?duration-80:cueAt+Math.round(window*.58);
+  const {hitAt:cueAt,contactAt,duration}=encounterTiming(card,1,stage.pace,'nightmare');
+  assert.equal(Number.parseFloat(b.style['--travel']),duration);
   if(cueAt){
    x.advance(cueAt-1);assert.equal(b.dataset.ready,undefined);
    x.advance(1);assert.equal(b.dataset.ready,'yes');assert.equal(part.style['--clearance'],.32);
@@ -477,11 +475,15 @@ test('the conductor repeats the downbeat at each playable note',t=>{
  x.dispose();
 });
 
-test('nightmare matches every hard timing and normal has a slightly wider response window',()=>{
+test('nightmare shortens every playable window by 15% and keeps the same dodge cue',()=>{
  for(const card of encounters.filter(c=>!c.openers)){
   for(const round of [1,10,21])for(const pace of [.86,1,1.16]){
    const normal=encounterTiming(card,round,pace,'normal'),hard=encounterTiming(card,round,pace,'hard');
-   assert.deepEqual(encounterTiming(card,round,pace,'nightmare'),hard);
+   const nightmare=encounterTiming(card,round,pace,'nightmare');
+   assert.equal(nightmare.hitAt,hard.hitAt);
+   assert.equal(nightmare.width,hard.width);
+   assert.ok(Math.abs((nightmare.duration-nightmare.hitAt)-(hard.duration-hard.hitAt)*.85)<=1,card.name);
+   if(card.kind==='dodge'&&!hard.hitAt)assert.equal(nightmare.contactAt,Math.round(hard.contactAt*.85));
    assert.ok(normal.duration>hard.duration);
    if(card.kind==='dodge'&&hard.hitAt)assert.equal(normal.window-hard.window,35);
   }
@@ -521,7 +523,7 @@ test('a single pass leads to another skill and a feint delays the only playable 
    }
    assert.equal(x.phase(),'active');assert.equal(board.dataset.feint,undefined);
    assert.equal(board.dataset.ready,'yes');
-   assert.equal(parseFloat(board.style['--travel']),encounterTiming(card,1,stage.pace,'hard').duration);
+   assert.equal(parseFloat(board.style['--travel']),encounterTiming(card,1,stage.pace,'nightmare').duration);
    x.advance(165);x.touch();assert.equal(x.el('[data-average]').textContent,'165');
    assert.equal(x.el('[data-score]').textContent,'1');x.advance(440);
    assert.equal(board.dataset.effect,next.move.effect);assert.notEqual(board.dataset.effect,effect);

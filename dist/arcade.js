@@ -28,23 +28,31 @@ const clamp01=value=>Math.max(0,Math.min(1,value));
 export function encounterTiming(encounter, round, pace=1, difficulty='normal') {
  const level=Math.min(20,Math.max(0,round-1));
  const normal=difficulty==='normal';
+ const responseScale=difficulty==='nightmare' ? .85 : 1;
+ const responseMs=ms=>Math.round(ms*responseScale);
  const sweep=Math.round(((normal?1880:1820)-level*5)*pace);
  const width=(encounter.kind==='beat'?.097:.103)+(normal?.010:0)-level*.00025;
- let window=(normal?400:365)-level*2, hitAt=0, contactAt=0;
+ let window=responseMs((normal?400:365)-level*2), hitAt=0, contactAt=0;
  if(encounter.kind==='dodge'){
   const rush=rushTravel[encounter.effect];
   if(rush){
    const [base,min,max]=rush;
-   contactAt=Math.max(min,Math.min(max,Math.round(base*(1-level*.007)*pace)));
-   if(normal)contactAt+=40;
-   window=contactAt+80;
+   const travel=Math.max(min,Math.min(max,Math.round(base*(1-level*.007)*pace)));
+   contactAt=responseMs(travel+(normal?40:0));
+   window=contactAt+responseMs(80);
   }else{
    const impact={statue:.59,fog:.55,chain:.56,web:.48,tentacle:.60,mirror:.58};
    hitAt=Math.round(pace*(360-level*4)*(impact[encounter.effect]||.55)/.55);
    contactAt=hitAt+Math.round(window*.58);
   }
  }
- const duration={dodge:hitAt+window,tap:(normal?445:410)-level*2,lane:Math.round(((normal?785:735)-level*4)*pace),gauge:sweep,beat:sweep-80}[encounter.kind];
+ const duration={
+  dodge:hitAt+window,
+  tap:responseMs((normal?445:410)-level*2),
+  lane:responseMs(((normal?785:735)-level*4)*pace),
+  gauge:responseMs(sweep),
+  beat:responseMs(sweep-80)
+ }[encounter.kind];
  return {duration,hitAt,contactAt,window,width};
 }
 export function preloadArcadeSprites() {

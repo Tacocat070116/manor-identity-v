@@ -1,5 +1,5 @@
-import {difficultyNames,mountSurprise} from './arcade.js?v=e48601091835';
-export {preloadArcadeSprites} from './arcade.js?v=e48601091835';
+import {difficultyNames,mountSurprise} from './arcade.js?v=b288e0df87db';
+export {preloadArcadeSprites} from './arcade.js?v=b288e0df87db';
 
 const games=[{
  id:'surprise', title:'장원의 돌발전', genre:'반응 속도',
@@ -14,7 +14,7 @@ const games=[{
 const descriptions={
  normal:'한 번에 한 사건씩, 신호를 보고 대응하세요.',
  hard:'한 번에 한 사건씩, 보통보다 조금 더 빠르게 대응하세요.',
- nightmare:'반응 시간은 어려움과 같습니다. 매 라운드 무작위 공격이 2~3번 이어집니다.'
+ nightmare:'어려움보다 입력 시간이 15% 짧습니다. 매 라운드 무작위 공격이 2~3번 이어집니다.'
 };
 const poster='<span class="px-cover" aria-hidden="true"><i class="px-cover-hunter"></i><i class="px-cover-gardener"></i></span>';
 export function mountArcade(root){
