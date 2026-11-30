@@ -24,6 +24,8 @@ function savedBest(key) {
 
 // Entry to body contact, in milliseconds. Even the fastest rocket stays slower than the wheel.
 const rushTravel={rocket:[660,555,745],lizard:[720,600,810],wheel:[465,395,515]};
+// Leading painted edge of each approach pose in its atlas cell (left X or bottommost Y).
+const rushFrontPixels={rocket:[6,6,5,4,4],wheel:[9,8,7,7,6],lizard:[47,43,41,52,58]};
 const clamp01=value=>Math.max(0,Math.min(1,value));
 export function encounterTiming(encounter, round, pace=1, difficulty='normal') {
  const level=Math.min(20,Math.max(0,round-1));
@@ -156,7 +158,9 @@ export function mountSurprise(root,difficulty,onSelect) {
   delete board.dataset.downbeat;delete board.dataset.dodged;delete board.dataset.interrupted;delete board.dataset.hit; delete board.dataset.side;
   delete board.dataset.ready; delete board.dataset.contact; delete board.dataset.turn; delete board.dataset.performance; meter.hidden=true;
   delete board.dataset.feint;delete board.dataset.rush;
-  if(movingSprite){delete movingSprite.dataset.flight;movingSprite=null;}
+  if(movingSprite){
+   delete movingSprite.dataset.flight;movingSprite.style.setProperty('--front-px','');movingSprite=null;
+  }
  }
  function setGauge() {
   delete board.dataset.downbeat;signalAt=null;
@@ -182,7 +186,10 @@ export function mountSurprise(root,difficulty,onSelect) {
   if(hitAt && elapsed<contactAt)gap=.32*progress*(1-clamp01((elapsed-hitAt)/(contactAt-hitAt)));
   let pose;
   if(encounter.effect==='tentacle')pose=elapsed>=contactAt?4:elapsed>=hitAt?3:Math.min(2,Math.floor(progress*3));
-  else if(!hitAt)pose=Math.min(4,Math.floor(progress*5));
+  else if(!hitAt){
+   pose=Math.min(4,Math.floor(progress*5));
+   movingSprite.style.setProperty('--front-px',rushFrontPixels[encounter.effect][pose]);
+  }
   else pose=progress<.17?2:progress<.69?3:4;
   movingSprite.style.setProperty('--flight',progress);
   movingSprite.style.setProperty('--clearance',gap);
@@ -252,9 +259,11 @@ export function mountSurprise(root,difficulty,onSelect) {
   buttons(action(),encounter.kind==='lane');
   const returnWarnings={rocket:'반대편에서 로켓 소리가 들려요!',wheel:'바퀴 소리가 반대편에서 들려요!',fence:'격벽이 내려갔어요. 다음 바닥을 살피세요.'};
   message((stage.repeat&&returnWarnings[encounter.effect])||encounter.warning,action()==='엄폐하기'?'공격이 시작되면 한 번 누르세요.':hints[encounter.kind]);showScore();
-  const tell=stageIndex?200:appearanceMs;
+  // On a double pass the exit animation is the tell for the return.
+  if(stage.rush==='return'){trigger();return;}
+  const tell=stageIndex?160:appearanceMs;
   board.style.setProperty('--tell',tell+'ms');
-  const warningTime=tell+(stageIndex?Math.round(stage.wait*.22):stage.wait);
+  const warningTime=tell+(stageIndex?Math.round(stage.wait*.18):stage.wait);
   if(stage.rush==='feint'){
    board.style.setProperty('--feint-travel',feintTravelMs+'ms');
    later(()=>{
@@ -289,9 +298,11 @@ export function mountSurprise(root,difficulty,onSelect) {
   if(phase==='warning')board.dataset.interrupted='yes';
   timingOff();delete board.dataset.ready;meter.hidden=true;
   if(hit){score+=points;saveRecord();} else lives--;
-  followUp=hit && stageIndex+1<stages.length;
-  if(followUp&&stages[stageIndex+1].repeat)board.dataset.turn=encounter.effect;
-  const rest=followUp?440:Math.max(740,990-round*12);
+  const nextStage=hit?stages[stageIndex+1]:null;
+  followUp=!!nextStage;
+  if(nextStage?.repeat)board.dataset.turn=encounter.effect;
+  let rest=Math.max(740,990-round*12);
+  if(followUp)rest=nextStage.rush==='return'?160:360;
   board.style.setProperty('--rest',rest+'ms');
   board.dataset.hit=hit?'yes':'no';showScore();setPhase(lives?'result':'over');
   buttons(lives?(followUp?'다음 공격 대기':'다음 사건 대기'):'다시 도전');

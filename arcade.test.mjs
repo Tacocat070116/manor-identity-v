@@ -120,8 +120,8 @@ test('a full nightmare deck plays every opener and its complete random chain',()
  x.touch();
  while(Number(x.el('[data-round]').textContent)<=encounters.length){
   assert.ok(++stagesPlayed<=encounters.length*3);
-  assert.equal(x.phase(),'warning');
   const board=x.el('.px-cabinet'), {kind,variant}=board.dataset;
+  assert.equal(x.phase(),board.dataset.rush==='return'?'active':'warning');
   const performer=x.el('.px-performer');
   assert.equal(performer.hidden,['butterfly','pallet','gate','cipher'].includes(board.dataset.effect));
   const warningRow=performer.style['--row'];
@@ -492,17 +492,34 @@ test('nightmare shortens every playable window by 15% and keeps the same dodge c
  }
  for(const mode of ['normal','hard'])assert.equal(shuffleEncounters(Math.random,'',null,mode).length,30);
 });
-test('wheel and rocket come back from the other side, while alternating walls hide each new hazard',t=>{
- for(const effect of ['rocket','wheel','fence']){
-  const card=encounters.find(c=>c.effect===effect);startWith(t,card,stages=>stages[1].repeat);
+test('a double charge re-enters from the other side on the first frame after its exit',t=>{
+ for(const effect of ['rocket','wheel']){
+  const card=encounters.find(c=>c.effect===effect);
+  const [,back]=startWith(t,card,stages=>stages[0].rush==='double');
   const x=setup();x.touch();const board=x.el('.px-cabinet'),facing=board.dataset.facing;
-  x.release();const side=board.dataset.side;
-  x.touch(side);assert.equal(board.dataset.turn,effect);x.advance(440);
+  x.release();x.touch();assert.equal(board.dataset.turn,effect);
+  x.advance(80);x.el('.px-pause').emit('click');x.advance(1000);x.el('.px-resume').emit('click');
+  x.advance(79);assert.equal(x.phase(),'result');
+  x.advance(1);assert.equal(x.phase(),'active');assert.equal(board.dataset.ready,'yes');
   assert.notEqual(board.dataset.facing,facing);assert.equal(board.dataset.effect,effect);
-  assert.equal(board.dataset.side,undefined);x.advance(1000);
-  if(side)assert.notEqual(board.dataset.side,side);
-  x.touch(board.dataset.side);assert.equal(x.el('[data-score]').textContent,'2');x.dispose();
+  const duration=encounterTiming(card,1,back.pace,'nightmare').duration;
+  assert.equal(parseFloat(board.style['--travel']),duration);
+  x.elapse(duration-1);x.touch();assert.equal(x.el('[data-score]').textContent,'2');x.dispose();
  }
+});
+
+test('an ordinary follow-up keeps a short random warning and hides the next danger side until release',t=>{
+ const wall=encounters.find(c=>c.effect==='fence');
+ const [,next]=startWith(t,wall,stages=>stages[1].repeat);
+ const x=setup(),board=x.el('.px-cabinet');x.touch();x.release();
+ const safe=board.dataset.side;
+ x.touch(safe);x.advance(359);assert.equal(x.phase(),'result');
+ x.advance(1);assert.equal(x.phase(),'warning');assert.equal(board.dataset.side,undefined);
+ const warning=160+Math.round(next.wait*.18);
+ assert.ok(360+warning>=664 && 360+warning<=1060);
+ x.advance(warning-1);assert.equal(x.phase(),'warning');
+ x.advance(1);assert.equal(x.phase(),'active');assert.notEqual(board.dataset.side,safe);
+ x.touch(board.dataset.side);assert.equal(x.el('[data-score]').textContent,'2');x.dispose();
 });
 
 test('a single pass leads to another skill and a feint delays the only playable rush',t=>{

@@ -66,8 +66,8 @@ html[data-arcade] #main .page {animation:none;padding-top:clamp(18px,3vw,36px);p
 .px-signpost span {color:#cbccbd;font:.82rem/1.5 var(--arc-pixel)}
 /* Keep scaled poses inside the playfield, with the HUD in screen coordinates. */
 .px-actors {
- --inset:clamp(5px,1.2cqw,12px);
- position:absolute;inset:5px var(--inset);pointer-events:none;
+ --inset:clamp(5px,1.2cqw,12px);--inset-y:5px;
+ position:absolute;inset:var(--inset-y) var(--inset);pointer-events:none;
  --hero-size:clamp(78px,calc((100cqw - 2*var(--inset))*.124),136px);
  --body-x:calc(20% + var(--hero-size)*.633);
  --performer-size:min(31cqw,clamp(98px,18cqw,177px));--performer-right:2%;
@@ -210,11 +210,16 @@ html[data-arcade] #main .page {animation:none;padding-top:clamp(18px,3vw,36px);p
 }
 .px-actors [data-flight=umbrella] {--tip-x:.135;--tip-y:.57;--from-x:calc(var(--release-x) - var(--size)*.5);--from-y:18%;--arc-height:var(--hero-size)}
 .px-actors [data-flight=soul] {--tip-x:.177;--tip-y:.51;--from-y:14%;--arc-height:calc(var(--hero-size)*.38)}
-.px-actors [data-flight=rocket] {--tip-x:.070;--tip-y:.648;--from-x:calc(100% - var(--size)*.13);--from-y:var(--contact-y)}
-.px-actors [data-flight=wheel] {--tip-x:.135;--tip-y:.615;--from-x:calc(100% - var(--size)*.19);--from-y:var(--contact-y)}
+/* At the cue, 4% of the distance from the scene edge to the gardener has
+   been crossed. The painted edge covers the rest on the same clock at any size. */
+.px-actors [data-flight=rocket] {--tip-x:calc(var(--front-px,6)/64);--tip-y:.648}
+.px-actors [data-flight=wheel] {--tip-x:calc(var(--front-px,9)/48);--tip-y:.615}
+.px-actors :is([data-flight=rocket],[data-flight=wheel]) {
+ --from-x:calc(var(--contact-x) + (100% + var(--inset) - var(--body-x))*.96);--from-y:var(--contact-y)
+}
 .px-actors [data-flight=lizard] {
- --tip-x:.180;--tip-y:.758;--body-y:calc(9% + var(--hero-size)*.69);
- --from-x:var(--contact-x);--from-y:calc(100% - var(--size)*.24);--gap-x:0;--gap-y:1
+ --tip-x:.180;--tip-y:calc(var(--front-px,47)/64);--body-y:calc(9% + var(--hero-size)*.69);
+ --from-x:var(--contact-x);--from-y:calc(var(--contact-y) + (100% + var(--inset-y) - var(--body-y))*.96);--gap-x:0;--gap-y:1
 }
 .px-cabinet[data-performance=strike] .px-actors [data-flight] {
  left:calc(var(--from-x) + (var(--contact-x) - var(--from-x))*var(--flight) + var(--hero-size)*var(--clearance)*var(--gap-x));
@@ -293,6 +298,25 @@ html[data-arcade] #main .page {animation:none;padding-top:clamp(18px,3vw,36px);p
 @media(max-width:400px){
  .px-hud {column-gap:6px}.px-reaction {gap:4px}.px-run-actions {gap:2px}
  .px-run-actions button {min-width:36px}.px-hearts i {width:12px}
+}
+@media(orientation:portrait) and (max-width:400px) and (max-height:640px){
+ .px-scene {height:clamp(156px,calc(100svh - 392px),220px)}
+}
+@media(orientation:landscape) and (max-height:520px){
+ html[data-arcade] #main .page:has(.px-cabinet) {padding-top:6px}
+ .px-arcade:has(.px-cabinet) .px-heading {margin-bottom:4px}
+ .px-cabinet {--play-height:clamp(136px,calc(100svh - 190px),285px);display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,35%)}
+ .px-hud {grid-column:1/-1}
+ .px-scene {min-width:0;height:var(--play-height)}
+ .px-console {
+  display:grid;grid-template: minmax(0,1fr) auto / minmax(0,1fr);align-items:stretch;gap:6px;
+  min-width:0;min-height:0;height:var(--play-height);padding:6px 9px;border-top:0;border-left:1px solid #818478
+ }
+ .px-portrait {display:none}
+ .px-dialogue {min-height:0;align-content:center;overflow:auto}
+ .px-dialogue strong {font-size:1rem;line-height:1.35}
+ .px-primary,.px-lanes {width:100%}
+ .px-lanes .px-button {flex:1;min-width:0;padding-inline:3px}
 }
 /* The outer sprite owns the cast/flight coordinates. Breathing only moves the
    painted idle pose, never the attack's collision point or the floor warning. */
@@ -500,6 +524,7 @@ html[data-arcade] #main .page {animation:none;padding-top:clamp(18px,3vw,36px);p
 .px-cabinet[data-rush] .px-actors {--body-x:calc(50% + var(--hero-size)*.133)}
 .px-cabinet[data-rush] .px-hero {left:calc(50% - var(--hero-size)*.5)}
 .px-cabinet[data-rush] .px-dodge-signal {left:50%;right:auto;transform:translateX(-50%)}
+.px-cabinet[data-rush=double][data-scene=result][data-hit=yes] .px-actors {animation:none}
 .px-cabinet[data-feint=yes][data-performance=tell] .px-actors [data-flight] {
  display:block;bottom:var(--contact-y);animation:rush-feint var(--feint-travel) ease-in-out both
 }
