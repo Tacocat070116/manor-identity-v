@@ -355,11 +355,15 @@ test('every lane keeps the danger side hidden until the common floor cue',t=>{
 
 test('rush contact gives a visible approach and the wheel always arrives before the rocket',()=>{
  const move=effect=>encounters.find(e=>e.effect===effect);
+ for(const [mode,expected] of [['normal',690],['hard',650],['nightmare',553]]){
+  assert.equal(encounterTiming(move('lizard'),1,1,mode).contactAt,expected);
+ }
  for(const level of [1,10,21,90]){
   for(const pace of [.86,1,1.16]){
    const [wheel,rocket,lizard]=['wheel','rocket','lizard'].map(k=>encounterTiming(move(k),level,pace,'hard'));
    assert.ok(wheel.contactAt>=395&&wheel.contactAt<=515);
-   assert.ok(rocket.contactAt>=555&&lizard.contactAt>=600);
+   assert.ok(rocket.contactAt>=555);
+   assert.ok(lizard.contactAt>=550&&lizard.contactAt<=730);
    for(const t of [wheel,rocket,lizard]){
     assert.equal(t.hitAt,0);assert.equal(t.duration,t.contactAt+80);
    }

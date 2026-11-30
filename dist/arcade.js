@@ -23,7 +23,7 @@ function savedBest(key) {
 }
 
 // Entry to body contact, in milliseconds. Even the fastest rocket stays slower than the wheel.
-const rushTravel={rocket:[660,555,745],lizard:[720,600,810],wheel:[465,395,515]};
+const rushTravel={rocket:[660,555,745],lizard:[650,550,730],wheel:[465,395,515]};
 // Leading painted edge of each approach pose in its atlas cell (left X or bottommost Y).
 const rushFrontPixels={rocket:[6,6,5,4,4],wheel:[9,8,7,7,6],lizard:[47,43,41,52,58]};
 const clamp01=value=>Math.max(0,Math.min(1,value));

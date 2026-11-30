@@ -1,5 +1,5 @@
-import {difficultyNames,mountSurprise} from './arcade.js?v=80d3de0ce68f';
-export {preloadArcadeSprites} from './arcade.js?v=80d3de0ce68f';
+import {difficultyNames,mountSurprise} from './arcade.js?v=eecfa402b17c';
+export {preloadArcadeSprites} from './arcade.js?v=eecfa402b17c';
 
 const games=[{
  id:'surprise', title:'장원의 돌발전', genre:'반응 속도',
