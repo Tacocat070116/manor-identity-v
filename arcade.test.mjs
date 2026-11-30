@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {encounters, shuffleEncounters, dealStages, roundStages} from './dist/arcade-events.js';
+import {encounters, shuffleEncounters, roundStages} from './dist/arcade-events.js';
 import {mountSurprise, encounterTiming} from './dist/arcade.js';
 import {mountArcade} from './dist/arcade-lobby.js';
 
@@ -57,7 +57,14 @@ function setup(difficulty='nightmare') {
   controls.emit('pointerup',e);
   controls.emit('click',{target,detail:0});
  }
- return {root,el,doc,win,advance,elapse:ms=>{now+=ms;},touch,dispose,timers,frames,phase:()=>el('.px-cabinet').dataset.phase};
+ function release(){
+  for(let i=0;i<2 && el('.px-cabinet').dataset.phase==='warning';i++){
+   assert.equal(timers.size,1);
+   advance([...timers.values()][0].at-now);
+  }
+  assert.equal(el('.px-cabinet').dataset.phase,'active');
+ }
+ return {root,el,doc,win,advance,release,elapse:ms=>{now+=ms;},touch,dispose,timers,frames,phase:()=>el('.px-cabinet').dataset.phase};
 }
 
 test('game selection opens its guide before difficulty and supports returning after play',()=>{
@@ -81,14 +88,20 @@ test('game selection opens its guide before difficulty and supports returning af
  leave();assert.equal(x.timers.size+x.frames.size,0);assert.equal(x.doc.documentElement.dataset.arcade,undefined);
 });
 
-function startWith(t,card){
- function generator(seed){
-  return ()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
+function generator(seed){
+ return ()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
+}
+
+function startWith(t,card,accept=()=>true){
+ for(let seed=1;seed<10000;seed++){
+  const random=generator(seed);
+  if(shuffleEncounters(random)[0]!==card)continue;
+  const stages=roundStages(card,'nightmare',random);
+  if(!accept(stages))continue;
+  t.mock.method(Math,'random',generator(seed));
+  return stages;
  }
- let seed=1;
- while(seed<10000 && shuffleEncounters(generator(seed))[0]!==card)seed++;
- assert.ok(seed<10000);
- t.mock.method(Math,'random',generator(seed));
+ assert.fail('No matching deal for '+card.name);
 }
 
 test('each deck deals every encounter exactly once and changes between games',()=>{
@@ -102,22 +115,23 @@ test('each deck deals every encounter exactly once and changes between games',()
  assert.notEqual(shuffleEncounters(()=>0,first[0].kind)[0].kind,first[0].kind);
 });
 
-test('a full deck plays 30 solo encounters and every stage of eight branching routes',()=>{
- const x=setup(), seen=new Set();let total=0,stagesPlayed=0;
+test('a full nightmare deck plays every opener and its complete random chain',()=>{
+ const x=setup(), seen=new Map();let total=0,stagesPlayed=0;
  x.touch();
  while(Number(x.el('[data-round]').textContent)<=encounters.length){
-  assert.ok(++stagesPlayed<=90);
+  assert.ok(++stagesPlayed<=encounters.length*3);
   assert.equal(x.phase(),'warning');
   const board=x.el('.px-cabinet'), {kind,variant}=board.dataset;
   const performer=x.el('.px-performer');
   assert.equal(performer.hidden,['butterfly','pallet','gate','cipher'].includes(board.dataset.effect));
   const warningRow=performer.style['--row'];
   if(variant==='fusion')assert.equal(x.el('[data-name]').textContent,'조각상');
-  x.advance(3700);
+  x.release();
   assert.equal(x.phase(),'active');
   const title=x.el('[data-name]').textContent;
   const label=x.el('[data-hunter]').textContent;
-  seen.add(label.includes(' · ')?label.split(' · ')[0]:title);
+  const round=Number(x.el('[data-round]').textContent);
+  if(!seen.has(round))seen.set(round,label.includes(' · ')?label.split(' · ')[0]:title);
   if(variant==='fusion')assert.equal(title,'숭고의 형상');
   const encounter=encounters.find(e=>e.name===title);
   const window=encounterTiming(encounter,Number(x.el('[data-round]').textContent),1,'nightmare').window;
@@ -145,7 +159,8 @@ test('a full deck plays 30 solo encounters and every stage of eight branching ro
   assert.equal(board.dataset.hit,'yes',title);
   x.advance(1200);
  }
- assert.ok(stagesPlayed>=78);assert.equal(seen.size,38);assert.equal(x.el('[data-round]').textContent,'39');
+ assert.ok(stagesPlayed>=encounters.length*2);assert.deepEqual(new Set(seen.values()),new Set(encounters.map(card=>card.name)));
+ assert.equal(x.el('[data-round]').textContent,'39');
  assert.equal(x.el('.px-hearts').attributes['aria-label'],'남은 하트 3개');
  assert.equal(Number(x.el('[data-score]').textContent),total);
  x.dispose();
@@ -174,7 +189,7 @@ test('dodge opens at impact and closes at the deadline, including between animat
  t.mock.method(Math,'random',()=>.999);
  const move=encounters.find(e=>e.effect==='statue'), timing=encounterTiming(move,1,.86+.999*.30,'nightmare');
  for(const [delay,hit] of [[0,false],[timing.hitAt-1,false],[timing.hitAt,true],[timing.duration-1,true],[timing.duration,false]]){
-  const x=setup();x.touch();x.advance(3700);
+  const x=setup();x.touch();x.release();
   assert.equal(x.el('.px-cabinet').dataset.effect,'statue');
   x.elapse(delay);
   x.touch();assert.equal(x.el('.px-cabinet').dataset.hit,hit?'yes':'no');
@@ -186,7 +201,7 @@ for(const name of ['찰나의 생멸','연이은 생멸','밀랍 사격','사진
  test(name+' scores on first contact and ignores a release in the next round',t=>{
   const card=encounters.find(e=>e.name===name);
   assert.equal(card.kind,'tap');startWith(t,card);
-  const x=setup();x.touch();x.advance(3700);x.advance(137);
+  const x=setup();x.touch();x.release();x.advance(137);
   const target=x.el('.px-primary'), controls=x.el('.px-inputs');
   const pointer={target,button:0,pointerId:7,isPrimary:true};
   assert.equal(x.el('.px-meter').hidden,true);
@@ -203,13 +218,13 @@ for(const name of ['찰나의 생멸','연이은 생멸','밀랍 사격','사진
 test('one keypress or assistive click blocks a chain attack, within the reaction window',t=>{
  const card=encounters.find(e=>e.name==='암실에서 탈출');
  for(const input of ['Space','Enter','click','early','timeout']){
-  startWith(t,card);
+  const [,next]=startWith(t,card);
   const x=setup();x.touch();
   const target=x.el('.px-primary');
   assert.equal(x.el('.px-cabinet').dataset.kind,'tap');
   if(input==='early')x.touch();
   else{
-   x.advance(3700);
+   x.release();
    const duration=parseFloat(x.el('.px-cabinet').style['--travel']);
    x.advance(input==='timeout'?duration:duration-1);
    if(input==='click')x.el('.px-inputs').emit('click',{target,detail:0});
@@ -222,14 +237,14 @@ test('one keypress or assistive click blocks a chain attack, within the reaction
   assert.equal(x.phase(),'result');assert.equal(x.el('[data-score]').textContent,success?'1':'0');
   assert.equal(x.el('.px-hearts').attributes['aria-label'],success?'남은 하트 3개':'남은 하트 2개');
   x.advance(1200);
-  if(success){assert.match(x.el('[data-hunter]').textContent,/암실에서 탈출 · 해독기/);assert.equal(x.el('.px-cabinet').dataset.kind,'gauge');}
+  if(success){assert.equal(x.el('[data-hunter]').textContent,'암실에서 탈출 · '+next.move.hunter);assert.equal(x.el('.px-cabinet').dataset.effect,next.move.effect);}
   else assert.equal(x.el('[data-round]').textContent,'2');
   x.dispose();
  }
 });
 
 test('the higher speed has a playable floor and previous records are shown separately',t=>{
- for(const e of encounters.filter(e=>!e.stages)){
+ for(const e of encounters.filter(e=>!e.openers)){
   const first=encounterTiming(e,1), last=encounterTiming(e,21);
   assert.ok(last.duration<first.duration);
   assert.deepEqual(encounterTiming(e,90),last);
@@ -250,15 +265,21 @@ test('the higher speed has a playable floor and previous records are shown separ
 });
 
 
-test('every route has achievable alternatives with different second or opening actions',()=>{
- const routes=encounters.filter(card=>card.stages);
- assert.equal(routes.length,8);
- for(const card of routes){
-  const first=dealStages(card,()=>0),last=dealStages(card,()=>.999);
-  assert.ok(first.length>=2&&first.length<=3);
-  assert.ok(first.every(m=>m&&encounters.includes(m)&&!m.stages));
-  assert.notDeepEqual(first,last);
-  assert.ok(new Set(first.map(m=>m.kind)).size>=2);
+test('all openers can lead to every other skill and to both nightmare chain lengths',()=>{
+ const moves=encounters.filter(card=>!card.openers);
+ const random=generator(14);
+ for(const card of encounters){
+  const openings=new Set(), followers=new Set(), lengths=new Set();
+  for(let run=0;run<2000;run++){
+   const stages=roundStages(card,'nightmare',random);
+   lengths.add(stages.length);
+   openings.add(stages[0].move);
+   followers.add(stages[1].move);
+   assert.ok(stages.every(stage=>moves.includes(stage.move)));
+  }
+  assert.deepEqual(openings,new Set(card.openers||[card]));
+  assert.deepEqual(followers,new Set(moves),card.name);
+  assert.deepEqual(lengths,new Set([2,3]));
  }
 });
 
@@ -274,13 +295,13 @@ test('resuming an interrupted warning retains its cues and orientation',()=>{
 
 test('a pending attack survives pause and failing it ends the route with one lost heart',t=>{
  const route=encounters.find(card=>card.name==='판자 뒤의 매복');
- startWith(t,route);
- const x=setup();x.touch();x.advance(3700);
+ const [,next]=startWith(t,route);
+ const x=setup();x.touch();x.release();
  const board=x.el('.px-cabinet');x.touch(board.dataset.side);
  assert.equal(x.phase(),'result');assert.equal(x.el('[data-score]').textContent,'1');
  x.doc.hidden=true;x.doc.emit('visibilitychange');x.advance(5000);
  x.doc.hidden=false;x.touch();assert.equal(x.phase(),'result');x.advance(760);
- assert.equal(x.phase(),'warning');assert.match(x.el('[data-hunter]').textContent,/판자 뒤의 매복 · (사냥터지기|리퍼)/);
+ assert.equal(x.phase(),'warning');assert.equal(x.el('[data-hunter]').textContent,'판자 뒤의 매복 · '+next.move.hunter);
  x.touch();x.advance(1200);
  assert.equal(x.el('[data-round]').textContent,'2');
  assert.equal(x.el('.px-hearts').attributes['aria-label'],'남은 하트 2개');
@@ -305,7 +326,7 @@ test('rocket, falling Luchino and wheel accept Dead Hard on entry and show an ea
   for(const early of [false,true]){
    startWith(t,card);
    const x=setup(), board=x.el('.px-cabinet');x.touch();assert.equal(x.el('.px-primary').textContent,'데하');
-   if(!early){x.advance(3700);assert.equal(board.dataset.ready,'yes');x.advance(76);}
+   if(!early){x.release();assert.equal(board.dataset.ready,'yes');x.advance(76);}
    x.touch();assert.equal(board.dataset.dodged,'yes');assert.equal(board.dataset.hit,early?'no':'yes');
    assert.equal(x.el('[data-average]').textContent,early?'—':'76');
    x.advance(1200);assert.equal(board.dataset.dodged,undefined);x.dispose();
@@ -314,14 +335,14 @@ test('rocket, falling Luchino and wheel accept Dead Hard on entry and show an ea
 });
 
 test('every lane keeps the danger side hidden until the common floor cue',t=>{
- for(const card of encounters.filter(e=>!e.stages&&e.kind==='lane')){
+ for(const card of encounters.filter(e=>!e.openers&&e.kind==='lane')){
   for(const correct of [true,false]){
    startWith(t,card);const x=setup(), board=x.el('.px-cabinet');x.touch();
    const cue=x.el('.px-floor-cue');
    assert.equal(board.dataset.side,undefined);assert.equal(cue.textContent,'');
    x.el('.px-pause').emit('click');x.advance(500);x.el('.px-resume').emit('click');
    assert.equal(board.dataset.side,undefined);
-   x.advance(3700);const safe=board.dataset.side;
+   x.release();const safe=board.dataset.side;
    assert.ok(['left','right'].includes(safe));
    assert.equal(cue.textContent,safe==='left'?'오른쪽 바닥이 위험해요.':'왼쪽 바닥이 위험해요.');
    assert.match(x.el('.px-dialogue strong').textContent,/붉은 구역의 반대쪽/);
@@ -347,8 +368,8 @@ test('rush contact gives a visible approach and the wheel always arrives before 
 });
 
 test('all dodge attacks reach the contact pose on the same clock used by input',t=>{
- for(const card of encounters.filter(e=>!e.stages&&e.kind==='dodge')){
-  startWith(t,card);const x=setup();x.touch();x.advance(3700);
+ for(const card of encounters.filter(e=>!e.openers&&e.kind==='dodge')){
+  startWith(t,card);const x=setup();x.touch();x.release();
   const b=x.el('.px-cabinet'),part=['.px-performer','.px-cast','.px-foe'].map(x.el).find(el=>el.dataset.flight===card.effect);
   const duration=Number.parseFloat(b.style['--travel']);
   const rush=encounterTiming(card,1).hitAt===0;
@@ -380,7 +401,7 @@ test('pausing preserves a pending cue and excludes paused time from a measured r
 
 test('each displayed calibration crossing gets one reaction sample, including double inputs',t=>{
  startWith(t,encounters.find(e=>e.name==='연속 교정'));
- const x=setup();x.touch();x.advance(3700);
+ const x=setup();x.touch();x.release();
  const board=x.el('.px-cabinet'), meter=x.el('.px-meter').style;
  for(const [n,afterFirstFrame] of [10,30].entries()){
   const span=parseFloat(board.style['--travel']), start=parseFloat(meter['--start'])/100;
@@ -398,7 +419,7 @@ test('stop cancels the game from any live phase and cannot lose a heart or start
  for(const when of ['warning','active','paused','result']){
   startWith(t,encounters.find(e=>e.name==='밀랍 사격'));
   const x=setup();x.touch();
-  if(when!=='warning')x.advance(3700);
+  if(when!=='warning')x.release();
   if(when==='paused')x.el('.px-pause').emit('click');
   if(when==='result'){x.advance(87);x.touch();}
   x.el('.px-stop').emit('click');assert.equal(x.phase(),'over');
@@ -425,7 +446,7 @@ test('each arcade sheet has one correctly sized cell per pose',()=>{
 test('each solo skill selects the matching row of performer poses',t=>{
  const effects=new Map();
  const selfRendered=new Set(['butterfly','pallet','gate','cipher']);
- for(const card of encounters.filter(card=>!card.stages)){
+ for(const card of encounters.filter(card=>!card.openers)){
   startWith(t,card);
   const x=setup();x.touch();
   const performer=x.el('.px-performer');
@@ -443,7 +464,7 @@ test('each solo skill selects the matching row of performer poses',t=>{
 
 test('the conductor repeats the downbeat at each playable note',t=>{
  startWith(t,encounters.find(card=>card.name==='두 박자 조율'));
- const x=setup();x.touch();x.advance(3700);
+ const x=setup();x.touch();x.release();
  const board=x.el('.px-cabinet'),meter=x.el('.px-meter').style;
  for(let note=0;note<2;note++){
   assert.equal(board.dataset.downbeat,undefined);
@@ -457,7 +478,7 @@ test('the conductor repeats the downbeat at each playable note',t=>{
 });
 
 test('nightmare matches every hard timing and normal has a slightly wider response window',()=>{
- for(const card of encounters.filter(c=>!c.stages)){
+ for(const card of encounters.filter(c=>!c.openers)){
   for(const round of [1,10,21])for(const pace of [.86,1,1.16]){
    const normal=encounterTiming(card,round,pace,'normal'),hard=encounterTiming(card,round,pace,'hard');
    assert.deepEqual(encounterTiming(card,round,pace,'nightmare'),hard);
@@ -471,13 +492,51 @@ test('nightmare matches every hard timing and normal has a slightly wider respon
 });
 test('wheel and rocket come back from the other side, while alternating walls hide each new hazard',t=>{
  for(const effect of ['rocket','wheel','fence']){
-  const card=encounters.find(c=>c.effect===effect);startWith(t,card);
+  const card=encounters.find(c=>c.effect===effect);startWith(t,card,stages=>stages[1].repeat);
   const x=setup();x.touch();const board=x.el('.px-cabinet'),facing=board.dataset.facing;
-  x.advance(3700);const side=board.dataset.side;
+  x.release();const side=board.dataset.side;
   x.touch(side);assert.equal(board.dataset.turn,effect);x.advance(440);
   assert.notEqual(board.dataset.facing,facing);assert.equal(board.dataset.effect,effect);
   assert.equal(board.dataset.side,undefined);x.advance(1000);
   if(side)assert.notEqual(board.dataset.side,side);
   x.touch(board.dataset.side);assert.equal(x.el('[data-score]').textContent,'2');x.dispose();
  }
+});
+
+test('a single pass leads to another skill and a feint delays the only playable rush',t=>{
+ for(const effect of ['rocket','wheel']){
+  const card=encounters.find(c=>c.effect===effect);
+  for(const pattern of ['pass','feint']){
+   const [stage,next]=startWith(t,card,stages=>stages[0].rush===pattern);
+   const x=setup(),board=x.el('.px-cabinet');x.touch();
+   x.advance(700+stage.wait);
+   if(pattern==='feint'){
+    assert.equal(board.dataset.feint,'yes');assert.equal(board.dataset.ready,undefined);
+    assert.equal(x.phase(),'warning');
+    const delay=parseFloat(board.style['--feint-travel'])+stage.feintDelay;
+    x.advance(200);x.el('.px-pause').emit('click');x.advance(5000);
+    x.el('.px-resume').emit('click');
+    x.advance(delay-201);assert.equal(x.phase(),'warning');assert.equal(board.dataset.ready,undefined);
+    x.advance(1);
+   }
+   assert.equal(x.phase(),'active');assert.equal(board.dataset.feint,undefined);
+   assert.equal(board.dataset.ready,'yes');
+   assert.equal(parseFloat(board.style['--travel']),encounterTiming(card,1,stage.pace,'hard').duration);
+   x.advance(165);x.touch();assert.equal(x.el('[data-average]').textContent,'165');
+   assert.equal(x.el('[data-score]').textContent,'1');x.advance(440);
+   assert.equal(board.dataset.effect,next.move.effect);assert.notEqual(board.dataset.effect,effect);
+   x.dispose();
+  }
+ }
+});
+
+test('responding to the feint is early and cancels the delayed rush',t=>{
+ const card=encounters.find(c=>c.effect==='rocket');
+ const [stage]=startWith(t,card,stages=>stages[0].rush==='feint');
+ const x=setup(),board=x.el('.px-cabinet');x.touch();x.advance(700+stage.wait);
+ assert.equal(board.dataset.feint,'yes');x.touch();
+ assert.equal(board.dataset.hit,'no');assert.equal(x.el('[data-average]').textContent,'—');
+ assert.equal(x.el('.px-hearts').attributes['aria-label'],'남은 하트 2개');
+ x.advance(1500);assert.equal(x.phase(),'warning');assert.equal(x.el('[data-round]').textContent,'2');
+ assert.equal(board.dataset.feint,undefined);assert.equal(x.timers.size,1);x.dispose();
 });

@@ -1,4 +1,4 @@
-import {shuffleEncounters, roundStages} from './arcade-events.js?v=416fd0ff67f7';
+import {shuffleEncounters, roundStages} from './arcade-events.js?v=253f4737100f';
 
 // Row order matches the six-frame effect atlas. Michiko and the tentacle also have full-size cast animations.
 const effectRows = ['statue','fog','chain','web','lizard','mirror','wax','bomb','rocket','violin',
@@ -10,6 +10,7 @@ const performerRows=['statue','fog','chain','web','tentacle','mirror','wax','bom
 export const difficultyNames={normal:'보통',hard:'어려움',nightmare:'악몽'};
 const oldStorageKey = 'manor-arcade-surprise-best-v1';
 const appearanceMs=700;
+const feintTravelMs=480;
 const actions = {dodge:'데하',tap:'바라보기',lane:'방향 선택',gauge:'교정',beat:'박자 맞히기'};
 const hints = {dodge:'공격이 닿기 직전, 데하',tap:'미치코가 나타나면 한 번 누르세요.',lane:'붉은 구역이 나타나면 반대쪽으로 피하세요.',
  gauge:'바늘을 밝은 칸에 맞추세요',beat:'음표가 박자선과 겹치면 입력'};
@@ -86,7 +87,7 @@ export function mountSurprise(root,difficulty,onSelect) {
    </div>
   </section>
   <button type="button" class="px-button px-select-game" hidden>게임 선택으로</button>
-  <details class="px-help"><summary>조작법</summary><p>터치하거나 스페이스바를 누르세요. 바닥에 붉은 구역이 나타나면 화면 버튼이나 ← → 키로 반대쪽을 선택하세요. 회피는 정원사 곁에 ‘데하!’가 뜨는 순간 누르세요. 미치코가 나타나면 바라보기를, 밀랍이나 섬광이 보이면 엄폐하기를 한 번 누르세요. 교정과 조율은 바늘이나 음표가 밝은 구간을 지날 때 누르세요.</p><p>악몽에서는 첫 상황을 넘겨도 다음 공격이 이어집니다. 하트 3개로 시작합니다. 성공하면 1점, 완벽한 교정이나 조율은 2점입니다. 라운드가 올라갈수록 입력할 수 있는 시간이 짧아집니다. 상단 시계는 이번 도전에서 신호를 보고 누르기까지 걸린 평균 시간입니다. 교정과 조율은 바늘이나 음표가 판정 구간에 들어온 순간부터 잽니다.</p><p data-legacy hidden></p></details>
+  <details class="px-help"><summary>조작법</summary><p>터치하거나 스페이스바를 누르세요. 바닥에 붉은 구역이 나타나면 화면 버튼이나 ← → 키로 반대쪽을 선택하세요. 회피는 정원사 곁에 ‘데하!’가 뜨는 순간 누르세요. 미치코가 나타나면 바라보기를, 밀랍이나 섬광이 보이면 엄폐하기를 한 번 누르세요. 교정과 조율은 바늘이나 음표가 밝은 구간을 지날 때 누르세요.</p><p>악몽에서는 다음에 어떤 공격이 올지 매번 달라집니다. 광대와 바퀴는 한 번만 지나가거나, 반대편에서 다시 돌진하거나, 중간에 방향을 꺾은 뒤 다시 달려들기도 합니다. 하트 3개로 시작합니다. 성공하면 1점, 완벽한 교정이나 조율은 2점입니다. 라운드가 올라갈수록 입력할 수 있는 시간이 짧아집니다. 상단 시계는 이번 도전에서 신호를 보고 누르기까지 걸린 평균 시간입니다. 교정과 조율은 바늘이나 음표가 판정 구간에 들어온 순간부터 잽니다.</p><p data-legacy hidden></p></details>
  </section>`;
  const q = selector=>root.querySelector(selector);
  const board=q('.px-cabinet'), primary=q('.px-primary'), laneButtons=q('.px-lanes'), controls=q('.px-inputs');
@@ -146,6 +147,7 @@ export function mountSurprise(root,difficulty,onSelect) {
  function resetVisuals() {
   delete board.dataset.downbeat;delete board.dataset.dodged;delete board.dataset.interrupted;delete board.dataset.hit; delete board.dataset.side;
   delete board.dataset.ready; delete board.dataset.contact; delete board.dataset.turn; delete board.dataset.performance; meter.hidden=true;
+  delete board.dataset.feint;delete board.dataset.rush;
   if(movingSprite){delete movingSprite.dataset.flight;movingSprite=null;}
  }
  function setGauge() {
@@ -199,6 +201,7 @@ export function mountSurprise(root,difficulty,onSelect) {
  function trigger() {
   frame=win.requestAnimationFrame(now=>{
    if(disposed||phase!=='warning')return;
+   delete board.dataset.feint;
    setPhase('active');board.dataset.performance='strike';releaseAt=now; q('[data-name]').textContent=encounter.name;
    span=timing.duration;
    board.style.setProperty('--travel',span+'ms');
@@ -218,6 +221,7 @@ export function mountSurprise(root,difficulty,onSelect) {
   timingOff();resetVisuals();signalAt=null;setPhase('warning');
   board.dataset.kind=encounter.kind;board.dataset.variant=encounter.variant;board.dataset.effect=encounter.effect;
   const stage=stages[stageIndex];
+  if(stage.rush)board.dataset.rush=stage.rush;
   board.dataset.performance='tell';board.dataset.facing=stage.facing;
   timing=encounterTiming(encounter,round,stage.pace,difficulty);
   beatsLeft=encounter.variant==='double'?2:1;allPerfect=true;
@@ -235,21 +239,27 @@ export function mountSurprise(root,difficulty,onSelect) {
   const rows=extra?extraRows:effectRows, row=rows.indexOf(encounter.effect);
   board.style.setProperty('--effect-row',(Math.max(0,row)*100/(rows.length-1))+'%');
   signpost.hidden=false;
-  q('[data-hunter]').textContent=card.stages?card.name+' · '+encounter.hunter:encounter.hunter;
+  q('[data-hunter]').textContent=card.openers?card.name+' · '+encounter.hunter:encounter.hunter;
   q('[data-name]').textContent=encounter.variant==='fusion'?'조각상':encounter.name;
   buttons(action(),encounter.kind==='lane');
-  const returnWarnings={rocket:'광대가 로켓을 꺾어 돌아와요!',wheel:'바퀴 소리가 반대편에서 들려요!',fence:'격벽이 내려갔어요. 다음 바닥을 살피세요.'};
+  const returnWarnings={rocket:'반대편에서 로켓 소리가 들려요!',wheel:'바퀴 소리가 반대편에서 들려요!',fence:'격벽이 내려갔어요. 다음 바닥을 살피세요.'};
   message((stage.repeat&&returnWarnings[encounter.effect])||encounter.warning,action()==='엄폐하기'?'공격이 시작되면 한 번 누르세요.':hints[encounter.kind]);showScore();
   const tell=stageIndex?200:appearanceMs;
   board.style.setProperty('--tell',tell+'ms');
-  later(trigger,tell+(stageIndex?Math.round(stage.wait*.22):stage.wait));
+  const warningTime=tell+(stageIndex?Math.round(stage.wait*.22):stage.wait);
+  if(stage.rush==='feint'){
+   board.style.setProperty('--feint-travel',feintTravelMs+'ms');
+   later(()=>{
+    board.dataset.feint='yes';
+    message(encounter.hunter+'가 방향을 꺾어요!', '데하 신호를 기다리세요.');
+    later(trigger,feintTravelMs+stage.feintDelay);
+   },warningTime);
+  }else later(trigger,warningTime);
  }
  function next() {
   if(!deck.length)deck=shuffleEncounters(Math.random,encounter?.kind,card,difficulty);
   card=deck.shift();round++;stageIndex=0;
   stages=roundStages(card,difficulty);
-  if(stages[1]?.repeat&&['rocket','wheel'].includes(card.effect))board.dataset.chainRush='yes';
-  else delete board.dataset.chainRush;
   encounter=stages[0].move;followUp=false;warn();
  }
  function continueRun(){
