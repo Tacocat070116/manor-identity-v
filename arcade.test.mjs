@@ -74,6 +74,12 @@ test('game selection opens its guide before difficulty and supports returning af
   x.root.emit('click',{target:button});
  };
  assert.match(x.root.innerHTML,/data-game="surprise"/);
+ assert.match(x.root.innerHTML,/data-game="thornhouse"/);
+ choose({game:'thornhouse'});
+ assert.match(x.root.innerHTML,/가시온실 입장/);
+ assert.ok(x.root.innerHTML.includes('href="https://manor-thornhouse-arcade-beta.tacocat070116.chatgpt.site/"'));
+ assert.doesNotMatch(x.root.innerHTML,/하트 3개|data-mode=/);
+ choose({lobby:'back'});
  assert.doesNotMatch(x.root.innerHTML,/data-mode=/);
  choose({game:'surprise'});assert.match(x.root.innerHTML,/교정과 조율/);
  choose({lobby:'start'});assert.match(x.root.innerHTML,/난이도 선택/);
