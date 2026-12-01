@@ -833,6 +833,15 @@
         "모든 난이도에서 루키노의 치명 추격이 화면 위에서 정원사에게 닿기까지 걸리는 시간을 단축"
       ],
       "announcement": "pending"
+    },
+    {
+      "date": "2026-12-01",
+      "scope": "thornhouse-pages-launch",
+      "summary": [
+        "아케이드에서 가시온실에 입장하면 게임과 리소스를 MANOR의 GitHub Pages 주소에서 실행하도록 수정",
+        "다른 마법서를 고르면 보유한 책과 권수를 확인한 뒤 새 마법서 1권으로 교체할 수 있도록 변경"
+      ],
+      "announcement": "pending"
     }
   ]
 }
