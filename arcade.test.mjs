@@ -77,7 +77,14 @@ test('game selection opens its guide before difficulty and supports returning af
  assert.match(x.root.innerHTML,/data-game="thornhouse"/);
  choose({game:'thornhouse'});
  assert.match(x.root.innerHTML,/가시온실 입장/);
- assert.ok(x.root.innerHTML.includes('href="https://manor-thornhouse-arcade-beta.tacocat070116.chatgpt.site/"'));
+ assert.ok(x.root.innerHTML.includes('href="./arcade/thornhouse/"'));
+ const gamePage=new URL('./dist/arcade/thornhouse/index.html',import.meta.url);
+ const gameHTML=readFileSync(gamePage,'utf8');
+ assert.match(gameHTML,/id="start"/);
+ for(const [,file] of gameHTML.matchAll(/(?:src|href)="([^"]+)"/g)){
+  assert.ok(!file.startsWith('/')&&!file.includes(':'),file);
+  assert.ok(readFileSync(new URL(file,gamePage)).length>0,file);
+ }
  assert.doesNotMatch(x.root.innerHTML,/하트 3개|data-mode=/);
  choose({lobby:'back'});
  assert.doesNotMatch(x.root.innerHTML,/data-mode=/);

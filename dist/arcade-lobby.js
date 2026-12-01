@@ -19,7 +19,7 @@ const games=[{
   ['탐험과 성장','적을 처치해 경험치를 얻고, 장애물을 부숴 코인과 유물 조각을 모으세요.'],
   ['유물 조합','유물을 조합해 공격 방식을 바꾸고, 대장장이에게 코인을 주고 장비를 강화하세요.']
  ],
- href:'https://manor-thornhouse-arcade-beta.tacocat070116.chatgpt.site/',
+ href:'./arcade/thornhouse/',
  poster:'<span class="px-cover px-cover-thornhouse" aria-hidden="true"></span>'
 }];
 const descriptions={

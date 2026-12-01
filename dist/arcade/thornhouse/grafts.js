@@ -1,0 +1,301 @@
+'use strict';
+const ThornGrafts=(()=>{
+  const Books=typeof module==='undefined'?ThornBooks:require('./spellbooks.js');
+  const Temper=typeof module==='undefined'?ThornCoreTempering:require('./core-tempering.js');
+  const Attack=typeof module==='undefined'?ThornAttacks:require('./attacks.js');
+  const Toolbox=typeof module==='undefined'?ThornToolbox:require('./toolbox.js');
+  const Field=typeof module==='undefined'?ThornFieldRelics:require('./field-relics.js');
+  const Paths=typeof module==='undefined'?ThornPaths:require('./attack-paths.js');
+  const newRelics={
+    toolbox:{name:'공구함...?',description:'다 부숴버려요! 모든 기본 공격이 정면 70도로 공구함을 휘두르는 근접 공격이 됩니다. 적중하면 2초간 이동 속도가 3%씩 오릅니다(최대 3중첩). 적중 시 체력 ¼칸을 회복하고, 체력이 가득 차 있으면 2초간 피해 ½칸을 막는 보호막을 얻습니다. 일반 공격과 긴급 수리는 회복·보호막 재사용 시간 1.5초를 공유하며, 보호막은 중첩되거나 연장되지 않습니다. 데하가 긴급 수리로 바뀝니다. 긴급 수리의 기본 쿨타임은 스킬 종료 후 20초입니다. 무적 상태로 가장 가까운 적 뒤로 빠르게 이동해 공격력의 108%로 최대 12회 공격합니다. 표적으로 삼을 수 있는 적이 3기 이상일 때만 사용할 수 있고, 도중에 3기 미만이 되면 즉시 종료됩니다. 맞힌 적은 다음 두 번의 표적에서 제외됩니다. 긴급 수리로 처치한 적은 4초간 아군이 되어 적을 공격한 뒤 사라집니다.'},
+    compass:{name:'길잡이 꽃술',description:'날아가는 씨앗이 가까운 적을 향해 휘어집니다.'},
+    mirror:{name:'거울잎',description:'씨앗이 벽이나 장애물에 두 번까지 튕깁니다.'},
+    prism:{name:'갈라진 수정',description:'씨앗이 처음 맞힌 적 뒤로 수정 파편 세 개를 퍼뜨립니다.'},
+    ember:{name:'잿불 꽃씨',description:'공격마다 처음 맞힌 적 한 기를 3초간 불태웁니다. 기본 화상 피해는 3초간 공격력의 120%이며, 같은 적이 타는 동안 1.5초마다 20%씩 강해집니다(최대 60%). 다시 맞히면 지속시간이 갱신됩니다. 둘 이상이 불타면 화상 피해가 25% 줄어듭니다.'},
+    coil:{name:'뇌전 수술',description:'적에게 명중하면 가까운 다른 적 하나에게 전류가 튑니다.'},
+    crescent:{name:'낫잎',description:'씨앗이 낫잎처럼 돌아오며 적을 다시 맞힙니다. 돌아올 때는 피해가 줄어듭니다.'},
+    moon:{name:'달무리 덩굴',description:'씨앗이 정원사 주위를 한 바퀴 돌며 적을 베고 날아갑니다.'},
+    lens:{name:'서리 렌즈',description:'세 번째 사격마다 씨앗이 적 셋을 관통하는 빠른 빛살로 바뀝니다.'}
+  };
+  for(const r of Object.values(newRelics))r.limit=1;
+  const combos=[
+    ['compass','prism','추적 꽃비','씨앗은 곧게 날아가고, 처음 맞힌 적 뒤에서 갈라진 세 수정 파편이 다른 적을 향해 휘어집니다.'],
+    ['split','crescent','제비꼬리','갈라진 낫잎들이 양옆으로 벌어졌다가 안쪽으로 휘며 돌아옵니다. 같은 적을 돌아오는 길에도 벨 수 있습니다.'],
+    ['mirror','coil','반사 전류','전류가 튀는 지점이 반사면으로 옮겨갑니다. 한 번 쏠 때 처음 맞힌 벽이나 장애물에서 가까운 적 한 기로 전류가 흐릅니다.']
+  ].map(([a,b,name,description])=>({a,b,name,description}));
+  const talents={
+    stride:{name:'발놀림',effect:'이동 속도',unit:'%',step:4},
+    focus:{name:'집중',effect:'사격 속도',unit:'%',step:5},
+    aim:{name:'정밀 타격',effect:'공격 피해',unit:'%',step:6},
+    breath:{name:'호흡 조절',effect:'데하 재사용 속도',unit:'%',step:7},
+    grip:{name:'공구 숙련',effect:'공구 피해',unit:'',step:1},
+    gather:{name:'손 뻗기',effect:'아이템 획득 거리',unit:'px',step:4}
+  };
+  const Utility=typeof module==='undefined'?ThornUtility:require('./utility-relics.js');
+  const Survival=typeof module==='undefined'?ThornSurvival:require('./survival-relics.js');
+  const recipes=[...combos,...Field.recipes,...Utility.pairs,...Survival.pairs];
+  function potential(bag,key){
+    return recipes.filter(r=>(r.a===key&&bag[r.b])||(r.b===key&&bag[r.a]));
+  }
+  function active(bag,key){
+    if(key)return bag[key]?potential(bag,key):[];
+    return recipes.filter(r=>bag[r.a]&&bag[r.b]);
+  }
+  const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  const angleTo=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x);
+  function nearest(g,point,range=Infinity,hit=null){
+    let best=null,min=range;
+    for(const e of g.enemies){if(e.hp<=0||e.shield||hit?.has(e.id))continue;const d=distance(point,e);if(d<min){best=e;min=d}}
+    return best;
+  }
+  function arc(g,source,except,power,attack,checkCover=false){
+    let target=null,range=78*(checkCover?Temper.value(g,'mirror')/100:1);
+    for(const other of g.enemies){
+      if(other===except||other.hp<=0||other.shield||attack.arcs.has(other.id))continue;
+      const gap=distance(source,other);
+      if(gap<range&&(!checkCover||g.clearPath(source,other,1))){target=other;range=gap}
+    }
+    if(!target)return;
+    attack.arcs.add(target.id);
+    g.traces.push({x:source.x,y:source.y,tx:target.x,ty:target.y,fx:'coil',life:.16});
+    Attack.hit(g,target,power,attack,'coil');
+  }
+  function shot(p,a,speed,power,options={}){
+    return {x:p.x,y:p.y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,speed,power,life:2.8,age:0,travel:0,
+      heading:a,hit:new Set(),pierce:0,reflections:0,...options};
+  }
+  function targetPlan(g,aim){
+    if(g.inventory.toolbox)return Toolbox.plan(g,aim);
+    if(g.fieldSlots.length)return Field.plan(g,aim);
+    if(!aim.x&&!aim.y)return {target:nearest(g,g.player)};
+    const len=Math.hypot(aim.x,aim.y),dx=aim.x/len,dy=aim.y/len,p=g.player;
+    let best=Infinity,target=null;
+    for(const e of g.enemies){
+      if(e.hp<=0||e.shield)continue;
+      const x=e.x-p.x,y=e.y-p.y,along=x*dx+y*dy;
+      if(along>=0&&along<best&&Math.abs(x*dy-y*dx)<=e.r+3&&g.reaches(e)){target=e;best=along}
+    }
+    // Manually aimed homing shots still select a nearby enemy on launch.
+    if(g.inventory.compass&&!g.inventory.prism)target=nearest(g,p,190*Temper.value(g,'compass')/100)||target;
+    return {target};
+  }
+  function aimAndFire(g,aim,dashing){
+    if(dashing){Field.stopWater(g);g.attackTarget=null;return}
+    const p=g.player;
+    if(g.waterStream){
+      const current=Field.plan(g,aim,'field01');
+      g.attackTarget=current.target;
+      if(current.angle===undefined){Field.stopWater(g);return}
+      g.waterStream.angle=current.angle;
+      g.waterStream.flowing=true;
+      if(Math.abs(Math.cos(current.angle))>.05)p.face=Math.sign(Math.cos(current.angle));
+      return;
+    }
+    const plan=targetPlan(g,aim);
+    g.attackTarget=plan.target||null;
+    if(p.shoot<=0||(g.inventory.field01&&!g.inventory.toolbox))fire(g,aim,plan);
+  }
+  function fire(g,aim,plan=targetPlan(g,aim)){
+    const before=g.player.volley,offset=g.bolts.length;
+    fireWeapon(g,aim,plan);
+    if(!g.book||before===g.player.volley||g.waterStream)return;
+    const angle=plan.angle??(aim.x||aim.y?Math.atan2(aim.y,aim.x):angleTo(g.player,plan.target));
+    Books.cast(g,angle,g.bolts.slice(offset),plan.reach);
+  }
+  function fireWeapon(g,aim,plan){
+    if(g.player.dashTime>0||g.repair)return;
+    if(g.fieldSlots.length){
+      if(plan.angle===undefined||(!aim.x&&!aim.y&&!plan.target))return;
+      const p=g.player,melee=!!g.inventory.toolbox;
+      if(Math.abs(Math.cos(plan.angle))>.05)p.face=Math.sign(Math.cos(plan.angle));
+      p.shoot=g.attackInterval;p.volley++;
+      Field.cast(g,p,plan.angle,false,Attack.volley(melee,p.volley,plan.reach),Attack.hit);g.event(melee?'swing':'shot');return;
+    }
+    if(g.inventory.toolbox){Toolbox.fire(g,aim,plan);return}
+    const p=g.player,manual=!!(aim.x||aim.y),target=plan.target;
+    if(!manual&&!target)return;
+    const a=manual?Math.atan2(aim.y,aim.x):angleTo(p,target);
+    if(Math.abs(Math.cos(a))>.05)p.face=Math.sign(Math.cos(a));
+    p.shoot=g.attackInterval;p.volley++;
+    discharge(g,p,a,manual,false,g.attackPower);
+    g.event('shot');
+  }
+  function cloneFire(g,image){
+    const target=nearest(g,image);
+    if(!target)return;
+    const angle=angleTo(image,target);
+    image.face=Math.cos(angle)<0?-1:1;image.volley++;image.lastShot=g.clock;image.sprayAngle=angle;
+    if(g.fieldSlots.length)Field.cast(g,image,angle,true,Attack.volley(false,image.volley));
+    else discharge(g,image,angle,false,true,g.attackPower*Temper.value(g,'perfume')/100);
+  }
+  function discharge(g,origin,angle,manual,clone,base){
+    const p=g.player,bag=g.inventory,k=clone?.5:1,seq=origin.volley;
+    const lance=bag.lens&&seq%3===0;
+    const count=p.shots,attack=Attack.volley(false,seq);
+    attack.clone=clone;attack.origin={x:origin.x,y:origin.y};attack.scale=k;
+    // Split retains its shape. Only the bonus damage from the relic is scaled.
+    const budget=base*(1+k*Temper.value(g,'split')/100*(count-1));
+    for(let i=0;i<count;i++){
+      const heading=angle+(i-(count-1)/2)*.16;
+      g.bolts.push(shot(origin,heading,lance?220+136*k:220,budget/count*(lance?1+Temper.value(g,'lens')/100*k:1),{
+        manual,lance,attack,fx:Attack.style(bag,{lance,burst:bag.echo&&seq%4===0}),follow:!!bag.compass&&!bag.prism,
+        returning:false,leaf:!!bag.crescent,orbit:bag.moon?.78:0,orbitStart:heading+seq*1.4,
+        curve:bag.split&&bag.crescent?(i-(count-1)/2)*4*k:0,
+        pierce:Math.floor((p.pierce+Temper.rank(g,'bloom')+(lance?2:0))*k+(clone&&seq%2===0?.5:0)),
+        reflections:bag.mirror?2*k:0,burst:!!bag.echo&&seq%4===0
+      }));
+    }
+  }
+  function fragments(g,b){
+    const angle=Math.atan2(b.vy,b.vx);
+    for(const turn of [-.46,0,.46]){
+      g.bolts.push(shot(b,angle+turn,174,b.power*Temper.value(g,'prism')/100*(b.attack.scale||1),{
+        small:true,attack:b.attack,fx:'prism',follow:!!g.inventory.compass,life:1.05,hit:new Set(b.hit)
+      }));
+    }
+  }
+  function impact(g,b,e){
+    if(b.book){b.hit.add(e.id);g.damage(e,b.power,false,0,'book');return}
+    const bag=g.inventory;b.hit.add(e.id);Attack.hit(g,e,b.power,b.attack,b.small?b.fx:b.returning?'return':b.banked?'mirror':'primary');
+    if(!b.small){
+      if(bag.prism&&!b.fractured){b.fractured=true;fragments(g,b)}
+      if(bag.coil&&!bag.mirror)arc(g,e,e,b.power*Temper.value(g,'coil')/100*(b.attack.scale||1),b.attack);
+      if(b.burst){
+        const radius=37;
+        const nearby=g.enemies.filter(other=>other!==e&&other.hp>0&&!other.shield&&distance(e,other)<radius);
+        nearby.sort((a,c)=>distance(e,a)-distance(e,c));
+        for(const other of nearby.slice(0,3)){
+          if(Attack.hit(g,other,b.power*Temper.value(g,'echo')/100*(b.attack.scale||1),b.attack,'echo')>0){
+            g.traces.push({x:e.x,y:e.y,tx:other.x,ty:other.y,fx:'echo',life:.15});
+          }
+        }
+        g.burst(e.x,e.y,'#79dacd',8);b.burst=false;
+      }
+    }
+  }
+  function turnBack(g,b){b.returning=true;const crescent=Temper.value(g,'crescent')/100*(b.attack.scale||1);if(b.bookReturn&&b.bookCrescent)b.naturalReturnPower=b.power*crescent;b.power*=b.bookReturn?b.bookReturn+(b.bookCrescent?crescent:0):crescent;b.hit.clear();b.life=2;b.travel=0}
+  function steer(b,a){
+    const current=Math.atan2(b.vy,b.vx),diff=Math.atan2(Math.sin(a-current),Math.cos(a-current));
+    return {current,diff};
+  }
+  function setAngle(b,a){b.vx=Math.cos(a)*b.speed;b.vy=Math.sin(a)*b.speed}
+  // Earliest contact on one simulation step. A near-tangent hit can lie between both frame positions.
+  function circleEntry(line,cx,cy,r){
+    const x=cx-line.x,y=cy-line.y,c=x*x+y*y-r*r;
+    if(c<=0)return 0;
+    const dx=line.tx-line.x,dy=line.ty-line.y,len2=dx*dx+dy*dy,along=x*dx+y*dy;
+    if(along<=0||!len2)return null;
+    const discriminant=along*along-len2*c;
+    if(discriminant<0)return null;
+    const t=(along-Math.sqrt(discriminant))/len2;
+    return t<=1?t:null;
+  }
+  function boltBarrier(g,line){
+    const {x,y,tx,ty}=line,dx=tx-x,dy=ty-y;
+    let first=null;
+    function keep(u,horizontal,vertical,prop=null){
+      if(u<0||u>1||first&&u>first.u)return;
+      if(first&&u===first.u){first.horizontal||=horizontal;first.vertical||=vertical;return}
+      first={u,horizontal,vertical,prop};
+    }
+    if(tx<15||tx>465)keep(((tx<15?15:465)-x)/dx,true,false);
+    if(ty<22||ty>283)keep(((ty<22?22:283)-y)/dy,false,true);
+    for(const prop of g.beds){
+      const contact=Paths.box(line,{x:prop.x-2,y:prop.y-2,w:prop.w+4,h:prop.h+4});
+      if(!contact||first&&contact.u>first.u)continue;
+      const hx=x+dx*contact.u,hy=y+dy*contact.u;
+      const cornerX=Math.max(prop.x,Math.min(hx,prop.x+prop.w));
+      const cornerY=Math.max(prop.y,Math.min(hy,prop.y+prop.h));
+      if(hx!==cornerX&&hy!==cornerY){
+        const u=circleEntry(line,cornerX,cornerY,2);
+        if(u!==null){const side=Math.abs(x+dx*u-cornerX)>=Math.abs(y+dy*u-cornerY);keep(u,side,!side,prop)}
+      }else keep(contact.u,contact.axis==='x',contact.axis==='y',prop);
+    }
+    return first;
+  }
+  function updateBolt(g,b,dt){
+    const p=b.attack.clone?b.attack.origin:g.player;b.age+=dt;b.life-=dt;
+    if(b.orbit>0){
+      b.orbit-=dt;const a=b.orbitStart+(1-b.orbit/.78)*Math.PI*2;
+      const x=p.x+Math.cos(a)*27,y=p.y+Math.sin(a)*27;
+      // Keep the orbit on the player's side of nearby cover.
+      const blocked=x<15||x>465||y<22||y>283||!g.clearPath(p,{x,y},2);
+      b.x=blocked?p.x:x;b.y=blocked?p.y:y;
+      if(!blocked)for(const e of g.enemies)if(e.hp>0&&!e.shield&&!b.hit.has(e.id)&&distance(b,e)<e.r+4){b.hit.add(e.id);Attack.hit(g,e,b.power*Temper.value(g,'moon')/100*(b.attack.scale||1),b.attack,'moon')}
+      if(b.orbit>0)return;
+      const target=!b.manual&&nearest(g,b);setAngle(b,target?angleTo(b,target):b.heading);b.hit.clear();
+    }
+    if(b.leaf&&!b.returning&&b.travel>=.56)turnBack(g,b);
+    if(b.returning){
+      if(distance(p,b)<9&&b.travel>.06){b.life=0;return}
+      setAngle(b,angleTo(b,p));
+    }else if(b.follow){
+      const target=nearest(g,b,190*Temper.value(g,'compass')/100,b.hit);if(target){const {current,diff}=steer(b,angleTo(b,target)),limit=(b.small?5:3.6)*Temper.value(g,'compass')/100*(b.attack.scale||1)*dt;setAngle(b,current+Math.max(-limit,Math.min(limit,diff)))}
+    }
+    if(b.curve&&!b.returning){
+      const delta=b.curve*(b.travel<.20?1:-1)*dt;
+      setAngle(b,Math.atan2(b.vy,b.vx)+delta);
+    }
+    const x=b.x,y=b.y,dx=b.vx*dt,dy=b.vy*dt;
+    const line={x,y,tx:x+dx,ty:y+dy},barrier=boltBarrier(g,line);
+    const hits=[];
+    b.travel+=dt;
+    for(const e of g.enemies){
+      if(e.hp<=0||e.shield||b.hit.has(e.id))continue;
+      const u=circleEntry(line,e.x,e.y,e.r+(b.lance?5:3));
+      if(u!==null&&(!barrier||u<barrier.u)&&g.clearPath(line,e,1))hits.push({e,u});
+    }
+    hits.sort((a,z)=>a.u-z.u||distance(line,a.e)-distance(line,z.e)||a.e.id-z.e.id);
+    for(const {e,u} of hits){
+      if(e.hp<=0||e.shield)continue;
+      if(b.leaf&&b.hit.size>=1+b.pierce)break;
+      b.x=x+dx*u;b.y=y+dy*u;
+      if(b.returnOnly&&!b.returning)continue;
+      impact(g,b,e);
+      if(b.leaf)continue;
+      if(b.pierce>0){b.pierce--;continue}
+      b.life=0;return;
+    }
+    if(!barrier){b.x=line.tx;b.y=line.ty;return}
+    if(barrier.prop)g.breakProp(barrier.prop,b.power);
+    // Stop just outside the surface, so a reflected bolt can leave it on the next step.
+    const safe=Math.max(0,barrier.u-.01/(Math.hypot(dx,dy)||1));
+    b.x=x+dx*safe;b.y=y+dy*safe;
+    if(b.reflections>0){
+      if(barrier.horizontal)b.vx=-b.vx;
+      if(barrier.vertical)b.vy=-b.vy;
+      if(!b.banked&&!g.inventory.coil)b.power*=1+.08*Temper.rank(g,'mirror')*(b.attack.scale||1);
+      b.reflections--;b.banked=true;
+      if(g.inventory.coil&&!b.attack.discharged){
+        b.attack.discharged=true;
+        arc(g,b,null,b.power*Temper.value(g,'coil')/100*(b.attack.scale||1),b.attack,true);
+      }
+    }else if(b.leaf&&!b.returning)turnBack(g,b);
+    else b.life=0;
+  }
+  function update(g,dt,overlaps,pauseMelee=false){
+    // Children start moving next frame, and can never split recursively.
+    Books.update(g);
+    const count=g.bolts.length;
+    for(let i=0;i<count;i++)updateBolt(g,g.bolts[i],dt);
+    g.bolts=g.bolts.filter(b=>b.life>0);
+    Toolbox.update(g,dt,pauseMelee||g.player.dashTime>0||!!g.repair);
+    Field.update(g,dt,Attack.hit);
+    Attack.updateBurns(g,dt);
+    g.traces=g.traces.filter(t=>(t.life-=dt)>0);
+  }
+  function describe(relics,bag,key){
+    if(Field.rules[key]&&bag.toolbox)return '정면 70도 공구함 타격에 유물 효과가 적용됩니다. '+relics[key].description;
+    const forms=Field.keys(bag);
+    if(key==='seed'&&forms.length)return bag.toolbox?'정면 70도로 공구함을 휘두르며 장착한 공격 유물의 효과를 적용합니다.':'획득한 공격 유물의 방식으로 공격합니다.';
+    const description=bag.toolbox&&Toolbox.descriptions[key]?Toolbox.descriptions[key]:relics[key].description;
+    if(bag.brokenMask&&key!=='brokenMask')return description.replaceAll('데하가','감정 방출이').replaceAll('데하와','감정 방출과').replaceAll('데하','감정 방출');
+    return bag.perfume?description.replaceAll('데하 대기시간','향수 대기시간').replaceAll('데하가 0.','향수가 0.').replaceAll('데하의 남은','향수의 남은').replaceAll('데하와 공구','향수와 공구'):description;
+  }
+  function describeCombo(bag,combo){
+    const pair=combo.a+':'+combo.b;
+    return (bag.toolbox&&Toolbox.pairDescriptions[pair])||combo.description;
+  }
+  return {newRelics,combos,active,potential,talents,targetPlan,aimAndFire,fire,cloneFire,update,describe,describeCombo};
+})();
+if(typeof module!=='undefined')module.exports=ThornGrafts;

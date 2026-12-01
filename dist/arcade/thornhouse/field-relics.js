@@ -1,0 +1,485 @@
+'use strict';
+const ThornFieldRelics=(()=>{
+  const Books=typeof module==='undefined'?ThornBooks:require('./spellbooks.js');
+  const base=typeof module==='undefined'?ThornPatterns:require('./attack-patterns.js');
+  const expansion=typeof module==='undefined'?ThornAttackExpansion:require('./attack-expansion.js');
+  const core=typeof module==='undefined'?ThornCoreTempering:require('./core-tempering.js');
+  const tempering=typeof module==='undefined'?ThornFieldTempering:require('./field-tempering.js');
+  const rules={...base,...expansion.rules};
+  const artIDs=new Map(Object.entries(rules).map(([id,rule])=>[rule,id]));
+  const paths=typeof module==='undefined'?ThornPaths:require('./attack-paths.js');
+  const relics=Object.fromEntries(Object.entries(rules).map(([id,p])=>[id,{name:p.name,description:p.description,category:'attack',limit:1}]));
+  const faucet='field01',fork='field41',tau=Math.PI*2;
+  const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  const angle=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x);
+  const keys=bag=>Object.keys(bag).filter(id=>rules[id]).sort();
+  const recipes=[
+    {a:faucet,b:fork,lead:faucet,name:'수압 작살',description:'물줄기가 피해를 줄 때마다 맞은 적에게 포크를 꽂습니다. 뒤쪽 적의 포크에는 관통으로 줄어든 피해가 기록됩니다.'},
+    {a:'field26',b:'field17',lead:'field26',name:'가시 방울',description:'도꼬마리가 적에게 3초간 붙습니다. 붙은 적이 피해를 받으면 그 적을 중심으로 방울 파동이 퍼져 주변 적을 공격합니다. 여러 적에게 붙어도 방울은 1.5초에 한 번만 울립니다.'},
+    {a:'field39',b:'field10',lead:'field39',name:'줄톱 덫',description:'겨눈 쪽에 톱줄을 겁니다. 처음 줄을 건드린 적에게 톱날이 걸려 0.2초마다 최대 세 번 갈아냅니다. 적이 줄을 벗어나면 톱날이 풀립니다.'},
+    ...expansion.recipes
+  ];
+  const pairKey=(a,b)=>[a,b].sort().join('+');
+  const recipeByPair=new Map(recipes.map(r=>[pairKey(r.a,r.b),r]));
+  function pair(a,b){return recipeByPair.get(pairKey(a,b))}
+  function preview(bag,id){return recipes.filter(r=>r.a===id&&bag[r.b]||r.b===id&&bag[r.a])}
+  function formFor(g){
+    const [first,second]=g.fieldSlots;
+    const recipe=second?pair(first,second):null;
+    return {lead:recipe?.lead||first||'seed',recipe:recipe||null};
+  }
+  function litTarget(g,origin,heading,reach,melee){
+    const targets=g.enemies.filter(e=>e.hp>0&&!e.shield&&dist(origin,e)<=reach+e.r&&g.clearPath(origin,e,1)&&(!melee||g.reaches(e))&&
+      (heading===undefined||Math.cos(angle(origin,e)-heading)>.60));
+    return targets.sort((a,b)=>Number(b.wind>0)-Number(a.wind>0)||dist(origin,a)-dist(origin,b))[0]||null;
+  }
+  function plan(g,aim,lead=formFor(g).lead){
+    const melee=!!g.inventory.toolbox,reach=melee?meleeRange(g):Infinity,manual=!!(aim.x||aim.y);
+    const targets=g.enemies.filter(e=>e.hp>0&&!e.shield&&dist(g.player,e)<=reach+e.r&&(!melee||g.reaches(e)));
+    const heading=manual?Math.atan2(aim.y,aim.x):0;
+    if(lead==='field66'){
+      const reach=melee?meleeRange(g):rules.field66.reach;
+      const target=litTarget(g,g.player,manual?heading:undefined,reach,melee);
+      return {target,angle:target?angle(g.player,target):manual?heading:undefined};
+    }
+    const guided=g.inventory.compass&&!g.inventory.prism;
+    const guide=guided ? .58*core.value(g,'compass')/100 : .28;
+    const target=targets.filter(e=>!manual||Math.abs(Math.atan2(Math.sin(angle(g.player,e)-heading),Math.cos(angle(g.player,e)-heading)))<guide)
+      .sort((a,b)=>dist(g.player,a)-dist(g.player,b))[0]||null;
+    return {target,angle:target&&(!manual||guided)?angle(g.player,target):manual?heading:undefined};
+  }
+  function meleeRange(g){return 49+(g.inventory.compass&&!g.inventory.prism?6*core.value(g,'compass')/100:0)}
+  function stroke(g,cast,p,shape,weight,opts={}){
+    const melee=cast.melee,wide=shape==='saw'?2:1;
+    const reach=opts.reach??(melee?Math.min(cast.reach,p.reach*.28):p.reach);
+    const start=opts.origin||cast.origin;
+    const s={...start,visualId:p.visualId||artIDs.get(p),reach,width:(melee?Math.min(5,p.width):p.width)*wide,angle:cast.angle+(opts.turn||0),
+      offset:0,spin:p.spin||1,shape,cast,power:cast.power*weight,
+      scale:cast.scale,duration:shape==='beam'?.09:p.duration*(melee?.79:1),age:-(opts.delay||0),
+      color:p.color,glyph:p.glyph,
+      hit:new Set(),blocks:new Set(),stopped:new Set(),last:null,
+      maxHits:shape==='fork'?1:Infinity,
+      pin:opts.pin,sideEffect:!!opts.sideEffect};
+    if(melee&&cast.owner===g.player)s.followPlayer=true;
+    g.patternStrokes.push(s);
+    return s;
+  }
+  // Memory belongs to the caster, so a perfume double cannot spend the player's feathers or ink.
+  function casterMemory(g,owner){
+    g.fieldMemory??=new WeakMap();
+    if(!g.fieldMemory.has(owner))g.fieldMemory.set(owner,{feathers:0,sequences:{}});
+    return g.fieldMemory.get(owner);
+  }
+  function weaponStroke(g,c,id,shape,weight,opts){
+    const p=rules[id],s=stroke(g,c,p,shape,weight,opts);
+    s.weapon=id;
+    if(expansion.rules[id])expansion.init(g,s);
+    switch(id){
+      case 'field10': case 'field26':
+        s.maxHits=1;s.power*=c.recipe?.lead==='field26'?.77:id==='field10'?.55:.53;break;
+      case 'field11':
+        s.bladeLanes=new Map();s.doubleCuts=new Set();break;
+      case 'field16':
+        s.precise=c.attack.clone||Math.hypot(g.velocity.x,g.velocity.y)<1;break;
+      case 'field28': case 'field39': {
+        s.followPlayer=false;
+        const d=s.reach*(id==='field28'?.53:.89);
+        const line={x:s.x,y:s.y,tx:s.x+Math.cos(s.angle)*d,ty:s.y+Math.sin(s.angle)*d};
+        const block=nearestBlock(g,line),t=block?Math.max(0,block.u-2/d):1;
+        s.anchor={x:s.x+(line.tx-s.x)*t,y:s.y+(line.ty-s.y)*t};
+        s.duration=id==='field28'?2.12:1.2;
+        if(id==='field39')s.power*=.81;
+        if(c.recipe?.lead==='field39'){s.maxHits=1;s.power*=.78}
+        break;
+      }
+      case 'field47':
+        s.winding=true;s.followPlayer=false;break;
+      case 'field66': {
+        const e=litTarget(g,s,s.angle,s.reach,c.melee);
+        s.signal=e||null;s.countering=e?.wind>0;
+        s.signalPower=e?.wind>0?1+.68*c.scale:.78;break;
+      }
+      case 'field55':
+        c.featherFlights=(c.featherFlights||0)+1;break;
+      case 'field64': {
+        const dx=Math.cos(s.angle),dy=Math.sin(s.angle);
+        const lane=g.enemies.filter(e=>{
+          const x=e.x-s.x,y=e.y-s.y,d=x*dx+y*dy;
+          return e.hp>0&&!e.shield&&d>0&&d<s.reach+e.r&&Math.abs(x*dy-y*dx)<s.width+e.r&&g.clearPath(s,e,1);
+        }).sort((a,b)=>dist(b,s)-dist(a,s));
+        if(lane.length){
+          const from=lane[0],d=Math.min(s.reach,dist(s,from));
+          s.x+=dx*d;s.y+=dy*d;s.angle+=Math.PI;s.reach=d;s.followPlayer=false;
+        }
+        break;
+      }
+      case 'field82': {
+        if(c.sandSet)break;
+        c.sandSet=true;
+        const last=c.memory.sand;
+        if(last){
+          const replay=stroke(g,c,p,shape,weight*.45*c.scale,{...opts,origin:last,turn:last.angle-c.angle,delay:.16});
+          replay.followPlayer=false;
+        }
+        c.memory.sand={x:s.x,y:s.y,angle:s.angle};
+        break;
+      }
+    }
+    return s;
+  }
+  function cast(g,origin,heading,clone,attack,hit){
+    const {lead,recipe}=formFor(g),p=rules[lead],shape=p.shape;
+    const scale=clone?.5:1,melee=!!g.inventory.toolbox&&!clone;
+    const memory=casterMemory(g,origin),seq=(memory.sequences[lead]||0)+1;
+    memory.sequences[lead]=seq;
+    const mainScale=lead===fork?1:tempering.ratio(g,lead,scale);
+    const partner=recipe&&(recipe.a===lead ? recipe.b : recipe.a);
+    const partnerRatio=partner?tempering.ratio(g,partner,scale):1;
+    const c={mainScale,partnerRatio,origin:{x:origin.x,y:origin.y},owner:origin,angle:heading,attack,melee,scale,seq,recipe,
+      reach:melee?attack.reach:Infinity,power:g.attackPower*(clone?core.value(g,'perfume')/100:1),
+      fork:lead===fork||recipe?.b===fork,faucet:lead===faucet,memory,pinned:new Set()};
+    attack.bookHeading=heading;attack.clone=clone;attack.scale=scale;attack.origin=c.origin;
+    const s=weaponStroke(g,c,lead,shape,mainScale,{pin:c.fork});
+    if(lead===faucet&&!clone&&!melee){
+      stopWater(g);
+      s.flowing=true;g.waterStream=s;
+    }
+    if(melee){
+      g.swings.push({x:origin.x,y:origin.y,angle:heading,reach:c.reach,arc:paths.toolboxArc,
+        kind:'swing',fx:'prism',tint:p.color,life:.19,duration:.19});
+      const victims=g.enemies.filter(e=>reachable(g,s,e)).sort((a,b)=>dist(origin,a)-dist(origin,b));
+      if(victims.length&&lead==='atk04')s.beads=1;
+      for(const e of victims){
+        if(s.hit.has(e.id))continue;
+        mark(g,s,{x:origin.x,y:origin.y,tx:e.x,ty:e.y},true,.15);
+        impact(g,s,e,hit);
+        if(s.latched||s.hit.size>=s.maxHits)break;
+      }
+      if(!victims.length||c.faucet)s.finished=true;
+    }
+  }
+  const walls=[{x:-1024,y:-1024,w:1039,h:2048},{x:465,y:-1024,w:1024,h:2048},
+    {x:15,y:-1024,w:450,h:1046},{x:15,y:283,w:450,h:1024}];
+  function nearestBlock(g,line){
+    let first=null;
+    for(const b of [...g.beds,...walls]){
+      const contact=paths.box(line,b);
+      if(contact&&(!first||contact.u<first.u))first={...contact,b};
+    }
+    return first;
+  }
+  function clipLine(line,block){
+    const u=block?.u??1;
+    return {...line,tx:line.x+(line.tx-line.x)*u,ty:line.y+(line.ty-line.y)*u};
+  }
+  function mark(g,s,line,head,life=.11,lane=0,detail=''){
+    const beam=s.shape==='beam';
+    // A lane can emit both a connecting segment and its tip in one frame.
+    // The painter keeps their shared tip single while preserving every clipped trail.
+    const tips=s.visualTips??=[];
+    const tipKey=head?(tips[lane]??={}):null;
+    const m={...line,head,tipKey,lane,detail,shape:s.shape,visualId:s.visualId,glyph:s.glyph,
+      harpoon:beam&&s.pin,color:s.color,width:s.width,life,maxLife:life,beam,clone:s.cast.attack.clone,angle:s.angle};
+    if(!s.cast.melee||paths.inSwing(g.player,s.cast.angle,{x:line.tx,y:line.ty,r:1},s.cast.reach))g.patternMarks.push(m);
+    return m;
+  }
+  function branch(g,s,from,shape,ratio,turn=0,range=80){
+    const c=s.cast,p={glyph:'shard',color:s.color,width:4,duration:.27};
+    const child=stroke(g,c,p,shape,ratio*c.scale,{origin:{x:from.x,y:from.y},reach:c.melee?Math.min(range,26):range,
+      turn,sideEffect:true});
+    if(from.id!==undefined)child.hit.add(from.id);
+    return child;
+  }
+  function reachable(g,s,e){
+    return e.hp>0&&!e.shield&&(!s.cast.melee||paths.inSwing(g.player,s.cast.angle,e,s.cast.reach)&&g.reaches(e));
+  }
+  function secondary(g,s,e,power,hit){
+    if(reachable(g,s,e))hit(g,e,power,s.cast.attack,'pattern');
+  }
+  function onWeaponHit(g,s,e,hit){
+    const c=s.cast,mem=c.memory;
+    switch(s.weapon){
+      case 'field26':
+        if(c.recipe?.lead==='field26')break;
+        // The uncombined burr latches until it splits or pricks its host.
+      case 'field10': case 'field39':
+        if(s.weapon==='field39'&&c.recipe?.lead!=='field39')break;
+        s.latched=e;s.latchTime=0;s.ticks=0;break;
+      case 'field49': {
+        if(c.inked)break;
+        c.inked=true;
+        const old=mem.ink;
+        if(old&&old.id!==e.id&&g.clearPath(old,e,1)){
+          const line={x:old.x,y:old.y,tx:e.x,ty:e.y};
+          mark(g,s,line,false,.21,0,'ink');
+          for(const o of g.enemies){
+            if(o!==e&&o.id!==old.id&&paths.intersects(line,o,3)!==null)secondary(g,s,o,s.power*.58*c.scale,hit);
+          }
+        }
+        mem.ink={x:e.x,y:e.y,id:e.id};break;
+      }
+      case 'field55':
+        if(!c.crownHit){
+          c.crownHit=true;
+          for(let i=0;i<mem.feathers;i++)branch(g,s,e,'lance',s.power/c.power*.36,(i-(mem.feathers-1)/2)*.31,85);
+          mem.feathers=0;
+        }
+        break;
+      case 'field73':
+        if(e.hp<=0&&!c.germinated){
+          c.germinated=true;
+          for(const turn of [-.62,0,.62])branch(g,s,e,'lance',s.power/c.power*.45,turn,87);
+        }
+        break;
+    }
+  }
+  function impact(g,s,e,hit){
+    if(s.cast.melee&&!reachable(g,s,e))return;
+    const c=s.cast,index=s.hit.size;
+    const falloff=c.faucet&&s.shape==='beam'?1-Math.min(5,index)*.15:1;
+    const pin=s.pin&&!c.pinned.has(e.id);if(pin)c.pinned.add(e.id);
+    let modifier=1;
+    if(s.weapon==='field16'&&s.precise&&!g.enemies.some(other=>other!==e&&other.hp>0&&dist(e,other)<52))modifier+=.55*c.scale;
+    if(s.weapon==='field17')modifier=.72*(1+Math.min(1,dist(s,e)/s.reach)*c.scale);
+    if(s.weapon==='field11'&&s.hit.has(e.id)){modifier=.55*c.scale;s.doubleCuts.add(e.id)}
+    if(expansion.rules[s.weapon])modifier*=expansion.modifier(g,s,e);
+    // Attach before damage so the hit that plants the burr can ring the bell.
+    if(s.weapon==='field26'&&c.recipe?.lead==='field26'){
+      const prior=e.bellBurr;
+      if(!prior||prior.until<=g.clock||!c.attack.clone||prior.stroke.cast.attack.clone)e.bellBurr={stroke:s,until:g.clock+3};
+      else prior.until=g.clock+3;
+    }
+    const dealt=hit(g,e,s.power*falloff*modifier,c.attack,s.burrWave?'bellWave':pin?'fork':'pattern');
+    s.hit.add(e.id);
+    if(!dealt||s.sideEffect)return;
+    onWeaponHit(g,s,e,hit);
+    if(expansion.rules[s.weapon])expansion.onHit(g,s,e);
+    if(s.shape==='chain'&&s.hit.size<4){
+      const next=g.enemies.filter(o=>!s.hit.has(o.id)&&o.hp>0&&!o.shield&&dist(e,o)<(c.melee?26:86)&&g.clearPath(e,o,1)&&(!c.melee||dist(g.player,o)<=c.reach+o.r&&g.reaches(o)))
+        .sort((a,b)=>dist(e,a)-dist(e,b))[0];
+      if(next){
+        mark(g,s,{x:e.x,y:e.y,tx:next.x,ty:next.y},true,.18);
+        impact(g,s,next,hit);
+      }
+    }
+  }
+  function sweep(g,s,line,lane,hit){
+    const c=s.cast,dx=line.tx-line.x,dy=line.ty-line.y;
+    const block=nearestBlock(g,line),u=block?.u??1;
+    const visible=clipLine(line,block);
+    const hits=[];
+    for(const e of g.enemies){
+      const secondBlade=s.bladeLanes?.has(e.id)&&s.bladeLanes.get(e.id)!==lane&&!s.doubleCuts.has(e.id);
+      if(e.hp<=0||e.shield||s.hit.has(e.id)&&!secondBlade||c.melee&&(dist(g.player,e)>c.reach+e.r||!g.reaches(e)))continue;
+      const progress=paths.intersects(line,e,s.width);
+      if(progress!==null&&progress<=u&&(!block||g.clearPath({x:line.x,y:line.y},e,1)))hits.push({progress,e});
+    }
+    hits.sort((a,b)=>a.progress-b.progress||dist(line,a.e)-dist(line,b.e));
+    for(const {e} of hits){
+      if(s.hit.size>=s.maxHits)break;
+      if(e.hp>0&&(!s.hit.has(e.id)||s.bladeLanes&&!s.doubleCuts.has(e.id))){
+        if(s.bladeLanes&&!s.bladeLanes.has(e.id))s.bladeLanes.set(e.id,lane);
+        impact(g,s,e,hit);
+        if(s.weapon==='atk14'){
+          s.stopped.add(lane);
+          visible.tx=e.x;visible.ty=e.y;
+          if(s.hit.size>=s.maxHits)s.finished=true;
+          return visible;
+        }
+      }
+      if(s.finished){visible.tx=e.x;visible.ty=e.y;break}
+      if(s.hit.size>=s.maxHits){visible.tx=e.x;visible.ty=e.y;s.finished=!s.latched;break}
+    }
+    if(block&&!s.finished&&!s.latched){
+      if(!s.blocks.has(block.b)){
+        s.blocks.add(block.b);
+        if(g.beds.includes(block.b)&&(!c.melee||paths.inSwing(g.player,c.angle,{x:visible.tx,y:visible.ty,r:1},c.reach))){
+          if(s.weapon==='atk13'&&!s.cast.soil&&Number.isFinite(block.b.hp))c.memory.soil=true;
+          g.breakProp(block.b,s.power);
+        }
+        if(s.weapon==='field04'&&!s.shattered){
+          s.shattered=true;
+          for(const sign of [-1,1]){
+            const along=block.axis==='x'?sign*Math.PI/2:sign<0?Math.PI:0;
+            const inside={x:visible.tx-Math.sign(dx)*(block.axis==='x'?3:0),y:visible.ty-Math.sign(dy)*(block.axis==='y'?3:0)};
+            branch(g,s,inside,'lance',s.power/c.power*.52,along-c.angle,74);
+          }
+        }
+      }
+      s.stopped.add(lane);
+    }
+    return visible;
+  }
+  function tickLatch(g,s,dt,hit){
+    const e=s.latched;
+    if(!reachable(g,s,e)){s.finished=true;return}
+    s.latchTime+=dt;
+    mark(g,s,{x:e.x-2,y:e.y,tx:e.x+2,ty:e.y},true,.07,0,'latch');
+    if(s.weapon==='field10'||s.weapon==='field39'){
+      if(s.weapon==='field39'){
+        const line={x:s.x,y:s.y,tx:s.anchor.x,ty:s.anchor.y};
+        if(paths.intersects(line,e,s.width)===null||!g.clearPath(s,e,1)){s.finished=true;return}
+        mark(g,s,line,false,.06,0,'wire');
+      }
+      while(s.ticks<3&&s.latchTime+1e-8>=(s.ticks+1)*.2){
+        const power=s.weapon==='field39'?s.power/s.cast.mainScale*s.cast.partnerRatio:s.power;
+        secondary(g,s,e,power*.47*s.scale,hit);s.ticks++;
+      }
+      s.finished=s.ticks===3;
+      return;
+    }
+    const radius=s.cast.melee?22:37;
+    const neighbor=g.enemies.find(o=>o!==e&&reachable(g,s,o)&&dist(o,e)<=radius&&g.clearPath(e,o,1));
+    if(neighbor){
+      const burst=branch(g,s,e,'ring',s.power/s.cast.power*1.2,0,radius);
+      burst.hit.clear();s.finished=true;
+    }else if(s.latchTime>=1){
+      secondary(g,s,e,s.power*.95*s.scale,hit);s.finished=true;
+    }
+  }
+  function tickPlacement(g,s,dt,hit){
+    const a=s.anchor,wire=s.weapon==='field39';
+    const line={x:s.x,y:s.y,tx:a.x,ty:a.y};
+    if(wire){
+      const visible=sweep(g,s,line,0,hit);
+      mark(g,s,visible,true,dt*1.5,0,'wire');
+    }else{
+      mark(g,s,{x:a.x-2,y:a.y,tx:a.x,ty:a.y},true,.065,0,'mine');
+      const radius=s.cast.melee?19:34;
+      if(s.age>=.12&&g.enemies.some(e=>reachable(g,s,e)&&dist(a,e)<radius+e.r&&g.clearPath(a,e,1))){
+        const blast=stroke(g,s.cast,rules.field28,'ring',s.power/s.cast.power*1.18,{origin:a,reach:radius+9,pin:s.pin});
+        blast.followPlayer=false;blast.duration=.19;s.finished=true;
+      }
+    }
+    if(s.age>=s.duration)s.finished=true;
+  }
+  function tickWinding(g,s,hit){
+    const radius=s.cast.melee?15:29;
+    const intruder=g.enemies.filter(e=>reachable(g,s,e)&&dist(e,s)<radius+e.r&&g.clearPath(s,e,1))
+      .sort((a,b)=>dist(s,a)-dist(s,b))[0];
+    const a=s.age*tau/.55;
+    mark(g,s,{x:s.x,y:s.y,tx:s.x+Math.cos(a)*6,ty:s.y+Math.sin(a)*6},true,.07);
+    if(intruder){
+      mark(g,s,{x:s.x,y:s.y,tx:intruder.x,ty:intruder.y},true,.12);
+      s.power*=.80;impact(g,s,intruder,hit);s.finished=true;
+    }else if(s.age>=.55){
+      s.winding=false;s.age=0;s.power*=1+.48*s.scale;
+    }
+  }
+  function tickSignal(g,s,hit){
+    const e=s.signal;
+    if(!e||!reachable(g,s,e)){s.finished=true;return}
+    const a=s.age*6;
+    mark(g,s,{x:e.x+Math.cos(a)*8,y:e.y-e.r-2+Math.sin(a)*3,tx:e.x,ty:e.y-e.r},true,.075);
+    if(s.countering?e.wind<=.075:s.age>=.09){
+      if(g.clearPath(s,e,1)){
+        mark(g,s,{x:s.x,y:s.y,tx:e.x,ty:e.y},false,.13);
+        s.power*=s.signalPower;impact(g,s,e,hit);
+      }
+      s.finished=true;
+    }
+  }
+  const expansionApi={sweep,mark,reachable,impact};
+  function stopWater(g){
+    if(!g.waterStream)return;
+    g.waterStream.finished=true;
+    g.waterStream=null;
+    g.patternMarks=g.patternMarks.filter(m=>m.detail!=='flow');
+  }
+  function flow(g,s,dt,hit){
+    if(!s.flowing){stopWater(g);return}
+    s.flowing=false;
+    const c=s.cast;
+    s.x=c.origin.x=g.player.x;s.y=c.origin.y=g.player.y;
+    const line=paths.frame(s,0)[0];
+    const due=g.nextWaterTick??g.clock;
+    let visible;
+    if(g.clock+1e-8>=due){
+      // Carry the sub-frame remainder, but never bank hits while the stream is off.
+      g.nextWaterTick=(g.clock-due>dt+1e-8?g.clock:due)+.25;
+      s.hit.clear();s.stopped.clear();s.blocks.clear();c.pinned.clear();c.attack.first=null;
+      s.power=g.attackPower*tempering.ratio(g,faucet,1);
+      Books.cast(g,s.angle);
+      visible=sweep(g,s,line,0,hit);
+    }else{
+      visible=clipLine(line,nearestBlock(g,line));
+    }
+    mark(g,s,visible,true,dt+1,0,'flow');
+  }
+  function advance(g,s,dt,hit){
+    if(s.finished)return;
+    if(s===g.waterStream){flow(g,s,dt,hit);return}
+    if(s.cast.melee&&g.player.dashTime>0){s.finished=true;return}
+    if(s.followPlayer&&!s.sideEffect){s.x=g.player.x;s.y=g.player.y}
+    s.age+=dt;if(s.age<0)return;
+    if(expansion.rules[s.weapon]&&expansion.tick(g,s,dt,hit,expansionApi))return;
+    if(s.latched){tickLatch(g,s,dt,hit);return}
+    if(s.anchor){tickPlacement(g,s,dt,hit);return}
+    if(s.winding){tickWinding(g,s,hit);return}
+    if(s.weapon==='field66'){tickSignal(g,s,hit);return}
+    const t=Math.min(1,s.age/s.duration);
+    if(s.weapon==='field35'&&!s.cast.attack.clone&&Math.hypot(g.velocity.x,g.velocity.y)>1){
+      const delta=Math.atan2(g.velocity.y,g.velocity.x)-s.angle;
+      s.angle+=Math.max(-2*dt,Math.min(2*dt,Math.atan2(Math.sin(delta),Math.cos(delta))))*s.scale;
+    }
+    if((g.inventory.compass&&!g.inventory.prism)&&s.shape!=='beam'&&!s.burrWave){
+      const first=s.last?.[0],from=first?{x:first.tx,y:first.ty}:s;
+      const target=g.enemies.filter(e=>e.hp>0&&!e.shield&&!s.hit.has(e.id)).sort((a,b)=>dist(from,a)-dist(from,b))[0];
+      if(target){const delta=angle(s,target)-s.angle,turn=1.3*dt*core.value(g,'compass')/100;s.angle+=Math.max(-turn,Math.min(turn,Math.atan2(Math.sin(delta),Math.cos(delta))))*s.scale}
+    }
+    const frameAt=t=>(expansion.rules[s.weapon]&&expansion.frame(g,s,t))||paths.frame(s,t);
+    const frame=frameAt(t),last=s.last||frameAt(0);
+    for(let i=0;i<frame.length&&!s.finished;i++){
+      if(s.stopped.has(i))continue;
+      const line=frame[i],old=last[i];
+      // Moving heads sweep the space between frames; instant beams and annular fronts test their entire segment.
+      if(s.shape!=='beam'&&!s.last&&old&&!g.clearPath(s,{x:old.x,y:old.y},1)){s.stopped.add(i);continue}
+      if(line.head&&s.shape!=='beam'&&old){
+        const link={x:old.tx,y:old.ty,tx:line.tx,ty:line.ty};
+        const track=sweep(g,s,link,i,hit);
+        mark(g,s,track,true,.11,i);
+        if(s.latched)break;
+        if(s.stopped.has(i)||s.finished)continue;
+      }
+      if(s.shape!=='beam'&&!line.head&&!g.clearPath(s,{x:line.x,y:line.y},1))continue;
+      if(s.stopped.has(i)||s.finished)continue;
+      if(line.x!==line.tx||line.y!==line.ty||s.shape==='beam'){
+        const visible=sweep(g,s,line,i,hit);mark(g,s,visible,line.head||(s.shape==='beam'&&s.stopped.has(i)),s.shape==='beam'?.16:line.head?.09:dt*1.45,i);
+        if(s.shape==='beam'&&s.stopped.has(i))break;
+      }
+    }
+    s.last=frame;if(!s.latched&&(s.shape==='beam'||t>=1))s.finished=true;
+  }
+  function damaged(g,e,source){
+    const burr=e.bellBurr;
+    if(source==='bellWave'||!burr||burr.until<=g.clock||g.bellReady>g.clock+1e-8)return;
+    const carrier=burr.stroke,c=carrier.cast;
+    g.bellReady=g.clock+1.5;
+    const wave=stroke(g,c,rules.field17,'ring',.85*c.scale*c.partnerRatio,{origin:{x:e.x,y:e.y},
+      reach:c.melee?27:56,sideEffect:true});
+    wave.followPlayer=false;wave.burrWave=true;wave.duration=.28;wave.hit.add(e.id);
+  }
+  function update(g,dt,hit){
+    g.patternMarks=g.patternMarks.filter(m=>m.detail!=='flow'&&(m.life-=dt)>0);
+    for(const enemy of g.enemies){
+      const burr=enemy.bellBurr;
+      if(!burr)continue;
+      if(enemy.hp<=0||burr.until<=g.clock){delete enemy.bellBurr;continue}
+      mark(g,burr.stroke,{x:enemy.x-1,y:enemy.y,tx:enemy.x+1,ty:enemy.y},true,.06,0,'latch');
+    }
+    const n=g.patternStrokes.length;
+    for(let i=0;i<n;i++){
+      const s=g.patternStrokes[i];advance(g,s,dt,hit);
+      if(s.finished&&s.weapon==='field55'){
+        if(--s.cast.featherFlights===0&&!s.cast.crownHit){
+          const mem=s.cast.memory;mem.feathers=Math.min(3,mem.feathers+1);
+        }
+      }
+    }
+    g.patternStrokes=g.patternStrokes.filter(s=>!s.finished);
+  }
+  // The recorded threshold grows independently of the damage and the slowing debuff.
+  function forkRecordScale(g,pinScale){return tempering.ratio(g,fork,pinScale)}
+  return {rules,relics,recipes,preview,formFor,plan,cast,stopWater,update,damaged,pair,keys,forkRecordScale};
+})();
+if(typeof module!=='undefined')module.exports=ThornFieldRelics;
