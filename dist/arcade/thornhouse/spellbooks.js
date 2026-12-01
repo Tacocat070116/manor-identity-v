@@ -30,7 +30,16 @@ const ThornBooks=(()=>{
       g.bolts=g.bolts.filter(b=>{
         if(b.book)return false;
         if(!b.bookReturn)return true;
-        if(b.returning&&!b.bookCrescent)return false;
+        if(!b.bookCrescent){
+          if(b.returning)return false;
+          // A book-guided shot can keep flying after it spends its last ordinary hit.
+          // Orbital contacts happen before launch and do not use piercing charges.
+          const spent=b.orbit>0?0:b.hit?.size||0;
+          if(spent){
+            if(spent>(b.pierce||0))return false;
+            b.pierce-=spent;
+          }
+        }
         if(b.returning)b.power=b.naturalReturnPower;
         b.leaf=!!b.bookCrescent;
         delete b.bookReturn;delete b.bookCrescent;delete b.naturalReturnPower;

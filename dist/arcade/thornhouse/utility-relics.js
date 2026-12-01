@@ -16,7 +16,7 @@ const ThornUtility=(()=>{
     [15,'조각 다듬낫','유물 제작에 필요한 조각을 하나 줄입니다. 두 번 제작할 때마다 절약량이 하나씩 늘어나며 최대 네 조각을 절약합니다.'],
     [18,'파수꾼의 풍경','현재 전투에 증원이 남았는지, 현재 적 몇 기를 처치하면 도착하는지 알려줍니다.'],
     [19,'선발대 호각','증원이 남은 전투 중 일시 정지 창에서 호각을 불면 두 무리를 한꺼번에 상대합니다. 승리하면 위험 수당 2코인을 받습니다.'],
-    [20,'재추첨 손종','층마다 한 번, 보상 후보를 잡동사니와 획득 가능한 유물 중에서 다시 뽑습니다. 다른 후보가 적으면 남은 자리는 기존 후보로 채웁니다.'],
+    [20,'재추첨 손종','층마다 한 번, 잡동사니·마법서·유물 중에서 보상 후보를 다시 뽑습니다. 새 후보가 부족하면 기존 후보로 남은 자리를 채웁니다.'],
     [21,'이슬 증류기','클리어한 방에서 남은 하트나 샘물 하나를 유물 조각 하나로 증류할 수 있습니다. 방마다 한 번 사용합니다.'],
     [22,'조각 부르는 차임','빈 공간에 공구를 쓰면 140px 안에 흩어진 유물 조각들이 발밑에 모입니다. 재사용 4초.'],
     [23,'합창단의 예약종','보상 후보 중 유물 하나를 예약한 뒤 다른 보상을 고르세요. 다음 선택 때도 획득할 수 있으면 예약한 유물이 다시 등장합니다.'],
@@ -26,7 +26,7 @@ const ThornUtility=(()=>{
     [29,'사향 완두','전투 중 일시 정지해 발밑에 향씨를 놓습니다. 2.4초 동안 90px 안의 일반 적을 씨앗 쪽으로 끌어당깁니다. 방마다 한 번 사용합니다.'],
     [30,'울타리 솔방울','일시 정지 창에서 앞쪽 빈 바닥에 부술 수 있는 뿌리 엄폐물을 세웁니다. 방마다 한 번 심을 수 있습니다.'],
     [31,'발자국 엉겅퀴','걸어온 자리에 발자국을 기억합니다. 일시 정지 창에서 1.5초 전의 위치로 돌아갈 수 있습니다. 방마다 한 번 사용합니다.'],
-    [32,'매듭 연밥','클리어한 막다른 방에서 일시 정지하면 최근 경로를 거슬러 가장 가까운 방문 완료 갈림방으로 돌아갑니다.'],
+    [32,'매듭 연밥','클리어한 막다른 방에서 일시 정지하면, 이미 지나온 길로 연결된 가장 가까운 갈림방으로 돌아갑니다.'],
     [33,'길잡이 댕기','다시 들어온 클리어 방 안에서는 걷는 속도가 30% 빨라집니다. 처음 여는 방에서는 평소 속도로 걷습니다.'],
     [34,'외상 비단띠','항아리에서 탐사 중 딱 한 번 4코인을 빌립니다. 이후 줍는 코인 다섯 개로 외상을 자동 상환합니다.'],
     [36,'온실 순찰대 견장','한 층의 미니보스와 중간보스를 모두 쓰러뜨리면 특성 한 점을 받습니다. 같은 층에서는 다시 받을 수 없습니다.']
@@ -50,6 +50,7 @@ const ThornUtility=(()=>{
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   const nearest=(list,point,loc=x=>x)=>list.reduce((a,b)=>!a||dist(loc(b),point)<dist(loc(a),point)?b:a,null);
   const trinkets=typeof module==='undefined'?ThornTrinkets:require('./trinkets.js');
+  const books=typeof module==='undefined'?ThornBooks:require('./spellbooks.js');
   const catalog=()=>typeof module==='undefined'?ThornGame.RELICS:require('./engine.js').RELICS;
   const market=()=>typeof module==='undefined'?ThornMarket:require('./market.js');
   const route=(g,find,depth=1)=>{
@@ -106,15 +107,15 @@ const ThornUtility=(()=>{
     expansion.event(g,type,data);
     const s=state(g),r=g.room;
     if(type==='enter'){
+      if(s.prior!==r&&s.prior?.uRush&&!s.prior.clear)s.prior.uRush=false;
       if(has(g,5)&&s.prior!==r&&s.prior?.clear&&s.priorFloor===g.floor&&!s.prior.uSent){
-        const i=s.prior.drops.findIndex(d=>d.kind==='coin');
-        if(i>=0){const batch=s.prior.drops.filter(d=>d.kind==='coin').slice(0,value(g,5));
+        const batch=s.prior.drops.filter(d=>d.kind==='coin').slice(0,value(g,5));
+        if(batch.length){
           for(const coin of batch){s.prior.drops.splice(s.prior.drops.indexOf(coin),1);r.drops.push({...coin,x:g.player.x,y:g.player.y})}
           s.prior.uSent=true;log(g,'까치가 남겨둔 코인을 가져왔습니다.')}
       }
       s.prior=r;s.priorFloor=g.floor;s.revisited=!data.fresh;s.trail=[];s.scent=null;
     }
-    if(type==='chosen'&&data.key===id(5)){s.prior=r;s.priorFloor=g.floor}
     if(type==='chosen'){
       if(s.nextBook===data.key)s.nextBook=null;
       if(s.bookChoice){
@@ -231,13 +232,16 @@ const ThornUtility=(()=>{
     if(s.markFloor===g.floor&&s.mark!==undefined)return route(g,b=>b.id===s.mark);
   }
   function rewind(g){
-    const q=g.utilityState?.trail?.[0];if(!q||g.clock-q.time<value(g,23)||dist(q,g.player)<12)return null;
+    const q=g.utilityState?.trail?.[0];if(!q||g.clock-q.time<value(g,23)||dist(q,g.player)===0)return null;
     return g.beds.some(b=>q.x>b.x-7&&q.x<b.x+b.w+7&&q.y>b.y-7&&q.y<b.y+b.h+7)?null:q;
   }
   function actions(g,context){
     const a=expansion.actions(g,context),r=g.room,s=g.utilityState||{},add=(id,label)=>a.push({id,label});
     if(context==='reward'&&g.phase==='reward'){
-      if(has(g,14)&&(s.rollFloor===g.floor?(s.rollCount||1):0)<value(g,14)&&(Object.keys(trinkets.catalog).some(k=>!g.offers.includes(k))||Object.entries(catalog()).some(([k,item])=>item.category!=='character'&&g.canChoose(k)&&!g.offers.includes(k))))add('reroll','손종 · 보상 다시 뽑기');
+      if(has(g,14)&&(s.rollFloor===g.floor?(s.rollCount||1):0)<value(g,14)){
+        const unseen=key=>!g.offers.includes(key)&&g.canChoose(key);
+        if([trinkets.catalog,books.catalog,catalog()].some(pool=>Object.keys(pool).some(unseen)))add('reroll','손종 · 보상 다시 뽑기');
+      }
       if(has(g,17))for(const k of g.offers)if(Object.hasOwn(catalog(),k)&&s.bookChoice!==k)add('reserve:'+k,'다음에 다시 보기 · '+catalog()[k].name);
     }
     if(context==='shop'&&g.phase==='shop'&&market().near(g)){

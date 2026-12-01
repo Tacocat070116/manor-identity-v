@@ -415,8 +415,7 @@
    },null,previous);
    utilityActions('reward');
  }
- function closeShop(){if(game.phase==='shop')game.phase='play';closeDialog()}
- function closeSmith(){if(game.phase==='smith')game.phase='play';closeDialog()}
+ function closeTrade(){if(game.phase===dialogKind)game.phase='play';closeDialog()}
  function smithValue(value,unit){return Number(value.toFixed(4)).toLocaleString('ko-KR',{maximumFractionDigits:4})+unit}
  function tradeShelf(title,icon){
    const heading=inner.querySelector('h2'),badge=document.createElement('img');
@@ -465,7 +464,7 @@
        onBuy:()=>{if(market.purchase(game,id)){category=item.kind;selected=id;closeDialog();events()}else shop()}});
    }
    utilityActions('shop',list);
-   button(actions(),'닫기',false,closeShop);giveFocus();
+   button(actions(),'닫기',false,closeTrade);giveFocus();
  }
  function smith(kind='relic',message='',scroll=0){
    if(game.phase!=='smith')return;
@@ -500,7 +499,7 @@
      }
    }
    if(message){const receipt=document.createElement('p');receipt.className='smith-receipt';receipt.setAttribute('role','status');receipt.textContent=message;inner.append(receipt)}
-   button(actions(),'닫기',false,closeSmith);giveFocus();list.scrollTop=scroll;
+   button(actions(),'닫기',false,closeTrade);giveFocus();list.scrollTop=scroll;
  }
  function pause(){
    if(game.phase!=='play'||modal.open&&dialogKind!=='pause')return;
@@ -634,8 +633,7 @@
    if(dialogKind==='minimap'){closeDialog();return}
    if(['pause','exit'].includes(dialogKind))resume();
    if(dialogKind==='replace'){inner.querySelector('[data-cancel-swap]').click();return}
-   if(dialogKind==='shop'){closeShop();return}
-   if(dialogKind==='smith'){closeSmith();return}
+   if(dialogKind==='shop'||dialogKind==='smith'){closeTrade();return}
    if(dialogKind==='characters'||dialogKind==='guide'||dialogKind==='talents')closeDialog();
    if(dialogKind==='stairs'){game.stay();closeDialog()}
  });

@@ -11,63 +11,44 @@ const ThornPaths=(()=>{
     });
   }
   function geometry(s,t){
-    const r=s.reach,k=s.spin,spread=Math.min(35,r*.24),x=t*r,sine=Math.sin(pi*t),turn=t*tau;
+    const r=s.reach,spread=Math.min(35,r*.24),x=t*r,sine=Math.sin(pi*t),turn=t*tau;
     switch(s.shape){
-      case 'beam':{
-        if(!['spiral','pinch','orbit'].includes(s.accent))return [segment(0,0,r,0)];
-        const bend=u=>{
-          if(s.accent==='pinch')return -(s.offset||8)*2*Math.sin(u*pi);
-          const cycles=s.accent==='spiral'?2.5:.75;
-          return spread*s.scale*Math.sin(u*tau*cycles)*k;
-        };
-        return Array.from({length:18},(_,i)=>segment(r*i/18,bend(i/18),r*(i+1)/18,bend((i+1)/18),i===17));
-      }
+      case 'beam':return [segment(0,0,r,0)];
       case 'fork':return [point(x,0)];
       case 'lance':return [segment(Math.max(0,x-r*.20),0,x,0)];
-      case 'wave':return [point(x,spread*Math.sin(turn)*k)];
-      case 'sickle':return [point(r*sine,spread*Math.sin(turn)*k)];
-      case 'helix':return [-1,1].map(i=>point(x,i*spread*Math.sin(turn*1.5)));
+      case 'wave':return [point(x,spread*Math.sin(turn))];
+      case 'sickle':return [point(r*sine,spread*Math.sin(turn))];
       case 'orbit':{
-        const a=(t*1.25-.25)*tau*k,rad=r*(.10+.47*t);
+        const a=(t*1.25-.25)*tau,rad=r*(.10+.47*t);
         return [point(r*.40+rad*Math.cos(a),rad*Math.sin(a))];
       }
-      case 'fan':return [-.32,0,.32].map(a=>point(x*Math.cos(a),x*Math.sin(a)));
       case 'scissors':return [-1,1].map(i=>segment(x,spread*i*(1-2*t),x+r*.12,spread*i*(.75-2*t)));
-      case 'hammer':return t<.42?[point(r*t/.42*.70,-r*.22*Math.sin(t/.42*pi)*k)]:
+      case 'hammer':return t<.42?[point(r*t/.42*.70,-r*.22*Math.sin(t/.42*pi))]:
         arc(r*.70,0,r*.29*(t-.42)/.58,0,tau,14);
       case 'ring':return arc(0,0,r*t,0,tau,24);
       case 'rake':return [-1,0,1].map(i=>segment(Math.max(0,x-r*.13),i*spread*.63,x,i*spread*.63));
       case 'shuttle':return [point(r*(1-Math.abs(2*t-1)),0)];
       case 'mine':return t<.52?[point(r*.62*t/.52,0)]:arc(r*.62,0,r*.35*(t-.52)/.48,0,tau,16);
-      case 'spiral':return [point(x*.53+x*.47*Math.cos(turn*1.55),x*.47*Math.sin(turn*1.55)*k)];
-      case 'chain':return [point(x,0)];
       case 'hourglass':return [-1,1].map(i=>point(x,i*spread*Math.cos(pi*t)));
-      case 'zigzag':return [point(x,spread*2/pi*Math.asin(Math.sin(turn*2))*k)];
+      case 'zigzag':return [point(x,spread*2/pi*Math.asin(Math.sin(turn*2)))];
       case 'cross':return [-1,1].map(i=>point(r*(.23+.74*t),i*spread*(2*t-1)));
       case 'whip':{
-        const a=(1.65-2.9*t)*k,len=r*(.40+.60*sine);
-        return [segment(len*.32*Math.cos(a+.23*k),len*.32*Math.sin(a+.23*k),len*Math.cos(a),len*Math.sin(a))];
+        const a=1.65-2.9*t,len=r*(.40+.60*sine);
+        return [segment(len*.32*Math.cos(a+.23),len*.32*Math.sin(a+.23),len*Math.cos(a),len*Math.sin(a))];
       }
-      case 'saw':return [point(x,spread*.24*Math.sin(turn*2)*k)];
+      case 'saw':return [point(x,spread*.24*Math.sin(turn*2))];
       case 'twin':return [-1,1].map(i=>point(x,i*spread*.42));
       case 'fountain':return [-1,0,1].map(i=>point(x,spread*1.4*sine*i));
-      case 'ribbon':return [segment(Math.max(0,x-r*.08),spread*Math.sin(turn*1.3-.45)*k,x,spread*Math.sin(turn*1.3)*k)];
+      case 'ribbon':return [segment(Math.max(0,x-r*.08),spread*Math.sin(turn*1.3-.45),x,spread*Math.sin(turn*1.3))];
       default:throw Error('Unknown attack path '+s.shape);
     }
   }
-  function world(s,x,y,t){
-    let dx=x,dy=y+s.offset;
-    if(s.shape!=='beam'&&s.accent==='spiral')dy+=Math.sin(t*tau*1.5)*Math.min(21,s.reach*.16)*s.scale;
-    if(s.shape!=='beam'&&s.accent==='pinch')dy=dy*(.2+.8*Math.abs(2*t-1))+Math.sin(t*tau)*Math.min(18,s.reach*.16)*s.scale;
-    if(s.shape!=='beam'&&s.accent==='orbit'){
-      const a=Math.sin(t*tau)*.42*s.scale;
-      dx=x*Math.cos(a)-dy*Math.sin(a);dy=x*Math.sin(a)+dy*Math.cos(a);
-    }
+  function world(s,x,y){
     const cos=Math.cos(s.angle),sin=Math.sin(s.angle);
-    return {x:s.x+dx*cos-dy*sin,y:s.y+dx*sin+dy*cos};
+    return {x:s.x+x*cos-y*sin,y:s.y+x*sin+y*cos};
   }
   function frame(s,t){return geometry(s,t).map(l=>{
-    const a=world(s,l.x,l.y,t),b=world(s,l.tx,l.ty,t);
+    const a=world(s,l.x,l.y),b=world(s,l.tx,l.ty);
     return {...a,tx:b.x,ty:b.y,head:l.head};
   })}
   function fraction(l,x,y){

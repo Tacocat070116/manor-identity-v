@@ -55,7 +55,7 @@ const ThornSurvivalExpansion=(()=>{
   };
   function state(g){
     const s=g.survivalExtra??={until:{}};
-    if(s.room!==g.room){s.room=g.room;s.visit={charging:new Set(),teaStart:g.clock}}
+    if(s.room!==g.room){s.room=g.room;s.visit={teaElapsed:0}}
     return s;
   }
   const ready=(g,s,id)=>(s.until[id]??-Infinity)<=g.clock;
@@ -74,7 +74,12 @@ const ThornSurvivalExpansion=(()=>{
     turn(b,a+sign*Math.PI*.5);
   }
   const inside=(p,b,r=0)=>p.x>=b.x-r&&p.x<=b.x+b.w+r&&p.y>=b.y-r&&p.y<=b.y+b.h+r;
-  const nearCover=(g,e)=>g.beds.some(b=>inside(e,b,e.r+3));
+  function chargeBlocked(g,e,start){
+    if(d(e,start)>=.1)return false;
+    const heading=e.dashAngle??e.angle;
+    const probe={x:e.x+3*Math.cos(heading),y:e.y+3*Math.sin(heading)};
+    return g.beds.some(b=>inside(probe,b,e.r));
+  }
   function ability(g){
     if(!has(g,49)||!combat(g))return;
     const s=state(g);if(!ready(g,s,49))return;
@@ -103,7 +108,7 @@ const ThornSurvivalExpansion=(()=>{
       if(!packed||g.survivalState?.banked){v.wrap={expires:g.clock+4,stood:0,x:g.player.x,y:g.player.y}}
     }
     g.room.survivalRoundWounded=true;
-    if(has(g,47))v.teaStart=g.clock;
+    if(has(g,47)){v.teaElapsed=0;v.teaStart=g.clock}
   }
   function killed(g,e){
     if(has(g,38)&&['mini','mid','boss'].includes(e.type)&&!g.room.survivalRoundWounded&&!g.room.survivalStamped){
@@ -112,7 +117,7 @@ const ThornSurvivalExpansion=(()=>{
     if(!has(g,46)||e.type!=='mob')return;
     const s=state(g);if(!ready(g,s,46))return;
     const twin=near(g.enemies,e,other=>mob(other)&&other!==e&&other.profile?.index===e.profile?.index&&g.clearPath(e,other,2),85);
-    if(twin){s.visit.flee={e:twin,x:e.x,y:e.y,expires:g.clock+value(g,46)};twin.charge=0;twin.repeat=0;twin.aftershot=null;twin.wind=0;spend(g,s,46,7);sparkle(g,twin)}
+    if(twin){s.visit.flee={e:twin,x:e.x,y:e.y,expires:g.clock+value(g,46)};twin.charge=0;twin.slide=0;twin.repeat=0;twin.aftershot=null;twin.wind=0;spend(g,s,46,7);sparkle(g,twin)}
   }
   function broken(g,x,y){
     if(!has(g,37))return;
@@ -245,13 +250,15 @@ const ThornSurvivalExpansion=(()=>{
       }
     }
     if(has(g,45)&&!has(g,8)){
-      for(const e of v.charging){
-        if(!mob(e)||e.charge>0)continue;
-        if(ready(g,s,45)&&d(p,e)<85&&nearCover(g,e)){
+      v.charging??=new Map();
+      for(const [e,start] of v.charging){
+        if(mob(e)&&e.charge>0)continue;
+        v.charging.delete(e);
+        if(mob(e)&&ready(g,s,45)&&d(p,e)<=85&&chargeBlocked(g,e,start)){
           v.wedge={e,x:e.x,y:e.y,expires:g.clock+value(g,45)};spend(g,s,45,6);sparkle(g,e);
         }
       }
-      v.charging=new Set(g.enemies.filter(e=>mob(e)&&e.charge>0));
+      for(const e of g.enemies)if(mob(e)&&e.charge>0)v.charging.set(e,{x:e.x,y:e.y});
       const wedge=v.wedge;
       if(wedge&&wedge.expires>g.clock&&mob(wedge.e)){
         wedge.e.x=wedge.x;wedge.e.y=wedge.y;wedge.e.wind=0;wedge.e.fire=Math.max(wedge.e.fire,.18);
@@ -264,8 +271,15 @@ const ThornSurvivalExpansion=(()=>{
       const e=flee.e,a=toward(flee,e);e.fire=Math.max(e.fire,.2);
       e.route={x:Math.cos(a),y:Math.sin(a),time:g.clock+.04};
     }
-    if(has(g,47)&&!g.room.survivalTeaTaken&&!g.room.clear&&p.hp<=p.max*.5&&g.clock-v.teaStart>=value(g,47)&&combat(g)){
-      g.room.survivalTeaTaken=true;heal(g,.25);
+    if(has(g,47)&&!g.room.survivalTeaTaken){
+      if(combat(g)){
+        v.teaStart??=Math.max(0,g.clock-dt);
+        if(p.hp<=p.max*.5&&v.teaElapsed+g.clock-v.teaStart>=value(g,47)){
+          g.room.survivalTeaTaken=true;heal(g,.25);
+        }
+      }else if(v.teaStart!=null){
+        v.teaElapsed+=Math.max(0,g.clock-dt-v.teaStart);v.teaStart=null;
+      }
     }
     if(v.line){
       const {e,expires}=v.line;
@@ -294,6 +308,6 @@ const ThornSurvivalExpansion=(()=>{
     if(v.line){const e=v.line.e;c.setLineDash([3,3]);line(p.x,p.y,e.x,e.y,'#d7c6a4')}
     c.restore();
   }
-  return {relics,pairs,ability,mitigate,afterHurt,killed,broken,projectile,block,tick,draw};
+  return {relics,pairs,aimed,ability,mitigate,afterHurt,killed,broken,projectile,block,tick,draw};
 })();
 if(typeof module!=='undefined')module.exports=ThornSurvivalExpansion;

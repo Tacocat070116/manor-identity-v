@@ -43,23 +43,21 @@ const ThornMarket=(()=>{
     const item=catalog[id];
     return !!item&&!!g.room.jar?.stock.includes(id)&&count(g,item.kind)<limits[item.kind];
   }
+  const foodStats={
+    food01:['최대 체력',1,'칸'],food02:['추가 회복량',.5,'칸'],food03:['추가 무적 시간',.15,'초'],
+    food04:['공격력 보너스',10,'%'],food05:['공구 추가 피해',1,''],food06:['공격 속도 보너스',8,'%'],
+    food07:['이동 속도 보너스',6,'%'],food08:['공구 쿨타임 감소',12,'%'],food09:['추가 획득 거리',12,'px'],food10:['처치 추가 경험치',1,'']
+  };
+  const pendantChanges={
+    pendant01:'코인 흡인 거리 0 → 150px',pendant02:'첫 두 장애물의 추가 코인 0 → 2개',
+    pendant03:'층 이동 회복 0 → 2칸',pendant04:'첫 공격 지연 0 → 1.1초',
+    pendant05:'첫 피격 방어 0 → 1칸',pendant06:'기술 사용 후 이동 속도 +0% → +25%',
+    pendant07:'방 클리어 시 쿨타임 단축 0 → 2.5초',pendant08:'음식 할인 0 → 2코인',
+    pendant09:'피격 후 추가 무적 0 → 0.65초',pendant10:'보스 추가 피해 +0% → +15%'
+  };
   function change(g,id){
+    if(!foodStats[id])return pendantChanges[id];
     const owned=g.foods[id]||0;
-    const foodStats={
-      food01:['최대 체력',1,'칸'],food02:['추가 회복량',.5,'칸'],food03:['추가 무적 시간',.15,'초'],
-      food04:['공격력 보너스',10,'%'],food05:['공구 추가 피해',1,''],food06:['공격 속도 보너스',8,'%'],
-      food07:['이동 속도 보너스',6,'%'],food08:['공구 쿨타임 감소',12,'%'],food09:['추가 획득 거리',12,'px'],food10:['처치 추가 경험치',1,'']
-    };
-    if(!foodStats[id]){
-      const changes={
-        pendant01:'코인 흡인 거리 0 → 150px',pendant02:'첫 두 장애물의 추가 코인 0 → 2개',
-        pendant03:'층 이동 회복 0 → 2칸',pendant04:'첫 공격 지연 0 → 1.1초',
-        pendant05:'첫 피격 방어 0 → 1칸',pendant06:'기술 사용 후 이동 속도 +0% → +25%',
-        pendant07:'방 클리어 시 쿨타임 단축 0 → 2.5초',pendant08:'음식 할인 0 → 2코인',
-        pendant09:'피격 후 추가 무적 0 → 0.65초',pendant10:'보스 추가 피해 +0% → +15%'
-      };
-      return changes[id];
-    }
     const [label,step,unit]=foodStats[id],before=id==='food01'?g.player.max:owned*step;
     return label+' '+Number(before.toFixed(2))+unit+' → '+Number((before+step).toFixed(2))+unit;
   }

@@ -92,7 +92,7 @@ const ThornGame=(()=>{
     constructor(seed=Math.floor(Math.random()*4294967295)){
       this.seed=seed;const roll=seeded(seed);this.floorSeeds=FLOORS.map(()=>Math.floor(roll()*0xffffffff));this.rng=seeded(Math.floor(roll()*0xffffffff));
       this.bossRoster=Court.roster(seed);this.floor=0;this.visited=0;this.shards=0;this.crafted=0;this.broken=0;this.guardians=0;
-      this.player={x:240,y:150,hp:4,max:4,power:BASE_ATTACK,interval:.46,shots:1,pierce:0,cooldown:5,invul:0,dashCD:0,dashTime:0,dx:0,dy:1,face:1,shoot:0,moving:false,toolCD:0,toolTime:0,volley:0,toolboxStacks:0,toolboxUntil:0,toolboxReady:0,ward:0,wardUntil:0,lastDashEnd:-Infinity};
+      this.player={x:240,y:150,hp:4,max:4,power:BASE_ATTACK,interval:this.baseAttackInterval,shots:1,pierce:0,cooldown:5,invul:0,dashCD:0,dashTime:0,dx:0,dy:1,face:1,shoot:0,moving:false,toolCD:0,toolTime:0,volley:0,toolboxStacks:0,toolboxUntil:0,toolboxReady:0,ward:0,wardUntil:0,lastDashEnd:-Infinity};
       this.level=1;this.overflowLevel=0;this.xp=0;this.points=0;this.talents={};this.fightsWon=0;
       this.fieldSlots=[];this.bellReady=0;this.forkHasteUntil=0;this.forkHaste=0;this.inventory={seed:1};this.trinkets={};this.book=null;this.phase='title';this.clock=0;this.elapsed=0;this.kills=0;this.events=[];this.offers=[];this.enemySerial=0;this.repairAllies=[];this.repair=null;
       Market.init(this);Smith.init(this);Survivors.init(this);this.makeFloor();this.resetArena();
@@ -116,6 +116,7 @@ const ThornGame=(()=>{
       return (this.player.power+levelPower+CoreTemper.rank(this,'thorn')*.20)*Smith.factor(this,'attack')*(1+.06*(this.talents.aim||0))*(1+foodBonus)*(1+Trinkets.bonus(this,'attack'));
     }
     get bonusAttackPower(){return Math.max(0,this.attackPower-BASE_ATTACK)}
+    get baseAttackInterval(){return .46}
     get attackInterval(){
       const normal=this.player.interval*CoreTemper.intervalFactor(this,'feather')/Smith.factor(this,'haste')/(1+Trinkets.bonus(this,'haste'))/(1+.05*(this.talents.focus||0)+.08*(this.foods.food06||0));
       return this.clock<this.forkHasteUntil?normal/(1+this.forkHaste):normal;
@@ -324,7 +325,7 @@ const ThornGame=(()=>{
       p.hp=Math.max(0,p.hp);
       p.hitTone=loss<=0?'guard':this.inventory.hood?'reserve':'health';
       this.burst(p.x,p.y,p.hitTone==='guard'?'#a0deff':p.hitTone==='reserve'?'#c3e5a6':'#ff625f',8);this.event('hurt');
-      if(loss>0)Survival.afterHurt(this,kind,source,loss);
+      if(taken>0)Survival.afterHurt(this,kind,source,taken);
       this.checkDefeat();
     }
     checkDefeat(){
@@ -650,17 +651,12 @@ const ThornGame=(()=>{
         }
         this.move(p,p.dx*travel,p.dy*travel,6);
         if(this.inventory.shears){
-          for(const e of this.enemies)if(distance(p,e)<e.r+16&&e.hp>0&&!e.shield)p.dashHits.add(e);
+          for(const e of this.enemies){
+            if(e.hp>0&&!e.shield&&distance(p,e)<e.r+16&&this.reaches(e))p.dashHits.add(e);
+          }
           if(!p.dashTime){
-            const attack=Attack.volley(!!this.inventory.toolbox,p.volley,39);
-            let struck=false;
-            for(const e of p.dashHits){
-              if(attack.melee&&(distance(p,e)>e.r+39||!this.reaches(e)))continue;
-              if(Attack.hit(this,e,this.attackPower+CoreTemper.value(this,'shears'),attack,'shears')>0)struck=true;
-            }
-            if(struck&&attack.melee){
-              this.swings.push({x:p.x,y:p.y,angle:Math.atan2(p.dy,p.dx),reach:39,arc:1.9,kind:'swing',fx:'thorn',life:.19,duration:.19});
-            }
+            const attack=Attack.volley(false,p.volley,39);
+            for(const e of p.dashHits)Attack.hit(this,e,this.attackPower+CoreTemper.value(this,'shears'),attack,'shears');
             p.dashHits.clear();
           }
         }
@@ -678,6 +674,7 @@ const ThornGame=(()=>{
         else if(e.wind>0)e.heading=e.angle;
         if(this.phase!=='play')return;
       }
+      Survival.constrainLink(this);
       Repair.allies(this,dt);this.heroEffects=this.heroEffects.filter(f=>this.clock<f.start+f.duration);
       for(const h of this.hazards){
         if(h.delay>0){h.delay-=dt;continue}

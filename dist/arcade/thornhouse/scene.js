@@ -379,7 +379,7 @@ const ThornScene=(()=>{
     mid:{stone:'#79566f',edge:'#e8aed5',jewel:'#db8fce',points:2},
     boss:{stone:'#805746',edge:'#ffc98a',jewel:'#ff7564',points:3}
   };
-  function royalGate(c,style,clear,crossed,t){
+  function royalGate(c,style,clear,t){
     const {stone,edge,jewel,points}=style;
     rect(c,-29,-9,58,25,'#261e29');rect(c,-19,-10,38,23,clear?'#10111a':'#46333c');
     for(const side of [-1,1]){
@@ -585,21 +585,6 @@ const ThornScene=(()=>{
   function toolboxSwing(c,s){
     const ink=s.tint?['#453b55',s.tint,'#eff4fa']:inks[s.fx]||inks.toolbox;
     const phase=clamp01(1-s.life/s.duration),sweep=1-(1-phase)*(1-phase);
-    if(s.motion==='thrust'||s.motion==='slam'){
-      c.save();c.translate(s.x,s.y);c.rotate(s.angle);
-      const thrust=s.motion==='thrust',r=s.reach,extension=Math.sin(phase*Math.PI);
-      if(thrust){
-        const front=10+(r-10)*extension;
-        path(c,[[5,-2],[front-5,-4],[front+2,0],[front-5,3],[5,2]],ink[1],true);
-        path(c,[[7,0],[front,0]],ink[2]);sprite(c,'toolbox',front-6,0,15);
-      }else{
-        const center=r*.60;
-        c.strokeStyle=ink[1];c.globalAlpha=1-phase;c.beginPath();c.ellipse(center,0,Math.max(1,r*.4*sweep),Math.max(1,r*.4*sweep),0,0,Math.PI*2);c.stroke();
-        c.globalAlpha=1;sprite(c,'toolbox',center,-13*(1-sweep),18);
-        for(const side of [-1,1])path(c,[[center,0],[center+side*5,3],[center+side*(5+9*sweep),1]],ink[2]);
-      }
-      c.restore();return;
-    }
     const radius=s.reach,reverse=s.kind==='cross'||s.kind==='return';
     if(reverse&&s.motion==='cross'){c.save();c.translate(s.x,s.y);c.rotate(s.angle);c.scale(1,-1);toolboxSwing(c,{...s,x:0,y:0,angle:0,kind:'swing'});c.restore();return}
     const start=s.angle-s.arc/2,head=start+s.arc*sweep;
@@ -770,7 +755,7 @@ const ThornScene=(()=>{
       path(c,[[-13,10],[13,10],[20,37],[8,43],[-18,36]],'#edcc8525',true);
       rect(c,-13,12,26,2,'#efd89d');
     }
-    if(gateStyles[destination]){royalGate(c,gateStyles[destination],clear,crossed,t);if(crossed)prints(c,t);c.restore();return}
+    if(gateStyles[destination]){royalGate(c,gateStyles[destination],clear,t);if(crossed)prints(c,t);c.restore();return}
     rect(c,-20,-11,40,22,'#292630');rect(c,-16,-11,32,21,clear?'#151c24':'#48414b');
     for(const s of [-1,1]){
       rect(c,s<0?-22:17,-10,5,22,'#766a74');rect(c,s<0?-22:17,8,5,2,'#a18b92');

@@ -26,11 +26,13 @@ const ThornCoreTempering=(()=>{
   const reflectionReach=spec('반사 전류의 탐색 거리 배율','%',100,12);
   const meleeRebound=spec('공구함 되받아치기 피해','%',55,5);
   const reflectedArc=spec('반사 지점의 감전 피해','%',42,4);
+  const repairShears=spec('긴급 수리 타격에 더하는 피해','',0,specs.shears.step);
   function rank(g,id){return Math.min(3,Math.max(0,g.smithRanks?.[id]||0))}
   function specFor(g,id){
     const bag=g.inventory||{};
     if(id==='mirror')return bag.coil?reflectionReach:bag.toolbox?meleeRebound:specs.mirror;
     if(id==='coil'&&bag.mirror)return reflectedArc;
+    if(id==='shears'&&bag.toolbox)return repairShears;
     if((id==='thorn'||id==='bloom'||id==='vial')&&bag[id]>1)return {...specs[id],base:bag[id]};
     return specs[id];
   }

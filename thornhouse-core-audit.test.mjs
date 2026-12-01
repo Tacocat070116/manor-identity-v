@@ -1,0 +1,93 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
+
+const {Run, Grafts, Attack, Repair, Smith} = loadThornhouse(
+  '({Run: ThornGame.Run, Grafts: ThornGrafts, Attack: ThornAttacks, Repair: ThornRepair, Smith: ThornSmith})'
+);
+
+function runWith(character, ...items) {
+  const run = new Run(73);
+  run.start(character);
+  run.beds = [];
+  for (const item of items) {
+    run.phase = 'reward';
+    run.offers = [item];
+    assert.ok(run.choose(item));
+  }
+  return run;
+}
+
+function near(actual, expected) {
+  assert.ok(Math.abs(actual - expected) < 1e-7, `${actual} should equal ${expected}`);
+}
+
+test('forged shears use the advertised bonus in both dash and emergency repair forms', () => {
+  for (const rank of [0, 1, 2, 3]) {
+    const game = runWith('gardener', 'toolbox', 'shears');
+    game.smithRanks.shears = rank;
+    const offer = Smith.options(game, 'relic').find(row => row.id === 'shears');
+    near(offer.before, .25 * rank);
+    assert.match(offer.label, /긴급 수리/);
+    const first = game.spawn('bud', 275, 150);
+    game.spawn('bud', 320, 150);
+    game.spawn('bud', 360, 150);
+    const initial = first.hp;
+    assert.ok(game.dash());
+    Repair.step(game, .08);
+    near(initial - first.hp, game.attackPower * 1.08 + offer.before);
+
+    const normal = runWith('gardener', 'shears');
+    normal.smithRanks.shears = rank;
+    const dash = Smith.options(normal, 'relic').find(row => row.id === 'shears');
+    near(dash.before, 1 + .25 * rank);
+    normal.player.dx = 1;
+    normal.player.dy = 0;
+    normal.player.shoot = 1000;
+    normal.enemyStep = () => {};
+    const target = normal.spawn('bud', normal.player.x + 28, normal.player.y);
+    const hp = target.hp;
+    assert.ok(normal.dash());
+    for (let i = 0; i < 12; i++) normal.step(1 / 60);
+    near(hp - target.hp, normal.attackPower + dash.before);
+  }
+});
+
+test('a perfume double applies half of its current ember damage; a player burn stays full', () => {
+  for (const rank of [0, 1, 2, 3]) {
+    const game = runWith('perfumer', 'perfume', 'ember');
+    game.smithRanks.perfume = rank;
+    const enemy = game.spawn('bud', 275, 150);
+    const double = {x: 240, y: 150, volley: 0};
+    Grafts.cloneFire(game, double);
+    const bolt = game.bolts[0];
+    near(bolt.power, game.attackPower * (.75 + rank * .06));
+    Attack.hit(game, enemy, bolt.power, bolt.attack);
+    const hp = enemy.hp;
+    Attack.updateBurns(game, .5);
+    near(hp - enemy.hp, bolt.power * .5 * .20);
+
+    Attack.hit(game, enemy, game.attackPower, Attack.volley());
+    const afterPlayerHit = enemy.hp;
+    Grafts.cloneFire(game, double);
+    Attack.hit(game, enemy, bolt.power, game.bolts.at(-1).attack);
+    Attack.updateBurns(game, .5);
+    near(afterPlayerHit - enemy.hp, bolt.power + game.attackPower * .20);
+  }
+});
+
+test('dash shears only mark enemies the character actually grazes around stone corners', () => {
+  const game = runWith('gardener', 'shears');
+  game.beds = [{kind:'stone', x:240, y:150, w:24, h:25, hp:Infinity}];
+  Object.assign(game.player, {x:234, y:158, dx:1, dy:0, shoot:1000});
+  game.enemyStep = () => {};
+  const behindStone = game.spawn('bud', 247, 143);
+  const exposed = game.spawn('bud', 228, 151);
+  const hp = behindStone.hp;
+  assert.equal(game.reaches(behindStone), false);
+  assert.equal(game.reaches(exposed), true);
+  assert.ok(game.dash());
+  for (let i = 0; i < 12; i++) game.step(1 / 60);
+  near(behindStone.hp, hp);
+  near(exposed.hp, hp - game.attackPower - 1);
+});

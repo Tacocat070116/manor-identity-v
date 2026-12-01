@@ -56,6 +56,12 @@ const ThornRelicEffects=(()=>{
   }
   function material(ctx,len,m,t,fade){
     const id=m.visualId,age=1-m.life/m.maxLife;
+    if(m.detail==='siphon'){
+      line(ctx,[[0,0],[len,0]],shadow,3);
+      line(ctx,[[0,0],[len,0]],m.color,1.5);
+      for(let x=18-(t*65)%18;x<len;x+=18)dot(ctx,x-1,-1,2,2,pearl);
+      return;
+    }
     if(m.detail==='wire'||m.detail==='woven'){
       line(ctx,[[0,0],[len,0]],shadow,2.6);
       line(ctx,[[0,0],[len,0]],m.color,1);

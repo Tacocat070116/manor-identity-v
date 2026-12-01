@@ -33,8 +33,10 @@ const ThornEquipment=(()=>{
   }
 
   function clearAttacks(g){
-    Field.stopWater(g);g.bookQueue=[];g.bookMarkTarget=null;
-    g.bolts.length=g.swings.length=g.followSwings.length=g.traces.length=0;
+    Field.stopWater(g);
+    // Standalone spellbook shots and marks belong to the equipped book.
+    g.bolts=g.bolts.filter(b=>b.book);
+    g.swings.length=g.followSwings.length=g.traces.length=0;
     g.patternStrokes.length=g.patternMarks.length=0;
     g.fieldMemory=new WeakMap();
     g.attackTarget=null;

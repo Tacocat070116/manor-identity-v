@@ -33,7 +33,8 @@ const ThornAttacks = (() => {
       while (burn.nextTick <= burn.age + 1e-8 && e.hp > 0) {
         // Use the tier for the elapsed half second, including at 1.5 s boundaries.
         const tier = Math.min(3, Math.floor((burn.nextTick - .25) / 1.5));
-        game.damage(e, game.attackPower * (burn.strongLeft>1e-8?1:.375) * (Temper.value(game,'ember')/600) * (1 + tier * .20) * crowd);
+        const casterScale=burn.strongLeft>1e-8?1:Temper.value(game,'perfume')/100*.5;
+        game.damage(e, game.attackPower * casterScale * (Temper.value(game,'ember')/600) * (1 + tier * .20) * crowd);
         burn.nextTick += .5;
       }
       burn.strongLeft=Math.max(0,(burn.strongLeft||0)-elapsed);

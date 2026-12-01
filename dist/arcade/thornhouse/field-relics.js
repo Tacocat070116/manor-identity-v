@@ -10,6 +10,13 @@ const ThornFieldRelics=(()=>{
   const paths=typeof module==='undefined'?ThornPaths:require('./attack-paths.js');
   const relics=Object.fromEntries(Object.entries(rules).map(([id,p])=>[id,{name:p.name,description:p.description,category:'attack',limit:1}]));
   const faucet='field01',fork='field41',tau=Math.PI*2;
+  // These weapons determine contact from their own placement, path or timed trigger.
+  // A toolbox swing still supplies their frontal sector, but an immediate hit would spend
+  // the target's hit record before the blades cross, the mine erupts or the pearls arrive.
+  const timedOrPlaced=new Set([
+    'field11','field28','field39','field47','field64','field66',
+    'atk02','atk04','atk05','atk07','atk08','atk12','atk13','atk14','atk15','atk16','atk17'
+  ]);
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   const angle=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x);
   const keys=bag=>Object.keys(bag).filter(id=>rules[id]).sort();
@@ -28,13 +35,50 @@ const ThornFieldRelics=(()=>{
     const recipe=second?pair(first,second):null;
     return {lead:recipe?.lead||first||'seed',recipe:recipe||null};
   }
+  function signalWindup(g,e){
+    if(e.wind>0)return e.wind;
+    if(!e.cast)return Infinity;
+    const event=e.cast.events[0];
+    let wait=event&&event.when-e.cast.time<=.65?Math.max(0,event.when-e.cast.time):Infinity;
+    for(const h of g.hazards){
+      if(h.design&&h.owner===e.id&&h.delay<=0&&h.wait>0)wait=Math.min(wait,h.wait);
+    }
+    return wait;
+  }
   function litTarget(g,origin,heading,reach,melee){
-    const targets=g.enemies.filter(e=>e.hp>0&&!e.shield&&dist(origin,e)<=reach+e.r&&g.clearPath(origin,e,1)&&(!melee||g.reaches(e))&&
-      (heading===undefined||Math.cos(angle(origin,e)-heading)>.60));
-    return targets.sort((a,b)=>Number(b.wind>0)-Number(a.wind>0)||dist(origin,a)-dist(origin,b))[0]||null;
+    let best=null,bestWarning=false,bestDistance=Infinity;
+    for(const e of g.enemies){
+      const d=dist(origin,e);
+      if(e.hp<=0||e.shield||d>reach+e.r||!g.clearPath(origin,e,1)||melee&&!g.reaches(e))continue;
+      if(heading!==undefined&&Math.cos(angle(origin,e)-heading)<=.60)continue;
+      const warning=Number.isFinite(signalWindup(g,e));
+      if(warning===bestWarning?d<bestDistance:warning){
+        best=e;bestWarning=warning;bestDistance=d;
+      }
+    }
+    return best;
+  }
+  function activeSiphon(g,owner){
+    return g.patternStrokes.find(s=>s.weapon==='atk06'&&s.cast.owner===owner&&!s.finished);
+  }
+  function siphonTarget(g,origin,heading,meleeReach){
+    const reach=meleeReach===undefined?rules.atk06.reach:Math.min(meleeReach,rules.atk06.reach*.28);
+    let nearest=null,nearestDistance=Infinity;
+    for(const e of g.enemies){
+      const distance=dist(origin,e);
+      if(e.hp<=0||e.shield||distance>reach+e.r||distance>=nearestDistance)continue;
+      if(meleeReach!==undefined&&!paths.inSwing(origin,heading,e,reach))continue;
+      if(!g.clearPath(origin,e,1))continue;
+      nearest=e;nearestDistance=distance;
+    }
+    return nearest;
   }
   function plan(g,aim,lead=formFor(g).lead){
     const melee=!!g.inventory.toolbox,reach=melee?meleeRange(g):Infinity,manual=!!(aim.x||aim.y);
+    if(lead==='atk06'){
+      const target=siphonTarget(g,g.player);
+      return {target,angle:target?angle(g.player,target):undefined};
+    }
     const targets=g.enemies.filter(e=>e.hp>0&&!e.shield&&dist(g.player,e)<=reach+e.r&&(!melee||g.reaches(e)));
     const heading=manual?Math.atan2(aim.y,aim.x):0;
     if(lead==='field66'){
@@ -54,7 +98,7 @@ const ThornFieldRelics=(()=>{
     const reach=opts.reach??(melee?Math.min(cast.reach,p.reach*.28):p.reach);
     const start=opts.origin||cast.origin;
     const s={...start,visualId:p.visualId||artIDs.get(p),reach,width:(melee?Math.min(5,p.width):p.width)*wide,angle:cast.angle+(opts.turn||0),
-      offset:0,spin:p.spin||1,shape,cast,power:cast.power*weight,
+      shape,cast,power:cast.power*weight,
       scale:cast.scale,duration:shape==='beam'?.09:p.duration*(melee?.79:1),age:-(opts.delay||0),
       color:p.color,glyph:p.glyph,
       hit:new Set(),blocks:new Set(),stopped:new Set(),last:null,
@@ -87,7 +131,7 @@ const ThornFieldRelics=(()=>{
         const line={x:s.x,y:s.y,tx:s.x+Math.cos(s.angle)*d,ty:s.y+Math.sin(s.angle)*d};
         const block=nearestBlock(g,line),t=block?Math.max(0,block.u-2/d):1;
         s.anchor={x:s.x+(line.tx-s.x)*t,y:s.y+(line.ty-s.y)*t};
-        s.duration=id==='field28'?2.12:1.2;
+        s.duration=id==='field28'?2:1.2;
         if(id==='field39')s.power*=.81;
         if(c.recipe?.lead==='field39'){s.maxHits=1;s.power*=.78}
         break;
@@ -96,8 +140,13 @@ const ThornFieldRelics=(()=>{
         s.winding=true;s.followPlayer=false;break;
       case 'field66': {
         const e=litTarget(g,s,s.angle,s.reach,c.melee);
-        s.signal=e||null;s.countering=e?.wind>0;
-        s.signalPower=e?.wind>0?1+.68*c.scale:.78;break;
+        s.signal=e;
+        const wait=e?signalWindup(g,e):Infinity;
+        s.countering=Number.isFinite(wait);
+        if(s.countering&&e.cast){
+          s.signalCast=e.cast;s.signalAt=e.cast.time+wait;
+        }
+        s.signalPower=s.countering?1+.68*c.scale:.78;break;
       }
       case 'field55':
         c.featherFlights=(c.featherFlights||0)+1;break;
@@ -127,9 +176,14 @@ const ThornFieldRelics=(()=>{
     }
     return s;
   }
-  function cast(g,origin,heading,clone,attack,hit){
+  function cast(g,origin,heading,clone,attack,hit,target){
     const {lead,recipe}=formFor(g),p=rules[lead],shape=p.shape;
     const scale=clone?.5:1,melee=!!g.inventory.toolbox&&!clone;
+    if(lead==='atk06'){
+      if(activeSiphon(g,origin))return false;
+      if(target===undefined)target=siphonTarget(g,origin,heading,melee?attack.reach:undefined);
+      if(!target)return false;
+    }
     const memory=casterMemory(g,origin),seq=(memory.sequences[lead]||0)+1;
     memory.sequences[lead]=seq;
     const mainScale=lead===fork?1:tempering.ratio(g,lead,scale);
@@ -140,15 +194,20 @@ const ThornFieldRelics=(()=>{
       fork:lead===fork||recipe?.b===fork,faucet:lead===faucet,memory,pinned:new Set()};
     attack.bookHeading=heading;attack.clone=clone;attack.scale=scale;attack.origin=c.origin;
     const s=weaponStroke(g,c,lead,shape,mainScale,{pin:c.fork});
+    if(melee)g.swings.push({x:origin.x,y:origin.y,angle:heading,reach:c.reach,arc:paths.toolboxArc,
+        kind:'swing',fx:'prism',tint:p.color,life:.19,duration:.19});
+    if(lead==='atk06'){
+      s.latched=target;s.startHp=target.hp;s.latchAge=0;s.sips=0;s.drained=0;
+      s.sipInterval=clone?.22:.22*g.attackInterval/g.baseAttackInterval;
+      return true;
+    }
     if(lead===faucet&&!clone&&!melee){
       stopWater(g);
       s.flowing=true;g.waterStream=s;
     }
     if(melee){
-      g.swings.push({x:origin.x,y:origin.y,angle:heading,reach:c.reach,arc:paths.toolboxArc,
-        kind:'swing',fx:'prism',tint:p.color,life:.19,duration:.19});
+      if(timedOrPlaced.has(lead))return true;
       const victims=g.enemies.filter(e=>reachable(g,s,e)).sort((a,b)=>dist(origin,a)-dist(origin,b));
-      if(victims.length&&lead==='atk04')s.beads=1;
       for(const e of victims){
         if(s.hit.has(e.id))continue;
         mark(g,s,{x:origin.x,y:origin.y,tx:e.x,ty:e.y},true,.15);
@@ -157,6 +216,7 @@ const ThornFieldRelics=(()=>{
       }
       if(!victims.length||c.faucet)s.finished=true;
     }
+    return true;
   }
   const walls=[{x:-1024,y:-1024,w:1039,h:2048},{x:465,y:-1024,w:1024,h:2048},
     {x:15,y:-1024,w:450,h:1046},{x:15,y:283,w:450,h:1024}];
@@ -254,23 +314,15 @@ const ThornFieldRelics=(()=>{
     if(!dealt||s.sideEffect)return;
     onWeaponHit(g,s,e,hit);
     if(expansion.rules[s.weapon])expansion.onHit(g,s,e);
-    if(s.shape==='chain'&&s.hit.size<4){
-      const next=g.enemies.filter(o=>!s.hit.has(o.id)&&o.hp>0&&!o.shield&&dist(e,o)<(c.melee?26:86)&&g.clearPath(e,o,1)&&(!c.melee||dist(g.player,o)<=c.reach+o.r&&g.reaches(o)))
-        .sort((a,b)=>dist(e,a)-dist(e,b))[0];
-      if(next){
-        mark(g,s,{x:e.x,y:e.y,tx:next.x,ty:next.y},true,.18);
-        impact(g,s,next,hit);
-      }
-    }
   }
-  function sweep(g,s,line,lane,hit){
+  function sweep(g,s,line,lane,hit,targets=g.enemies){
     const c=s.cast,dx=line.tx-line.x,dy=line.ty-line.y;
     const block=nearestBlock(g,line),u=block?.u??1;
     const visible=clipLine(line,block);
     const hits=[];
-    for(const e of g.enemies){
+    for(const e of targets){
       const secondBlade=s.bladeLanes?.has(e.id)&&s.bladeLanes.get(e.id)!==lane&&!s.doubleCuts.has(e.id);
-      if(e.hp<=0||e.shield||s.hit.has(e.id)&&!secondBlade||c.melee&&(dist(g.player,e)>c.reach+e.r||!g.reaches(e)))continue;
+      if(!reachable(g,s,e)||s.hit.has(e.id)&&!secondBlade)continue;
       const progress=paths.intersects(line,e,s.width);
       if(progress!==null&&progress<=u&&(!block||g.clearPath({x:line.x,y:line.y},e,1)))hits.push({progress,e});
     }
@@ -346,7 +398,7 @@ const ThornFieldRelics=(()=>{
     }else{
       mark(g,s,{x:a.x-2,y:a.y,tx:a.x,ty:a.y},true,.065,0,'mine');
       const radius=s.cast.melee?19:34;
-      if(s.age>=.12&&g.enemies.some(e=>reachable(g,s,e)&&dist(a,e)<radius+e.r&&g.clearPath(a,e,1))){
+      if(s.age>=.12&&s.age<=s.duration+1e-8&&g.enemies.some(e=>reachable(g,s,e)&&dist(a,e)<radius+e.r&&g.clearPath(a,e,1))){
         const blast=stroke(g,s.cast,rules.field28,'ring',s.power/s.cast.power*1.18,{origin:a,reach:radius+9,pin:s.pin});
         blast.followPlayer=false;blast.duration=.19;s.finished=true;
       }
@@ -368,10 +420,11 @@ const ThornFieldRelics=(()=>{
   }
   function tickSignal(g,s,hit){
     const e=s.signal;
-    if(!e||!reachable(g,s,e)){s.finished=true;return}
+    if(!e||!reachable(g,s,e)||s.signalCast&&s.signalCast!==e.cast){s.finished=true;return}
     const a=s.age*6;
     mark(g,s,{x:e.x+Math.cos(a)*8,y:e.y-e.r-2+Math.sin(a)*3,tx:e.x,ty:e.y-e.r},true,.075);
-    if(s.countering?e.wind<=.075:s.age>=.09){
+    const wait=s.signalCast?s.signalAt-e.cast.time:e.wind;
+    if(s.countering?wait<=.075:s.age>=.09){
       if(g.clearPath(s,e,1)){
         mark(g,s,{x:s.x,y:s.y,tx:e.x,ty:e.y},false,.13);
         s.power*=s.signalPower;impact(g,s,e,hit);
@@ -480,6 +533,6 @@ const ThornFieldRelics=(()=>{
   }
   // The recorded threshold grows independently of the damage and the slowing debuff.
   function forkRecordScale(g,pinScale){return tempering.ratio(g,fork,pinScale)}
-  return {rules,relics,recipes,preview,formFor,plan,cast,stopWater,update,damaged,pair,keys,forkRecordScale};
+  return {rules,relics,recipes,preview,formFor,plan,activeSiphon,siphonTarget,cast,stopWater,update,damaged,pair,keys,forkRecordScale};
 })();
 if(typeof module!=='undefined')module.exports=ThornFieldRelics;

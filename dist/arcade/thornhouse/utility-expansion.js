@@ -207,7 +207,7 @@ const ThornUtilityExpansion=(()=>{
       }
     }
     if(owns(g,34)&&r.clear&&(r.chalkSides?.length||0)<value(g,34)){
-      for(const [side,idx] of Object.entries(r.doors))if(!g.rooms[idx].visited&&!r.chalkSides?.includes(side)){
+      for(const [side,idx] of Object.entries(r.doors))if(!r.crossed[side]&&!r.chalkSides?.includes(side)){
         add('chalk:'+side,directions[side]+' 문 조사',()=>{(r.chalkSides??=[]).push(side);const reading=directions[side]+' · '+roomTypes[g.rooms[idx].type];r.chalkReading=[r.chalkReading,reading].filter(Boolean).join(' / ')});
       }
     }
@@ -270,7 +270,7 @@ const ThornUtilityExpansion=(()=>{
       if(pos)add('round','돌 모서리를 돌아 건너기',()=>{p.x=pos.x;p.y=pos.y;s.squareReady=g.clock+value(g,46)});
     }
     if(owns(g,47)&&(r.signalled||0)<value(g,47)){
-      const mobs=nearest(g.enemies.filter(e=>e.type==='mob'&&e.hp>0&&!e.wind&&!e.charge&&!e.repeat&&!e.aftershot),p);
+      const mobs=nearest(g.enemies.filter(e=>e.type==='mob'&&e.hp>0&&!(e.wind>0||e.charge>0||e.slide>0||e.repeat>0||e.aftershot)),p);
       const a=mobs[0],b=mobs.at(-1);
       if(a&&a!==b&&clearSpot(g,b,2*a.r,2*a.r,[],[a,b])&&clearSpot(g,a,2*b.r,2*b.r,[],[a,b])){
         add('signal','신호로 두 적의 자리 바꾸기',()=>{const x=a.x,y=a.y;a.x=b.x;a.y=b.y;b.x=x;b.y=y;r.signalled=(r.signalled||0)+1});

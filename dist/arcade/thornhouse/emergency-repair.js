@@ -70,7 +70,8 @@ const ThornRepair=(()=>{
         p.x=end.x;p.y=end.y;
         const angle=Math.atan2(e.y-p.y,e.x-p.x);
         p.dx=Math.cos(angle);p.dy=Math.sin(angle);p.face=p.dx<0?-1:1;
-        const dealt=g.damage(e,g.attackPower*temper.value(g,'toolbox')/100,true,0,'repair');
+        const shearsBonus=g.inventory.shears?temper.value(g,'shears'):0;
+        const dealt=g.damage(e,g.attackPower*temper.value(g,'toolbox')/100+shearsBonus,true,0,'repair');
         if(g.inventory.shears)for(const prop of [...g.beds]){
           const x=Math.max(prop.x,Math.min(p.x,prop.x+prop.w)),y=Math.max(prop.y,Math.min(p.y,prop.y+prop.h));
           if(Math.hypot(x-p.x,y-p.y)<=15)g.breakProp(prop,8);

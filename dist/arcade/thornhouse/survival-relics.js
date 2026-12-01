@@ -90,7 +90,7 @@ const ThornSurvival=(()=>{
   }
   function ability(g){
     Expansion.ability(g);
-    const s=state(g),r=s.arena,p=g.player;if(!live(g))return;
+    const s=state(g),r=s.arena,p=g.player;
     const f=facing(p);
     if(has(g,'survival02')&&(!has(g,'survival19')||ready(g,s,'stone')))r.anchor={x:p.x,y:p.y,until:g.clock+value(g,'survival02')};
     if(has(g,'survival04')&&ready(g,s,'drain')){
@@ -144,10 +144,10 @@ const ThornSurvival=(()=>{
   }
   function mitigate(g,kind,source,loss){
     if(loss<=0)return 0;
-    const s=state(g),r=s.arena;
+    const s=state(g);
     if(has(g,'survival25')&&['contact','hazard','projectile'].includes(kind)){
-      if(active(g,r.memory)&&r.memory.kind===kind){r.memory=null;loss=Math.max(0,loss-.25);spark(g,g.player,'#d6b9f3')}
-      else r.memory={kind,until:g.clock+value(g,'survival25')};
+      if(active(g,s.memory)&&s.memory.kind===kind){s.memory=null;loss=Math.max(0,loss-.25);spark(g,g.player,'#d6b9f3')}
+      else s.memory={kind,until:g.clock+value(g,'survival25')};
     }
     if(loss>0&&has(g,'survival26')&&ready(g,s,'fare')){
       const debtor=closest(g.enemies,g.player,ordinary,value(g,'survival26'));
@@ -183,7 +183,7 @@ const ThornSurvival=(()=>{
       r.signature={enemy:source,until:g.clock+value(g,'survival14')};use(g,s,'letter',9);
     }
     if(has(g,'survival18')&&ready(g,s,'thread')){
-      r.thread={a:hit,b:{...hit},until:g.clock+3,laid:false};use(g,s,'thread',9);
+      r.thread={points:[hit],length:0,until:g.clock+3};use(g,s,'thread',9);
     }
     if(has(g,'survival19')&&!has(g,'survival02')&&ready(g,s,'stone')){
       const f=facing(p);
@@ -234,7 +234,7 @@ const ThornSurvival=(()=>{
   }
   function broken(g,x,y){
     Expansion.broken(g,x,y);
-    if(!has(g,'survival29')||!live(g))return;
+    if(!has(g,'survival29'))return;
     const s=state(g);
     if(ready(g,s,'stump')){s.arena.stump={x,y,until:g.clock+value(g,'survival29')};use(g,s,'stump',8)}
   }
@@ -303,16 +303,20 @@ const ThornSurvival=(()=>{
     }
     return false;
   }
-  const direct=new Set(['jab','cross','ring','spiral','fan','fork','recoil','rail','bank','burst','drift','pincer']);
   function collisionForecast(g,spent){
     const rays=[],p=g.player;
     for(const b of g.hostile){
       if(b===spent||b.life<=0||b.curve||b.forkAfter>0||b.survivalFrozen>g.clock)continue;
       const speed2=b.vx*b.vx+b.vy*b.vy;if(!speed2)continue;
       const t=((p.x-b.x)*b.vx+(p.y-b.y)*b.vy)/speed2;
-      if(t<=0||t>value(g,'survival24')||t>b.life)continue;
-      const end={x:b.x+b.vx*t,y:b.y+b.vy*t};
-      if(dist(end,p)<7.5&&(b.rail||!g.clearPath||g.clearPath(b,end,2)))rays.push({b,end,t});
+      if(t<=0)continue;
+      const closestPoint={x:b.x+b.vx*t,y:b.y+b.vy*t},miss=dist(closestPoint,p);
+      const radius=4+(b.radius??3.5);
+      if(miss>=radius)continue;
+      const contact=Math.max(0,t-Math.sqrt((radius*radius-miss*miss)/speed2));
+      if(contact>value(g,'survival24')||contact>=b.life)continue;
+      const end={x:b.x+b.vx*contact,y:b.y+b.vy*contact};
+      if(b.rail||!g.clearPath||g.clearPath(b,end,b.radius??2))rays.push({b,end,t:contact});
     }
     return rays.sort((a,b)=>a.t-b.t).slice(0,2);
   }
@@ -323,14 +327,29 @@ const ThornSurvival=(()=>{
     // The enemy movement pass runs immediately after survival relics.
     e.route={x:0,y:0,time:g.clock+.04};
   }
+  function constrainLink(g){
+    const link=g.survivalState?.arena.link;
+    if(!active(g,link)||!ordinary(link.a)||!ordinary(link.b))return;
+    const {a,b}=link,n=dist(a,b);
+    if(n>link.length+1e-6){
+      const count=Math.ceil((n-link.length)/6);
+      const step=(n-link.length)/(2*count*n),dx=(b.x-a.x)*step,dy=(b.y-a.y)*step;
+      for(let i=0;i<count;i++){g.move(a,dx,dy,a.r);g.move(b,-dx,-dy,b.r)}
+      if(dist(a,b)>link.length+1e-6){
+        Object.assign(a,link.lastA);Object.assign(b,link.lastB);
+        return;
+      }
+    }
+    link.lastA.x=a.x;link.lastA.y=a.y;link.lastB.x=b.x;link.lastB.y=b.y;
+  }
   function tick(g,dt){
     Expansion.tick(g,dt);
     const s=state(g),r=s.arena,p=g.player,now=g.clock;
     if(has(g,'survival03')&&p.moving){
       const f=facing(p);
-      if(r.heading&&f.x*r.heading.x+f.y*r.heading.y<Math.cos(65*Math.PI/180))r.parry={...f,until:now+value(g,'survival03')};
+      if(r.heading&&f.x*r.heading.x+f.y*r.heading.y<=Math.cos(65*Math.PI/180))r.parry={...f,until:now+value(g,'survival03')};
       r.heading=f;
-    }
+    }else r.heading=null;
     if(has(g,'survival08')&&ready(g,s,'axle')){
       const charger=closest(g.enemies,p,e=>ordinary(e)&&e.charge>0,value(g,'survival08'));
       if(charger&&(!has(g,'survival45')||(g.survivalExtra?.until?.[45]??-Infinity)<=now)){
@@ -347,7 +366,7 @@ const ThornSurvival=(()=>{
     }
     if(has(g,'survival12')&&ready(g,s,'owl')){
       for(const e of g.enemies){
-        if(!ordinary(e)||!direct.has(e.action)||!(e.wind>0)){r.aimSeen.delete(e);continue}
+        if(!ordinary(e)||!Expansion.aimed.has(e.action)||!(e.wind>0)){r.aimSeen.delete(e);continue}
         if(g.reaches(e))r.aimSeen.add(e);
         else if(r.aimSeen.has(e)){
           e.wind=0;e.fire=Math.max(e.fire,.7);r.aimSeen.delete(e);use(g,s,'owl',value(g,'survival12'));spark(g,e);break;
@@ -357,13 +376,18 @@ const ThornSurvival=(()=>{
     if(has(g,'survival18')){
       const line=r.thread;
       if(active(g,line)){
-        if(!line.laid){
-          const dx=p.x-line.a.x,dy=p.y-line.a.y,n=Math.hypot(dx,dy),t=n?Math.min(1,32/n):0;
-          if(n>=dist(line.a,line.b))line.b={x:line.a.x+dx*t,y:line.a.y+dy*t};
-          if(n>=32)line.laid=true;
+        const points=line.points,last=points.at(-1),remaining=32-line.length;
+        if(remaining>0){
+          const distance=dist(last,p),step=Math.min(distance,remaining);
+          if(step>1e-6){
+            const end={x:last.x+(p.x-last.x)*step/distance,y:last.y+(p.y-last.y)*step/distance};
+            const prev=points.at(-2);
+            if(prev&&segmentDistance(last,prev,end)<1e-6)points.pop();
+            points.push(end);line.length+=step;
+          }
         }
-        if(dist(line.a,line.b)>10){
-          const snared=g.enemies.find(e=>ordinary(e)&&segmentDistance(e,line.a,line.b)<=e.r+2);
+        if(line.length>0){
+          const snared=g.enemies.find(e=>ordinary(e)&&points.some((b,i)=>i>0&&segmentDistance(e,points[i-1],b)<=e.r+2));
           if(snared){r.pinned={enemy:snared,x:snared.x,y:snared.y,until:now+value(g,'survival18')};r.thread=null;spark(g,snared)}
         }
       }
@@ -384,14 +408,13 @@ const ThornSurvival=(()=>{
         for(let i=0;i<near.length&&!active(g,r.link);i++){
           const a=near[i],ad=dist(a,p);
           const b=near.slice(i+1).find(b=>((a.x-p.x)*(b.x-p.x)+(a.y-p.y)*(b.y-p.y))<-.65*ad*dist(b,p));
-          if(b){r.link={a,b,length:dist(a,b),until:now+value(g,'survival21')};use(g,s,'knot',8)}
+          if(b){
+            r.link={a,b,length:dist(a,b),until:now+value(g,'survival21'),lastA:{x:a.x,y:a.y},lastB:{x:b.x,y:b.y}};
+            use(g,s,'knot',8);
+          }
         }
       }
-      const link=r.link;
-      if(active(g,link)&&ordinary(link.a)&&ordinary(link.b)){
-        const {a,b}=link,n=dist(a,b),extra=Math.min(5,Math.max(0,n-link.length)/2);
-        if(extra&&n){const dx=(b.x-a.x)/n*extra,dy=(b.y-a.y)/n*extra;g.move(a,dx,dy,a.r);g.move(b,-dx,-dy,b.r)}
-      }
+      constrainLink(g);
     }
     if(has(g,'survival23')&&active(g,r.smoke)&&dist(r.smoke,p)<=20){
       for(const e of g.enemies)if(ordinary(e)&&!(e.wind>0||e.charge>0))e.fire=Math.max(e.fire,dt+.12);
@@ -436,7 +459,10 @@ const ThornSurvival=(()=>{
     if(has(g,'survival13'))for(const b of g.hostile){
       if(b.life>0&&(b.survivalFrozen>g.clock||b.frostDeadline>=g.clock))circle(b,b.survivalFrozen>g.clock?5:7,'#b9e6ff');
     }
-    if(active(g,r.thread))line(r.thread.a,r.thread.b,'#e6d8da');
+    if(active(g,r.thread)){
+      const points=r.thread.points;
+      for(let i=1;i<points.length;i++)line(points[i-1],points[i],'#e6d8da');
+    }
     if(active(g,r.pinned)&&ordinary(r.pinned.enemy))circle(r.pinned.enemy,r.pinned.enemy.r,'#e6d8da');
     if(active(g,r.link)&&ordinary(r.link.a)&&ordinary(r.link.b))line(r.link.a,r.link.b,'#9eb8b1');
     if(active(g,r.signature)&&ordinary(r.signature.enemy))dot({x:r.signature.enemy.x+7,y:r.signature.enemy.y-4},3,'#d38c93');
@@ -449,6 +475,6 @@ const ThornSurvival=(()=>{
     if(r.rays.length){c.setLineDash([2,5]);for(const ray of r.rays)if(ray.b.life>0)line(ray.b,ray.end,'rgba(225,228,210,.7)')}
     c.restore();
   }
-  return {relics,pairs:Expansion.pairs,tick,projectile,block,mitigate,afterHurt,rescue,ability,bankHeart,killed,broken,draw};
+  return {relics,pairs:Expansion.pairs,tick,constrainLink,projectile,block,mitigate,afterHurt,rescue,ability,bankHeart,killed,broken,draw};
 })();
 if(typeof module!=='undefined')module.exports=ThornSurvival;

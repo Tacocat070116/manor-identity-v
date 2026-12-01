@@ -65,7 +65,14 @@ const ThornGrafts=(()=>{
       heading:a,hit:new Set(),pierce:0,reflections:0,...options};
   }
   function targetPlan(g,aim){
-    if(g.inventory.toolbox)return Toolbox.plan(g,aim);
+    if(g.inventory.toolbox){
+      const plan=Toolbox.plan(g,aim);
+      if(g.inventory.atk06&&plan.angle!==undefined){
+        plan.target=Field.siphonTarget(g,g.player,plan.angle,plan.reach);
+        if(!plan.target)plan.angle=undefined;
+      }
+      return plan;
+    }
     if(g.fieldSlots.length)return Field.plan(g,aim);
     if(!aim.x&&!aim.y)return {target:nearest(g,g.player)};
     const len=Math.hypot(aim.x,aim.y),dx=aim.x/len,dy=aim.y/len,p=g.player;
@@ -91,6 +98,8 @@ const ThornGrafts=(()=>{
       if(Math.abs(Math.cos(current.angle))>.05)p.face=Math.sign(Math.cos(current.angle));
       return;
     }
+    const siphon=g.inventory.atk06&&Field.activeSiphon(g,p);
+    if(siphon){g.attackTarget=siphon.latched;return}
     const plan=targetPlan(g,aim);
     g.attackTarget=plan.target||null;
     if(p.shoot<=0||(g.inventory.field01&&!g.inventory.toolbox))fire(g,aim,plan);
@@ -107,9 +116,10 @@ const ThornGrafts=(()=>{
     if(g.fieldSlots.length){
       if(plan.angle===undefined||(!aim.x&&!aim.y&&!plan.target))return;
       const p=g.player,melee=!!g.inventory.toolbox;
+      const attack=Attack.volley(melee,p.volley+1,plan.reach);
+      if(!Field.cast(g,p,plan.angle,false,attack,Attack.hit,plan.target))return;
       if(Math.abs(Math.cos(plan.angle))>.05)p.face=Math.sign(Math.cos(plan.angle));
-      p.shoot=g.attackInterval;p.volley++;
-      Field.cast(g,p,plan.angle,false,Attack.volley(melee,p.volley,plan.reach),Attack.hit);g.event(melee?'swing':'shot');return;
+      p.shoot=g.attackInterval;p.volley++;g.event(melee?'swing':'shot');return;
     }
     if(g.inventory.toolbox){Toolbox.fire(g,aim,plan);return}
     const p=g.player,manual=!!(aim.x||aim.y),target=plan.target;
@@ -121,12 +131,12 @@ const ThornGrafts=(()=>{
     g.event('shot');
   }
   function cloneFire(g,image){
-    const target=nearest(g,image);
+    const target=g.inventory.atk06?Field.siphonTarget(g,image):nearest(g,image);
     if(!target)return;
     const angle=angleTo(image,target);
+    if(g.fieldSlots.length&&!Field.cast(g,image,angle,true,Attack.volley(false,image.volley+1),Attack.hit,target))return;
     image.face=Math.cos(angle)<0?-1:1;image.volley++;image.lastShot=g.clock;image.sprayAngle=angle;
-    if(g.fieldSlots.length)Field.cast(g,image,angle,true,Attack.volley(false,image.volley));
-    else discharge(g,image,angle,false,true,g.attackPower*Temper.value(g,'perfume')/100);
+    if(!g.fieldSlots.length)discharge(g,image,angle,false,true,g.attackPower*Temper.value(g,'perfume')/100);
   }
   function discharge(g,origin,angle,manual,clone,base){
     const p=g.player,bag=g.inventory,k=clone?.5:1,seq=origin.volley;
@@ -285,6 +295,7 @@ const ThornGrafts=(()=>{
     g.traces=g.traces.filter(t=>(t.life-=dt)>0);
   }
   function describe(relics,bag,key){
+    if(key==='atk06'&&bag.toolbox)return '공구함 정면 70도 안에서 가장 가까운 적 한 기를 직접 흡입합니다. 한 번에 세 차례 피해를 주며, 흡입을 유지할수록 피해가 증가합니다. 적이 근접 범위를 벗어나거나 엄폐물에 가리면 끊깁니다.';
     if(Field.rules[key]&&bag.toolbox)return '정면 70도 공구함 타격에 유물 효과가 적용됩니다. '+relics[key].description;
     const forms=Field.keys(bag);
     if(key==='seed'&&forms.length)return bag.toolbox?'정면 70도로 공구함을 휘두르며 장착한 공격 유물의 효과를 적용합니다.':'획득한 공격 유물의 방식으로 공격합니다.';
