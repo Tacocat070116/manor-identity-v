@@ -182,7 +182,7 @@ const ThornKnightEffects=(()=>{
       c.setLineDash([]);if(!still)star(c,ox+dx*u,oy+dy*u,4);c.restore();
     }
     if(marked.size){for(const e of marked)targetMark(c,e,true,still,g.clock)}
-    else if(g.player.hp>1){const next=ThornKnight.target(g);if(next)targetMark(c,next,false,still,g.clock)}
+    else if(h.hearts>0){const next=ThornKnight.target(g);if(next)targetMark(c,next,false,still,g.clock)}
     c.restore();
   }
   function strike(c,survivor,stage,r,u,still,side){
@@ -214,10 +214,22 @@ const ThornKnightEffects=(()=>{
     if(finish)bloom(c,0,0,Math.min(24,r*.56),u,still);
     c.restore();
   }
+  function heartShards(c,x,y,u,still){
+    c.save();c.translate(x,y);c.globalAlpha=1-u;
+    for(let i=0;i<6;i++){
+      const a=i*tau/6-.9,r=still?8:4+u*10;
+      const dx=Math.cos(a)*r,dy=Math.sin(a)*r*.74;
+      c.fillStyle=i%2?pink:roseLight;c.fillRect(Math.round(dx),Math.round(dy),2,2);
+      c.fillStyle=silver;c.fillRect(Math.round(dx)+1,Math.round(dy)-1,1,1);
+    }
+    c.restore();
+  }
   function action(c,g,still,survivor){
     const h=g.hall,after=g.hallAfter,p=g.player;
     if(h&&h.room===g.room){
       c.save();
+      const guardAge=g.clock-h.guardAt;
+      if(guardAge>=0&&guardAge<.32)heartShards(c,p.x,p.y-6,guardAge/.32,still);
       const open=g.clock-h.start;
       if(open<.6){c.globalAlpha=clamp(1-open/.6);survivor(c,'knight',p.x-5,p.y-5,0,p.face);sword(c,p.x+6,p.y-3,0,6+clamp(open/.2)*24);rose(c,p.x,p.y-5,3.5)}
       for(const series of h.series){
@@ -240,12 +252,12 @@ const ThornKnightEffects=(()=>{
         }
       }
       for(const row of h.records.values()){
-        const e=row.enemy;if(e.hp<=0||!row.hearts)continue;
+        const e=row.enemy;if(e.hp<=0||!row.duels||!g.enemies.includes(e))continue;
         const x=e.x+e.r+4,y=e.y-9;
         c.globalAlpha=.9;rose(c,x,y,3,row.roses?1:.2);
-        if(row.hearts>1){
-          if(e.r>9&&row.hearts<=3){for(let i=1;i<row.hearts;i++)rose(c,x+Math.sin(i)*3,y+i*6,2.5,i<row.roses?1:.2)}
-          else{c.font='bold 9px monospace';c.strokeStyle='#362b3d';c.lineWidth=2.4;c.strokeText('×'+row.hearts,x+3,y+2);c.fillStyle=pearl;c.fillText('×'+row.hearts,x+3,y+2)}
+        if(row.duels>1){
+          if(e.r>9&&row.duels<=3){for(let i=1;i<row.duels;i++)rose(c,x+Math.sin(i)*3,y+i*6,2.5,i<row.roses?1:.2)}
+          else{c.font='bold 9px monospace';c.strokeStyle='#362b3d';c.lineWidth=2.4;c.strokeText('×'+row.duels,x+3,y+2);c.fillStyle=pearl;c.fillText('×'+row.duels,x+3,y+2)}
         }
         if(row.damage){c.globalAlpha=.44;c.save();c.translate(e.x-e.r-1,e.y+4);line(c,[[-2,4],[1,-1],[0,1],[3,-4]],silver);c.restore()}
       }
@@ -268,15 +280,8 @@ const ThornKnightEffects=(()=>{
         c.restore();
       }
     }
-    for(const m of after.marks){
-      if(!m.won)continue;
-      const u=clamp((t-.08)/.63);
-      for(let i=0;i<Math.min(m.hearts,10);i++){
-        const v=clamp(u*(1+i*.018)),dx=after.room===g.room?m.x:p.x-24,dy=after.room===g.room?m.y:p.y-18;
-        c.globalAlpha=clamp((1-t)*3);
-        rose(c,dx+(p.x-dx)*v+Math.sin(v*Math.PI)*(i*3-5),dy+(p.y-6-dy)*v-Math.sin(v*Math.PI)*(13+i*3),3-v,1-v);
-      }
-      if(u>=.9){c.fillStyle=pink;c.font='12px serif';c.fillText('♥',p.x-4,p.y-5)}
+    if(after.room===g.room&&after.unused&&t<.36){
+      for(let i=0;i<after.unused;i++)heartShards(c,p.x+(i*2-after.unused+1)*8,p.y-15,t/.36,still);
     }
     c.restore();
   }

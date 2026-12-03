@@ -16,58 +16,104 @@ test('only knight can take the sword; original dash works without it; no undesig
   const g=new Run(1);g.start('knight');assert.ok(g.canChoose('honorSword'));g.phase='play';assert.ok(g.dash());assert.ok(g.player.dashTime>0);assert.ok(!g.hall);
   const k=game();assert.equal(k.canChoose('honorSword'),false);assert.equal(k.exclusiveOffer,undefined);
 });
-test('seven seconds of free movement, unchanged HP on opening, no automatic pledge, exact twenty-second cooldown',()=>{
-  const g=game(),p=g.player;p.hp=2.5;const x=p.x;spawn(g,200);
-  assert.ok(g.dash());near(p.hp,2.5);near(p.max,4);near(p.invul,0);near(p.dashTime,0);
-  g.step(.02,{x:1});assert.ok(p.x>x);until(g,6.999);assert.ok(g.hall);near(p.hp,2.5);assert.equal(strikes(g),0);
-  until(g,7);assert.equal(g.hall,null);near(p.dashCD,20);until(g,26.999);assert.equal(g.dash(),false);
-  until(g,27);assert.ok(g.dash());
+const left=g=>g.hall.hearts;
+function recorded(hp,attack,count,prior=0){
+  for(let i=0;i<count;i++)prior+=Math.max(0,hp-prior)*.03+attack*1.4;
+  return prior;
+}
+test('seven-second hall grants exactly two independent hearts even at fractional life, then starts a twenty-second cooldown',()=>{
+  const g=game(),p=g.player;p.hp=.25;spawn(g,200);
+  assert.ok(g.dash());near(p.hp,.25);near(p.max,4);near(left(g),2);near(p.invul,0);
+  const x=p.x;g.step(.02,{x:1});assert.ok(p.x>x);until(g,6.999);near(left(g),2);near(strikes(g),0);
+  until(g,7);assert.equal(g.hall,null);near(g.hallAfter.unused,2);near(p.dashCD,20);near(p.hp,.25);
+  until(g,26.999);assert.equal(g.dash(),false);until(g,27);assert.ok(g.dash());near(left(g),2);
 });
-test('one press costs exactly one heart; each hit samples current enemy HP and current effective attack against the highest-maximum-HP target',()=>{
-  const g=game(),a=spawn(g,60,200),b=spawn(g,98,100);g.dash();g.dash();near(g.player.hp,3);
-  until(g,.115);assert.equal(strikes(g),1);near(a.hp,60);near(g.hall.records.get(a).damage,4.6);
-  g.damage(a,20);near(a.hp,40);g.player.power=3;g.talents.aim=1;near(g.attackPower,3.18);const x=g.player.x;g.step(.025,{x:1});assert.ok(g.player.x>x);
-  until(g,.72);assert.equal(strikes(g),6);near(g.hall.records.get(a).damage,32.86);near(a.hp,40);near(b.hp,98);
-  until(g,7);near(a.hp,7.14);near(b.hp,98);near(g.player.hp,3);K.tick(g);near(a.hp,7.14);
+test('an invalid target costs nothing; low HP permits two overlapping six-hit series but never a third',()=>{
+  const g=game();g.player.hp=.5;assert.ok(g.dash());assert.equal(g.dash(),false);
+  const dead=spawn(g,0,400),shield=spawn(g,150,300);shield.shield=true;assert.equal(g.dash(),false);near(left(g),2);
+  const a=spawn(g,60,200),b=spawn(g,98,100);assert.ok(g.dash());assert.ok(g.dash());assert.equal(g.dash(),false);
+  near(left(g),0);assert.equal(g.hall.series.length,2);assert.equal(g.hall.records.size,1);
+  near(g.hall.records.get(a).duels,2);near(g.player.hp,.5);
+  until(g,.115);near(strikes(g),2);near(a.hp,60);
+  let pending=recorded(60,2,2);near(g.hall.records.get(a).damage,pending);
+  g.damage(a,20);g.player.power=3;g.talents.aim=1;near(g.attackPower,3.18);
+  until(g,.72);pending=recorded(40,3.18,10,pending);near(strikes(g),12);
+  near(g.hall.records.get(a).damage,pending);near(a.hp,40);near(b.hp,98);near(dead.hp,0);near(shield.hp,150);
+  until(g,7);near(a.hp,0);near(g.player.hp,.5);const kills=g.kills;K.tick(g);near(g.kills,kills);
 });
-test('settlement handles multiple targets, repeated pledges, early kills and unrecoverable incoming hits',()=>{
-  const g=game(),p=g.player;p.hp=p.max=8;
-  const a=spawn(g,100,200),b=spawn(g,100,190),c=spawn(g,100,180);g.dash();
-  g.dash();g.dash();until(g,.8);g.damage(a,100);until(g,.85);assert.ok(!g.enemies.includes(a));
-  g.dash();until(g,1.6);g.damage(b,87);c.max=230;g.dash();until(g,2.4);
-  g.hurt('contact',c);near(p.hp,3);near(b.hp,13);near(c.hp,100);until(g,7);
-  near(p.hp,6);near(c.hp,65.2);near(b.hp,0);assert.equal(g.hallAfter.refund,3);assert.equal(g.kills,2);
-  K.tick(g);near(p.hp,6);
+test('attack twice, attack/guard in either order, or guard twice share the same two hearts',()=>{
+  for(const plan of ['AA','AD','DA','DD']){
+    const g=game(),p=g.player,e=spawn(g,300);p.hp=p.max=8;g.dash();
+    for(const [i,use] of [...plan].entries()){
+      if(use==='A')assert.ok(g.dash());
+      else{p.invul=0;g.hurt('contact',e);assert.ok(p.invul>0);g.hurt('contact',e)}
+      near(left(g),1-i);near(p.hp,8);
+    }
+    assert.equal(g.dash(),false);p.invul=0;g.hurt('contact',e);near(p.hp,7);near(left(g),0);
+    until(g,.8);near(strikes(g),[...plan].filter(x=>x==='A').length*6);
+    near(e.hp,300);const pending=g.hall.records.get(e)?.damage||0;
+    until(g,7);near(e.hp,300-pending);near(p.hp,7);
+  }
 });
-test('no charge for invalid casts; fractional life and lethal incoming damage stay real',()=>{
-  const g=game();g.dash();assert.equal(g.dash(),false);const e=spawn(g,160);e.shield=true;assert.equal(g.dash(),false);near(g.player.hp,4);
-  e.shield=false;g.player.hp=1;assert.equal(g.dash(),false);near(g.player.hp,1);
-  g.player.hp=1.25;assert.ok(g.dash());near(g.player.hp,.25);assert.equal(g.dash(),false);
-  g.hurt('contact',e);assert.equal(g.phase,'lost');near(g.player.hp,0);assert.equal(g.hall,null);g.step(.03);near(g.player.hp,0);
+test('honor defense follows invulnerability, wards, buckler and mitigation; one heart only blocks up to one',()=>{
+  const g=game(),p=g.player,e=spawn(g,100);g.dash();
+  p.invul=.25;g.hurt('contact',e);near(left(g),2);
+  p.invul=0;p.ward=.5;p.wardUntil=2;g.hurt('contact',e,.25);near(left(g),2);near(p.hp,4);
+  p.invul=0;g.pendants.pendant05=1;g.hurt('contact',e,2);near(left(g),2);
+  g.inventory.survival18=1;p.invul=0;p.ward=.5;p.wardUntil=2;g.hurt('contact',e,.75);
+  near(left(g),1);near(p.hp,4);assert.ok(p.invul>0);assert.ok(!g.survivalState?.arena?.thread);
+  g.hurt('contact',e);near(left(g),1);
+  p.invul=0;g.hurt('contact',e,2.5);near(left(g),0);near(p.hp,2.5);
+  assert.ok(g.survivalState.arena.thread);assert.equal(p.hitTone,'health');
+  const k=game(),v=spawn(k,110);k.dash();k.hurt('contact',v,2);near(left(k),1);near(k.player.hp,3);
 });
-test('mid-combo death cancels remaining hits without charging another heart or switching targets',()=>{
-  const g=game(),a=spawn(g,50,300),b=spawn(g,60);g.dash();g.dash();until(g,.24);assert.equal(strikes(g),2);
-  g.damage(a,100);until(g,6.99);near(g.player.hp,3);assert.equal(strikes(g),2);near(b.hp,60);
-  until(g,7);near(g.player.hp,4);near(b.hp,60);
+test('normal movement and basic attacks continue during a duel; recorded hits do not trigger spellbooks or extra hits',()=>{
+  const g=game(),e=spawn(g,400);g.phase='reward';g.offers=['bookEcho'];assert.ok(g.choose('bookEcho'));g.dash();g.dash();
+  const initialX=g.player.x,volley=g.player.volley;g.player.shoot=0;g.step(.03,{x:1,ax:1});
+  assert.ok(g.player.x>initialX);assert.ok(g.player.volley>volley);g.player.shoot=1000;
+  const shotCount=g.events.filter(e=>e.type==='shot').length;
+  until(g,.8);near(strikes(g),6);near(g.player.volley,volley+1);near(g.events.filter(e=>e.type==='shot').length,shotCount);assert.ok(e.hp<400);
 });
-test('a late press fits all six hits inside the hall, including its final simulation frame',()=>{
-  const g=game(),a=spawn(g,100);g.dash();until(g,6.99);g.dash();assert.ok(g.hall);until(g,7);
-  assert.equal(strikes(g),6);near(a.hp,65.2);near(g.player.hp,3);near(g.player.dashCD,20);
+test('each target settles once; early and settlement kills neither heal nor refill, and dead targets are never retargeted',()=>{
+  const g=game(),a=spawn(g,50,200),b=spawn(g,12,100);g.player.hp=1;g.dash();g.dash();until(g,.24);
+  near(strikes(g),2);g.damage(a,100);near(left(g),1);const old=g.kills;until(g,.8);near(strikes(g),2);near(b.hp,12);
+  assert.ok(g.dash());until(g,1.55);near(strikes(g),8);near(b.hp,12);
+  near(left(g),0);until(g,7);near(g.player.hp,1);near(b.hp,0);near(g.kills,old+1);
+  const kills=g.kills;K.tick(g);near(g.kills,kills);near(g.player.hp,1);
+  const k=game(),c=spawn(k,300,400),d=spawn(k,200,300);k.dash();k.dash();until(k,.72);d.max=500;k.dash();until(k,7);
+  near(c.hp,300-recorded(300,2,6));near(d.hp,200-recorded(200,2,6));
 });
-test('cleared rooms preserve pledged hearts through travel, with no spillover to a new enemy',()=>{
-  const g=game(),a=spawn(g,50);g.dash();g.dash();g.damage(a,100);until(g,.2);
-  g.enter(Object.values(g.room.doors)[0]);const b=spawn(g,77);assert.equal(g.dash(),false);until(g,7);
-  near(g.player.hp,4);near(b.hp,77);
+test('actual healing and max-HP items leave hearts unchanged',()=>{
+  const g=game();spawn(g,90);g.player.hp=.5;g.dash();g.dash();
+  g.phase='reward';g.offers=['vial'];assert.ok(g.choose('vial'));near(g.player.max,5);near(g.player.hp,1.5);near(left(g),1);
+  g.room.drops.push({kind:'heart',x:g.player.x,y:g.player.y});g.collect();assert.ok(g.player.hp>1.5);near(left(g),1);
 });
-test('settlement respects existing boss shields and does not trigger fork execution or hit effects',()=>{
-  const g=game(),a=spawn(g,100);g.dash();g.dash();until(g,.8);a.forkDamage=500;a.bellBurr={until:99};
-  g.clock=7;K.tick(g);near(a.hp,65.2);assert.equal(g.kills,0);
-  const k=game(),b=spawn(k,100);k.dash();k.dash();until(k,.8);b.shield=true;until(k,7);near(b.hp,100);near(k.player.hp,3);
+test('late input fits all six attacks and reaches the same single settlement',()=>{
+  const g=game(),a=spawn(g,100);g.dash();until(g,6.99);assert.ok(g.dash());until(g,7);
+  near(strikes(g),6);near(a.hp,100-recorded(100,2,6));near(g.player.dashCD,20);near(g.player.hp,4);
 });
-test('final-room victory persists through settlement and automatic heart return',()=>{
-  const g=game();g.floor=2;g.room.type='boss';g.room.clear=false;const boss=spawn(g,40);boss.type='boss';boss.summoned=2;
-  g.dash();g.dash();g.damage(boss,100);until(g,6.9);assert.equal(g.phase,'play');near(g.player.hp,3);
-  until(g,7);near(g.player.hp,4);assert.equal(g.guardians,1);until(g,8.02);assert.equal(g.phase,'won');assert.equal(g.guardians,1);
+test('leaving disables attacks and defense, re-entry preserves time and stock, and room identity isolates damage',()=>{
+  const g=game(),orig=g.roomId,other=Object.values(g.room.doors)[0],a=spawn(g,150);
+  g.dash();g.dash();until(g,.8);const end=g.hall.end;g.enter(other);const b=spawn(g,77);
+  assert.equal(g.dash(),false);g.hurt('contact',b);near(g.player.hp,4);near(left(g),1);
+  g.player.invul=0;g.hurt('contact',b);near(g.player.hp,3);near(left(g),1);near(g.hall.end,end);
+  g.enter(orig);near(left(g),1);near(g.hall.end,end);assert.equal(K.activeHere(g),true);
+  g.enter(other);const n=spawn(g,81);g.clock=end;K.tick(g);near(n.hp,81);near(a.hp,150);near(g.player.hp,3);
+});
+test('a shield and final boss phase cap apply at settlement even with a lethal shared reservation',()=>{
+  const g=game();g.floor=2;const boss=spawn(g,120);Object.assign(boss,{type:'boss',summoned:0});g.player.power=100;
+  g.dash();g.dash();g.dash();until(g,.8);near(left(g),0);near(boss.hp,120);
+  until(g,7);near(boss.hp,80);near(boss.summoned,1);assert.ok(boss.shield);near(g.player.hp,4);near(g.kills,0);
+  const k=game(),b=spawn(k,100);k.dash();k.dash();until(k,.8);b.shield=true;until(k,7);near(b.hp,100);near(k.hallAfter.marks.length,0);
+  const j=game(),c=spawn(j,100);j.dash();j.dash();until(j,.8);c.forkDamage=500;c.bellBurr={until:99};
+  j.clock=7;K.tick(j);near(c.hp,100-recorded(100,2,6));near(j.kills,0);
+});
+test('lethal excess damage clears the hall; a fresh run starts empty; victory waits for settlement',()=>{
+  const g=game(),e=spawn(g,200);g.player.hp=.25;g.dash();g.dash();g.hurt('contact',e,2);
+  near(g.player.hp,0);assert.equal(g.phase,'lost');assert.ok(!g.hall&&!g.hallAfter);assert.equal(g.dash(),false);
+  const k=game();assert.ok(!k.hall&&!k.hallAfter);k.floor=2;k.room.type='boss';k.room.clear=false;
+  const b=spawn(k,12);Object.assign(b,{type:'boss',summoned:2});k.dash();k.dash();until(k,7);near(b.hp,0);near(k.player.hp,4);
+  until(k,8.02);assert.equal(k.phase,'won');near(k.guardians,1);
 });
 
 test('Knight art uses the same native sprite, motion and portrait grids as the other survivors',()=>{

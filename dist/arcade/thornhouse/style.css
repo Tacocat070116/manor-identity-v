@@ -163,18 +163,25 @@ dialog:is([data-kind=shop],[data-kind=smith]) .modal-actions{flex-shrink:0}
 .honor-details>strong{display:block;margin:9px 0 2px;color:#fff0ef}
 .honor-details p,.item-detail .honor-details p{margin:0 0 8px}
 .honor-description b{color:#fff0ed}
-.hearts.honor-hearts img:not(.off){animation:honorPulse 1.8s ease-in-out infinite}
-.hearts img[data-pledged]{animation:honorCost .23s ease-out!important}
-.hearts img[data-returned]{animation:honorReturn .8s ease-out}
+.honor-stock:not([hidden]){display:inline-flex;align-items:center;gap:2px;vertical-align:middle}
+.honor-stock img{display:block;width:13px;height:13px;image-rendering:pixelated}
+.honor-stock img.used{opacity:.34;filter:grayscale(1)}
+.honor-stock .honor-pledge{animation:honorSpend .23s ease-out}
+.honor-stock .honor-block{animation:honorBreak .28s ease-out}
+.dodge.honor-timer #skill-name{display:inline-block;margin-right:4px}
+@media(pointer:coarse),(max-width:700px){.dodge .honor-stock:not([hidden]){display:none}}
 .honor-duel,.honor-timer{--duel-angle:0deg;--duel-ring:conic-gradient(from 0deg,#583146 0 var(--duel-angle),#fff5fc var(--duel-angle),#ffa8db calc(var(--duel-angle) + 8deg),#ff59a7 calc(var(--duel-angle) + 22deg),#ff75b9 1turn)}
 .dash-btn.honor-duel{position:relative;border-radius:13px;color:#fff3f8;background:#553149;border-color:#a8597d;padding-bottom:11px;box-shadow:0 0 6px #ff58a76b}
 .dash-btn.honor-duel::before{content:"";position:absolute;inset:-2px;border-radius:inherit;padding:3px;pointer-events:none;background:var(--duel-ring);-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude}
-.dash-btn.honor-duel::after{content:"♥ 1";position:absolute;bottom:4px;left:0;right:0;font-size:9px;line-height:11px;color:#ffd4e6}
+.dash-btn:has(.honor-stock.dispersing:not([hidden])){position:relative;padding-bottom:11px}
+.honor-stock.dispersing:not([hidden]){animation:honorDisperse .32s ease-out both}
+.honor-stock.dispersing img.used{visibility:hidden}
+@keyframes honorDisperse{to{opacity:0;gap:5px}}
+.dash-btn .honor-stock:not([hidden]){position:absolute;bottom:3px;left:50%;transform:translateX(-50%);pointer-events:none}
 .dash-btn.honor-duel[aria-disabled=true]{color:#d1aebd;background:#372637;box-shadow:none}
 .honor-timer .ready-dot{width:13px;height:13px;border-radius:50%;background:radial-gradient(circle,#29202b 0 40%,transparent 44%),var(--duel-ring)}
-.dash-btn.honor-denied::after{animation:honorCost .26s ease-out}
+.dash-btn.honor-denied .honor-stock{animation:honorSpend .23s ease-out}
 .boss-tag b.honor-recorded{position:relative}.boss-tag b.honor-recorded::after{content:"";position:absolute;right:0;top:0;bottom:0;width:var(--recorded);background:repeating-linear-gradient(115deg,#ffd8e9 0 2px,#d48aa8 2px 4px)}
-@keyframes honorPulse{50%{filter:brightness(1.15) drop-shadow(0 0 1px #f3adcb)}}
-@keyframes honorCost{from{filter:brightness(2);opacity:1}to{filter:brightness(1)}}
-@keyframes honorReturn{0%,40%{filter:brightness(1)}70%{filter:brightness(1.7) drop-shadow(0 0 3px #f2aace)}}
-@media(prefers-reduced-motion:reduce){.hearts.honor-hearts img,.hearts img[data-pledged],.hearts img[data-returned],.dash-btn.honor-denied::after{animation:none!important}}
+@keyframes honorSpend{from{opacity:1;filter:brightness(2)}}
+@keyframes honorBreak{0%{opacity:1;filter:brightness(2)}45%{transform:scale(.75) rotate(15deg)}}
+@media(prefers-reduced-motion:reduce){.honor-stock img,.honor-stock.dispersing,.dash-btn.honor-denied .honor-stock{animation:none!important}.honor-stock.dispersing{visibility:hidden}}

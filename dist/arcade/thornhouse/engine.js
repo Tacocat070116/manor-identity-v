@@ -318,29 +318,32 @@ const ThornGame=(()=>{
       if(h.design)return Court.touches(h,p,pad);
       return h.shape==='lane'?overlaps(p.x,p.y,pad,h):distance(h,p)<h.r+pad;
     }
-    hurt(kind,source){
+    hurt(kind,source,amount=1){
       const p=this.player;if(this.repair||p.invul>0||this.phase!=='play')return;
       if(Survival.block(this,kind,source))return;
       const angle=incomingAngle(p,kind,source);
       const absorbed=p.wardUntil>this.clock?p.ward:0;
-      let loss=1-absorbed;
+      let loss=Math.max(0,amount-absorbed);
       if(loss>0&&this.pendants.pendant05&&!this.room.bucklerUsed){this.room.bucklerUsed=true;loss=0}
       if(loss>0)loss=Survival.mitigate(this,kind,source,loss);
       if(loss>0&&Survivors.blockPerfume(this))loss=0;
+      const guarded=Knight.guard(this,loss);
+      loss-=guarded;
       p.invul=.85+.15*(this.foods.food03||0)+(this.pendants.pendant09?.65:0);
-      p.hitAngle=angle;p.hurtFlash=.48;
+      p.hitAngle=angle;p.hurtFlash=guarded&&loss===0?0:.48;
       p.ward=0;p.wardUntil=0;
       const taken=Math.min(p.hp,loss);
       p.hp-=loss;
       if(this.inventory.hood&&taken>0)Survivors.reflectWill(this,kind,source,taken);
       p.hp=Math.max(0,p.hp);
       p.hitTone=loss<=0?'guard':this.inventory.hood?'reserve':'health';
-      this.burst(p.x,p.y,p.hitTone==='guard'?'#a0deff':p.hitTone==='reserve'?'#c3e5a6':'#ff625f',8);this.event('hurt');
+      if(!guarded||loss>0)this.burst(p.x,p.y,p.hitTone==='guard'?'#a0deff':p.hitTone==='reserve'?'#c3e5a6':'#ff625f',8);
+      this.event('hurt',{honorGuarded:guarded>0&&loss===0});
       if(taken>0)Survival.afterHurt(this,kind,source,taken);
       this.checkDefeat();
     }
     checkDefeat(){
-      if(this.player.hp<=0&&!Survival.rescue(this)){this.hall=null;this.hallAfter=null;this.phase='lost';this.event('end');return true}
+      if(this.player.hp<=0&&!Survival.rescue(this)){this.hall=null;this.hallAfter=null;this.duelReadyAt=0;this.victoryAfterHall=false;this.phase='lost';this.event('end');return true}
       return false;
     }
     damage(e,n,meleeHit=false,pinScale=0,source){
