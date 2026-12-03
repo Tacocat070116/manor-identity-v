@@ -121,6 +121,12 @@ const ThornCourt=(()=>{
     e.side*=-1;
     g.event('enemyShot');
   }
+  const guardianLabels={scissors:'교차 가위날',charge:'돌진',bloom:'가시 개화',lattice:'뿌리 격자',furrow:'가시 고랑',wheel:'나선 가시탄'};
+  function skillName(e){
+    if(e.cast)return e.cast.name;
+    if(!(e.wind>0||e.echo>0||e.aftershot||e.charge>0||e.slide>0||e.repeat>0))return '';
+    return (e.profile?null:guardianLabels[e.action])||foes.labels[e.action]||'';
+  }
   function step(g,e,dt){
     if(!e.court||(!e.cast&&e.court.index<0))return false;
     if(e.cast)advance(g,e,dt);
@@ -142,6 +148,6 @@ const ThornCourt=(()=>{
     e.cast=null;g.hazards=g.hazards.filter(h=>!h.design||h.owner!==e.id);
     for(const b of g.hostile)if(b.design&&b.owner===e.id)b.life=0;
   }
-  return {roster,identity,touches,step,startCast,interrupt,createCast};
+  return {roster,identity,touches,step,startCast,interrupt,createCast,skillName};
 })();
 if(typeof module!=='undefined')module.exports=ThornCourt;

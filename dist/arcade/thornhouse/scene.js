@@ -96,12 +96,6 @@ const ThornScene=(()=>{
     {shadow:'#30383e',metal:'#8e8980',light:'#d5c0a3'},
     {shadow:'#40313b',metal:'#a47680',light:'#e9afb1'}
   ];
-  const courtColors={
-    mini:['#ffc16c','#f4a2b8','#f2b885','#ff9970','#ffcb61','#f7a7c0','#ff906f','#e5a6d0','#ff9961','#e2aabc'],
-    mid:['#e5b8d6','#e89ebd','#f5bd8c','#e6a27a','#e5c09d','#f0a8ca','#ffa269','#ffbd70','#ef9d87','#f0ad8c'],
-    boss:['#f7b0a3','#f19eb5','#ffd291','#e4a0ba','#edc193','#ff924d','#f1b46e','#df9ebd','#ffb166','#f6b69e']
-  };
-  function courtTint(id){return id.index<0?heraldry[id.floor].light:courtColors[id.rank][id.index]}
   function courtBody(c,e,y,t,red){
     const id=e.court,sheet=imageFor('boss-'+(id.rank==='boss'?'main':id.rank)+'-court',red);
     const size=royalSizes[e.type],frame=reducedMotion?.matches?0:Math.floor((e.cast?t*5:t*2)+e.offset)%2;
@@ -129,56 +123,7 @@ const ThornScene=(()=>{
     ];
     const k=(id.rank==='mini'?0:id.rank==='mid'?3:6)+id.floor;
     c.save();c.translate(x,y);c.scale(size/16,size/16);
-    path(c,marks[k],'#582a36',true);path(c,marks[k],courtTint(id));c.restore();
-  }
-  function courtFloorMark(c,h,t){
-    if(h.delay>0||h.live<=0)return;
-    const warning=h.wait>0,tint=courtTint(h.design);
-    const alpha=warning?.48+.30*(1-Math.min(1,h.wait/h.lead)):1;
-    c.save();c.lineCap='round';c.lineJoin='round';
-    function trace(rad){
-      c.beginPath();
-      if(h.shape==='stroke'){c.moveTo(h.x,h.y);c.lineTo(h.x2,h.y2)}
-      else if(h.shape==='arc')c.arc(h.x,h.y,rad,h.angle-h.span/2,h.angle+h.span/2);
-      else c.arc(h.x,h.y,rad,0,Math.PI*2);
-    }
-    const disc=h.shape==='disc',r=disc?h.r:h.orbit;
-    trace(r);
-    if(disc){c.fillStyle=warning?'#ff885325':'#ce475b85';c.fill()}
-    else{c.lineWidth=h.width;c.strokeStyle=warning?'#ff895429':'#db526aab';c.stroke()}
-    // Outline the actual annulus and arc edges; the hollow center stays clear.
-    c.globalAlpha=alpha;c.lineWidth=warning?1:2;c.strokeStyle=warning?'#ffd0a0':tint;
-    if(warning)c.setLineDash([4,3]);
-    if(disc){trace(r);c.stroke()}
-    else if(h.shape==='stroke'){
-      const dx=h.x2-h.x,dy=h.y2-h.y,length=Math.hypot(dx,dy)||1;
-      for(const sign of [-1,1]){
-        const ox=-dy/length*h.width*.5*sign,oy=dx/length*h.width*.5*sign;
-        c.beginPath();c.moveTo(h.x+ox,h.y+oy);c.lineTo(h.x2+ox,h.y2+oy);c.stroke();
-      }
-    }else{
-      for(const radius of [Math.max(.1,r-h.width/2),r+h.width/2]){trace(radius);c.stroke()}
-    }
-    c.setLineDash([]);
-    const x=h.shape==='stroke'?(h.x+h.x2)/2:disc?h.x:h.x+Math.cos(h.angle||0)*r;
-    const y=h.shape==='stroke'?(h.y+h.y2)/2:disc?h.y:h.y+Math.sin(h.angle||0)*r;
-    emblem(c,h.design,x,y,warning?9:13,t);
-    c.restore();
-  }
-  function courtCast(c,e,t){
-    const cast=e.cast;if(!cast)return;
-    c.save();
-    for(const v of cast.events){
-      const remaining=v.when-cast.time;
-      if(remaining>.65)break;
-      c.globalAlpha=.55+.35*(1-remaining/.65);
-      const shot=v.kind==='shot',x=shot?v.x:e.x,y=shot?v.y:e.y;
-      const endX=shot?x+Math.cos(v.angle)*28:v.x,endY=shot?y+Math.sin(v.angle)*28:v.y;
-      c.setLineDash([3,4]);c.strokeStyle='#ffbf93';c.lineWidth=1;
-      c.beginPath();c.moveTo(x,y);c.lineTo(endX,endY);c.stroke();c.setLineDash([]);
-      emblem(c,e.court,shot?x:endX,shot?y:endY,10,t);
-    }
-    c.restore();
+    path(c,marks[k],'#582a36',true);path(c,marks[k],ThornBossEffects.style(id).light);c.restore();
   }
   function creature(c,e,x,y,red=false){
     const ordinary=e.type==='mob',sheet=imageFor(ordinary?'menagerie':'champions',red);
@@ -240,12 +185,21 @@ const ThornScene=(()=>{
   }
   function tell(c,e,floor){
     const area=['mine','hop','mortar','flare','bloom','lattice','furrow'].includes(e.action);
+    const royal=!!royalSizes[e.type],fx=e.court&&ThornBossEffects.style(e.court);
+    if(fx){
+      ThornBossEffects.stamp(c,fx,e.x,e.y-e.r*.85,12);
+      if(e.action==='hop'&&e.target)ThornBossEffects.arrow(c,e.x,e.y,e.target.x,e.target.y,fx);
+    }
     if(area)return;
-    const royal=!!royalSizes[e.type];
     if(e.action==='pincer'||(e.action==='fork'&&!royal)){
       const a=e.angle,dx=Math.cos(a),dy=Math.sin(a);
       for(const sign of [-1,1]){
         const start=e.action==='pincer'?15*sign:0;
+        if(fx&&e.action==='pincer'){
+          const x=e.x-dy*start,y=e.y+dx*start;
+          const a=Math.atan2(e.target.y-y,e.target.x-x);
+          ThornBossEffects.arrow(c,x,y,x+50*Math.cos(a),y+50*Math.sin(a),fx);continue;
+        }
         const bend=e.action==='fork'?sign*.28:0;
         for(let n=6;n<=(royal?68:44);n+=6){
           const spread=start*(1-n/65),branch=Math.max(0,n-23);
@@ -261,6 +215,10 @@ const ThornScene=(()=>{
     if(e.action==='charge')offsets=[e.angle];
     for(const a of offsets){
       const length=rush?105:royal?70:42;
+      if(fx&&e.action!=='hook'){
+        ThornBossEffects.arrow(c,e.x+Math.cos(a)*10,e.y+Math.sin(a)*10,e.x+Math.cos(a)*length,e.y+Math.sin(a)*length,fx);
+        continue;
+      }
       for(let n=12;n<length;n+=7){
         const turn=e.action==='hook'?-e.side*n/165:0;
         rect(c,e.x+Math.cos(a+turn)*n,e.y+Math.sin(a+turn)*n,rush?3:2,2,rush?'#ffac65':'#ff995ce0');
@@ -886,7 +844,14 @@ const ThornScene=(()=>{
       for(const a of game.repairAllies||[])repairedAlly(c,a,game,t);
       characterRelicEffects(c,game,t);
       const weaponHeads=ThornRelicEffects.trails(c,game);
-      for(const hazard of game.hazards){if(hazard.design)courtFloorMark(c,hazard,t);else groundAttack(c,hazard,t)}
+      // Original bosses also emit through the ordinary enemy attack system.
+      const boss=game.enemies.find(enemy=>enemy.court);
+      const designFor=effect=>effect.design||(boss&&effect.owner===boss.id?boss.court:null);
+      for(const h of game.hazards){
+        const design=designFor(h);
+        if(design)ThornBossEffects.area(c,h,design,!!reducedMotion?.matches);
+        else groundAttack(c,h,t);
+      }
       for(const swing of game.swings||[])toolboxSwing(c,swing);
       const shield=game.enemies.find(e=>e.shield);
       if(shield)for(const bud of game.enemies.filter(e=>e.type==='bud')){
@@ -907,9 +872,10 @@ const ThornScene=(()=>{
           else if(e.type==='boss')guardian(c,e,game.floor,e.y-4+bob,red);
           else sprite(c,'bloom',e.x,e.y-4+bob,25,undefined,false,red);
         };
+        if(e.court)ThornBossEffects.wake(c,e,t,!!reducedMotion?.matches);
         drawEnemy(false);
-        if(e.cast)courtCast(c,e,t);
-        else if(royal&&(e.wind>0||e.aftershot||e.echo>0))tell(c,e,game.floor);
+        if(e.cast)ThornBossEffects.cast(c,e,!!reducedMotion?.matches);
+        else if(royal&&(e.wind>0||e.aftershot||e.echo>0||e.repeat>0))tell(c,e,game.floor);
         if(e.flash>0){
           c.globalAlpha=.82*e.flash/.19;drawEnemy(true);c.globalAlpha=1;
           hitMark(c,e.x,e.y-4,e.flash,royal);
@@ -971,11 +937,11 @@ const ThornScene=(()=>{
       for(const trace of game.traces)magicTrace(c,trace);
       for(const f of game.particles)rect(c,f.x,f.y,2,1,f.color);
       for(const b of game.bolts)friendlyShot(c,b,t);
+      for(const flash of game.courtImpacts)ThornBossEffects.burst(c,flash,t,still);
       for(const b of game.hostile){
-        if(b.design){
-          const radius=b.radius??3.5;c.fillStyle='#672938';c.beginPath();c.arc(b.x,b.y,radius+1,0,Math.PI*2);c.fill();
-          emblem(c,b.design,b.x,b.y,Math.round(radius*2+4),t);
-        }else hostileShot(c,b);
+        const design=designFor(b);
+        if(design)ThornBossEffects.missile(c,b,design);
+        else hostileShot(c,b);
       }
       if(p.hurtFlash>0)playerImpact(c,p,still);
     }
