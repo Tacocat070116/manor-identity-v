@@ -13,9 +13,9 @@ const ThornMercenaryEffects=(()=>{
     }
     c.closePath();c.fillStyle=color;c.fill();
   }
-  // Atlas rows contain the 18-frame blast variants, aircraft, windblown smoke and the burning lane.
+  // Atlas rows contain the 18-frame blast variants, aircraft shadow and windblown smoke.
   const tile=48,frames=18,variants=3;
-  const atlas=new Image();atlas.src='art/air-support.png?v=9238a2cbde55';
+  const atlas=new Image();atlas.src='art/air-support.png?v=3e5766db7815';
   function explosions(c,g){
     if(!g.airFlashes.length||!atlas.naturalWidth)return;
     for(const b of g.airFlashes){
@@ -29,8 +29,25 @@ const ThornMercenaryEffects=(()=>{
     }
   }
 
-  function weather(c,t,alpha,still){
-    c.globalAlpha=alpha;
+  const rainByRaid=new WeakMap();
+  function rainFor(raid,roomSeed){
+    if(rainByRaid.has(raid))return rainByRaid.get(raid);
+    // Sample once per call, independently of combat rolls and the number of frames drawn.
+    const random=ThornGame.seeded(roomSeed^Math.round(raid.start*1000));
+    const layers=[[],[]];
+    for(const [layer,drops] of layers.entries()){
+      // Pre-fill the sky. Each streak enters above the frame and follows its own path to the bottom.
+      for(let start=-3.5;start<duration;start+=(.2+1.6*random())/16){
+        const speed=(layer?157:118)*(.85+.35*random());
+        const slope=.16+.16*random(),length=(layer?6:4)+3*random();
+        const travel=H+length,x=random()*(W+travel*slope);
+        drops.push({start,end:start+travel/speed,x,speed,slope,length});
+      }
+    }
+    rainByRaid.set(raid,layers);return layers;
+  }
+  function weather(c,g,t,still){
+    c.globalAlpha=weatherOpacity(t);
     const time=still?0:t;
     // Wind-driven banks have wide, sparse silhouettes; never accumulate canvas particles.
     for(let i=0;i<8;i++){
@@ -38,12 +55,13 @@ const ThornMercenaryEffects=(()=>{
       if(atlas.naturalWidth)c.drawImage(atlas,150+(i%3)*90,148,88,24,Math.round(x),Math.round(y),105,20);
     }
     c.lineWidth=1;
-    for(let layer=0;layer<2;layer++){
+    for(const [layer,drops] of rainFor(g.airRaid,g.room.seed).entries()){
       c.strokeStyle=layer?'#c5dbe074':'#acc7cd45';c.beginPath();
-      for(let i=0;i<(layer?26:38);i++){
-        const x=wrap(i*139+layer*41-time*(39+layer*19),W+12)-6;
-        const y=wrap(i*79+layer*22+time*(120+layer*48),H+20)-10;
-        c.moveTo(x,y);c.lineTo(x-2-layer,y+5+layer*3);
+      for(const d of drops){
+        if(d.start>time)break;
+        if(time>=d.end)continue;
+        const fall=(time-d.start)*d.speed,x=d.x-fall*d.slope,y=fall-d.length;
+        c.moveTo(x,y);c.lineTo(x-d.length*d.slope,y+d.length);
       }
       c.stroke();
     }
@@ -54,7 +72,6 @@ const ThornMercenaryEffects=(()=>{
   }
   function corridor(c,raid,age,still){
     const {left,right,top,bottom}=raid,width=right-left,height=bottom-top;
-    const planeX=flyoverX(raid,age);
     const fade=clamp((duration-age)/.45);
     c.globalAlpha=fade;
     const wash=c.createLinearGradient(0,top,0,bottom);
@@ -62,18 +79,6 @@ const ThornMercenaryEffects=(()=>{
     c.fillStyle=wash;c.fillRect(left,top,width,height);
     c.strokeStyle=age<.7?'#ff986cb3':'#e4835e77';c.lineWidth=1;c.setLineDash([9,5]);c.lineDashOffset=still?0:-age*10;
     c.beginPath();c.moveTo(left,top);c.lineTo(right,top);c.moveTo(left,bottom);c.lineTo(right,bottom);c.stroke();c.setLineDash([]);
-    if(!atlas.naturalWidth)return;
-    // Reveal the burning ground in the aircraft's wake. Read the original vertical slice near a wall.
-    const frame=still?2:Math.floor(age*9)%8;
-    const sheetX=frame%3*222,sheetY=250+Math.floor(frame/3)*62+(top-raid.y+60)/2;
-    const front=clamp((planeX-left)/width);
-    const began=clamp((age-lead)*2)*fade;
-    for(let i=0;i<3;i++){
-      const start=clamp(front+i*.055),end=i===2?1:clamp(front+(i+1)*.055);
-      if(end<=start)continue;
-      c.globalAlpha=began*[.15,.31,.50][i];
-      c.drawImage(atlas,sheetX+start*221,sheetY,(end-start)*221,height/2,left+start*width,top,(end-start)*width,height);
-    }
   }
   function floor(c,g,still){
     const raid=g.airRaid;
@@ -97,7 +102,7 @@ const ThornMercenaryEffects=(()=>{
       c.drawImage(atlas,0,144,139,105,Math.round(x-69),Math.round(y-52),139,105);
       c.globalCompositeOperation='source-over';
     }
-    weather(c,age,weatherOpacity(age),still);
+    weather(c,g,age,still);
     c.restore();
   }
 

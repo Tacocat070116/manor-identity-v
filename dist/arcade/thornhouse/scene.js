@@ -300,12 +300,6 @@ const ThornScene=(()=>{
         rect(c,x+1,y+1,33,16,color);rect(c,x+2,y+1,31,1,'#55515a');rect(c,x+1,y+2,1,14,'#4e4c54');
         if(r()>.82){const lx=x+3+r()*14;path(c,[[lx,y+1],[lx+3,y+5],[lx+2,y+8],[lx+6,y+11]],'#383a43')}
         for(let n=0;n<5;n++)rect(c,x+3+r()*26,y+3+r()*11,1+Math.floor(r()*3),1,r()>.5?'#4d4c53':'#404149');
-        if((row+Math.floor(x/34)*3+room.seed)%11===0){
-          const inset=['#807778','#668480','#84696c'][game.floor];
-          rect(c,x+4,y+4,5,1,inset);rect(c,x+4,y+5,1,3,inset);
-          rect(c,x+25,y+12,5,1,inset);rect(c,x+29,y+9,1,3,inset);
-          rect(c,x+7,y+6,2,1,'#a89e9c38');
-        }
         if(grain()<.28){
           const sx=x+5+Math.floor(grain()*23);
           rect(c,sx,y+14,4,1,'#20243130');rect(c,sx+3,y+13,2,1,'#c4b5bd17');
