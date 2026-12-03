@@ -55,7 +55,7 @@ function damagePlayer(game, kind, source) {
   game.hurt(kind, source);
 }
 
-test('perfume has one following double for eight seconds and cannot be stacked', () => {
+test('perfume replays each position two seconds later, lasts eight seconds and cannot be stacked', () => {
   const game = arena('perfumer', 'perfume');
   target(game, 430);
   assert.ok(game.dash());
@@ -63,15 +63,61 @@ test('perfume has one following double for eight seconds and cannot be stacked',
   const image = game.images[0], initialX = image.x;
   near(game.perfumeUntil - game.clock, 8);
   assert.equal(game.dash(), false);
-  advance(game, 1.1, {x: 1});
-  assert.equal(game.images.length, 1);
-  assert.ok(image.x > initialX + 20, 'the double should follow a moving character');
-  assert.ok(Math.hypot(image.x - game.player.x, image.y - game.player.y) <= 60);
+  advance(game, .7, {x: 1});
+  const turnX = game.player.x, turnY = game.player.y;
+  advance(game, .7, {y: 1});
+  const stopY = game.player.y;
+  advance(game, .6);
+  near(image.x, initialX);
+  near(image.y, turnY);
+  advance(game, .7);
+  near(image.x, turnX);
+  near(image.y, turnY);
+  advance(game, .7);
+  near(image.x, turnX);
+  near(image.y, stopY);
   near(game.player.dashCD, 0);
-  advance(game, 6.9);
+  advance(game, 4.6);
   assert.equal(game.images.length, 0);
   near(game.perfumeUntil, 0);
-  near(game.player.dashCD, 12);
+  near(game.player.dashCD, 10);
+});
+
+test('a newly equipped perfume casts and fires from the pre-cast trail on variable frames', () => {
+  const game = arena('perfumer');
+  target(game, 440);
+  const startX = game.player.x, startY = game.player.y;
+  // The two-second lookback falls between 31 ms simulation frames.
+  for (let i = 0; i < 77; i++) game.step(.031, {x: i < 34 ? -1 : 0});
+  take(game, 'perfume');
+  const castAt = game.clock;
+  assert.ok(game.dash());
+  const image = game.images[0];
+  near(image.x, startX - 87 * (castAt - 2));
+  near(image.y, startY);
+  game.phase = 'paused';
+  game.step(.033, {y: 1});
+  near(game.clock, castAt);
+  game.phase = 'play';
+  advance(game, .92);
+  const bolt = game.bolts.find(shot => shot.attack.clone);
+  assert.ok(bolt);
+  near(image.x, startX - 87 * (34 * .031));
+  near(bolt.attack.origin.x, image.x);
+  near(bolt.attack.origin.y, image.y);
+});
+
+test('a perfume double replays an instant relocation without crossing the intervening tiles', () => {
+  const game = arena('perfumer', 'perfume');
+  target(game, 430);
+  assert.ok(game.dash());
+  const image = game.images[0], before = game.player.x;
+  advance(game, .5);
+  game.player.x = before - 100;
+  advance(game, 1.99);
+  near(image.x, before);
+  advance(game, .01);
+  near(image.x, game.player.x);
 });
 
 test('perfume waits for its scaled attack interval and caps its fastest cadence at 0.35 seconds', () => {
@@ -156,7 +202,7 @@ test('perfume consumes its double only when an attack would remove health', () =
   near(game.player.hp, hp);
   assert.equal(game.images.length, 0);
   near(game.perfumeUntil, 0);
-  near(game.player.dashCD, 12);
+  near(game.player.dashCD, 10);
   damagePlayer(game, 'contact', enemy);
   near(game.player.hp, hp - 1);
 });
@@ -167,7 +213,7 @@ test('perfume starts its reduced cooldown after both early defense and natural e
     game.smithRanks.amber = 3;
     game.talents.breath = 2;
     const enemy = target(game);
-    const cooldown = 12 * .775 / 1.14;
+    const cooldown = 10 * .775 / 1.14;
     near(game.skillCooldown, cooldown);
     assert.ok(game.dash());
     advance(game, early ? .5 : 8);
@@ -220,7 +266,13 @@ test('the same perfume double travels across rooms and floors without extending 
   assert.equal(image.room, game.roomId);
   assert.equal(image.floor, game.floor);
   near(game.perfumeUntil, until);
-  assert.ok(Math.hypot(image.x - game.player.x, image.y - game.player.y) <= 60);
+  const entryX = game.player.x, entryY = game.player.y;
+  near(image.x, entryX);
+  near(image.y, entryY);
+  game.beds = []; game.enemies = []; target(game, 430);
+  advance(game, 1.99, {y: 1});
+  near(image.x, entryX);
+  near(image.y, entryY);
 
   game.phase = 'stairs';
   assert.ok(game.descend());
@@ -228,6 +280,8 @@ test('the same perfume double travels across rooms and floors without extending 
   assert.equal(game.images[0], image);
   assert.equal(image.room, game.roomId);
   assert.equal(image.floor, game.floor);
+  near(image.x, game.player.x);
+  near(image.y, game.player.y);
   near(game.perfumeUntil, until);
   assert.equal(game.dash(), false);
 });
@@ -422,13 +476,16 @@ test('eternal perfume preserves ten seconds, fixed 0.75-second attacks and its f
   }
 });
 
-test('eternal perfume inherits following and one-hit defense while retaining its shorter cooldown', () => {
+test('eternal perfume shares the two-second trail and the cooldown after one-hit defense', () => {
   const game = arena('perfumer', 'perfume', 'eternalPerfume', 'amber');
   const enemy = target(game, 430);
   assert.ok(game.dash());
   const image = game.images[0], start = image.x, hp = game.player.hp;
   advance(game, .6, {x: 1});
-  assert.ok(image.x > start + 10);
+  near(image.x, start);
+  const end = game.player.x;
+  advance(game, 2);
+  near(image.x, end);
   const until = game.perfumeUntil;
   game.enter(Object.values(game.room.doors)[0]);
   assert.equal(game.images.length, 1);

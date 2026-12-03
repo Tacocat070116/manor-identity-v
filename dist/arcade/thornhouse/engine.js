@@ -128,7 +128,7 @@ const ThornGame=(()=>{
     enemySpeed(enemy,base){return base*1.05*this.moveRate(enemy)}
     get skillCooldown(){
       if(this.inventory.honorSword)return Knight.cooldown;
-      const skillScale=this.inventory.brokenMask?CoreTemper.value(this,'brokenMask')/5:this.inventory.toolbox?4:this.inventory.perfume?(Engravings.active(this,'perfume')?2:2.4):1;
+      const skillScale=this.inventory.brokenMask?CoreTemper.value(this,'brokenMask')/5:this.inventory.toolbox?4:this.inventory.perfume?2:1;
       return this.player.cooldown*skillScale*CoreTemper.intervalFactor(this,'amber')/(1+.07*(this.talents.breath||0))/(1+Trinkets.bonus(this,'abilityHaste'));
     }
     get toolIntervalFactor(){return 1-.12*(this.foods.food08||0)}
@@ -702,6 +702,7 @@ const ThornGame=(()=>{
       }else{
         const speed=87*(this.emotion?.kind==='joy'?1.06:1)*Smith.factor(this,'movement')*(1+Trinkets.bonus(this,'movement'))*Utility.speed(this)*(1+.06*(this.foods.food07||0))*(this.hareUntil>this.clock?1.25:1)*(1+.03*(p.toolboxUntil>this.clock?p.toolboxStacks:0))*(1+.04*(this.talents.stride||0));this.move(p,v.x*speed*dt,v.y*speed*dt,6);
       }
+      if(this.character==='perfumer')Survivors.recordPerfumeMovement(this,this.clock-dt,this.clock,startX,startY);
       this.velocity={x:dt?cap((p.x-startX)/dt,-100,100):0,y:dt?cap((p.y-startY)/dt,-100,100):0};
       Utility.tick(this,dt);Survival.tick(this,dt);
       if(this.phase!=='play'||(!repairing&&this.checkDoors(v)))return;

@@ -9,7 +9,7 @@ const ThornEngravings=(()=>{
     },
     eternalPerfume:{
       base:'perfume',name:'영원을 머금은 잔향',period:.75,temperBase:450,temperStep:36,
-      get description(){return `10초 동안 자신을 따라다니는 잔향 분신이 ${this.period}초마다 공격력의 ${this.temperBase}%로 공격합니다. 장착한 공격 유물을 함께 사용하며 추가 효과는 절반만 적용되고 마법서는 복제하지 않습니다. 체력 피해를 받을 때 분신이 대신 사라지며 그 피해를 한 번 막습니다. 분신은 방을 옮겨도 남은 시간 동안 따라오며, 사라진 뒤부터 기본 쿨타임 10초가 시작됩니다.`}
+      get description(){return `10초 동안 조향사의 2초 전 위치를 따라가는 잔향 분신이 ${this.period}초마다 공격력의 ${this.temperBase}%로 공격합니다. 장착한 공격 유물을 함께 사용하며 추가 효과는 절반만 적용되고 마법서는 복제하지 않습니다. 체력 피해를 받을 때 분신이 대신 사라지며 그 피해를 한 번 막습니다. 방을 옮기면 분신도 함께 이동하며, 새 방에서 처음 2초 동안은 입장 위치에 머뭅니다. 분신이 사라진 순간부터 기본 쿨타임 10초가 시작됩니다.`}
     },
     immortalHood:{
       base:'hood',name:'불멸자의 두건',extraHearts:4,reflectPercent:1200,temperBase:40,temperStep:4,
