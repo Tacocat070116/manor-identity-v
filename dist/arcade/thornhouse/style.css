@@ -238,10 +238,13 @@ dialog[data-kind=smith] .smith-tabs button{padding:5px 2px;min-height:36px}
   .action-btn:has(#dash-readout:not([hidden])) .dash-mark{display:none}
 }
 
-#wound-clock{font:600 11px/1.25 var(--sans);color:#e8be95;margin:3px 0 0}
-#wound-clock[hidden]{display:none}
-.wound-crack{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(120deg,#412e3b 0 2px,#ffe0a1 2px 3px,#392a3680 3px 6px);-webkit-mask:url(art/heart.png) center/contain no-repeat;mask:url(art/heart.png) center/contain no-repeat}
-.wound-crack.clearing{animation:wound-clear .28s ease-out forwards}
-@keyframes wound-clear{to{opacity:0}}
-.action-btn.braking{--face:#46594e;--edge:#b9d3a5;--hi:#769477;--lo:#2c3d34}
-@media(prefers-reduced-motion:reduce){.wound-crack.clearing{animation:none;opacity:0}}
+.hearts img[data-will]{filter:hue-rotate(128deg) saturate(.85)}
+.hearts img[data-will].off{opacity:.25}
+.hearts.will-recovery{animation:will-recovery .32s ease-out}
+@keyframes will-recovery{from{filter:drop-shadow(0 0 3px #a0f0a2)}to{filter:none}}
+.support-call .dash-mark::before{left:0;top:0;width:22px;height:14px;box-shadow:none;
+  clip-path:polygon(0 45%,30% 32%,47% 32%,64% 0,75% 0,66% 35%,87% 39%,97% 20%,100% 20%,96% 62%,66% 68%,76% 100%,64% 100%,44% 67%,20% 66%,0 54%)}
+.support-call .dash-mark::after{display:none}
+.support-call:enabled .dash-mark{color:#d5dbaa}
+.action-btn.support-active{--face:#46594e;--edge:#b9d3a5;--hi:#769477;--lo:#2c3d34}
+@media(prefers-reduced-motion:reduce){.hearts.will-recovery{animation:none}}

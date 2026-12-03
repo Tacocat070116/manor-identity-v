@@ -142,7 +142,7 @@ const ThornSurvival=(()=>{
     }
     return kind==='hazard'&&has(g,'survival11')&&active(g,r.glide);
   }
-  function mitigate(g,kind,source,loss){
+  function mitigate(g,kind,source,loss,self=false){
     if(loss<=0)return 0;
     const s=state(g);
     if(has(g,'survival25')&&['contact','hazard','projectile'].includes(kind)){
@@ -151,17 +151,12 @@ const ThornSurvival=(()=>{
     }
     if(loss>0&&has(g,'survival26')&&ready(g,s,'fare')){
       const debtor=closest(g.enemies,g.player,ordinary,value(g,'survival26'));
-      if(debtor){use(g,s,'fare',9);loss=Math.max(0,loss-.5);g.damage(debtor,g.attackPower*.5,false);spark(g,debtor,'#edda9e')}
+      if(debtor){use(g,s,'fare',9);loss=Math.max(0,loss-.5);if(!self)g.damage(debtor,g.attackPower*.5,false);spark(g,debtor,'#edda9e')}
     }
     return Expansion.mitigate(g,kind,source,loss);
   }
-  function afterLoss(g,kind,loss,wound){
-    Expansion.afterLoss(g);
-    const s=state(g);
-    if(wound?.stone&&wound.room===g.room){
-      s.arena.stone={...wound.stone,until:g.clock+value(g,'survival19'),amount:Math.min(loss,.5)};
-    }
-    markPetal(g,s,kind);
+  function selfLoss(g){
+    Expansion.afterImpact(g);g.room.survivalRoundWounded=true;
   }
   function markPetal(g,s,kind){
     if(has(g,'survival22')&&['contact','projectile','hazard'].includes(kind)){
@@ -169,10 +164,10 @@ const ThornSurvival=(()=>{
       if(s.petals.size<3){s.petals.add(kind);if(s.petals.size===3)heal(g,value(g,'survival22'))}
     }
   }
-  function afterHurt(g,kind,source,loss,wound){
+  function afterHurt(g,kind,source,loss){
     if(!(loss>0))return;
     Expansion.afterImpact(g);
-    if(!wound)Expansion.afterLoss(g);
+    Expansion.afterLoss(g);
     const s=state(g),r=s.arena,p=g.player,hit={x:p.x,y:p.y};
     if(has(g,'survival07')&&ready(g,s,'roar')){
       let moved=false;
@@ -205,16 +200,16 @@ const ThornSurvival=(()=>{
       for(const [dx,dy] of [[-f.y,f.x],[f.y,-f.x],[-f.x,-f.y],[f.x,f.y]]){
         const pos=clampSpot(hit.x+dx*26,hit.y+dy*26);
         if(dist(hit,pos)>15&&free(g,pos)&&(!g.clearPath||g.clearPath(hit,pos,4))){
-          if(wound)wound.stone=pos;else r.stone={...pos,until:g.clock+value(g,'survival19'),amount:Math.min(loss,.5)};
+          r.stone={...pos,until:g.clock+value(g,'survival19'),amount:Math.min(loss,.5)};
           use(g,s,'stone',10);break;
         }
       }
     }
-    if(!wound)markPetal(g,s,kind);
+    markPetal(g,s,kind);
     if(has(g,'survival02')&&active(g,r.anchor)&&dist(hit,r.anchor)>=24&&free(g,r.anchor)){
       if(has(g,'survival19')){
         if(!ready(g,s,'stone'))return;
-        if(wound)wound.stone=hit;else r.stone={...hit,until:g.clock+value(g,'survival19'),amount:Math.min(loss,.5)};
+        r.stone={...hit,until:g.clock+value(g,'survival19'),amount:Math.min(loss,.5)};
         use(g,s,'stone',10);
       }
       p.x=r.anchor.x;p.y=r.anchor.y;r.anchor=null;spark(g,p,'#d8c4ed');
@@ -488,6 +483,6 @@ const ThornSurvival=(()=>{
     if(r.rays.length){c.setLineDash([2,5]);for(const ray of r.rays)if(ray.b.life>0)line(ray.b,ray.end,'rgba(225,228,210,.7)')}
     c.restore();
   }
-  return {relics,pairs:Expansion.pairs,tick,constrainLink,projectile,block,mitigate,afterHurt,afterLoss,rescue,ability,bankHeart,killed,broken,draw};
+  return {relics,pairs:Expansion.pairs,tick,constrainLink,projectile,block,mitigate,afterHurt,selfLoss,rescue,ability,bankHeart,killed,broken,draw};
 })();
 if(typeof module!=='undefined')module.exports=ThornSurvival;

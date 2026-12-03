@@ -300,7 +300,7 @@ const ThornGrafts=(()=>{
     const forms=Field.keys(bag);
     if(key==='seed'&&forms.length)return bag.toolbox?'정면 70도로 공구함을 휘두르며 장착한 공격 유물의 효과를 적용합니다.':'획득한 공격 유물의 방식으로 공격합니다.';
     const description=bag.toolbox&&Toolbox.descriptions[key]?Toolbox.descriptions[key]:relics[key].description;
-    if(bag.hood&&key!=='hood')return description.replaceAll('데하','결사 돌파');
+    if(bag.hood)return description.replaceAll('데하 대기시간','지원 요청 대기시간').replaceAll('데하의 남은','지원 요청의 남은');
     if(bag.brokenMask&&key!=='brokenMask')return description.replaceAll('데하가','감정 방출이').replaceAll('데하와','감정 방출과').replaceAll('데하','감정 방출');
     return bag.perfume?description.replaceAll('데하 대기시간','향수 대기시간').replaceAll('데하가 0.','향수가 0.').replaceAll('데하의 남은','향수의 남은').replaceAll('데하와 공구','향수와 공구'):description;
   }

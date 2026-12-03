@@ -1,154 +1,77 @@
 'use strict';
 const ThornMercenary=(()=>{
-  const duration=2,speedFactor=1.5,radius=36,body=6,lock=.1,delay=3,relief=.5,epsilon=1e-8;
-  const summary='상처투성이 팔꿈치 보호대를 획득하면 데하가 결사 돌파로 바뀌고 굳은 의지가 활성화됩니다. 돌파 중에도 일반 공격을 계속하며, 기술을 다시 눌러 원하는 위치에서 제동 강타를 펼칠 수 있습니다.';
-  function sections(cooldown=14){
-    return [
-      ['결사 돌파 · 쿨타임 '+cooldown+'초','최대 2초 동안 현재 이동 속도의 1.5배로 돌파합니다. 이동 조작으로 즉시 방향을 바꾸고, 손을 떼면 그 방향으로 계속 나아갑니다. 통과한 적마다 한 번씩 공격력의 120% 피해를 줍니다. 적 몸통의 접촉 피해를 피하며, 투사체·바닥 공격·별도 공격 판정은 그대로 받습니다. 벽이나 장애물에 처음 닿으면 반동으로 방향을 바꾸며 0.1초 뒤 다시 조향할 수 있습니다. 두 번째 충돌에는 제동 강타가 발동합니다. 쿨타임은 돌파 종료 시 시작됩니다.'],
-      ['제동 강타','돌파 중 기술을 다시 누르거나 2초가 지나면 제자리에서 멈춰 반경 36px의 적에게 공격력의 180% 피해를 줍니다. 통과한 적에게도 명중합니다. 한 기 이상에게 직접 피해를 주면 가장 먼저 적용될 미정산 피해부터 합계 최대 ½칸을 줄입니다. 여러 적을 맞혀도 경감량은 같으며, 남는 경감량으로 체력을 회복하거나 보호막을 얻지는 않습니다.'],
-      ['굳은 의지','방어 효과를 적용한 뒤 남은 피해를 각 피격으로부터 3초 뒤에 받습니다. 다시 맞거나 기술을 써도 앞선 피해의 적용 시각은 그대로입니다. 제동 강타로 줄이고 남은 피해는 원래 시각에 적용됩니다. 방과 층을 옮겨도 예약은 유지되며, 일반 회복은 현재 체력만 회복합니다.']
-    ];
+  const duration=6,count=27,precision=9,lead=.7,radius=22,interval=(duration-lead)/(count-1),recovery=4.5,epsilon=1e-8;
+  const summary='녹색 두건을 얻으면 최대 체력이 2칸 늘고 체력을 2칸 회복합니다. 체력이 초록색 굳은 의지로 표시되며, 데하가 지원 요청으로 변경됩니다.';
+  function sections(cd=20){return [
+    ['굳은 의지','살아 있는 적이 남은 방에서 4.5초 동안 체력 피해를 받지 않으면 ¼칸을 회복하며, 이후에도 4.5초마다 반복합니다. 적의 공격이나 자신의 폭격으로 실제 체력이 줄면 처음부터 다시 셉니다. 완전히 막은 피해는 시간을 초기화하지 않습니다. 체력이 가득 차면 회복을 저장하지 않으며, 방을 이동하거나 전투가 끝나면 대기시간이 초기화됩니다.'],
+    ['지원 요청 — 쿨타임 '+cd+'초','현재 위치에 신호탄을 쏩니다. 전투기가 오른쪽에서 왼쪽으로 지나가며 신호탄 주위 280×120px 구역을 6초 동안 총 27회 폭격합니다. 처음 9회는 구역 안의 적을 겨냥하며, 표적이 없거나 이후 18회에는 무작위 위치에 떨어집니다. 착탄 0.7초 전에 표시된 위치는 고정됩니다. 이동과 일반 공격은 계속되며 쿨타임은 공습 종료부터 시작됩니다. 방을 떠나면 남은 공습이 취소됩니다.'],
+    ['폭발과 화상','각 폭탄은 반경 22px 안의 적에게 공격력의 25% 피해를 줍니다. 실제 피해를 입은 적은 3초 동안 초당 공격력의 10%에 해당하는 화상 피해를 받습니다. 0.5초마다 공격력의 5%가 적용됩니다. 다시 맞으면 화상의 지속시간만 갱신됩니다.'],
+    ['아군 오폭 주의','자신의 폭발 안에서는 하트 ¼칸의 고정 기본 피해를 받습니다. 자기 폭격으로는 화상을 입지 않습니다. 오폭은 최소 0.6초 간격으로 적용되며 적의 공격에 대한 피격 무적을 주지 않습니다.']
+  ]}
+  function init(g){g.airRaid=null;g.airBurns=new Map();g.airFlashes=[];g.selfBlastReady=0;g.combatHealAt=null}
+  function finish(g,at){
+    if(!g.airRaid)return;
+    g.airRaid=null;g.player.dashCD=Math.max(0,g.skillCooldown-(g.clock-at));
   }
-  function init(g){g.rush=null;g.wounds=[];g.lastMercMove=null;g.victoryAfterWounds=false}
-  function start(g,input){
-    const p=g.player,heading=input&&(input.x||input.y)?input:g.lastMercMove||{x:p.face,y:0};
-    const n=Math.hypot(heading.x,heading.y),dir={x:heading.x/n,y:heading.y/n};
-    g.rush={x:dir.x,y:dir.y,end:g.clock+duration,lockedUntil:0,bounced:false,hits:new Set(),shears:new Set(),clipped:new Set()};
-    p.dx=dir.x;p.dy=dir.y;if(dir.x)p.face=Math.sign(dir.x);
+  function clear(g){finish(g,g.clock);g.airBurns.clear();g.airFlashes=[];g.selfBlastReady=0;g.combatHealAt=null}
+  function warn(g,raid){
+    const index=raid.warned++,at=raid.start+index*interval;
+    const {left,right,top,bottom}=raid;
+    const candidates=index<precision?g.enemies.filter(e=>e.hp>0&&!e.shield&&e.x>=left&&e.x<=right&&e.y>=top&&e.y<=bottom):[];
+    const target=candidates.length?candidates[Math.floor(g.rng()*candidates.length)]:null;
+    const x=target?target.x:left+g.rng()*(right-left),y=target?target.y:top+g.rng()*(bottom-top);
+    raid.bombs.push({index,x,y,warnAt:at,at:at+lead,aimed:!!target});
   }
-  function reserve(g,kind,source,amount){
-    const wound={kind,amount,due:g.clock+delay,attacker:source?.owner??(kind==='contact'||g.enemies.includes(source)?source?.id:null),room:g.room};
-    g.wounds.push(wound);
-    return wound;
+  function start(g){
+    const {x,y}=g.player;
+    const raid={x,y,start:g.clock,end:g.clock+duration,left:Math.max(19,x-140),right:Math.min(461,x+140),
+      top:Math.max(26,y-60),bottom:Math.min(278,y+60),warned:0,landed:0,bombs:[]};
+    g.airRaid=raid;warn(g,raid);g.event('supportCall');
   }
-  function settle(g,now){
-    while(g.wounds.length&&g.wounds[0].due<=now+epsilon){
-      const wound=g.wounds.shift();
-      g.applyWound(wound);
-      if(g.phase!=='play')return;
-    }
-  }
-  function reduce(g){
-    let left=relief;
-    while(left>0&&g.wounds.length){
-      const first=g.wounds[0],used=Math.min(left,first.amount);
-      left-=used;first.amount-=used;
-      if(first.amount<=epsilon)g.wounds.shift();
-    }
-    if(left<relief){
-      g.relievedUntil=g.clock+.28;g.relievedAmount=relief-left;
-      g.heroEffect('braceRelief',g.player,g.player,.28);g.event('woundRelief');
-    }
-  }
-  // Earliest intersection against a finite segment. A zero-radius trace also clips strikes at thin walls.
-  function terrain(g,p,dx,dy,length,r,withBounds){
-    let best=Infinity,nx=0,ny=0,vertical=false,horizontal=false;
-    function hit(t,x,y){
-      if(t < -epsilon||t>length+epsilon||t>best+epsilon||dx*x+dy*y>=-epsilon)return;
-      if(t<best-epsilon){best=Math.max(0,t);nx=x;ny=y;vertical=false;horizontal=false}
-      else {nx+=x;ny+=y}
-      if(!x)horizontal=true;if(!y)vertical=true;
-    }
-    if(withBounds){
-      if(dx<0)hit((19-p.x)/dx,1,0);if(dx>0)hit((461-p.x)/dx,-1,0);
-      if(dy<0)hit((26-p.y)/dy,0,1);if(dy>0)hit((278-p.y)/dy,0,-1);
-    }
-    for(const b of g.beds){
-      const l=b.x,t=b.y,right=l+b.w,bottom=t+b.h;
-      if(Math.max(p.x,p.x+dx*length)+r<l||Math.min(p.x,p.x+dx*length)-r>right||
-         Math.max(p.y,p.y+dy*length)+r<t||Math.min(p.y,p.y+dy*length)-r>bottom)continue;
-      if(dx){
-        const side=dx>0?-1:1,d=((dx>0?l:right)+side*r-p.x)/dx,y=p.y+d*dy;
-        if(y>=t-epsilon&&y<=bottom+epsilon)hit(d,side,0);
-      }
-      if(dy){
-        const side=dy>0?-1:1,d=((dy>0?t:bottom)+side*r-p.y)/dy,x=p.x+d*dx;
-        if(x>=l-epsilon&&x<=right+epsilon)hit(d,0,side);
-      }
-      if(!r)continue;
-      // The engine uses a circular player against rectangular props, including their rounded offset corners.
-      for(const sx of [-1,1])for(const sy of [-1,1]){
-        const x=sx<0?l:right,y=sy<0?t:bottom,ox=p.x-x,oy=p.y-y;
-        const dot=ox*dx+oy*dy,disc=dot*dot-(ox*ox+oy*oy-r*r);
-        if(disc<=0)continue;
-        const d=-dot-Math.sqrt(disc),cx=ox+dx*d,cy=oy+dy*d;
-        if(cx*sx>epsilon&&cy*sy>epsilon)hit(d,cx/r,cy/r);
-      }
-    }
-    if(!Number.isFinite(best))return null;
-    const norm=Math.hypot(nx,ny);return {distance:Math.min(length,best),nx:nx/norm,ny:ny/norm,corner:vertical&&horizontal};
-  }
-  function visible(g,p,e){
-    const x=e.x-p.x,y=e.y-p.y,n=Math.hypot(x,y);
-    return !n||!terrain(g,p,x/n,y/n,n,0,false);
-  }
-  function sweep(g,a,b,e,rush){
-    if(e.hp<=0||e.shield)return;
-    const dx=b.x-a.x,dy=b.y-a.y,length2=dx*dx+dy*dy;
-    const t=length2?Math.max(0,Math.min(1,((e.x-a.x)*dx+(e.y-a.y)*dy)/length2)):0;
-    const near={x:a.x+dx*t,y:a.y+dy*t};
-    passHit(g,e,rush,near,e);
-  }
-  function movingTarget(g,e,x,y){
-    const dx=e.x-x,dy=e.y-y,length=dx*dx+dy*dy;
-    if(!length||e.hp<=0||e.shield)return;
-    const p=g.player,t=Math.max(0,Math.min(1,((p.x-x)*dx+(p.y-y)*dy)/length));
-    passHit(g,e,g.rush,p,{x:x+dx*t,y:y+dy*t});
-  }
-  function passHit(g,e,rush,near,target){
-    const distance=Math.hypot(target.x-near.x,target.y-near.y);
-    if(distance>e.r+(g.inventory.shears?16:body)||!visible(g,near,target))return;
-    if(g.inventory.shears)rush.shears.add(e);
-    if(distance>e.r+body||rush.hits.has(e))return;
-    rush.hits.add(e);
-    if(g.damage(e,g.attackPower*1.2,false,0,'rushPass')>0)g.heroEffect('braceSpark',near,target,.16);
-  }
-  function finish(g,strike=false,at=g.clock){
-    const rush=g.rush;if(!rush)return false;
-    // A due wound may kill or revive the player before a brake can resolve.
-    if(strike){settle(g,at);if(g.rush!==rush)return false}
-    g.rush=null;
-    const p=g.player;p.lastDashEnd=at;p.dashCD=Math.max(0,g.skillCooldown-(g.clock-at));
-    if(!strike)return true;
-    const power=g.attackPower;let landed=false;
+  function impact(g,bomb){
+    const power=g.attackPower;
     for(const e of [...g.enemies]){
-      if(e.hp<=0||e.shield||Math.hypot(e.x-p.x,e.y-p.y)>radius+e.r||!visible(g,p,e))continue;
-      if(g.damage(e,power*1.8,false,0,'rushBrake')>0)landed=true;
+      if(e.hp<=0||e.shield||Math.hypot(e.x-bomb.x,e.y-bomb.y)>radius+e.r)continue;
+      if(g.damage(e,power*.25,false,0,'airBlast')>0&&e.hp>0){
+        const burn=g.airBurns.get(e)??{next:bomb.at+.5};
+        burn.end=bomb.at+3;g.airBurns.set(e,burn);
+      }
     }
-    if(landed)reduce(g);
-    const wave=g.heroEffect('braceBrake',p,p,.29);
-    // Keep the drawn wave inside the same solid faces that stop its damage.
-    wave.clip=Array.from({length:96},(_,i)=>{
-      const angle=i*Math.PI/48,x=Math.cos(angle),y=Math.sin(angle);
-      const stop=terrain(g,p,x,y,radius+1,0,false)?.distance??radius+1;
-      return [x*stop,y*stop];
-    });
-    if(g.inventory.shears)g.finishShears(rush.shears,true);
-    return true;
+    g.airFlashes.push(bomb);g.event('airImpact',{index:bomb.index});
+    if(Math.hypot(g.player.x-bomb.x,g.player.y-bomb.y)<=radius+6)
+      g.hurt('selfBlast',bomb,.25);
   }
-  function advance(g,from,to,v,speed){
-    const rush=g.rush,p=g.player,end=Math.min(to,rush.end);
-    let time=from;
-    while(g.rush===rush&&time<end-epsilon){
-      const locked=time<rush.lockedUntil-epsilon;
-      if(!locked&&(v.x||v.y)){rush.x=v.x;rush.y=v.y}
-      const until=locked?Math.min(end,rush.lockedUntil):end;
-      const dx=rush.x,dy=rush.y,length=(until-time)*speed*speedFactor;
-      p.dx=dx;p.dy=dy;if(dx)p.face=Math.sign(dx);
-      if(g.inventory.shears)g.clipShears(dx,dy,rush.clipped);
-      const hit=terrain(g,p,dx,dy,length,body,true),travel=hit?hit.distance:length;
-      const a={x:p.x,y:p.y};p.x+=dx*travel;p.y+=dy*travel;
-      for(const e of [...g.enemies])sweep(g,a,p,e,rush);
-      if(!hit){time=until;continue}
-      time+=travel/(speed*speedFactor);
-      if(rush.bounced){finish(g,true,time);break}
-      const dot=dx*hit.nx+dy*hit.ny;
-      rush.x=hit.corner?-dx:dx-2*dot*hit.nx;rush.y=hit.corner?-dy:dy-2*dot*hit.ny;
-      rush.bounced=true;rush.lockedUntil=time+lock;
-      g.heroEffect('braceRebound',p,{x:p.x-hit.nx*body,y:p.y-hit.ny*body},.17);
+  function tick(g){
+    // Merge warnings, landings and independent fire ticks in simulation-time order.
+    while(g.phase==='play'){
+      const raid=g.airRaid,warning=raid&&raid.warned<count?raid.start+raid.warned*interval:Infinity;
+      const bomb=raid?.bombs[raid.landed],landing=bomb?.at??Infinity;
+      let nextFire=Infinity,enemy;
+      for(const [e,burn] of g.airBurns){
+        if(e.hp<=0||!g.enemies.includes(e)||burn.end+epsilon<Math.min(g.clock,burn.next)){g.airBurns.delete(e);continue}
+        if(burn.next<=burn.end+epsilon&&burn.next<nextFire){nextFire=burn.next;enemy=e}
+      }
+      if(Math.min(warning,landing,nextFire)>g.clock+epsilon)break;
+      if(nextFire<=warning&&nextFire<=landing){
+        g.airBurns.get(enemy).next+=.5;
+        g.damage(enemy,g.attackPower*.05,false,0,'airBurn');
+      }else if(warning<=landing)warn(g,raid);
+      else{
+        raid.landed++;
+        impact(g,bomb);
+        if(raid.landed===count)finish(g,raid.end);
+      }
     }
-    if(g.rush===rush&&to+epsilon>=rush.end)finish(g,true,rush.end);
+    g.airFlashes=g.airFlashes.filter(b=>g.clock-b.at<.28);
   }
-  return {duration,radius,summary,sections,init,start,reserve,settle,finish,advance,movingTarget};
+  function recover(g,dt){
+    if(!g.inventory.hood||g.player.hp<=0||!g.enemies.some(e=>e.hp>0)){g.combatHealAt=null;return}
+    g.combatHealAt??=g.clock-dt+recovery;
+    if(g.clock+epsilon<g.combatHealAt)return;
+    g.combatHealAt+=recovery;
+    const p=g.player;
+    if(p.hp<p.max){p.hp=Math.min(p.max,p.hp+.25);g.event('willHeal')}
+  }
+  return {duration,lead,radius,recovery,summary,sections,init,clear,start,tick,recover};
 })();
 if(typeof module!=='undefined')module.exports=ThornMercenary;

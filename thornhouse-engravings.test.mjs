@@ -131,7 +131,7 @@ test('engraved perfume fires ten times in nine seconds at the engraved damage co
   near(game.player.dashCD, 10);
 });
 
-test('engraved hood grants two maximum hearts and one current heart, then reflects settled loss', () => {
+test('engraved hood grants two maximum hearts and one current heart, then immediately reflects actual loss', () => {
   const game = begin('mercenary'), enemy = target(game);
   const max = game.player.max;
   take(game, 'immortalHood');
@@ -139,8 +139,6 @@ test('engraved hood grants two maximum hearts and one current heart, then reflec
   assert.equal(game.player.hp, max+1);
   game.player.invul = 0;
   game.hurt('contact', enemy);
-  near(1000-enemy.hp, 0);
-  game.clock=2.99;game.step(.01);
   near(1000-enemy.hp, 2);
   take(game, 'thorn');
   const before = game.player.hp;

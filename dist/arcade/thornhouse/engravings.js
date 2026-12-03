@@ -16,7 +16,7 @@ const ThornEngravings=(()=>{
     },
     immortalHood:{
       base:'hood',name:'불멸자의 두건',extraHearts:2,healHearts:1,reflectPercent:200,temperBase:8,temperStep:1,
-      describe(value){return `결사 돌파와 굳은 의지를 유지합니다. 각인 시 최대 체력이 ${this.extraHearts}칸 늘고 현재 체력을 ${this.healHearts}칸 회복합니다. 예약 피해가 정산될 때 실제로 잃은 체력의 ${this.reflectPercent}%를 현재 방에 살아 있는 원래 공격자에게 반사합니다. 7초간 유효한 피격이 없을 때마다 추가 공격력의 ${value}%만큼 체력을 회복합니다. 방을 옮겨도 무피격 시간은 유지됩니다. 각인 후 결사 돌파의 기본 쿨타임은 14초이며, 대장장이 강화 단계는 무피격 회복량에 적용됩니다.`}
+      describe(value){return `지원 요청과 굳은 의지를 유지합니다. 각인 시 최대 체력이 ${this.extraHearts}칸 늘고 현재 체력을 ${this.healHearts}칸 회복합니다. 적의 공격으로 실제로 잃은 체력의 ${this.reflectPercent}%를 현재 방에 살아 있는 원래 공격자에게 반사합니다. 7초간 실제 체력 피해를 받지 않을 때마다 추가 공격력의 ${value}%만큼 체력을 회복합니다. 방을 옮겨도 무피격 시간은 유지됩니다. 자기 폭격으로 체력이 줄면 회복 대기시간도 초기화되며 반사는 발생하지 않습니다. 각인 후 지원 요청의 기본 쿨타임은 20초이며, 대장장이 강화 단계는 무피격 회복량에 적용됩니다.`}
     },
     oracleMask:{
       base:'brokenMask',name:'빚어진 신탁의 가면',joyPercent:140,sorrowBonus:35,temperBase:13,temperStep:-.5,

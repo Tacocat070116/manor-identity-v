@@ -22,7 +22,7 @@ const ThornCoreTempering=(()=>{
     toolbox:spec('긴급 수리 1회 타격 피해 (공격력 비례)','%',114,5.4),
     perfume:spec('분신 공격 피해','%',75,6),
     brokenMask:spec('감정 구역 종료 후 기본 쿨타임','초',15,-.5),
-    hood:spec('결사 돌파 종료 후 기본 쿨타임','초',14,-.5)
+    hood:spec('지원 요청 종료 후 기본 쿨타임','초',20,-.5)
   };
   const reflectionReach=spec('반사 전류의 탐색 거리 배율','%',100,12);
   const meleeRebound=spec('공구함 되받아치기 피해','%',55,5);

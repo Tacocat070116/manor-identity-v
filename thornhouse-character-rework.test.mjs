@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {loadThornhouse, buyTestEngraving} from './scripts/thornhouse-test-engine.mjs';
 
-const {Run, Books, Smith, engravings} = loadThornhouse(`({
-  Run: ThornGame.Run, Books: ThornBooks, Smith: ThornSmith, engravings: ThornEngravings
+const {Run, Books, Smith, engravings, Mercenary, Foes} = loadThornhouse(`({
+  Run: ThornGame.Run, Books: ThornBooks, Smith: ThornSmith, engravings: ThornEngravings, Mercenary: ThornMercenary, Foes: ThornFoes
 })`);
 
 function near(actual, expected, tolerance = 1e-7) {
@@ -287,219 +287,215 @@ test('the same perfume double travels across rooms and floors without extending 
   assert.equal(game.dash(), false);
 });
 
-function merc(...items){return arena('mercenary','hood',...items)}
-function wound(g,amount,source,kind='projectile'){
-  g.player.invul=0;g.hurt(kind,source,amount);
+function merc(...items) { return arena('mercenary', 'hood', ...items); }
+function impacts(game) { return game.events.filter(event => event.type === 'airImpact'); }
+function recordHits(game) {
+  const hits = [], damage = game.damage.bind(game);
+  game.damage = (enemy, power, melee, pin, source) => {
+    const dealt = damage(enemy, power, melee, pin, source);
+    hits.push({enemy, source, dealt, time:game.clock});
+    return dealt;
+  };
+  return hits;
 }
-function closeTarget(g){return target(g,g.player.x+10,g.player.y)}
-function brake(g){assert.ok(g.dash());assert.ok(g.dash())}
-function tickFor(g,t,dt=.02,input={}){
-  const until=g.clock+t;
-  while(g.phase==='play'&&g.clock<until-1e-8)g.step(Math.min(dt,until-g.clock),input);
-}
 
-test('brace acquisition and all four forge quotes change only the end cooldown',()=>{
-  const g=arena('mercenary');g.player.hp=.25;take(g,'hood');
-  near(g.player.hp,.25);near(g.player.max,4);
-  for(let rank=0;rank<=3;rank++){
-    g.smithRanks.hood=rank;
-    const q=Smith.options(g,'relic').find(x=>x.id==='hood');
-    near(q.before,14-.5*rank);near(q.after,14-.5*Math.min(3,rank+1));
-    assert.equal(q.unit,'초');near(q.cost,[36,58,84,0][rank]);
-    near(g.skillCooldown,q.before);g.player.dashCD=0;brake(g);near(g.player.dashCD,q.before);
+test('green hood grants hearts once and normal forge ranks shorten only the end cooldown', () => {
+  const g = arena('mercenary', 'vial'), p = g.player;
+  p.hp = .25;
+  const max = p.max;
+  take(g, 'hood');
+  near(p.max, max + 2); near(p.hp, 2.25);
+  g.phase = 'reward'; g.offers = ['hood']; assert.equal(g.choose('hood'), false);
+  g.phase = 'play';
+  for (let rank = 0; rank <= 3; rank++) {
+    g.smithRanks.hood = rank;
+    const row = Smith.options(g,'relic').find(o => o.id === 'hood');
+    near(row.before, 20 - rank * .5); near(row.after, 20 - Math.min(3, rank+1) * .5);
+    near(row.cost, [36,58,84,0][rank]); near(g.skillCooldown, row.before);
+    g.player.dashCD = 0; assert.ok(g.dash()); near(g.player.dashCD, 0);
+    g.enter(Object.values(g.room.doors)[0]); near(g.player.dashCD, row.before);
+    near(p.max, max+2); near(p.hp, 2.25);
   }
-  take(g,'amber');g.talents.breath=2;near(g.skillCooldown,12.5*.82/1.14);
-  g.player.dashCD=0;assert.ok(g.dash());near(g.player.hp,.25);near(g.player.dashTime,0);
-  assert.equal(g.wounds.length,0);assert.equal(arena('mercenary').skillCooldown,5);
+  take(g, 'amber'); g.talents.breath = 2;
+  near(g.skillCooldown, 18.5 * .82 / 1.14);
+  take(g, 'immortalHood'); near(p.max, max+4); near(p.hp, 3.25);
+  near(g.skillCooldown, 20 * .82 / 1.14);
 });
 
-test('steering uses current input, last direction or facing; release coasts with normalized current movement speed',()=>{
-  const g=merc();g.player.face=-1;g.smithStats.movement=2;
-  const speed=87*1.06*1.5;
-  g.dash();advance(g,.2);near(g.player.x,240-.2*speed);near(g.player.y,150);
-  const pos={...g.player};advance(g,.3,{x:1,y:1});advance(g,.2);
-  near(g.player.x-pos.x,.5*speed/Math.sqrt(2));near(g.player.y-pos.y,.5*speed/Math.sqrt(2));
-  g.dash();g.player.dashCD=0;g.step(.01,{y:-1});g.step(.01);g.step(.01,{dash:true});
-  near(g.rush.y,-1);g.dash();g.player.dashCD=0;g.step(.01,{x:1,dash:true});near(g.rush.x,1);
-});
-
-test('attack 2 deals 2.4 on a swept pass and 3.6 on a brake, independent of repeated contact and haste',()=>{
-  for(const dt of [.004,.016,.033]){
-    const g=merc('bookFrost'),e=target(g,260);g.player.interval=.03;g.dash();
-    tickFor(g,.1,dt);assert.equal(g.heroEffects.filter(f=>f.kind==='braceSpark').length,1);
-    tickFor(g,.1,dt);near(e.hp,997.6);tickFor(g,.13,dt,{x:-1});near(e.hp,997.6);
-    g.dash();near(e.hp,994);assert.equal(g.player.volley,0);assert.equal(e.bookFrostUntil,undefined);
+test('one call lands 9 aimed and 18 random bombs on fixed simulation deadlines, even across missed render frames', () => {
+  const g = merc(), enemy = target(g, 310, 150);
+  g.rng = () => 0;
+  const hits = recordHits(g);
+  g.pendants.pendant06 = 1;
+  assert.ok(g.dash()); const raid = g.airRaid;
+  near(g.hareUntil, 2.5);
+  advance(g,.55,{x:-1});
+  const fireAt = raid.bombs[0].at, clock = g.clock;
+  for(const phase of ['paused','reward','shop','smith']) {
+    g.phase = phase; g.step(2); near(g.clock, clock); near(raid.bombs[0].at,fireAt);
   }
-  const g=merc(),e=target(g,285);g.smithStats.movement=600;
-  g.dash();g.step(.033);assert.ok(g.player.x>e.x+13);near(e.hp,997.6);
-});
-
-test('a charging body crosses the moving brace; contact is suppressed while separate projectiles and ground attacks still wound',()=>{
-  const g=merc(),e=target(g,260);g.dash();g.enemyStep=enemy=>{enemy.x=g.player.x-25;g.hurt('contact',enemy)};
-  g.step(.01);near(e.hp,997.6);assert.equal(g.wounds.length,0);near(g.player.invul,0);
-  g.hostile.push({x:g.player.x,y:g.player.y,vx:0,vy:0,life:1,owner:e.id});g.step(.01);
-  assert.equal(g.wounds.length,1);near(g.wounds[0].amount,1);assert.ok(g.player.invul>0);
-  g.player.invul=0;g.hazards.push({x:g.player.x,y:g.player.y,r:15,wait:0,live:.3,owner:e.id});g.step(.01);
-  assert.equal(g.wounds.length,2);g.dash();g.player.invul=0;g.hurt('contact',e);assert.equal(g.wounds.length,3);
-});
-
-test('existing weapon and book attacks continue while rushing; a held shears makes only its own extra strike',()=>{
-  const g=merc('atk06','bookFrost'),e=closeTarget(g);g.player.shoot=0;g.dash();advance(g,.4,{x:1});
-  assert.ok(g.player.volley>0);assert.ok(e.bookFrostUntil>g.clock);
-  const k=merc('shears','bookFrost'),a=target(k,250);k.dash();advance(k,.12);k.dash();
-  near(1000-a.hp,6+3);assert.equal(a.bookFrostUntil,undefined);
-});
-
-test('a face reflects once, locks input for 0.1 seconds, preserves hit IDs and brakes once at the second face',()=>{
-  for(const dt of [.01,.033]){
-    const g=merc(),p=g.player;p.x=428;p.y=150;const e=target(g,446);
-    g.dash();tickFor(g,.27,dt,{x:1});assert.ok(g.rush.bounced);assert.ok(p.x<461);
-    const x=p.x;tickFor(g,.06,dt,{x:1});assert.ok(p.x<x);near(e.hp,997.6);
-    tickFor(g,.3,dt,{x:1});assert.equal(g.rush,null);near(p.x,461);
-    near(e.hp,994);assert.equal(g.heroEffects.filter(f=>f.kind==='braceBrake').length,1);
-    assert.ok(p.dashCD>13.5&&p.dashCD<=14);assert.equal(g.dash(),false);
+  g.phase = 'play'; assert.equal(g.dash(), false); near(g.hareUntil,2.5);
+  near(g.player.dashTime,0); near(raid.x,240); assert.ok(g.player.x<raid.x);
+  // Render stalls can cross many event deadlines in a single scheduler update.
+  for (const time of [.69,.7,1.51,2.82,4.77,5.99,6]) {
+    g.clock = time; Mercenary.tick(g);
+    if(time<6)near(g.player.dashCD,0);
   }
+  assert.equal(raid.warned,27); assert.equal(raid.landed,27);
+  assert.equal(impacts(g).length,27); assert.equal(new Set(impacts(g).map(e=>e.index)).size,27);
+  near(raid.bombs[0].at,.7); near(raid.bombs[26].at,6);
+  raid.bombs.forEach((b,i)=>{
+    near(b.at,.7+i*5.3/26); near(b.at-b.warnAt,.7);
+    assert.equal(b.aimed,i<9);
+    near(b.x,i<9?310:100); near(b.y,i<9?150:90);
+  });
+  const blasts = hits.filter(h=>h.source==='airBlast' && h.enemy===enemy);
+  assert.equal(blasts.length,9);
+  blasts.forEach(h=>near(h.dealt,.5)); near(blasts.reduce((s,h)=>s+h.dealt,0),4.5);
+  assert.equal(hits.filter(h=>h.source==='airBurn' && h.time<=1.51).length,1);
+  near(g.player.dashCD,20); assert.equal(g.airRaid,null);
+  advance(g,19.99); assert.equal(g.dash(),false); advance(g,.01); assert.ok(g.dash());
 });
 
-test('corners and narrow corridors stop at the last legal point, with no free exit or through-wall damage',()=>{
-  const g=merc(),p=g.player;p.x=451;p.y=268;
-  g.step(.01,{x:1,y:1,dash:true});tickFor(g,.12,.02);
-  assert.ok(g.rush.bounced);assert.ok(g.rush.x<0&&g.rush.y<0);
-  const k=merc(),q=k.player;q.x=240;q.y=150;
-  k.beds=[{x:219,y:125,w:3,h:50},{x:261,y:125,w:3,h:50}];
-  const blocked=target(k,270),visible=target(k,233);k.dash();tickFor(k,.5);
-  assert.equal(k.rush,null);near(q.x,228);near(blocked.hp,1000);near(visible.hp,994);
-  const n=merc();n.beds=[{x:254,y:130,w:1,h:45}];
-  const behind=target(n,263),edge=target(n,240,193),outside=target(n,240,193.01);
-  brake(n);near(behind.hp,1000);near(edge.hp,996.4);near(outside.hp,1000);
-  const door=merc();const dir=Number(Object.keys(door.room.doors)[0]),room=door.room;
-  const [x,y,vx,vy]=[[240,28,0,-1],[459,150,1,0],[240,276,0,1],[21,150,-1,0]][dir];
-  Object.assign(door.player,{x,y});door.room.clear=true;door.step(.01,{x:vx,y:vy,dash:true});
-  let activeFrames=0;
-  while(door.rush&&activeFrames++<100){
-    door.step(.01,{x:vx,y:vy});assert.equal(door.room,room);
-  }
-  assert.ok(activeFrames<100);assert.equal(door.rush,null);assert.ok(door.player.dashCD>0);
-  door.step(.01,{x:vx,y:vy});assert.notEqual(door.room,room);
-  assert.equal(door.heroEffects.filter(f=>f.kind==='braceBrake').length,0);
-});
-
-test('expiry, button and wall share one finish; ability hooks run once and the unmodified full cycle lasts 16 seconds',()=>{
-  const g=merc('survival02');g.pendants.pendant06=1;g.player.x=90;
-  target(g,450);g.dash();const anchor=g.survivalState.arena.anchor,hare=g.hareUntil;
-  tickFor(g,1.99);near(g.player.dashCD,0);g.step(.01,{dash:true});
-  near(g.player.dashCD,14);assert.equal(g.rush,null);assert.equal(g.hareUntil,hare);
-  assert.equal(g.survivalState.arena.anchor,anchor);assert.equal(g.heroEffects.filter(f=>f.kind==='braceBrake').length,1);
-  tickFor(g,13.99);assert.equal(g.dash(),false);tickFor(g,.01);assert.ok(g.dash());
-  const k=merc();k.player.x=200;k.dash();k.rush.bounced=true;
-  k.player.x=461-130.5*.01;k.clock=1.99;k.step(.01,{dash:true});near(k.player.dashCD,14);
-  assert.equal(k.heroEffects.filter(f=>f.kind==='braceBrake').length,1);
-});
-
-test('full defense and iframes prevent reservations; settlement ignores new wards and never fires another hit reaction',()=>{
-  const g=merc('survival07','survival22'),e=closeTarget(g),p=g.player;
-  p.ward=1;p.wardUntil=1;g.hurt('projectile',e);assert.equal(g.wounds.length,0);
-  wound(g,1,{owner:e.id});g.hurt('projectile',{owner:e.id});assert.equal(g.wounds.length,1);
-  assert.ok(p.invul>0);near(p.hp,4);assert.equal(g.survivalState.petals,undefined);
-  const hits=g.events.filter(e=>e.type==='hurt').length;
-  advance(g,2.9);p.invul=5;p.ward=1;p.wardUntil=9;
-  advance(g,.1);near(p.hp,3);near(p.ward,1);assert.equal(g.wounds.length,0);
-  assert.equal(g.events.filter(e=>e.type==='hurt').length,hits);assert.ok(g.survivalState.petals.has('projectile'));
-  advance(g,7);near(p.hp,3);near(e.hp,1000);
-});
-
-test('oldest first: quarter plus one leaves three quarters with its original deadline, regardless of targets',()=>{
-  const g=merc();const a=closeTarget(g),b=closeTarget(g);wound(g,.25,a,'contact');advance(g,.9);
-  wound(g,1,{owner:b.id});const due=g.wounds[1].due;brake(g);near(g.wounds.length,1);
-  near(g.wounds[0].amount,.75);near(g.wounds[0].due,due);advance(g,2.99);near(g.player.hp,4);advance(g,.01);near(g.player.hp,3.25);
-});
-
-test('lethal overkill is reserved in full and a single brake cannot save ¼ HP from 1, or 1 HP from 2',()=>{
-  for(const [hp,amounts,remaining] of [[.25,[1],.5],[1,[1,1],1.5]]){
-    const g=merc(),e=closeTarget(g);g.player.hp=hp;
-    for(const amount of amounts)wound(g,amount,e,'contact');
-    near(g.wounds.reduce((n,w)=>n+w.amount,0),amounts.reduce((a,b)=>a+b));near(g.player.hp,hp);
-    brake(g);near(g.wounds.reduce((n,w)=>n+w.amount,0),remaining);
-    advance(g,2.99);assert.equal(g.phase,'play');g.step(.01);assert.equal(g.phase,'lost');near(g.player.hp,0);
-    assert.equal(g.events.filter(e=>e.type==='end').length,1);
+test('a warned position stays fixed after a target moves or dies; clipped fallback stays in the original room',()=>{
+  const g=merc(); g.player.x=20; g.player.y=27;
+  const a=target(g,80,70), b=target(g,130,60); g.rng=()=>0;
+  g.dash(); const raid=g.airRaid, first=raid.bombs[0];
+  near(first.x,80); a.x=420; a.hp=0;
+  advance(g,.22); assert.equal(raid.bombs[1].x,b.x); near(first.x,80);
+  b.hp=0; target(g,420,150); g.player.x=360; advance(g,5.78);
+  near(first.y,70); assert.equal(raid.landed,27);
+  for(const bomb of raid.bombs.slice(2)){
+    assert.equal(bomb.aimed,false); near(bomb.x,19); near(bomb.y,26);
   }
 });
 
-test('only positive direct brake damage earns relief; kills count, shields and pass-only hits do not',()=>{
-  const g=merc(),e=closeTarget(g);g.dash();advance(g,.02);wound(g,.25,e);
-  e.shield=true;g.dash();near(g.wounds[0].amount,.25);near(g.player.hp,4);
-  g.player.dashCD=0;e.shield=false;e.hp=.1;brake(g);near(e.hp,0);near(g.wounds.length,0);
-  g.player.dashCD=0;closeTarget(g);brake(g);near(g.player.hp,4);near(g.player.ward,0);
-  wound(g,1,e);near(g.wounds[0].amount,1);
-  const k=merc();wound(k,1);brake(k);near(k.wounds[0].amount,1);
+test('one landing deals one hit through cover and refreshes independent fire without moving its tick clock',()=>{
+  const g=merc(),e=g.spawn('mob',320,150,Foes.species.find(profile=>profile.gait==='fly'));
+  e.hp=e.max=1000; g.rng=()=>0;
+  g.beds.push({x:265,y:100,w:12,h:100,solid:true,hp:8});
+  const hits=recordHits(g); g.dash(); e.x=440; advance(g,.69);
+  e.x=320; advance(g,.01); near(1000-e.hp,.5);
+  e.x=440; advance(g,3);
+  const ticks=hits.filter(h=>h.source==='airBurn');
+  assert.equal(ticks.length,6); ticks.forEach((h,i)=>{near(h.time,1.2+i*.5);near(h.dealt,.1)});
+  near(1000-e.hp,1.1); near(g.beds[0].hp,8);
+  const second=merc(), foe=target(second,320); second.rng=()=>0;
+  const log=recordHits(second);second.dash();advance(second,6);
+  const refreshed=log.filter(h=>h.source==='airBurn');
+  assert.equal(refreshed.length,9);
+  refreshed.forEach((h,i)=>{assert.equal(h.enemy,foe);near(h.time,1.2+i*.5)});
+  // No targets in the zone: all 27 may hit a new arrival, including the last one.
+  const last=merc(); last.rng=()=>0; const late=target(last,450);
+  last.dash(); advance(last,5.99); late.x=100; late.y=90; advance(last,.01);
+  near(1000-late.hp,.5); near(last.player.dashCD,20);
+  advance(last,3); near(1000-late.hp,1.1); near(last.player.dashCD,17);
 });
 
-test('a mature wound settles before an equal-time brake, including a lethal interruption',()=>{
-  for(const lethal of [false,true]){
-    const g=merc(),e=closeTarget(g);g.player.hp=lethal?.25:4;
-    wound(g,1,e,'contact');g.clock=2.99;g.dash();g.step(.01,{dash:true});
-    near(g.player.hp,lethal?0:3);near(g.wounds.length,0);near(e.hp,lethal?997.6:994);
-    assert.equal(g.heroEffects.some(f=>f.kind==='braceBrake'),!lethal);
+test('shield, existing invulnerability and self-hit interval are independent of enemy hits and no-hit healing',()=>{
+  const g=merc('immortalHood','survival18'), p=g.player, enemy=target(g,420);
+  p.hp=3;p.power=90;p.max=120;g.rng=()=>.5;g.dash();
+  advance(g,.68); const healAt=g.combatHealAt,engravedAt=g.willRecoveryAt;
+  p.ward=.5;p.wardUntil=10;advance(g,.02);
+  near(p.ward,0);near(p.hp,3);near(p.invul,0);
+  near(g.combatHealAt,healAt);near(g.willRecoveryAt,engravedAt);
+  advance(g,.61);near(p.hp,3);advance(g,.01);
+  near(p.hp,2.75);near(p.invul,0);near(enemy.hp,1000);assert.ok(!g.survivalState.arena.thread);
+  near(g.combatHealAt-g.clock,4.5,.011);near(g.willRecoveryAt-g.clock,7,.011);
+  g.hurt('contact',enemy);near(p.hp,1.75);near(enemy.hp,998);assert.ok(p.invul>0);assert.ok(g.survivalState.arena.thread);
+  const until=p.invul;advance(g,.62);near(p.invul,until-.62);near(p.hp,1.75);
+});
+
+test('a blast blocked by existing invulnerability consumes only the shared blast interval',()=>{
+  const g=merc(),p=g.player;target(g,445);g.rng=()=>.5;g.dash();
+  p.invul=.8;advance(g,.7);near(p.invul,.1);near(g.selfBlastReady,1.3);
+  advance(g,.6);near(p.hp,p.max);near(p.invul,0);
+  advance(g,.02);near(p.hp,p.max-.25);near(p.invul,0);
+});
+
+test('engraved reflection reaches only a living original attacker and uses only the actual lost health',()=>{
+  const g=merc('immortalHood'),a=target(g,300),b=target(g,360),p=g.player;
+  g.hurt('projectile',{owner:a.id},.25);near(a.hp,999.5);near(b.hp,1000);
+  a.hp=0;p.invul=0;g.hurt('projectile',{owner:a.id},.25);near(b.hp,1000);
+  g.enter(Object.values(g.room.doors)[0]);g.enemies=[];const fresh=target(g,350);
+  p.invul=0;g.hurt('hazard',{owner:b.id},.25);near(fresh.hp,1000);
+  p.hp=.25;p.invul=0;g.hurt('contact',fresh,1);near(fresh.hp,999.5);assert.equal(g.phase,'lost');
+});
+
+test('all bombs share a fixed quarter-heart hit every 0.6 seconds; standing outside avoids it',()=>{
+  for(const power of [2,40]){
+    const g=merc(), p=g.player;target(g,445);p.max=20;p.hp=12;p.power=power;g.rng=()=>.5;
+    g.dash();advance(g,6);near(p.hp,12-9*.25);near(p.invul,0);
+    assert.equal(g.airBurns.size,0);assert.equal(impacts(g).length,27);
+  }
+  const g=merc();target(g,445);g.rng=()=>.5;g.dash();g.player.x=340;advance(g,6);
+  near(g.player.hp,g.player.max);
+});
+
+test('normal attacks and spellbook still fire on their original cadence and the call itself adds no volleys',()=>{
+  const normal=merc('bookEcho'),bombing=merc('bookEcho');
+  for(const g of [normal,bombing]){
+    target(g,318);g.rng=()=>0;g.player.shoot=0;
+  }
+  bombing.dash();advance(normal,5);advance(bombing,5);
+  assert.ok(normal.player.volley>1);assert.equal(bombing.player.volley,normal.player.volley);
+  assert.equal(bombing.bolts.length,normal.bolts.length);
+  assert.equal(bombing.bookQueue.length,normal.bookQueue.length);
+});
+
+test('combat healing grants a quarter only for each uninterrupted combat interval, with no stored full-health heals',()=>{
+  const g=merc(), p=g.player, e=target(g);
+  g.hurt('contact',e);near(p.hp,5);near(e.hp,1000);
+  advance(g,4.49);near(p.hp,5);advance(g,.01);near(p.hp,5.25);
+  advance(g,4.5);near(p.hp,5.5);p.hp=6;advance(g,4.5);near(p.hp,6);
+  g.hurt('contact',e);advance(g,4.49);near(p.hp,5);
+  g.enter(Object.values(g.room.doors)[0]);g.beds=[];g.enemies=[];g.room.clear=true;g.room.drops=[];
+  advance(g,8);near(p.hp,5);target(g,405);
+  advance(g,4.49);near(p.hp,5);advance(g,.01);near(p.hp,5.25);
+});
+
+test('changing rooms cancels remaining attacks and burn targets and starts the ranked cooldown on departure',()=>{
+  const g=merc();g.smithRanks.hood=2;target(g,320);g.rng=()=>0;g.dash();advance(g,.8);
+  assert.equal(g.airBurns.size,1);const n=impacts(g).length;
+  g.enter(Object.values(g.room.doors)[0]);assert.equal(g.airRaid,null);near(g.player.dashCD,19);
+  assert.equal(g.airBurns.size,0);assert.equal(g.airFlashes.length,0);
+  g.enemies=[];g.beds=[];g.room.clear=true;g.room.drops=[];const fresh=target(g,320);
+  advance(g,6);near(fresh.hp,1000);assert.equal(impacts(g).length,n);
+});
+
+test('air strikes and fire obey boss phase thresholds and shields, including for targets under an existing burn',()=>{
+  const g=merc();g.floor=2;const boss=g.spawn('boss',320,150);
+  boss.max=30;boss.hp=20.25;boss.summoned=0;g.rng=()=>0;g.dash();advance(g,.7);
+  near(boss.hp,20);assert.ok(boss.shield);assert.equal(g.airBurns.size,1);
+  advance(g,.5);near(boss.hp,20);
+  assert.equal(g.airRaid.bombs.slice(4).some(b=>b.x===boss.x&&b.y===boss.y),false);
+  const h=merc(), protectedEnemy=target(h,320);protectedEnemy.shield=true;h.rng=()=>0;h.dash();
+  protectedEnemy.x=100;protectedEnemy.y=90;advance(h,.7);
+  near(protectedEnemy.hp,1000);assert.equal(h.airBurns.size,0);
+});
+
+test('a lethal friendly hit ends the raid or revives once without replaying the schedule',()=>{
+  for(const revive of [false,true]){
+    const g=merc(...(revive?['survival15']:[]));target(g,450);g.rng=()=>.5;
+    g.player.hp=.25;g.dash();const raid=g.airRaid;advance(g,.7);
+    assert.equal(impacts(g).length,1);
+    if(revive){
+      near(g.player.hp,1);assert.ok(g.player.invul>0);assert.equal(g.airRaid,raid);
+      g.player.x=400;advance(g,5.3);assert.equal(impacts(g).length,27);near(g.player.dashCD,20);
+    }else{
+      assert.equal(g.phase,'lost');assert.equal(g.airRaid,null);g.step(1);assert.equal(impacts(g).length,1);
+    }
   }
 });
 
-test('room and floor transitions cancel only the rush; pause, reward, smith and shop freeze simulation time',()=>{
-  const g=merc(),e=closeTarget(g);wound(g,1,e,'contact');g.dash();advance(g,.7);
-  const due=g.wounds[0].due,clock=g.clock;
-  for(const phase of ['pause','reward','smith','shop','stairs']){
-    g.phase=phase;for(let i=0;i<180;i++)g.step(1/60,{dash:true});
-    near(g.clock,clock);near(g.rush.end,2);near(g.player.dashCD,0);
-  }
-  g.phase='play';const dest=g.rooms[Object.values(g.room.doors)[0]];dest.visited=dest.clear=g.room.clear=true;
-  assert.ok(g.travelTo(dest));assert.equal(g.rush,null);near(g.player.dashCD,14);near(g.wounds[0].due,due);
-  assert.equal(g.heroEffects.length,0);g.phase='stairs';g.descend();near(g.wounds[0].due,due);
-  tickFor(g,2.3);near(g.player.hp,3);near(g.wounds.length,0);
-  const fresh=merc();assert.equal(fresh.rush,null);near(fresh.wounds.length,0);near(fresh.player.dashCD,0);
-});
-
-test('ordinary healing uses real missing HP, including the existing full-health smith restriction',()=>{
-  const g=merc(),p=g.player;closeTarget(g);g.room.clear=true;g.room.smith={x:p.x,y:p.y};
-  g.coins=100;wound(g,1);g.phase='smith';assert.equal(Smith.buyPotion(g,p.hp),false);
-  p.hp=2;assert.ok(Smith.buyPotion(g,p.hp));near(p.hp,3);near(g.wounds[0].amount,1);
-  g.phase='play';advance(g,3);near(p.hp,2);
-});
-
-test('revival clears only the previous life and force-ends without braking or relief',()=>{
-  const g=merc('survival15'),e=closeTarget(g);g.player.hp=.25;
-  wound(g,1,e,'contact');advance(g,1.2);wound(g,2,e,'contact');g.dash();
-  advance(g,1.8);near(g.player.hp,1);near(g.wounds.length,0);assert.equal(g.rush,null);
-  assert.ok(g.player.invul>0);assert.ok(g.player.dashCD>13.99);assert.equal(g.heroEffects.some(f=>f.kind==='braceBrake'),false);
-  advance(g,2);near(g.player.hp,1);wound(g,2,e,'contact');tickFor(g,3);assert.equal(g.phase,'lost');
-});
-
-test('actual final boss death waits for outstanding wounds, then wins only on survival including revival',()=>{
-  for(const [hp,revive,result] of [[2,false,'won'],[.25,false,'lost'],[.25,true,'won']]){
-    const g=merc(...(revive?['survival15']:[]));g.floor=2;g.room.type='boss';g.room.clear=false;
-    const boss=g.spawn('boss',320,150);boss.summoned=2;boss.xp=0;g.player.hp=hp;
-    wound(g,1,{owner:boss.id});g.damage(boss,1e6);g.step(.01);
-    assert.equal(g.phase,'play');assert.ok(g.victoryAfterWounds);tickFor(g,2.98);assert.equal(g.phase,'play');
-    g.step(.01);assert.equal(g.phase,result);near(g.wounds.length,0);assert.equal(g.events.filter(e=>e.type==='end').length,1);
-  }
-});
-
-test('boss phase damage cap and shield apply to the pass and brake, including zero-damage phase edges',()=>{
-  const g=merc();g.floor=2;const e=g.spawn('boss',250,150);e.max=150;e.hp=101;e.summoned=0;
-  g.dash();g.step(.02);near(e.hp,100);assert.ok(e.shield);assert.ok(g.enemies.some(x=>x.type==='bud'));
-  wound(g,1,{owner:e.id});g.dash();near(e.hp,100);near(g.wounds[0].amount,1);
-  e.shield=false;e.hp=50;g.player.dashCD=0;brake(g);near(e.hp,50);near(g.wounds[0].amount,1);
-});
-
-test('engraved reflection uses the actual settled remainder and original living attacker in the same room',()=>{
-  for(const branch of ['alive','dead','room','overkill']){
-    const g=merc('immortalHood'),p=g.player,a=closeTarget(g),other=target(g,420);
-    p.hp=branch==='overkill'?.25:4;wound(g,1,{owner:a.id});near(a.hp,1000);brake(g);near(g.wounds[0].amount,.5);
-    const after=a.hp;if(branch==='dead')a.hp=0;
-    if(branch==='room'){g.enter(Object.values(g.room.doors)[0]);g.enemies=[];const decoy=target(g,300);decoy.id=a.id}
-    tickFor(g,3);
-    if(branch==='alive')near(after-a.hp,1);
-    if(branch==='overkill'){near(after-a.hp,.5);assert.equal(g.phase,'lost')}
-    if(branch==='dead')near(a.hp,0);if(branch==='room'){near(a.hp,after);near(g.enemies[0].hp,1000)}
-    near(other.hp,1000);
+test('the final boss and player both take the same explosion before the victory or defeat screen',()=>{
+  for(const revive of [false,true]){
+    const g=merc(...(revive?['survival15']:[]));g.floor=2;g.room.type='boss';
+    const boss=g.spawn('boss',g.player.x,g.player.y);
+    boss.summoned=2;boss.hp=.25;g.player.hp=.25;g.dash();advance(g,.7);
+    near(boss.hp,0);assert.equal(g.phase,revive?'won':'lost');near(g.player.hp,revive?1:0);
+    assert.equal(g.airRaid,null);assert.equal(g.airFlashes.length,0);assert.equal(g.airBurns.size,0);
+    g.step(.033);assert.equal(impacts(g).length,1);
   }
 });
 
@@ -555,10 +551,10 @@ test('immortal hood quotes percentage upgrades and heals from bonus attack in an
     game.smithRanks.hood = rank;
     const baseQuote = Smith.options(game, 'relic').find(row => row.id === 'hood');
     assert.equal(baseQuote.unit, '초');
-    near(baseQuote.before, 14 - rank * .5);
+    near(baseQuote.before, 20 - rank * .5);
     take(game, 'immortalHood');
     const quote = Smith.options(game, 'relic').find(row => row.id === 'hood');
-    near(game.skillCooldown, 14);
+    near(game.skillCooldown, 20);
     assert.equal(quote.unit, '%');
     assert.match(quote.label, /추가 공격력/);
     assert.doesNotMatch(quote.label, /전투 중/);
@@ -586,9 +582,9 @@ test('immortal hood keeps its recovery streak across rooms', () => {
   game.room.clear = true;
   game.room.drops = [];
   advance(game, .99);
-  near(game.player.hp, 4);
+  near(game.player.hp, 4.25);
   advance(game, .01);
-  near(game.player.hp, 4.16);
+  near(game.player.hp, 4.41);
 });
 
 test('immortal hood does not replace zero bonus attack with base hood fixed healing', () => {

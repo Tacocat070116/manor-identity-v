@@ -16,7 +16,7 @@ const ThornSurvivors=(()=>{
     honorSword:{name:'명예의 검',description:Knight.sections.map(([name,body])=>name+' · '+body).join('\n'),limit:1},
     perfume:{name:'달콤한 잔향',description:'데하가 향수로 바뀝니다. 8초 동안 조향사의 2초 전 위치를 따라가는 잔향 분신을 만듭니다. 분신은 표적이 되지 않으며, 자신의 공격 간격의 2배마다 공격력의 75%로 공격합니다(최소 간격 0.35초). 장착한 공격 유물을 함께 사용하고 유물의 추가 효과는 절반만 적용되며, 마법서는 복제하지 않습니다. 체력 피해를 받을 때 분신이 대신 사라지며 그 피해를 한 번 막습니다. 다른 무적이나 방어 효과로 피해를 완전히 막으면 분신은 유지됩니다. 방을 옮기면 분신도 함께 이동하며, 새 방에서 처음 2초 동안은 입장 위치에 머뭅니다. 분신이 사라진 순간부터 기본 쿨타임 10초가 시작됩니다.',limit:1},
     brokenMask:{name:'부숴진 가면',description:`데하가 감정 방출로 바뀝니다. 사용하면 기쁨과 슬픔 중 하나가 각각 50% 확률로 발동합니다. 감정 구역이 끝나면 기본 쿨타임 15초가 시작됩니다. 기쁨은 10초간 이동 속도를 6% 높입니다. 적에게 적중할 때마다 기쁨 구역 안에서 피해를 받을 수 있는 모든 적에게 피해를 즉시 균등하게 나누어 입힙니다. 슬픔은 10초간 이 방에 있는 적의 이동 속도를 6% 낮추고 받는 피해를 ${sorrowDamageBonus}% 높입니다.`,limit:1},
-    hood:{name:'상처투성이 팔꿈치 보호대',description:[Mercenary.summary,...Mercenary.sections().map(([title,body])=>title+' · '+body)].join('\n'),limit:1}
+    hood:{name:'녹색 두건',description:[Mercenary.summary,...Mercenary.sections().map(([title,body])=>title+' · '+body)].join('\n'),limit:1}
   };
   function init(g){
     g.character='gardener';g.images=[];g.perfumeTrail=[];g.emotion=null;g.perfumeUntil=0;g.willRecoveryAt=Infinity;
@@ -24,10 +24,10 @@ const ThornSurvivors=(()=>{
   const willInterval=7,perfumeDuration=8,perfumeDelay=2;
   const perfumeInterval=g=>Math.min(Engravings.active(g,'perfume')?.period??Infinity,Math.max(.35,g.attackInterval*2));
   function resetWillRecovery(g){g.willRecoveryAt=g.clock+willInterval}
-  function reflectWill(g,wound,taken){
+  function reflectWill(g,source,taken){
     const engraving=Engravings.active(g,'hood');
-    if(!engraving||wound.room!==g.room||wound.attacker==null)return;
-    const enemy=g.enemies.find(e=>e.id===wound.attacker);
+    if(!engraving||!source)return;
+    const enemy=g.enemies.includes(source)?source:g.enemies.find(e=>e.id===source.owner);
     if(enemy?.hp>0&&g.damage(enemy,taken*engraving.reflectPercent/100,false,0,'willReflect')>0)
       g.heroEffect('will',g.player,enemy,.52);
   }
