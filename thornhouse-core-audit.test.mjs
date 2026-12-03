@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
 
-const {Run, Grafts, Attack, Repair, Smith} = loadThornhouse(
-  '({Run: ThornGame.Run, Grafts: ThornGrafts, Attack: ThornAttacks, Repair: ThornRepair, Smith: ThornSmith})'
+const {Run, Grafts, Attack, Repair, Smith, Foes} = loadThornhouse(
+  '({Run: ThornGame.Run, Grafts: ThornGrafts, Attack: ThornAttacks, Repair: ThornRepair, Smith: ThornSmith, Foes: ThornFoes})'
 );
 
 function runWith(character, ...items) {
@@ -168,4 +168,79 @@ test('emotion release starts its cooldown when either ten-second zone ends', () 
       assert.ok(game.dash());
     }
   }
+});
+
+test('joy immediately splits each hit among living targets and permits kills before expiry', () => {
+  const game = runWith('mime', 'brokenMask');
+  const [first, second, shielded] = [275, 310, 350].map(x => game.spawn('bud', x, 150));
+  first.hp = 2;
+  second.hp = 12;
+  shielded.shield = true;
+  const shieldHP = shielded.hp;
+  game.rng = () => .25;
+  assert.ok(game.dash());
+
+  Attack.hit(game, second, 6, Attack.volley());
+  near(first.hp, 0);
+  near(second.hp, 9);
+  near(shielded.hp, shieldHP);
+  assert.equal(game.kills, 1);
+  assert.equal(game.roomEmotion, 'joy');
+  Attack.hit(game, second, 4, Attack.volley());
+  near(second.hp, 5);
+  near(shielded.hp, shieldHP);
+
+  game.clock = game.emotion.until;
+  game.player.shoot = 100;
+  game.step(.01);
+  assert.equal(game.emotion, null);
+  near(second.hp, 5);
+  near(shielded.hp, shieldHP);
+});
+
+test('joy locks the recipients of a hit across boss shield changes and applies target bonuses only once', () => {
+  const game = runWith('mime', 'brokenMask');
+  game.floor = 2;
+  const boss = game.spawn('boss', 240, 130);
+  const minion = game.spawn('mob', 330, 150, Foes.species[0]);
+  boss.max = boss.hp = 30;
+  minion.hp = minion.max = 30;
+  minion.forkScale = 1;
+  game.rng = () => .25;
+  assert.ok(game.dash());
+
+  game.damage(minion, 20);
+  near(minion.hp, 19);
+  near(boss.hp, 20);
+  assert.ok(boss.shield);
+  const buds = game.enemies.filter(enemy => enemy.type === 'bud');
+  assert.equal(buds.length, 2);
+  for (const bud of buds) {
+    near(bud.hp, bud.max);
+    bud.hp = 1;
+    bud.xp = 0;
+  }
+  game.damage(buds[0], 3);
+  near(minion.hp, 18);
+  near(boss.hp, 20);
+  assert.equal(boss.shield, false);
+  assert.equal(game.kills, 2);
+});
+
+test('sorrow raises incoming damage by eighteen percent only in the affected room', () => {
+  const game = runWith('mime', 'brokenMask');
+  const enemy = game.spawn('bud', 275, 150);
+  enemy.hp = 50;
+  game.rng = () => .75;
+  assert.ok(game.dash());
+  near(game.moveRate(enemy), .94);
+  near(Attack.hit(game, enemy, 10, Attack.volley()), 11.8);
+
+  const otherRoom = Object.values(game.room.doors)[0];
+  game.enter(otherRoom);
+  const outside = game.spawn('bud', 275, 150);
+  outside.hp = 50;
+  assert.equal(game.roomEmotion, null);
+  near(game.moveRate(outside), 1);
+  near(Attack.hit(game, outside, 10, Attack.volley()), 10);
 });

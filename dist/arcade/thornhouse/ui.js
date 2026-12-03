@@ -597,7 +597,7 @@
      if(e.type==='smith')smith();
      if(e.type==='purchase'){syncHUD();syncInventory();notify(items[e.id].name+(items[e.id].kind==='food'?' 먹음':' 착용'))}
      if(e.type==='repair')tone(240,710,.18,.035,'triangle');
-     if(e.type==='emotion'){const joy=e.kind==='joy';notify(joy?'기쁨 구역 · 피해를 모읍니다.':'슬픔 구역 · 적이 느려지고 더 큰 피해를 받습니다.',1.8);tone(joy?480:450,joy?690:310,.25,.025)}
+     if(e.type==='emotion'){const joy=e.kind==='joy';notify(joy?'기쁨 구역 · 적중한 피해를 구역 안의 적에게 즉시 나누어 입힙니다.':'슬픔 구역 · 적이 느려지고 더 큰 피해를 받습니다.',1.8);tone(joy?480:450,joy?690:310,.25,.025)}
      if(e.type==='perfume')tone(600,840,.22,.025);
      if(e.type==='shard'){syncHUD();tone(480,640,.10);notify('유물 조각 획득',1)}
      if(e.type==='heal'){syncHUD();tone(350,590,.15);notify('체력을 회복했습니다.',1.4)}

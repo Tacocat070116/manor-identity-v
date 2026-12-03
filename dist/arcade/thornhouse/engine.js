@@ -332,29 +332,32 @@ const ThornGame=(()=>{
       if(this.player.hp<=0&&!Survival.rescue(this)){this.phase='lost';this.event('end');return true}
       return false;
     }
-    damage(e,n,meleeHit=false,pinScale=0,source,settlement=null){
+    damage(e,n,meleeHit=false,pinScale=0,source){
       if(e.hp<=0||e.shield||n<=0)return 0;
-      const before=e.hp;
-      const resolved=source==='willReflect'||source==='joyRelease';
-      if(!resolved){
+      if(source!=='willReflect'){
         if(Market.champion(e)){
           n*=1+Trinkets.bonus(this,'bossDamage');
           if(this.pendants.pendant10)n*=1.15;
         }
         n*=1+.10*(e.forkScale||0);
       }
-      if(this.roomEmotion==='sorrow')n*=1.15;
-      if(this.roomEmotion==='joy'){
-        const ledger=this.emotion.ledger;
-        ledger.set(e.id,(ledger.get(e.id)||0)+n);
-        if(pinScale){
-          e.forkDamage=(e.forkDamage||0)+n*pinScale*Field.forkRecordScale(this,pinScale);
-          e.forkScale=Math.max(e.forkScale||0,pinScale);
-        }
-        if(e.bellBurr)Field.damaged(this,e,source);
-        e.flash=.19;this.burst(e.x,e.y,'#f4df99',3);
-        return n;
+      const zone=this.roomEmotion;
+      if(zone==='sorrow')n*=1+Survivors.sorrowDamageBonus/100;
+      if(zone!=='joy')return this.applyEnemyDamage(e,n,meleeHit,pinScale,source);
+
+      // Freeze the recipients before this hit can summon buds or remove a boss shield.
+      const targets=this.enemies.filter(target=>target.hp>0&&!target.shield);
+      if(!targets.includes(e))return 0;
+      const share=n/targets.length,settlement={xp:0};
+      const dealt=this.applyEnemyDamage(e,share,meleeHit,pinScale,source,settlement);
+      for(const target of targets){
+        if(target!==e)this.applyEnemyDamage(target,share,false,0,'joyShare',settlement);
       }
+      this.gainXP(settlement.xp);
+      return dealt;
+    }
+    applyEnemyDamage(e,n,meleeHit,pinScale,source,settlement){
+      const before=e.hp;
       e.hp=Math.max(0,e.hp-n);
       if(pinScale){
         const protectedPhase=e.type==='boss'&&this.floor===2&&e.summoned<2;
@@ -362,7 +365,7 @@ const ThornGame=(()=>{
         const landed=Math.max(0,before-Math.max(threshold,e.hp));
         if(landed>0){e.forkDamage=(e.forkDamage||0)+landed*pinScale*Field.forkRecordScale(this,pinScale);e.forkScale=Math.max(e.forkScale||0,pinScale)}
       }
-      const executed=!resolved&&e.hp>0&&e.hp<(e.forkDamage||0)-1e-8;
+      const executed=source!=='willReflect'&&source!=='joyShare'&&e.hp>0&&e.hp<(e.forkDamage||0)-1e-8;
       if(executed)e.hp=0;
       if(e.type==='boss'&&this.floor===2&&e.summoned<2){
         const threshold=Math.ceil(e.max*(2-e.summoned)/3);
@@ -381,7 +384,7 @@ const ThornGame=(()=>{
       }
       if(this.repair&&(e.hp<=0||e.shield)&&!Repair.enoughTargets(this))Repair.finish(this);
       const dealt=before-e.hp;
-      if(dealt>0&&e.bellBurr&&!settlement)Field.damaged(this,e,source);
+      if(dealt>0&&e.bellBurr&&source!=='joyShare')Field.damaged(this,e,source);
       const p=this.player;
       if(meleeHit&&this.inventory.toolbox&&dealt>0){
         p.toolboxStacks=Math.min(3,(p.toolboxUntil>this.clock?p.toolboxStacks:0)+1);
@@ -392,7 +395,7 @@ const ThornGame=(()=>{
           p.toolboxReady=this.clock+1.5;this.event('leech');
         }
       }
-      e.flash=.19;this.burst(e.x,e.y,'#fa6b65',3);
+      e.flash=.19;this.burst(e.x,e.y,settlement?'#f4df99':'#fa6b65',3);
       if(e.hp<=0){
         if(executed){
           const prev=this.attackInterval;

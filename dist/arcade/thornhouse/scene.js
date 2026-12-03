@@ -776,12 +776,6 @@ const ThornScene=(()=>{
         rect(c,-5,-3,3,1,light);rect(c,3,-3,3,1,light);
         path(c,[[-3,joy?1:4],[0,joy?4:1],[3,joy?1:4]],light);
         for(const side of [-1,1])path(c,[[side*11,0],[side*(14+u*6),-5],[side*(13+u*9),-8]],light);
-      }else if(fx.kind==='curtainCall'){
-        const r=6+13*u;
-        for(let i=0;i<4;i++){
-          c.rotate(Math.PI/2);
-          path(c,[[0,r-3],[2,r],[0,r+4],[-2,r]],'#ffe7ae',true);
-        }
       }else if(fx.kind==='perfume'){
         const r=7+22*u;
         for(let i=0;i<6;i++){
