@@ -105,7 +105,7 @@ const ThornGame=(()=>{
         if(r.type==='boss')r.name=r.bossIdentity.name;
       }
     }
-    resetArena(){Repair.finish(this);this.bookQueue=[];this.bookMarkTarget=null;this.heroEffects=[];this.waterStream=null;this.fieldMemory=new WeakMap();this.attackTarget=null;this.velocity={x:0,y:0};this.patternStrokes=[];this.patternMarks=[];this.enemies=[];this.defeatMarks=[];this.bolts=[];this.swings=[];this.followSwings=[];this.traces=[];this.hostile=[];this.particles=[];this.hazards=[];this.beds=[];this.nav=null;this.navKey='';this.wave=0;this.nextWave=0;this.waveDelay=0;this.stairArmed=false;this.nextAttackCue=0}
+    resetArena(){this.courtImpacts=[];Repair.finish(this);this.bookQueue=[];this.bookMarkTarget=null;this.heroEffects=[];this.waterStream=null;this.fieldMemory=new WeakMap();this.attackTarget=null;this.velocity={x:0,y:0};this.patternStrokes=[];this.patternMarks=[];this.enemies=[];this.defeatMarks=[];this.bolts=[];this.swings=[];this.followSwings=[];this.traces=[];this.hostile=[];this.particles=[];this.hazards=[];this.beds=[];this.nav=null;this.navKey='';this.wave=0;this.nextWave=0;this.waveDelay=0;this.stairArmed=false;this.nextAttackCue=0}
     get room(){return this.rooms[this.roomId]}
     get theme(){return FLOORS[this.floor]}
     get shardCost(){return Utility.craftCost(this,9+this.crafted*3)}
@@ -414,6 +414,11 @@ const ThornGame=(()=>{
       }
       return dealt;
     }
+    courtImpact(design,x,y,kind){
+      // A fan of shots shares one muzzle flash. Effects never consume combat RNG.
+      if(this.courtImpacts.length>=32||this.courtImpacts.some(f=>f.kind===kind&&this.clock-f.at<.055&&Math.hypot(x-f.x,y-f.y)<7))return;
+      this.courtImpacts.push({design,x,y,kind,at:this.clock});
+    }
     fire(e,turn=0){
       const speed=119+this.floor*16;
       for(const a of angles(e,this.floor))this.hostile.push({owner:e.id,x:e.x,y:e.y,vx:Math.cos(a+turn)*speed,vy:Math.sin(a+turn)*speed,life:6,curve:e.action==='wheel'?.50*e.side:0});
@@ -669,7 +674,12 @@ const ThornGame=(()=>{
       const aim={x:input.ax||0,y:input.ay||0};
       Grafts.aimAndFire(this,aim,dashing);
       for(const e of this.enemies){
-        const x=e.x,y=e.y;this.enemyStep(e,dt);
+        const x=e.x,y=e.y;
+        const rushing=e.charge>0||e.slide>0||e.cast?.motion||(e.wind>0&&e.action==='hop');
+        this.enemyStep(e,dt);
+        if(e.court&&(rushing||e.cast?.motion)&&Math.hypot(e.x-x,e.y-y)>.1){
+          if(!e.courtWake||this.clock-e.courtWake.at>.085)e.courtWake={x,y,at:this.clock};
+        }
         if(Math.hypot(e.x-x,e.y-y)>.01)e.heading=Math.atan2(e.y-y,e.x-x);
         else if(e.wind>0)e.heading=e.angle;
         if(this.phase!=='play')return;
@@ -683,10 +693,18 @@ const ThornGame=(()=>{
       if(this.phase!=='play')return;
       this.hazards=this.hazards.filter(h=>h.live>0);
       Grafts.update(this,dt,overlaps,dashing);
-      const hostileCount=this.hostile.length;
+      if(this.courtImpacts.length)this.courtImpacts=this.courtImpacts.filter(f=>this.clock-f.at<.2);
+      const hostileCount=this.hostile.length,royal=hostileCount&&this.enemies.find(e=>e.court);
       for(let i=0;i<hostileCount;i++){
         const bolt=this.hostile[i];
-        if(bolt.life>0&&!Survival.projectile(this,bolt,dt))Foes.projectile(this,bolt,dt,overlaps);
+        if(bolt.life<=0)continue;
+        const design=bolt.design||(royal&&bolt.owner===royal.id?royal.court:null);
+        const bounces=bolt.bounces;
+        if(design&&!bolt.courtFired){
+          bolt.courtFired=true;this.courtImpact(design,bolt.x,bolt.y,'launch');
+        }
+        if(!Survival.projectile(this,bolt,dt))Foes.projectile(this,bolt,dt,overlaps);
+        if(design&&(bolt.life<=0||bolt.bounces<bounces))this.courtImpact(design,bolt.x,bolt.y,'impact');
       }
       if(this.phase!=='play')return;
       // Resolve enemy hits before awarding a full seven seconds without damage.
