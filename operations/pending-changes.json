@@ -861,6 +861,14 @@
         "무언극 아티스트의 감정 방출은 기쁨·슬픔 구역이 끝난 뒤부터 기본 쿨타임 15초가 시작되도록 변경"
       ],
       "announcement": "pending"
+    },
+    {
+      "date": "2026-12-03",
+      "scope": "thornhouse-gardener-repair-strikes",
+      "summary": [
+        "정원사의 긴급 수리 타격당 기본 피해를 공격력의 114%로 조정하고, 공격 횟수는 기본 8회에서 사용 시 공격 속도에 비례해 최대 16회까지 증가하도록 변경"
+      ],
+      "announcement": "pending"
     }
   ]
 }

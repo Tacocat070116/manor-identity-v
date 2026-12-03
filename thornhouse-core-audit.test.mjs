@@ -35,7 +35,7 @@ test('forged shears use the advertised bonus in both dash and emergency repair f
     const initial = first.hp;
     assert.ok(game.dash());
     Repair.step(game, .08);
-    near(initial - first.hp, game.attackPower * 1.08 + offer.before);
+    near(initial - first.hp, game.attackPower * 1.14 + offer.before);
 
     const normal = runWith('gardener', 'shears');
     normal.smithRanks.shears = rank;
@@ -51,6 +51,57 @@ test('forged shears use the advertised bonus in both dash and emergency repair f
     for (let i = 0; i < 12; i++) normal.step(1 / 60);
     near(hp - target.hp, normal.attackPower + dash.before);
   }
+});
+
+test('emergency repair lands eight to sixteen hits based on attack speed at activation', () => {
+  for (const [speed, expectedHits] of [[1, 8], [1.12, 8], [1.125, 9], [1.25, 10], [1.5, 12], [2, 16], [2.5, 16]]) {
+    const game = runWith('gardener', 'toolbox');
+    // The fork's temporary bonus expires before the first strike.
+    game.forkHaste = speed - 1;
+    game.forkHasteUntil = game.clock + .04;
+    const enemies = [275, 320, 360].map(x => game.spawn('bud', x, 150));
+    for (const enemy of enemies) enemy.hp = enemy.max = 100;
+    game.enemyStep = () => {};
+
+    assert.ok(game.dash());
+    assert.equal(game.repair.strikeLimit, expectedHits);
+    const hits = [];
+    for (let frame = 0; game.repair && frame < 240; frame++) {
+      near(game.player.dashCD, 0);
+      const before = enemies.map(enemy => enemy.hp);
+      game.step(1 / 60);
+      enemies.forEach((enemy, index) => {
+        if (enemy.hp === before[index]) return;
+        assert.ok(!hits.slice(-2).includes(enemy.id));
+        near(before[index] - enemy.hp, game.attackPower * 1.14);
+        hits.push(enemy.id);
+      });
+    }
+    assert.equal(game.repair, null);
+    assert.equal(hits.length, expectedHits);
+    near(game.player.dashCD, 20);
+    assert.equal(game.dash(), false);
+  }
+});
+
+test('emergency repair still requires three targets and ends as soon as one is lost', () => {
+  const game = runWith('gardener', 'toolbox', 'feather');
+  const first = game.spawn('bud', 275, 150);
+  game.spawn('bud', 320, 150);
+  assert.equal(game.dash(), false);
+  near(game.player.dashCD, 0);
+
+  first.hp = 1;
+  game.spawn('bud', 360, 150);
+  assert.ok(game.dash());
+  assert.equal(game.repair.strikeLimit, 9);
+  const hp = game.player.hp;
+  game.hurt(1);
+  near(game.player.hp, hp);
+  Repair.step(game, .08);
+  assert.equal(first.hp, 0);
+  assert.equal(game.repair, null);
+  near(game.player.dashCD, 20);
 });
 
 test('a perfume double applies half of its current ember damage; a player burn stays full', () => {

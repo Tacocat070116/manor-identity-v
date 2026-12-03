@@ -217,7 +217,7 @@
    hintBox.hidden=!hint;
    const toolName=nearSmith?'대장장이':nearJar?'항아리':'공구';if($('tool').textContent!==toolName)$('tool').textContent=toolName;
    const needsTargets=game.inventory.toolbox&&!game.repair&&p.dashCD<=0&&!ThornRepair.enoughTargets(game);
-   const status=game.repair?game.repair.beat+' / 12':needsTargets?'적 3기 필요':cd;
+   const status=game.repair?game.repair.beat+' / '+game.repair.strikeLimit:needsTargets?'적 3기 필요':cd;
    if($('dash-text').textContent!==status)$('dash-text').textContent=status;
    if($('dash').textContent!==caption)$('dash').textContent=caption;
    $('dash').disabled=active||!!game.emotion||!!game.repair||!!needsTargets||p.dashCD>0;

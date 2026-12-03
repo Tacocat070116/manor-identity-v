@@ -1,7 +1,7 @@
 'use strict';
 const ThornRepair=(()=>{
   const temper=typeof module==='undefined'?ThornCoreTempering:require('./core-tempering.js');
-  const interval=.12, travel=.075, strikes=12;
+  const interval=.12, travel=.075, baseStrikes=8, maxStrikes=16;
   const gap=(a,b)=>Math.hypot(b.x-a.x,b.y-a.y);
   function landing(g,e,heading){
     for(const offset of [0,.35,-.35,.7,-.7,1.05,-1.05,1.45,-1.45]){
@@ -31,7 +31,9 @@ const ThornRepair=(()=>{
   }
   function start(g){
     if(g.repair||!enoughTargets(g))return false;
-    g.repair={beat:0,time:0,history:[],flight:null,landed:false};
+    const attackSpeed=g.baseAttackInterval/g.attackInterval;
+    const strikeLimit=Math.min(maxStrikes,Math.max(baseStrikes,Math.floor(baseStrikes*attackSpeed+1e-9)));
+    g.repair={beat:0,strikeLimit,time:0,history:[],flight:null,landed:false};
     g.player.toolTime=0;g.player.dashTime=0;
     g.followSwings=[];g.swings=[];g.patternStrokes=[];g.patternMarks=[];g.attackTarget=null;
     g.heroEffect('gear',g.player,g.player,.78);g.event('repair');return true;
@@ -84,7 +86,7 @@ const ThornRepair=(()=>{
       g.swings.push({x:p.x,y:p.y,angle:Math.atan2(p.dy,p.dx),reach:32,arc:Math.PI*70/180,kind:'swing',tint:'#f7d188',life:.14,duration:.14});
       r.history.push(hit);if(r.history.length>2)r.history.shift();
       if(!g.repair)return;
-      if(r.beat===strikes){finish(g);g.heroEffect('gear',p,p,.38);return}
+      if(r.beat===r.strikeLimit){finish(g);g.heroEffect('gear',p,p,.38);return}
     }
     if(r.time+1e-9>=interval){const extra=Math.max(0,r.time-interval);r.time=0;if(extra>1e-9)step(g,extra)}
   }
