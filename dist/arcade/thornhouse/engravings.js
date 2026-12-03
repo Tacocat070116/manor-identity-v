@@ -5,15 +5,15 @@ const ThornEngravings=(()=>{
   const catalog={
     paradiseToolbox:{
       base:'toolbox',name:'만개한 낙원의 공구함',minimumTargets:1,temperBase:684,temperStep:32.4,
-      get description(){return `긴급 수리 한 타가 공격력의 ${this.temperBase}% 피해를 줍니다. 적 한 기만 있어도 발동하며, 다른 표적이 없으면 같은 적을 다시 공격합니다. 공격 횟수는 공격 속도에 따라 8~16회입니다.`}
+      get description(){return `기본 공구함의 근접 공격과 적중 회복·보호막을 유지합니다. 긴급 수리 한 타가 공격력의 ${this.temperBase}% 피해를 줍니다. 적 한 기만 있어도 발동하며, 같은 적을 다시 공격해도 피해가 줄어들지 않습니다. 공격 횟수는 공격 속도에 따라 8~16회입니다. 긴급 수리 도중에는 무적이며, 처치한 적은 4초간 아군이 됩니다. 기본 쿨타임은 스킬 종료 후 20초입니다.`}
     },
     eternalPerfume:{
       base:'perfume',name:'영원을 머금은 잔향',period:.75,temperBase:450,temperStep:36,
-      get description(){return `10초 동안 잔향 분신이 ${this.period}초마다 공격력의 ${this.temperBase}%로 공격합니다. 장착한 공격 유물의 방식과 분신의 유물 효과가 그대로 적용됩니다.`}
+      get description(){return `10초 동안 자신을 따라다니는 잔향 분신이 ${this.period}초마다 공격력의 ${this.temperBase}%로 공격합니다. 장착한 공격 유물을 함께 사용하며 추가 효과는 절반만 적용되고 마법서는 복제하지 않습니다. 체력 피해를 받을 때 분신이 대신 사라지며 그 피해를 한 번 막습니다. 분신은 방을 옮겨도 남은 시간 동안 따라오며, 사라진 뒤부터 기본 쿨타임 10초가 시작됩니다.`}
     },
     immortalHood:{
       base:'hood',name:'불멸자의 두건',extraHearts:4,reflectPercent:1200,temperBase:40,temperStep:4,
-      get description(){return `각인하는 순간 최대 체력이 ${this.extraHearts}칸 늘고 그만큼 회복합니다. 피격 시 실제로 잃은 체력의 ${this.reflectPercent}%를 공격한 적에게 반사합니다. 7초간 피격되지 않을 때마다 추가 공격력의 ${this.temperBase}%만큼 회복합니다.`}
+      get description(){return `기본 두건의 체력 증가를 유지하고, 각인하는 순간 최대 체력이 ${this.extraHearts}칸 더 늘며 그만큼 회복합니다. 반격이 재사용 시간 없는 피해 반사로 바뀌어 실제로 잃은 체력의 ${this.reflectPercent}%를 공격한 적에게 반사합니다. 회복은 전투 여부와 관계없이 7초간 체력 피해를 받지 않을 때마다 추가 공격력의 ${this.temperBase}%만큼 적용되며, 방을 옮겨도 무피격 시간을 유지합니다.`}
     },
     oracleMask:{
       base:'brokenMask',name:'빚어진 신탁의 가면',joyPercent:400,sorrowBonus:240,temperBase:6,temperStep:-.5,

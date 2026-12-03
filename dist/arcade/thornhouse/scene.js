@@ -776,6 +776,25 @@ const ThornScene=(()=>{
         rect(c,-5,-3,3,1,light);rect(c,3,-3,3,1,light);
         path(c,[[-3,joy?1:4],[0,joy?4:1],[3,joy?1:4]],light);
         for(const side of [-1,1])path(c,[[side*11,0],[side*(14+u*6),-5],[side*(13+u*9),-8]],light);
+      }else if(fx.kind==='perfumeGuard'){
+        c.translate(0,-4);
+        const spread=calm?2:u*7;
+        path(c,[[0,-16],[-12,-10],[-10,4],[0,13],[10,4],[12,-10],[0,-16]],'#efd7ff');
+        path(c,[[-6,-3],[-1,3],[7,-6]],'#c2f4e7');
+        for(const side of [-1,1]){
+          const x=side*(12+spread),y=-9-u*5;
+          path(c,[[x,y-4],[x+side*4,y],[x,y+4],[x-side*2,y]],'#cfb0ee');
+          path(c,[[side*6,8+spread],[side*10,10+spread],[side*13,8+spread]],'#a9e3d6');
+        }
+      }else if(fx.kind==='willHeal'){
+        // Upright crosses distinguish recovery from the angular retaliation shield.
+        for(const side of [-1,1]){
+          const x=side*12,y=-8-(calm?4:u*13)+(side>0?3:0);
+          path(c,[[x-3,y],[x+3,y]],'#d9ffde');
+          path(c,[[x,y-3],[x,y+3]],'#d9ffde');
+        }
+        const rise=calm?2:u*5;
+        path(c,[[-9,5-rise],[-5,8-rise],[0,9-rise],[5,8-rise],[9,5-rise]],'#8fe0ba');
       }else if(fx.kind==='perfume'){
         const r=7+22*u;
         for(let i=0;i<6;i++){
@@ -901,7 +920,11 @@ const ThornScene=(()=>{
         perfumeMist(c,phantom,t);
         const idle=Math.floor((t/gait.perfumer.idle%1)*poseCount);
         c.save();c.globalAlpha=.48;survivor(c,'perfumer',phantom.x,phantom.y-5,idle,phantom.face);
-        c.globalAlpha=.78;c.strokeStyle='#d7b8fc';c.beginPath();c.ellipse(phantom.x,phantom.y+7,10,3,0,0,Math.PI*2);c.stroke();c.restore();
+        c.globalAlpha=.78;c.strokeStyle='#d7b8fc';c.beginPath();c.ellipse(phantom.x,phantom.y+7,10,3,0,0,Math.PI*2);c.stroke();
+        // A small shield above the double marks the one remaining block without a floor zone.
+        const crestY=Math.max(7,phantom.y-24);
+        path(c,[[phantom.x-4,crestY-3],[phantom.x,crestY-5],[phantom.x+4,crestY-3],[phantom.x+3,crestY+1],[phantom.x,crestY+4],[phantom.x-3,crestY+1],[phantom.x-4,crestY-3]],'#b9eee0');
+        path(c,[[phantom.x-2,crestY],[phantom.x,crestY+1],[phantom.x+2,crestY-2]],'#f3e6ff');c.restore();
       }
       const p=game.player;rect(c,p.x-8,p.y+7,16,3,'#2d2b34');
       if(p.dashTime>0){

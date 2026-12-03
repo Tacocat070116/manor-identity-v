@@ -84,24 +84,116 @@ test('emergency repair lands eight to sixteen hits based on attack speed at acti
   }
 });
 
-test('emergency repair still requires three targets and ends as soon as one is lost', () => {
+test('emergency repair handles one boss or two enemies at seventy percent repeat damage and keeps three-target hits full', () => {
+  for (const count of [1, 2, 3]) for (const rank of [0, 3]) for (const speed of [1, 2]) {
+    const game = runWith('gardener', 'toolbox', 'shears');
+    game.smithRanks.toolbox = rank;
+    game.smithRanks.shears = rank;
+    game.forkHaste = speed - 1;
+    game.forkHasteUntil = game.clock + .04;
+    const enemies = [275, 320, 360].slice(0, count).map(x => game.spawn(count === 1 ? 'boss' : 'bud', x, 150));
+    for (const enemy of enemies) enemy.hp = enemy.max = 1000;
+    game.enemyStep = () => {};
+    const expectedHits = 8 * speed;
+    const power = game.attackPower * (1.14 + .054 * rank) + .25 * rank;
+    const hp = game.player.hp;
+    const hits = [];
+
+    assert.ok(game.dash());
+    assert.equal(game.repair.strikeLimit, expectedHits);
+    for (let frame = 0; game.repair && frame < 240; frame++) {
+      game.hurt('contact', enemies[0]);
+      near(game.player.hp, hp);
+      const before = enemies.map(enemy => enemy.hp);
+      game.step(1 / 60);
+      enemies.forEach((enemy, index) => {
+        if (enemy.hp === before[index]) return;
+        const repeated = count < 3 && hits.length >= count;
+        near(before[index] - enemy.hp, power * (repeated ? .7 : 1));
+        if (count === 3) assert.ok(!hits.slice(-2).includes(enemy.id));
+        else assert.equal(enemy.id, enemies[hits.length % count].id);
+        hits.push(enemy.id);
+      });
+    }
+    assert.equal(game.repair, null);
+    assert.equal(hits.length, expectedHits);
+    near(game.player.dashCD, 20);
+    assert.equal(game.dash(), false);
+
+    // The ability's immunity ends immediately, independently of its hit ward.
+    game.player.ward = 0;
+    game.player.wardUntil = 0;
+    game.hurt('contact', enemies[0]);
+    near(game.player.hp, hp - 1);
+  }
+});
+
+test('emergency repair continues after a kill and stops with its cooldown when the last target falls', () => {
   const game = runWith('gardener', 'toolbox', 'feather');
   const first = game.spawn('bud', 275, 150);
-  game.spawn('bud', 320, 150);
-  assert.equal(game.dash(), false);
-  near(game.player.dashCD, 0);
-
+  const second = game.spawn('bud', 320, 150);
   first.hp = 1;
-  game.spawn('bud', 360, 150);
   assert.ok(game.dash());
   assert.equal(game.repair.strikeLimit, 9);
-  const hp = game.player.hp;
-  game.hurt(1);
-  near(game.player.hp, hp);
   Repair.step(game, .08);
   assert.equal(first.hp, 0);
+  assert.ok(game.repair);
+  near(game.player.dashCD, 0);
+  assert.equal(game.repairAllies.length, 1);
+  near(game.repairAllies[0].until - game.clock, 4);
+
+  second.hp = 1;
+  Repair.step(game, .12);
+  assert.equal(second.hp, 0);
   assert.equal(game.repair, null);
+  assert.equal(game.repairAllies.length, 2);
   near(game.player.dashCD, 20);
+});
+
+test('emergency repair rejects missing, shielded and unreachable targets without spending its cooldown', () => {
+  const game = runWith('gardener', 'toolbox');
+  assert.equal(game.dash(), false);
+  near(game.player.dashCD, 0);
+  const enemy = game.spawn('bud', 275, 150);
+  enemy.shield = true;
+  assert.equal(game.dash(), false);
+  near(game.player.dashCD, 0);
+  enemy.shield = false;
+  game.beds = [{kind:'stone', x:240, y:115, w:70, h:70, hp:Infinity}];
+  assert.equal(game.dash(), false);
+  near(game.player.dashCD, 0);
+});
+
+test('emergency repair safely ends an interrupted flight when its target dies, shields or loses a landing', () => {
+  for (const reason of ['death', 'shield', 'landing']) {
+    const game = runWith('gardener', 'toolbox');
+    const enemy = game.spawn('bud', 275, 150);
+    if (reason === 'landing') game.spawn('bud', 360, 150);
+    const from = {x:game.player.x, y:game.player.y};
+    game.player.invul = 0;
+    assert.ok(game.dash());
+    Repair.step(game, .04);
+    const destination = game.repair.flight.to;
+    const before = enemy.hp;
+    if (reason === 'death') enemy.hp = 0;
+    if (reason === 'shield') enemy.shield = true;
+    if (reason === 'landing') {
+      game.beds = [{kind:'stone', x:destination.x-7, y:destination.y-7, w:14, h:14, hp:Infinity}];
+      // Keep the second target available so the current landing itself is revalidated.
+      game.clearPath = origin => origin !== enemy;
+    } else {
+      game.beds = [{kind:'stone', x:game.player.x-7, y:game.player.y-7, w:14, h:14, hp:Infinity}];
+    }
+    Repair.step(game, .04);
+    assert.equal(game.repair, null);
+    near(game.player.dashCD, 20);
+    near(game.player.x, from.x);
+    near(game.player.y, from.y);
+    near(enemy.hp, reason === 'death' ? 0 : before);
+    const hp = game.player.hp;
+    game.hurt('contact', enemy);
+    near(game.player.hp, hp - 1);
+  }
 });
 
 test('a perfume double applies half of its current ember damage; a player burn stays full', () => {

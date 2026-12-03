@@ -213,9 +213,9 @@
    const p=game.player,active=!!game.perfumeUntil,ability=abilityName(game.inventory);
    const effectUntil=game.emotion?.until||game.perfumeUntil;
    const remaining=effectUntil?Math.max(0,effectUntil-game.clock):p.dashCD;
-   const cd=remaining>0?remaining.toFixed(1)+'초':'준비',caption=game.repair?'수리 중':game.emotion?'구역 지속':active?'잔향':remaining>0?cd:ability;
+   const cd=remaining>0?remaining.toFixed(1)+'초':'준비',caption=game.repair?'수리 중':game.emotion?'구역 지속':active?'잔향 보호':remaining>0?cd:ability;
    const zone=game.roomEmotion;
-   const skill=zone?(zone==='joy'?'기쁨 구역':'슬픔 구역'):active?'잔향 지속':ability;
+   const skill=zone?(zone==='joy'?'기쁨 구역':'슬픔 구역'):active?'잔향 보호':ability;
    if($('skill-name').textContent!==skill)$('skill-name').textContent=skill;
    syncHearts();syncResources();
    const nearSmith=ThornSmith.near(game),nearJar=market.near(game);
@@ -224,9 +224,11 @@
    hintBox.hidden=!hint;
    const toolName=nearSmith?'대장장이':nearJar?'항아리':'공구';if($('tool').textContent!==toolName)$('tool').textContent=toolName;
    const needsTargets=game.inventory.toolbox&&!game.repair&&p.dashCD<=0&&!ThornRepair.enoughTargets(game);
-   const status=game.repair?game.repair.beat+' / '+game.repair.strikeLimit:needsTargets?'적 '+ThornRepair.minimumTargets(game)+'기 필요':cd;
+   const status=game.repair?game.repair.beat+' / '+game.repair.strikeLimit:needsTargets?'표적 없음':cd;
    if($('dash-text').textContent!==status)$('dash-text').textContent=status;
    if($('dash').textContent!==caption)$('dash').textContent=caption;
+   const abilityLabel=active?'잔향이 공격하며 체력 피해 1회를 막습니다. 남은 시간 '+cd:ability+' · '+status;
+   if($('dash').getAttribute('aria-label')!==abilityLabel)$('dash').setAttribute('aria-label',abilityLabel);
    $('dash').disabled=active||!!game.emotion||!!game.repair||!!needsTargets||p.dashCD>0;
    const near=game.room.clear?gatePositions.findIndex(([x,y],i)=>
      Math.hypot(x-p.x,y-p.y)<55&&['mini','mid','boss'].includes(game.rooms[game.room.doors[i]]?.type)):-1;
@@ -583,6 +585,7 @@
  }
  function events(){
    const pending=game.events.splice(0);
+   const perfumeGuarded=pending.some(e=>e.type==='perfumeGuard');
    if(pending.some(e=>['enter','clear','guardian','utility','chosen'].includes(e.type)))drawLocalMap();
    if(pending.some(e=>e.type==='leech'))syncHearts();
    for(const e of pending){
@@ -615,6 +618,8 @@
      if(e.type==='repair')tone(240,710,.18,.035,'triangle');
      if(e.type==='emotion'){const joy=e.kind==='joy';notify(joy?'기쁨 구역 · 적중한 피해를 구역 안의 적에게 즉시 나누어 입힙니다.':'슬픔 구역 · 적이 느려지고 더 큰 피해를 받습니다.',1.8);tone(joy?480:450,joy?690:310,.25,.025)}
      if(e.type==='perfume')tone(600,840,.22,.025);
+     if(e.type==='perfumeGuard'){syncHearts();tone(760,440,.19,.03);notify('잔향이 피해를 막았습니다.',1.3)}
+     if(e.type==='willHeal'){syncHearts();tone(380,620,.14,.018)}
      if(e.type==='shard'){syncHUD();tone(480,640,.10);notify('유물 조각 획득',1)}
      if(e.type==='heal'){syncHUD();tone(350,590,.15);notify('체력을 회복했습니다.',1.4)}
      if(e.type==='break')tone(170,75,.1,.04,'triangle');
@@ -630,7 +635,7 @@
      if(e.type==='guardian'){syncMusic();tone(380,690,.3);notify('수문장이 쓰러졌습니다. 중앙 계단이 열렸어요.',4)}
      if(e.type==='stairs')stairs();
      if(e.type==='dash')tone(320,110,.12,.035,'triangle');
-     if(e.type==='hurt'){tone(170,65,.18,.075,'triangle');syncHUD()}
+     if(e.type==='hurt'){if(!perfumeGuarded)tone(170,65,.18,.075,'triangle');syncHUD()}
      if(e.type==='swing')tone(210,86,.085,.018,'triangle');
      if(e.type==='shot')tone(430,160,.065,.013,'triangle');
      if(e.type==='enemyShot')tone(165,90,.10,.025);

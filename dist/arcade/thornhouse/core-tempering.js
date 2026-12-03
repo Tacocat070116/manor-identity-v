@@ -22,7 +22,7 @@ const ThornCoreTempering=(()=>{
     toolbox:spec('긴급 수리 1회 타격 피해 (공격력 비례)','%',114,5.4),
     perfume:spec('분신 공격 피해','%',75,6),
     brokenMask:spec('감정 구역 종료 후 기본 쿨타임','초',15,-.5),
-    hood:spec('7초 무피격 회복량 (추가 공격력 비례)','%',4,.4)
+    hood:spec('전투 중 7초 무피격 회복량','칸',.25,.05)
   };
   const reflectionReach=spec('반사 전류의 탐색 거리 배율','%',100,12);
   const meleeRebound=spec('공구함 되받아치기 피해','%',55,5);
@@ -31,7 +31,10 @@ const ThornCoreTempering=(()=>{
   function rank(g,id){return Math.min(3,Math.max(0,g.smithRanks?.[id]||0))}
   function specFor(g,id){
     const engraving=Engravings.active(g,id);
-    if(engraving)return {...specs[id],base:engraving.temperBase,step:engraving.temperStep};
+    if(engraving){
+      const info=id==='hood'?spec('7초 무피격 회복량 (추가 공격력 비례)','%',engraving.temperBase,engraving.temperStep):specs[id];
+      return {...info,base:engraving.temperBase,step:engraving.temperStep};
+    }
     const bag=g.inventory||{};
     if(id==='mirror')return bag.coil?reflectionReach:bag.toolbox?meleeRebound:specs.mirror;
     if(id==='coil'&&bag.mirror)return reflectedArc;

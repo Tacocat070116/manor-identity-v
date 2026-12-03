@@ -10,42 +10,88 @@ const ThornSurvivors=(()=>{
   };
   const sorrowDamageBonus=18;
   const exclusives={
-    perfume:{name:'달콤한 잔향',description:'데하가 향수로 바뀝니다. 그 자리에 10초 동안 잔향 분신을 남깁니다. 분신은 표적이 되거나 피해를 받지 않으며 1.5초마다 공격력의 75%로 공격합니다. 분신의 유물 효과는 절반만 적용됩니다. 잔향이 사라진 뒤부터 기본 재사용 시간 10초가 시작됩니다.',limit:1},
+    perfume:{name:'달콤한 잔향',description:'데하가 향수로 바뀝니다. 8초 동안 자신을 따라다니는 잔향 분신을 만듭니다. 분신은 표적이 되지 않으며, 자신의 공격 간격의 2배마다 공격력의 75%로 공격합니다(최소 간격 0.35초). 장착한 공격 유물을 함께 사용하고 유물의 추가 효과는 절반만 적용되며, 마법서는 복제하지 않습니다. 체력 피해를 받을 때 분신이 대신 사라지며 그 피해를 한 번 막습니다. 다른 무적이나 방어 효과로 피해를 완전히 막으면 분신은 유지됩니다. 분신은 방을 옮겨도 남은 시간 동안 따라오며, 사라진 뒤부터 기본 쿨타임 12초가 시작됩니다.',limit:1},
     brokenMask:{name:'부숴진 가면',description:`데하가 감정 방출로 바뀝니다. 사용하면 기쁨과 슬픔 중 하나가 각각 50% 확률로 발동합니다. 감정 구역이 끝나면 기본 쿨타임 15초가 시작됩니다. 기쁨은 10초간 이동 속도를 6% 높입니다. 적에게 적중할 때마다 기쁨 구역 안에서 피해를 받을 수 있는 모든 적에게 피해를 즉시 균등하게 나누어 입힙니다. 슬픔은 10초간 이 방에 있는 적의 이동 속도를 6% 낮추고 받는 피해를 ${sorrowDamageBonus}% 높입니다.`,limit:1},
-    hood:{name:'녹색 두건',description:'체력이 2칸 늘고 모든 하트가 굳은 의지로 바뀝니다. 피격 시 받은 피해의 20%를 공격한 적에게 되돌려줍니다. 적에게 피해를 받지 않고 7초를 보낼 때마다 추가 공격력의 4%만큼 체력을 회복합니다.',limit:1}
+    hood:{name:'녹색 두건',description:'최대 체력이 2칸 늘고 체력을 2칸 회복하며, 모든 하트가 굳은 의지로 바뀝니다. 실제로 체력을 잃으면 피해를 준 적에게 공격력의 100%로 자동 반격합니다(재사용 시간 3초). 적이 남아 있는 방에서 7초 동안 체력 피해를 받지 않을 때마다 체력 ¼칸을 회복합니다. 체력이 가득 차면 회복은 저장되지 않으며, 빈 방과 방 이동에서는 무피격 시간이 초기화됩니다. 반격은 마법서나 일반 공격의 추가 적중 효과를 발동시키지 않습니다.',limit:1}
   };
   function init(g){
-    g.character='gardener';g.images=[];g.emotion=null;g.perfumeUntil=0;g.willRecoveryAt=Infinity;
+    g.character='gardener';g.images=[];g.emotion=null;g.perfumeUntil=0;g.willRecoveryAt=Infinity;g.willCounterReady=0;
   }
-  const willInterval=7;
+  const willInterval=7,willCounterInterval=3,perfumeDuration=8;
+  const perfumeInterval=g=>Engravings.active(g,'perfume')?.period??Math.max(.35,g.attackInterval*2);
   function resetWillRecovery(g){g.willRecoveryAt=g.clock+willInterval}
   function reflectWill(g,kind,source,taken){
+    if(!(taken>0))return;
+    // Every real wound breaks the recovery streak, even without a living attacker.
+    resetWillRecovery(g);
+    const engraving=Engravings.active(g,'hood');
+    if(!engraving&&g.clock+1e-8<g.willCounterReady)return;
     const attackerId=kind==='contact'?source?.id:source?.owner;
     if(attackerId==null)return;
-    resetWillRecovery(g);
     const attacker=g.enemies.find(e=>e.id===attackerId);
-    if(attacker&&g.damage(attacker,taken*(Engravings.active(g,'hood')?.reflectPercent??20)/100,false,0,'willReflect')>0){
+    if(attacker?.hp>0&&!attacker.shield){
+      // Reserve the interval before damage can kill or transition the attacker.
+      if(!engraving)g.willCounterReady=g.clock+willCounterInterval;
+      const power=engraving?taken*engraving.reflectPercent/100:g.attackPower;
+      if(g.damage(attacker,power,false,0,'willReflect')<=0)return;
       g.heroEffect('will',g.player,attacker,.52);
     }
   }
   function healWillIfDue(g){
-    if(!g.inventory.hood||g.clock+1e-8<g.willRecoveryAt)return;
-    g.willRecoveryAt+=willInterval;
+    if(!g.inventory.hood||g.phase!=='play')return;
+    const engraving=Engravings.active(g,'hood');
+    if(!engraving&&!g.enemies.some(e=>e.hp>0)){resetWillRecovery(g);return}
+    if(g.clock+1e-8<g.willRecoveryAt)return;
+    // A missed or full-health tick never banks a later burst of healing.
+    g.willRecoveryAt=g.clock+willInterval;
     const p=g.player;
-    const heal=Math.min(p.max-p.hp,g.bonusAttackPower*Temper.value(g,'hood')/100);
-    if(heal>0){p.hp+=heal;g.burst(p.x,p.y,'#b5f5c9',6)}
+    const amount=engraving?g.bonusAttackPower*Temper.value(g,'hood')/100:Temper.value(g,'hood');
+    const heal=Math.min(p.max-p.hp,amount);
+    if(p.hp>0&&heal>0){p.hp+=heal;g.burst(p.x,p.y,'#b5f5c9',6);g.heroEffect('willHeal',p,p,.6);g.event('willHeal')}
+  }
+  function followImage(g,image,dt,snap=false){
+    const p=g.player,n=Math.hypot(p.dx,p.dy)||1;
+    let target={x:Math.max(19,Math.min(461,p.x-p.dx/n*20)),y:Math.max(26,Math.min(278,p.y-p.dy/n*20))};
+    if(!g.clearPath(p,target,4))target=p;
+    if(snap||Math.hypot(p.x-image.x,p.y-image.y)>72||!g.clearPath(image,p,2)){
+      image.x=target.x;image.y=target.y;
+    }else{
+      const follow=1-Math.exp(-8*dt);
+      g.move(image,(target.x-image.x)*follow,(target.y-image.y)*follow,4);
+    }
+  }
+  function finishPerfume(g,endedAt=g.clock){
+    if(!g.perfumeUntil)return false;
+    const images=new Set(g.images);
+    for(const image of images)image.until=Math.min(image.until,endedAt);
+    // Released projectiles and placed attacks remain; an active siphon needs its caster.
+    g.patternStrokes=g.patternStrokes.filter(s=>s.weapon!=='atk06'||!images.has(s.cast.owner));
+    g.images=[];g.perfumeUntil=0;
+    g.player.dashCD=Math.max(0,g.skillCooldown-Math.max(0,g.clock-endedAt));
+    return true;
+  }
+  function blockPerfume(g){
+    if(!g.inventory.perfume||!g.perfumeUntil||g.clock+1e-8>=g.perfumeUntil||!g.images.length)return false;
+    finishPerfume(g);
+    g.heroEffect('perfumeGuard',g.player,g.player,.7);g.event('perfumeGuard');
+    return true;
+  }
+  function enter(g){
+    if(g.inventory.hood&&!Engravings.active(g,'hood'))resetWillRecovery(g);
+    if(g.perfumeUntil&&g.clock+1e-8>=g.perfumeUntil){finishPerfume(g,g.perfumeUntil);return}
+    for(const image of g.images){
+      image.floor=g.floor;image.room=g.roomId;followImage(g,image,0,true);
+    }
   }
   function tick(g,dt,fire){
     for(const image of g.images){
+      if(image.floor===g.floor&&image.room===g.roomId&&g.clock<image.until)followImage(g,image,dt);
       if(g.clock+1e-8>=image.next&&image.next<=image.until){
-        image.next+=Engravings.active(g,'perfume')?.period??1.5;if(image.floor===g.floor&&image.room===g.roomId)fire(g,image);
+        image.next+=perfumeInterval(g);if(image.floor===g.floor&&image.room===g.roomId)fire(g,image);
       }
     }
-    g.images=g.images.filter(i=>g.clock<i.until-1e-8);
     if(g.perfumeUntil&&g.clock+1e-8>=g.perfumeUntil){
-      const overshoot=Math.max(0,g.clock-g.perfumeUntil);
-      g.player.dashCD=Math.max(0,g.skillCooldown-overshoot);
-      g.perfumeUntil=0;
+      finishPerfume(g,g.perfumeUntil);
     }
   }
   function releaseEmotion(g){
@@ -63,10 +109,10 @@ const ThornSurvivors=(()=>{
   }
   function cast(g){
     const p=g.player;
-    g.perfumeUntil=g.clock+10;
-    g.images.push({x:p.x,y:p.y,face:p.face,floor:g.floor,room:g.roomId,until:g.perfumeUntil,next:g.clock+(Engravings.active(g,'perfume')?.period??1.5),volley:0});
+    g.perfumeUntil=g.clock+(Engravings.active(g,'perfume')?10:perfumeDuration);
+    g.images=[{x:p.x,y:p.y,face:p.face,floor:g.floor,room:g.roomId,until:g.perfumeUntil,next:g.clock+perfumeInterval(g),volley:0}];
     g.event('perfume');
   }
-  return {roster,exclusives,sorrowDamageBonus,init,resetWillRecovery,reflectWill,healWillIfDue,releaseEmotion,expireEmotion,tick,cast};
+  return {roster,exclusives,sorrowDamageBonus,init,enter,resetWillRecovery,reflectWill,healWillIfDue,releaseEmotion,expireEmotion,tick,cast,blockPerfume};
 })();
 if(typeof module!=='undefined')module.exports=ThornSurvivors;

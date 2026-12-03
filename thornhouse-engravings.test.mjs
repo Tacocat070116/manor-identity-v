@@ -77,9 +77,17 @@ test('three-slot drafts reserve 0.03% for the eligible engraving, with no ordina
 });
 
 test('engraved emergency repair lands eight full-strength strikes on a lone target', () => {
+  const normal = begin('gardener'), normalEnemy = target(normal);
+  assert.equal(repair.minimumTargets(normal), 1);
+  assert.ok(normal.dash());
+  for (let i = 0; normal.repair && i < 180; i++) repair.step(normal, 1/60);
+  assert.equal(normal.repair, null);
+  near(1000 - normalEnemy.hp, (1 + 7 * .7) * 1.14 * normal.attackPower);
+  near(normal.player.dashCD, 20);
+
   const game = begin('gardener'), enemy = target(game);
-  assert.equal(game.dash(), false);
   take(game, 'paradiseToolbox');
+  assert.equal(repair.minimumTargets(game), 1);
   assert.ok(game.dash());
   for (let i = 0; game.repair && i < 180; i++) repair.step(game, 1/60);
   assert.equal(game.repair, null);

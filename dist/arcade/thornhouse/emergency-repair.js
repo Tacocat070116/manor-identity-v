@@ -16,21 +16,21 @@ const ThornRepair=(()=>{
     const heading=e.heading??Math.atan2(g.player.y-e.y,g.player.x-e.x);
     return !!landing(g,e,heading);
   }
-  function minimumTargets(g){return Engravings.active(g,'toolbox')?.minimumTargets??3}
+  function minimumTargets(g){return Engravings.active(g,'toolbox')?.minimumTargets??1}
   function enoughTargets(g){
     const minimum=minimumTargets(g);let count=0;
     for(const e of g.enemies)if(canTarget(g,e)&&++count===minimum)return true;
     return false;
   }
   function acquire(g,previous){
-    const canRepeat=minimumTargets(g)===1;
-    const options=g.enemies.filter(e=>e.hp>0&&!e.shield&&(canRepeat||!previous.includes(e.id)));
-    // Prefer fresh targets, then the least recent repeat, then the nearest enemy.
-    options.sort((a,b)=>previous.lastIndexOf(a.id)-previous.lastIndexOf(b.id)||gap(g.player,a)-gap(g.player,b));
-    for(const enemy of options){
+    const options=g.enemies.filter(e=>e.hp>0&&!e.shield).sort((a,b)=>gap(g.player,a)-gap(g.player,b));
+    const fresh=options.filter(e=>!previous.includes(e.id));
+    // Revisit the least recent target first when fewer than three are available.
+    const fallback=options.filter(e=>previous.includes(e.id)).sort((a,b)=>previous.lastIndexOf(a.id)-previous.lastIndexOf(b.id));
+    for(const enemy of [...fresh,...fallback]){
       const heading=enemy.heading??Math.atan2(g.player.y-enemy.y,g.player.x-enemy.x);
       const to=landing(g,enemy,heading);
-      if(to)return {enemy,to,heading};
+      if(to)return {enemy,to,heading,repeated:previous.includes(enemy.id)};
     }
     return null;
   }
@@ -59,8 +59,9 @@ const ThornRepair=(()=>{
     if(!enoughTargets(g)){finish(g);return}
     if(r.time===0){
       const selected=acquire(g,r.history);
-      r.flight=selected?{...selected,from:{x:p.x,y:p.y}}:null;r.landed=false;
-      if(r.flight)g.heroEffect('zip',p,r.flight.to,.22);
+      if(!selected){finish(g);return}
+      r.flight={...selected,from:{x:p.x,y:p.y}};r.landed=false;
+      g.heroEffect('zip',p,r.flight.to,.22);
     }
     r.time+=dt;
     const f=r.flight;
@@ -69,24 +70,25 @@ const ThornRepair=(()=>{
       p.x=f.from.x+(f.to.x-f.from.x)*q;p.y=f.from.y+(f.to.y-f.from.y)*q;
     }
     if(!r.landed&&r.time+1e-9>=travel){
-      r.landed=true;r.beat++;
       const e=f?.enemy;
       let hit=null;
       const end=e&&e.hp>0&&!e.shield?landing(g,e,e.heading??f.heading):null;
-      if(end){
-        p.x=end.x;p.y=end.y;
-        const angle=Math.atan2(e.y-p.y,e.x-p.x);
-        p.dx=Math.cos(angle);p.dy=Math.sin(angle);p.face=p.dx<0?-1:1;
-        const shearsBonus=g.inventory.shears?temper.value(g,'shears'):0;
-        const dealt=g.damage(e,g.attackPower*temper.value(g,'toolbox')/100+shearsBonus,true,0,'repair');
-        if(g.inventory.shears)for(const prop of [...g.beds]){
-          const x=Math.max(prop.x,Math.min(p.x,prop.x+prop.w)),y=Math.max(prop.y,Math.min(p.y,prop.y+prop.h));
-          if(Math.hypot(x-p.x,y-p.y)<=15)g.breakProp(prop,8);
-        }
-        if(dealt>0){
-          hit=e.id;
-          if(e.hp<=0)g.repairAllies.push({body:e,x:e.x,y:e.y,until:g.clock+4,next:g.clock+.25});
-        }
+      if(!end){finish(g);return}
+      r.landed=true;r.beat++;
+      p.x=end.x;p.y=end.y;
+      const angle=Math.atan2(e.y-p.y,e.x-p.x);
+      p.dx=Math.cos(angle);p.dy=Math.sin(angle);p.face=p.dx<0?-1:1;
+      const shearsBonus=g.inventory.shears?temper.value(g,'shears'):0;
+      const repeatScale=f.repeated&&!Engravings.active(g,'toolbox') ? .7 : 1;
+      const power=(g.attackPower*temper.value(g,'toolbox')/100+shearsBonus)*repeatScale;
+      const dealt=g.damage(e,power,true,0,'repair');
+      if(g.inventory.shears)for(const prop of [...g.beds]){
+        const x=Math.max(prop.x,Math.min(p.x,prop.x+prop.w)),y=Math.max(prop.y,Math.min(p.y,prop.y+prop.h));
+        if(Math.hypot(x-p.x,y-p.y)<=15)g.breakProp(prop,8);
+      }
+      if(dealt>0){
+        hit=e.id;
+        if(e.hp<=0)g.repairAllies.push({body:e,x:e.x,y:e.y,until:g.clock+4,next:g.clock+.25});
       }
       g.swings.push({x:p.x,y:p.y,angle:Math.atan2(p.dy,p.dx),reach:32,arc:Math.PI*70/180,kind:'swing',tint:'#f7d188',life:.14,duration:.14});
       r.history.push(hit);if(r.history.length>2)r.history.shift();

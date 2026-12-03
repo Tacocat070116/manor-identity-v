@@ -126,7 +126,7 @@ const ThornGame=(()=>{
     moveRate(enemy){return (this.roomEmotion==='sorrow'?.94:1)*(1-.05*(enemy.forkScale||0))*(enemy.bookFrostUntil>this.clock?1-enemy.bookSlow:1)}
     enemySpeed(enemy,base){return base*1.05*this.moveRate(enemy)}
     get skillCooldown(){
-      const skillScale=this.inventory.brokenMask?CoreTemper.value(this,'brokenMask')/5:this.inventory.toolbox?4:this.inventory.perfume?2:1;
+      const skillScale=this.inventory.brokenMask?CoreTemper.value(this,'brokenMask')/5:this.inventory.toolbox?4:this.inventory.perfume?(Engravings.active(this,'perfume')?2:2.4):1;
       return this.player.cooldown*skillScale*CoreTemper.intervalFactor(this,'amber')/(1+.07*(this.talents.breath||0))/(1+Trinkets.bonus(this,'abilityHaste'));
     }
     get toolIntervalFactor(){return 1-.12*(this.foods.food08||0)}
@@ -166,6 +166,7 @@ const ThornGame=(()=>{
       }
       if(!room.props)room.props=furnish(room,this.floor);this.beds=room.props;Market.furnish(room);
       [p.x,p.y]=from===undefined?[240,150]:ENTRY[from];p.dashTime=0;p.invul=.66;
+      Survivors.enter(this);
       for(const ally of this.repairAllies){ally.x=p.x;ally.y=p.y}
       const fresh=!room.visited;room.visited=true;if(fresh)this.visited++;
       if(fresh&&room.clear)this.countClearedRoom(room);
@@ -317,6 +318,7 @@ const ThornGame=(()=>{
       let loss=1-absorbed;
       if(loss>0&&this.pendants.pendant05&&!this.room.bucklerUsed){this.room.bucklerUsed=true;loss=0}
       if(loss>0)loss=Survival.mitigate(this,kind,source,loss);
+      if(loss>0&&Survivors.blockPerfume(this))loss=0;
       p.invul=.85+.15*(this.foods.food03||0)+(this.pendants.pendant09?.65:0);
       p.hitAngle=angle;p.hurtFlash=.48;
       p.ward=0;p.wardUntil=0;
