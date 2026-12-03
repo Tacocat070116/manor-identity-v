@@ -337,15 +337,17 @@ test('one call lands 9 aimed and 18 random bombs on fixed simulation deadlines, 
   g.phase = 'play'; assert.equal(g.dash(), false); near(g.hareUntil,2.5);
   near(g.player.dashTime,0); near(raid.x,240); near(g.player.x,raid.x);
   // Render stalls can cross many event deadlines in a single scheduler update.
-  for (const time of [.69,.7,1.51,2.82,4.77,5.99,6]) {
+  for (const time of [.69,.7,1.51,2.82,4.77,6,7.699,7.7]) {
     g.clock = time; Mercenary.tick(g);
-    if(time<6)near(g.player.dashCD,0);
+    if(time<7.7)near(g.player.dashCD,0);
+    if(time===7.699){assert.equal(raid.landed,26);assert.equal(g.dash(),false)}
   }
   assert.equal(raid.warned,27); assert.equal(raid.landed,27);
   assert.equal(impacts(g).length,27); assert.equal(new Set(impacts(g).map(e=>e.index)).size,27);
-  near(raid.bombs[0].at,.7); near(raid.bombs[26].at,6);
+  near(raid.bombs[0].at,.7); near(raid.bombs[26].at,7.7);
+  near(raid.end,7.7);near(raid.bombs[26].at-raid.bombs[0].at,7);
   raid.bombs.forEach((b,i)=>{
-    near(b.at,.7+i*5.3/26); near(b.at-b.warnAt,.7);
+    near(b.at,.7+i*7/26); near(b.at-b.warnAt,.7);
     assert.equal(b.aimed,i<9);
     near(b.x,i<9?(i%2?430:310):19); near(b.y,i<9?150:90);
   });
@@ -364,8 +366,8 @@ test('a warned position stays fixed after a target moves or dies; clipped fallba
   const a=target(g,80,70), b=target(g,130,60); g.rng=()=>0;
   g.dash(); const raid=g.airRaid, first=raid.bombs[0];
   near(first.x,80); a.x=420; a.hp=0;
-  advance(g,.22); assert.equal(raid.bombs[1].x,b.x); near(first.x,80);
-  b.hp=0; target(g,420,150); g.player.x=360; advance(g,5.78);
+  advance(g,.27); assert.equal(raid.bombs[1].x,b.x); near(first.x,80);
+  b.hp=0; target(g,420,150); g.player.x=360; advance(g,7.43);
   near(first.y,70); assert.equal(raid.landed,27);
   for(const bomb of raid.bombs.slice(2)){
     assert.equal(bomb.aimed,false); near(bomb.x,19); near(bomb.y,26);
@@ -375,14 +377,15 @@ test('a warned position stays fixed after a target moves or dies; clipped fallba
 test('precision never reselects the previous enemy, including a lone boss, and skips shielded or out-of-lane enemies',()=>{
   const g=merc(), boss=g.spawn('boss',430,150); boss.summoned=2;
   const shielded=target(g,80);shielded.shield=true;target(g,310,235);
-  g.rng=()=>0;g.dash();const raid=g.airRaid;advance(g,2);
+  g.rng=()=>0;g.dash();const raid=g.airRaid;advance(g,2.16);
+  assert.equal(raid.warned,9);
   for(const b of raid.bombs.slice(0,9)){
     assert.equal(b.aimed,b.index%2===0);
     near(b.x,b.aimed?boss.x:raid.left);
   }
   // With three candidates either remaining enemy may be chosen; exclusion lasts for one selection only.
   const h=merc();target(h,32);target(h,245);target(h,451);
-  h.rng=()=>.999;h.dash();advance(h,.21);h.rng=()=>0;advance(h,.22);
+  h.rng=()=>.999;h.dash();advance(h,.27);h.rng=()=>0;advance(h,.27);
   assert.deepEqual(Array.from(h.airRaid.bombs,b=>b.x),[451,245,32]);
 });
 
@@ -391,7 +394,7 @@ test('random shells span the room even from the opposite wall and clip verticall
     const g=merc();g.room.clear=true;g.player.x=461;g.player.y=y;g.rng=()=>0;
     g.dash();const raid=g.airRaid;
     near(raid.bombs[0].x,19);near(raid.bombs[0].y,top);
-    g.rng=()=>.999999;advance(g,.21);
+    g.rng=()=>.999999;advance(g,.27);
     near(raid.bombs[1].x,461,.001);near(raid.bombs[1].y,bottom,.001);
   }
 });
@@ -407,13 +410,13 @@ test('one landing deals one hit through cover and refreshes independent fire wit
   assert.equal(ticks.length,6); ticks.forEach((h,i)=>{near(h.time,1.2+i*.5);near(h.dealt,.1)});
   near(1000-e.hp,1.1); near(g.beds[0].hp,8);
   const second=merc(), foe=target(second,320); second.rng=()=>0;
-  const log=recordHits(second);second.dash();advance(second,6);
+  const log=recordHits(second);second.dash();advance(second,7.7);
   const refreshed=log.filter(h=>h.source==='airBurn');
-  assert.equal(refreshed.length,9);
+  assert.equal(refreshed.length,10);
   refreshed.forEach((h,i)=>{assert.equal(h.enemy,foe);near(h.time,1.2+i*.5)});
   // No targets in the zone: all 27 may hit a new arrival, including the last one.
   const last=merc(); last.rng=()=>0; const late=target(last,450,250);
-  last.dash(); advance(last,5.99); late.x=19; late.y=90; advance(last,.01);
+  last.dash(); advance(last,7.69); late.x=19; late.y=90; advance(last,.01);
   near(1000-late.hp,.5); near(last.player.dashCD,20);
   advance(last,3); near(1000-late.hp,1.1); near(last.player.dashCD,17);
 });
@@ -425,7 +428,7 @@ test('shield, existing invulnerability and self-hit interval are independent of 
   p.ward=.5;p.wardUntil=10;advance(g,.02);
   near(p.ward,0);near(p.hp,3);near(p.invul,0);
   near(g.combatHealAt,healAt);near(g.willRecoveryAt,engravedAt);
-  advance(g,.61);near(p.hp,3);advance(g,.01);
+  advance(g,.80);near(p.hp,3);advance(g,.01);
   near(p.hp,2.75);near(p.invul,0);near(enemy.hp,1000);assert.ok(!g.survivalState.arena.thread);
   near(g.combatHealAt-g.clock,4.5,.011);near(g.willRecoveryAt-g.clock,7,.011);
   g.hurt('contact',enemy);near(p.hp,1.75);near(enemy.hp,998);assert.ok(p.invul>0);assert.ok(g.survivalState.arena.thread);
@@ -436,7 +439,7 @@ test('a blast blocked by existing invulnerability consumes only the shared blast
   const g=merc(),p=g.player;target(g,445,250);g.rng=()=>.5;g.dash();
   p.invul=.8;advance(g,.7);near(p.invul,.1);near(g.selfBlastReady,1.3);
   advance(g,.6);near(p.hp,p.max);near(p.invul,0);
-  advance(g,.02);near(p.hp,p.max-.25);near(p.invul,0);
+  advance(g,.21);near(p.hp,p.max-.25);near(p.invul,0);
 });
 
 test('engraved reflection reaches only a living original attacker and uses only the actual lost health',()=>{
@@ -451,10 +454,10 @@ test('engraved reflection reaches only a living original attacker and uses only 
 test('all bombs share a fixed quarter-heart hit every 0.6 seconds; standing outside avoids it',()=>{
   for(const power of [2,40]){
     const g=merc(), p=g.player;target(g,445,250);p.max=20;p.hp=12;p.power=power;g.rng=()=>.5;
-    g.dash();advance(g,6);near(p.hp,12-9*.25);near(p.invul,0);
+    g.dash();advance(g,7.7);near(p.hp,12-9*.25);near(p.invul,0);
     assert.equal(g.airBurns.size,0);assert.equal(impacts(g).length,27);
   }
-  const g=merc();target(g,445,250);g.rng=()=>.5;g.dash();g.player.x=340;advance(g,6);
+  const g=merc();target(g,445,250);g.rng=()=>.5;g.dash();g.player.x=340;advance(g,7.7);
   near(g.player.hp,g.player.max);
 });
 
@@ -526,7 +529,7 @@ test('changing rooms cancels remaining attacks and burn targets and starts the r
   g.enter(Object.values(g.room.doors)[0]);assert.equal(g.airRaid,null);near(g.player.dashCD,19);
   assert.equal(g.airBurns.size,0);assert.equal(g.airFlashes.length,0);
   g.enemies=[];g.beds=[];g.room.clear=true;g.room.drops=[];const fresh=target(g,320);
-  advance(g,6);near(fresh.hp,1000);assert.equal(impacts(g).length,n);
+  advance(g,8);near(fresh.hp,1000);assert.equal(impacts(g).length,n);
 });
 
 test('air strikes and fire obey boss phase thresholds and shields, including for targets under an existing burn',()=>{
@@ -547,7 +550,7 @@ test('a lethal friendly hit ends the raid or revives once without replaying the 
     assert.equal(impacts(g).length,1);
     if(revive){
       near(g.player.hp,1);assert.ok(g.player.invul>0);assert.equal(g.airRaid,raid);
-      g.player.x=400;advance(g,5.3);assert.equal(impacts(g).length,27);near(g.player.dashCD,20);
+      g.player.x=400;advance(g,7);assert.equal(impacts(g).length,27);near(g.player.dashCD,20);
     }else{
       assert.equal(g.phase,'lost');assert.equal(g.airRaid,null);g.step(1);assert.equal(impacts(g).length,1);
     }

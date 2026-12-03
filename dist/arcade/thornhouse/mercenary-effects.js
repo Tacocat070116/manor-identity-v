@@ -15,7 +15,7 @@ const ThornMercenaryEffects=(()=>{
   }
   // Atlas rows contain the 18-frame blast variants, aircraft, windblown smoke and the burning lane.
   const tile=48,frames=18,variants=3;
-  const atlas=new Image();atlas.src='art/air-support.png?v=bd9911f64a4a';
+  const atlas=new Image();atlas.src='art/air-support.png?v=9238a2cbde55';
   function explosions(c,g){
     if(!g.airFlashes.length||!atlas.naturalWidth)return;
     for(const b of g.airFlashes){
@@ -31,7 +31,6 @@ const ThornMercenaryEffects=(()=>{
 
   function weather(c,t,alpha,still){
     c.globalAlpha=alpha;
-    box(c,0,0,W,H,'#17253452');
     const time=still?0:t;
     // Wind-driven banks have wide, sparse silhouettes; never accumulate canvas particles.
     for(let i=0;i<8;i++){
@@ -49,9 +48,13 @@ const ThornMercenaryEffects=(()=>{
       c.stroke();
     }
   }
+  function flyoverX(raid,age){
+    const pass=clamp((age-.18)/(duration-.4));
+    return raid.right+75-(raid.right-raid.left+150)*pass;
+  }
   function corridor(c,raid,age,still){
     const {left,right,top,bottom}=raid,width=right-left,height=bottom-top;
-    const pass=clamp((age-.18)/(duration-.4)),planeX=right+72-(width+144)*pass;
+    const planeX=flyoverX(raid,age);
     const fade=clamp((duration-age)/.45);
     c.globalAlpha=fade;
     const wash=c.createLinearGradient(0,top,0,bottom);
@@ -71,19 +74,31 @@ const ThornMercenaryEffects=(()=>{
       c.globalAlpha=began*[.15,.31,.50][i];
       c.drawImage(atlas,sheetX+start*221,sheetY,(end-start)*221,height/2,left+start*width,top,(end-start)*width,height);
     }
-    const scale=Math.min(1,(height-3)/105),y=(top+bottom)/2;
-    c.globalAlpha=(still?.35:.46)*fade;
-    c.drawImage(atlas,0,144,139,105,Math.round(planeX-69*scale),Math.round(y-52*scale),Math.round(139*scale),Math.round(105*scale));c.globalAlpha=1;
   }
   function floor(c,g,still){
-    if(!g.airRaid&&!g.airFlashes.length)return;
+    const raid=g.airRaid;
+    if(!raid&&!g.airFlashes.length)return;
     c.save();
-    if(g.airRaid){
-      const age=g.clock-g.airRaid.start;
-      weather(c,age,Math.min(1,.28+age*2,(duration-age)*3+.08),still);
-      c.globalAlpha=1;corridor(c,g.airRaid,age,still);
+    if(raid){
+      const age=g.clock-raid.start;c.globalAlpha=weatherOpacity(age);
+      box(c,0,0,W,H,'#17253452');corridor(c,raid,age,still);
     }
     explosions(c,g);c.restore();
+  }
+  function weatherOpacity(age){return clamp(Math.min(.28+age*2,(duration-age)*3+.08))}
+  function flyover(c,g,still){
+    const raid=g.airRaid;if(!raid)return;
+    const age=g.clock-raid.start;
+    c.save();
+    if(atlas.naturalWidth){
+      const x=flyoverX(raid,age),y=raid.y+5-10*clamp(age/duration);
+      // Shade the terrain and bodies together. The overlay blend preserves emissive firelight.
+      c.globalCompositeOperation='overlay';c.globalAlpha=(still?.66:.75)*clamp((duration-age)/.45);
+      c.drawImage(atlas,0,144,139,105,Math.round(x-69),Math.round(y-52),139,105);
+      c.globalCompositeOperation='source-over';
+    }
+    weather(c,age,weatherOpacity(age),still);
+    c.restore();
   }
 
   // Shoot, recoil, hold the launcher overhead, then lower it over the warning interval.
@@ -135,5 +150,5 @@ const ThornMercenaryEffects=(()=>{
     }
     c.restore();
   }
-  return {floor,warnings,signalPose};
+  return {floor,flyover,warnings,signalPose};
 })();

@@ -1142,6 +1142,7 @@ const ThornScene=(()=>{
       world.push({foot:p.y+8,draw:()=>playerBody(c,game,pose,still)});
       world.sort((a,b)=>Number(!!a.air)-Number(!!b.air)||a.foot-b.foot);
       for(const entry of world)entry.draw();
+      ThornMercenaryEffects.flyover(c,game,still);
 
       characterRelicEffects(c,game,t);
       for(const image of doubles)perfumeMist(c,image,t);
