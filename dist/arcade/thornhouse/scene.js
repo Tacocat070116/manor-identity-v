@@ -3,11 +3,13 @@ const ThornScene=(()=>{
   const {W,H,seeded}=ThornGame;
   // An eight-pose running cycle advances with ground travel; idle poses use the game clock.
   const gait={knight:{stride:51,idle:2.4},gardener:{stride:48,idle:2.3},perfumer:{stride:56,idle:2.8},mercenary:{stride:45,idle:2.1},mime:{stride:53,idle:2.6}};
-  const poseCount=8,cellSize=26;
+  const poseCount=8;
   const heroes=Object.keys(gait),sprites={};
+  const knightArt=new Set(['knight','knight-motion','knight-portrait']);
+  const artUrl=id=>'art/'+id+'.png'+(knightArt.has(id)?'?v=richard1':'');
   const courtSheets=['mini','mid','main'].flatMap(rank=>['boss-'+rank+'-court','fx-'+rank+'-court']);
   for(const id of [...courtSheets,...heroes,...heroes.map(id=>id+'-motion'),'shop-jar','greenhouse-smith','coin','guardian-regalia','heart','bloom','spark','menagerie','champions','toolbox']){
-    const im=new Image();im.src='art/'+id+'.png';sprites[id]=im;
+    const im=new Image();im.src=artUrl(id);sprites[id]=im;
   }
   function rect(c,x,y,w,h,ink){c.fillStyle=ink;c.fillRect(Math.round(x),Math.round(y),w,h)}
   function path(c,pts,ink,fill=false){
@@ -32,7 +34,8 @@ const ThornScene=(()=>{
   }
   function survivor(c,hero,x,y,pose,face,red=false){
     const sheet=imageFor(hero+'-motion',red);
-    if(sheet.width!==cellSize*poseCount||sheet.height!==cellSize*2||sheet.complete===false){
+    const cellSize=sheet.height/2;
+    if(!cellSize||!Number.isInteger(cellSize)||sheet.width!==cellSize*poseCount||sheet.complete===false){
       sprite(c,hero,x,y,29,29,face<0,red);return;
     }
     const column=pose%poseCount,row=Math.floor(pose/poseCount);
@@ -137,15 +140,31 @@ const ThornScene=(()=>{
     if(sheet.width&&sheet.complete!==false)
       c.drawImage(sheet,floor*80,0,80,80,Math.round(e.x-size/2),Math.round(y-size/2),size,size);
   }
+  function royalFootprint(e){
+    const size=royalSizes[e.type],summons=Math.max(0,1-e.age/.68);
+    return {size,summons,x:e.x,y:e.y+size*.18,width:size*(.31+.1*summons)};
+  }
+  function actorShadows(c,game){
+    c.save();
+    for(const e of game.enemies){
+      if(royalSizes[e.type]&&!(e.court?.index>=0)){
+        const {x,y,width,size}=royalFootprint(e);
+        c.globalAlpha=.64;c.fillStyle=heraldry[game.floor].shadow;
+        c.beginPath();c.ellipse(x,y,width,4+size*.04,0,0,Math.PI*2);c.fill();
+        c.globalAlpha=1;
+      }
+      rect(c,e.x-e.r,e.y+e.r-1,e.r*2,3,'#2d2d39');
+    }
+    rect(c,game.player.x-8,game.player.y+7,16,3,'#2d2b34');
+    c.restore();
+  }
   // Boss regalia stays close to the body. Only the separate attack warning projects into the room.
   function royalPresence(c,e,floor,t){
-    const size=royalSizes[e.type],colors=heraldry[floor],still=!!reducedMotion?.matches;
-    const summons=Math.max(0,1-e.age/.68),winding=e.wind>0||e.aftershot||e.echo>0;
-    const angry=e.hp<=e.max/2;
-    const x=e.x,y=e.y+size*.18,width=size*(.31+.1*summons);
+    const {x,y,width,size,summons}=royalFootprint(e);
+    const colors=heraldry[floor],still=!!reducedMotion?.matches;
+    const winding=e.wind>0||e.aftershot||e.echo>0,angry=e.hp<=e.max/2;
     c.save();
     c.globalAlpha=.64;
-    c.fillStyle=colors.shadow;c.beginPath();c.ellipse(x,y,width,4+size*.04,0,0,Math.PI*2);c.fill();
     for(const side of [-1,1]){
       const sx=x+side*width;
       path(c,[[x+side*width*.54,y+4],[sx,y+1],[sx+side*3,y-2]],colors.metal);
@@ -842,6 +861,7 @@ const ThornScene=(()=>{
       if(game.room!==this.current){this.bg=background(game);this.current=game.room;this.trail=[];this.lastPoint=null}
       const c=this.c,t=game.clock;
       c.drawImage(this.bg,0,0);
+      actorShadows(c,game);
       ThornKnightEffects.hall(c,game,!!reducedMotion?.matches);
       for(const [d,id] of Object.entries(game.room.doors))gate(c,Number(d),game.room.clear,game.room.crossed[d]||game.rooms[id].visited,t,game.rooms[id].type,Number(d)===game.trailDoor);
       emotionStage(c,game,t);
@@ -879,7 +899,6 @@ const ThornScene=(()=>{
           if(e.age<1||e.cast)emblem(c,e.court,e.x,e.y+e.r+1,e.age<1?20:14,t);
         }else if(royal)royalPresence(c,e,game.floor,t);
         else if(e.wind>0||e.aftershot||e.echo>0)tell(c,e,game.floor);
-        rect(c,e.x-e.r,e.y+e.r-1,e.r*2,3,'#2d2d39');
         if(e.age<.6){c.globalAlpha=.5+e.age*.7;path(c,[[e.x-11,e.y],[e.x,e.y-7],[e.x+11,e.y],[e.x,e.y+7],[e.x-11,e.y]],'#c994a2')}
         const floating=e.profile?.gait==='fly',bob=Math.sin(t*(floating?7:4)+e.offset)*(floating?2.3:1);
         const drawEnemy=red=>{
@@ -929,7 +948,7 @@ const ThornScene=(()=>{
         path(c,[[phantom.x-4,crestY-3],[phantom.x,crestY-5],[phantom.x+4,crestY-3],[phantom.x+3,crestY+1],[phantom.x,crestY+4],[phantom.x-3,crestY+1],[phantom.x-4,crestY-3]],'#b9eee0');
         path(c,[[phantom.x-2,crestY],[phantom.x,crestY+1],[phantom.x+2,crestY-2]],'#f3e6ff');c.restore();
       }
-      const p=game.player;rect(c,p.x-8,p.y+7,16,3,'#2d2b34');
+      const p=game.player;
       if(p.dashTime>0){
         if(this.lastPoint&&this.lastPoint.t<t){
           this.trail.push(this.lastPoint);
@@ -966,5 +985,5 @@ const ThornScene=(()=>{
       if(p.hurtFlash>0)playerImpact(c,p,still);
     }
   }
-  return {Painter};
+  return {Painter,artUrl};
 })();

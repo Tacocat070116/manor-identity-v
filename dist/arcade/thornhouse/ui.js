@@ -198,7 +198,7 @@
  }
  function syncHUD(){
    syncHearts();
-   $('survivor-face').src='art/'+game.character+'-portrait.png';$('survivor-name').textContent=roster[game.character].name;
+   $('survivor-face').src=ThornScene.artUrl(game.character+'-portrait');$('survivor-name').textContent=roster[game.character].name;
    $('skill-name').textContent=abilityName(game.inventory);syncResources();
    syncGrowth();
    const weapon=ThornEquipment.weapon(game),icon=$('power-icon');
@@ -376,7 +376,7 @@
    const cards=[];
    for(const entry of options){
      const b=document.createElement('button');b.type='button';b.className=entry.engraved?'reward-btn engraved':'reward-btn';b.disabled=!!entry.disabled;
-     b.setAttribute('aria-pressed',String(chosen===entry.id));const img=document.createElement('img');img.src='art/'+entry.image+'.png';img.alt='';
+     b.setAttribute('aria-pressed',String(chosen===entry.id));const img=document.createElement('img');img.src=ThornScene.artUrl(entry.image);img.alt='';
      const copy=document.createElement('div'),name=document.createElement('strong'),text=document.createElement('small');
      name.textContent=entry.name;text.textContent=entry.description;if(entry.id==='honorSword')knightText(text,ThornKnight.sections[0][1]);
      if(entry.category){const label=document.createElement('small');label.className='relic-class';label.textContent=entry.engraved?'각인 · 캐릭터 전용':bagLabels[entry.category]||labels[entry.category];copy.append(label)}

@@ -916,6 +916,15 @@
         "대결투는 심장 1칸을 걸고 자동 6연격을 펼쳐 각 타격 시 적 현재 체력의 3%를 기록하고, 전당 종료 시 피해와 처치한 적에게 바친 심장을 정산"
       ],
       "announcement": "pending"
+    },
+    {
+      "date": "2026-12-03",
+      "scope": "thornhouse-knight-appearance-and-shadow-order",
+      "summary": [
+        "기사 선택 화면과 전투·대결투 잔영에 리처드 스털링의 기본 의상과 얼굴을 반영",
+        "생존자와 적, 보스의 바닥 그림자 위에 공격 예고와 스킬 이펙트가 표시되도록 수정"
+      ],
+      "announcement": "pending"
     }
   ]
 }
