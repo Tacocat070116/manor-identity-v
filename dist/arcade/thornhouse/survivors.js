@@ -6,10 +6,13 @@ const ThornSurvivors=(()=>{
     gardener:{name:'정원사',exclusive:'toolbox'},
     perfumer:{name:'조향사',exclusive:'perfume'},
     mercenary:{name:'용병',exclusive:'hood'},
+    knight:{name:'기사',exclusive:'honorSword'},
     mime:{name:'무언극 아티스트',exclusive:'brokenMask'}
   };
   const sorrowDamageBonus=18;
+  const Knight=typeof module==='undefined'?ThornKnight:require('./knight.js');
   const exclusives={
+    honorSword:{name:'명예의 검',description:Knight.sections.map(([name,body])=>name+' · '+body).join('\n'),limit:1},
     perfume:{name:'달콤한 잔향',description:'데하가 향수로 바뀝니다. 8초 동안 자신을 따라다니는 잔향 분신을 만듭니다. 분신은 표적이 되지 않으며, 자신의 공격 간격의 2배마다 공격력의 75%로 공격합니다(최소 간격 0.35초). 장착한 공격 유물을 함께 사용하고 유물의 추가 효과는 절반만 적용되며, 마법서는 복제하지 않습니다. 체력 피해를 받을 때 분신이 대신 사라지며 그 피해를 한 번 막습니다. 다른 무적이나 방어 효과로 피해를 완전히 막으면 분신은 유지됩니다. 분신은 방을 옮겨도 남은 시간 동안 따라오며, 사라진 뒤부터 기본 쿨타임 12초가 시작됩니다.',limit:1},
     brokenMask:{name:'부숴진 가면',description:`데하가 감정 방출로 바뀝니다. 사용하면 기쁨과 슬픔 중 하나가 각각 50% 확률로 발동합니다. 감정 구역이 끝나면 기본 쿨타임 15초가 시작됩니다. 기쁨은 10초간 이동 속도를 6% 높입니다. 적에게 적중할 때마다 기쁨 구역 안에서 피해를 받을 수 있는 모든 적에게 피해를 즉시 균등하게 나누어 입힙니다. 슬픔은 10초간 이 방에 있는 적의 이동 속도를 6% 낮추고 받는 피해를 ${sorrowDamageBonus}% 높입니다.`,limit:1},
     hood:{name:'녹색 두건',description:'최대 체력이 2칸 늘고 체력을 2칸 회복하며, 모든 하트가 굳은 의지로 바뀝니다. 실제로 체력을 잃으면 피해를 준 적에게 공격력의 100%로 자동 반격합니다(재사용 시간 3초). 적이 남아 있는 방에서 7초 동안 체력 피해를 받지 않을 때마다 체력 ¼칸을 회복합니다. 체력이 가득 차면 회복은 저장되지 않으며, 빈 방과 방 이동에서는 무피격 시간이 초기화됩니다. 반격은 마법서나 일반 공격의 추가 적중 효과를 발동시키지 않습니다.',limit:1}

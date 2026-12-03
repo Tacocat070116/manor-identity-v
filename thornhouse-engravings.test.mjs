@@ -34,6 +34,11 @@ function near(actual, expected) {
 test('rare upgrades require the matching held relic, take one slot and inherit smith ranks', () => {
   for (const [character, hero] of Object.entries(roster)) {
     const game = begin(character), base = hero.exclusive, id = engravings.byBase[base];
+    if (character === 'knight') {
+      assert.equal(id, undefined);
+      assert.ok(!Object.keys(engravings.catalog).some(key => game.canChoose(key)));
+      continue;
+    }
     assert.deepEqual(Object.keys(engravings.catalog).filter(key => game.canChoose(key)), [id]);
     game.smithRanks[base] = 2;
     const size = Object.keys(game.inventory).length;

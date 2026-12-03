@@ -158,3 +158,21 @@ dialog:is([data-kind=shop],[data-kind=smith]) .modal-actions{flex-shrink:0}
 #notice.engraved{position:absolute;color:#fff0bf}
 @keyframes engraving-sheen{0%,35%{transform:translateX(-110%)}70%,100%{transform:translateX(110%)}}
 @media(prefers-reduced-motion:reduce){.reward-btn.engraved::after,.slot.engraved::after,#notice.engraved::after{animation:none;transform:none;background:none}}
+.honor-details{margin:8px 0;color:#ecd5de;text-align:left;font-size:13px;line-height:1.6}
+.honor-details summary{cursor:pointer;color:#f5c2d2;font-weight:700}
+.honor-details>strong{display:block;margin:9px 0 2px;color:#fff0ef}
+.honor-details p,.item-detail .honor-details p{margin:0 0 8px}
+.honor-description b{color:#fff0ed}
+.hearts.honor-hearts img:not(.off){animation:honorPulse 1.8s ease-in-out infinite}
+.hearts img[data-pledged]{animation:honorCost .23s ease-out!important}
+.hearts img[data-returned]{animation:honorReturn .8s ease-out}
+.dash-btn.honor-duel{position:relative;color:#fff0ec;border-color:#e4becf;background:#55364c;padding-bottom:11px}
+.dash-btn.honor-duel::before{content:"";position:absolute;inset:-3px;border-radius:50%;padding:2px;pointer-events:none;background:conic-gradient(#ffe8ee var(--hall-left),#705366 0);mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor}
+.dash-btn.honor-duel::after{content:"♥ 1";position:absolute;bottom:4px;left:0;right:0;font-size:9px;line-height:11px;color:#ffcfdf}
+.dash-btn.honor-duel[aria-disabled=true]{filter:saturate(.5) brightness(.76)}
+.dash-btn.honor-denied::after{animation:honorCost .26s ease-out}
+.boss-tag b.honor-recorded{position:relative}.boss-tag b.honor-recorded::after{content:"";position:absolute;right:0;top:0;bottom:0;width:var(--recorded);background:repeating-linear-gradient(115deg,#ffd8e9 0 2px,#d48aa8 2px 4px)}
+@keyframes honorPulse{50%{filter:brightness(1.15) drop-shadow(0 0 1px #f3adcb)}}
+@keyframes honorCost{from{filter:brightness(2);opacity:1}to{filter:brightness(1)}}
+@keyframes honorReturn{0%,40%{filter:brightness(1)}70%{filter:brightness(1.7) drop-shadow(0 0 3px #f2aace)}}
+@media(prefers-reduced-motion:reduce){.hearts.honor-hearts img,.hearts img[data-pledged],.hearts img[data-returned],.dash-btn.honor-denied::after{animation:none!important}}

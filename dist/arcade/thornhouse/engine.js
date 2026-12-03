@@ -18,6 +18,7 @@ const ThornGame=(()=>{
   const Books=typeof module==='undefined'?ThornBooks:require('./spellbooks.js');
   const Repair=typeof module==='undefined'?ThornRepair:require('./emergency-repair.js');
   const Engravings=typeof module==='undefined'?ThornEngravings:require('./engravings.js');
+  const Knight=typeof module==='undefined'?ThornKnight:require('./knight.js');
   const W=480,H=300,STAIRS={x:240,y:150},ENTRY=[[240,48],[439,150],[240,252],[41,150]];
   const RELICS={
     ...Grafts.newRelics,...Field.relics,...Utility.relics,...Survival.relics,...Survivors.exclusives,...Engravings.catalog,
@@ -126,6 +127,7 @@ const ThornGame=(()=>{
     moveRate(enemy){return (this.roomEmotion==='sorrow'?.94:1)*(1-.05*(enemy.forkScale||0))*(enemy.bookFrostUntil>this.clock?1-enemy.bookSlow:1)}
     enemySpeed(enemy,base){return base*1.05*this.moveRate(enemy)}
     get skillCooldown(){
+      if(this.inventory.honorSword)return Knight.cooldown;
       const skillScale=this.inventory.brokenMask?CoreTemper.value(this,'brokenMask')/5:this.inventory.toolbox?4:this.inventory.perfume?(Engravings.active(this,'perfume')?2:2.4):1;
       return this.player.cooldown*skillScale*CoreTemper.intervalFactor(this,'amber')/(1+.07*(this.talents.breath||0))/(1+Trinkets.bonus(this,'abilityHaste'));
     }
@@ -248,7 +250,13 @@ const ThornGame=(()=>{
       }
     }
     dash(){
-      const p=this.player;if(this.phase!=='play'||p.dashCD>0||this.perfumeUntil||this.emotion||this.repair)return false;
+      const p=this.player;
+      if(this.phase==='play'&&this.inventory.honorSword){
+        const opening=!this.hall,used=Knight.use(this);
+        if(opening&&used){Market.ability(this);Survival.ability(this)}
+        return used;
+      }
+      if(this.phase!=='play'||p.dashCD>0||this.perfumeUntil||this.emotion||this.repair)return false;
       if(this.inventory.toolbox&&!Repair.start(this))return false;
       Market.ability(this);Survival.ability(this);
       if(this.inventory.toolbox)return true;
@@ -332,7 +340,7 @@ const ThornGame=(()=>{
       this.checkDefeat();
     }
     checkDefeat(){
-      if(this.player.hp<=0&&!Survival.rescue(this)){this.phase='lost';this.event('end');return true}
+      if(this.player.hp<=0&&!Survival.rescue(this)){this.hall=null;this.hallAfter=null;this.phase='lost';this.event('end');return true}
       return false;
     }
     damage(e,n,meleeHit=false,pinScale=0,source){
@@ -369,7 +377,7 @@ const ThornGame=(()=>{
         const landed=Math.max(0,before-Math.max(threshold,e.hp));
         if(landed>0){e.forkDamage=(e.forkDamage||0)+landed*pinScale*Field.forkRecordScale(this,pinScale);e.forkScale=Math.max(e.forkScale||0,pinScale)}
       }
-      const executed=source!=='willReflect'&&source!=='joyShare'&&e.hp>0&&e.hp<(e.forkDamage||0)-1e-8;
+      const executed=source!=='honorDuel'&&source!=='willReflect'&&source!=='joyShare'&&e.hp>0&&e.hp<(e.forkDamage||0)-1e-8;
       if(executed)e.hp=0;
       if(e.type==='boss'&&this.floor===2&&e.summoned<2){
         const threshold=Math.ceil(e.max*(2-e.summoned)/3);
@@ -388,7 +396,7 @@ const ThornGame=(()=>{
       }
       if(this.repair&&(e.hp<=0||e.shield)&&!Repair.enoughTargets(this))Repair.finish(this);
       const dealt=before-e.hp;
-      if(dealt>0&&e.bellBurr&&source!=='joyShare')Field.damaged(this,e,source);
+      if(dealt>0&&e.bellBurr&&source!=='joyShare'&&source!=='honorDuel')Field.damaged(this,e,source);
       const p=this.player;
       if(meleeHit&&this.inventory.toolbox&&dealt>0){
         p.toolboxStacks=Math.min(3,(p.toolboxUntil>this.clock?p.toolboxStacks:0)+1);
@@ -399,7 +407,7 @@ const ThornGame=(()=>{
           p.toolboxReady=this.clock+1.5;this.event('leech');
         }
       }
-      e.flash=.19;this.burst(e.x,e.y,settlement?'#f4df99':'#fa6b65',3);
+      e.flash=.19;this.burst(e.x,e.y,source==='honorDuel'?'#ffc3d4':settlement?'#f4df99':'#fa6b65',3);
       if(e.hp<=0){
         if(executed){
           const prev=this.attackInterval;
@@ -535,8 +543,8 @@ const ThornGame=(()=>{
       if(Object.hasOwn(Books.catalog,key))return Books.canTake(this,key);
       if(Object.hasOwn(Trinkets.catalog,key))return true;
       if(characterRelics.has(key)&&Survivors.roster[this.character].exclusive!==key)return false;
-      const replacesDash=id=>id==='perfume'||id==='brokenMask';
-      if((key==='shears'&&(this.inventory.perfume||this.inventory.brokenMask))||(replacesDash(key)&&this.inventory.shears))return false;
+      const replacesDash=id=>id==='perfume'||id==='brokenMask'||id==='honorSword';
+      if((key==='shears'&&(this.inventory.perfume||this.inventory.brokenMask||this.inventory.honorSword))||(replacesDash(key)&&this.inventory.shears))return false;
       return Object.hasOwn(RELICS,key)&&key!=='seed'&&(this.inventory[key]||0)<RELICS[key].limit;
     }
     drawRelics({exclude=[],count=3,exclusiveChance=Math.min(1,count*this.exclusivePercent/relicPercent)}={}){
@@ -640,7 +648,7 @@ const ThornGame=(()=>{
       this.room.clear=true;this.countClearedRoom(this.room);this.hostile=[];this.hazards=[];this.bolts=[];this.followSwings=[];
       if(this.room.type==='boss'){
         this.guardians++;
-        if(this.floor===FLOORS.length-1){this.phase='won';this.event('end');return}
+        if(this.floor===FLOORS.length-1){if(this.hall||this.hallAfter){this.victoryAfterHall=true;return}this.phase='won';this.event('end');return}
         this.room.drops.push({kind:'relic',x:240,y:193});if(this.rng()<.25)this.room.drops.push({kind:'heart',x:211,y:190});this.stairArmed=distance(this.player,STAIRS)>25;
         this.event('guardian');return;
       }
@@ -657,6 +665,13 @@ const ThornGame=(()=>{
       if(this.phase!=='play')return;dt=cap(dt,0,.033);this.clock+=dt;this.elapsed+=dt;
       const p=this.player,startX=p.x,startY=p.y,v=unit(input.x||0,input.y||0);
       p.dashCD=Math.max(0,p.dashCD-dt);if(p.dashCD<1e-8)p.dashCD=0;
+      if(this.inventory.honorSword){
+        Knight.tick(this);
+        if(this.duelReadyAt)p.dashCD=Math.max(0,this.duelReadyAt-this.clock);
+        if(this.victoryAfterHall&&!this.hall&&!this.hallAfter){
+          this.victoryAfterHall=false;this.phase='won';this.event('end');return;
+        }
+      }
       Survivors.expireEmotion(this);
       Market.update(this,dt);Survivors.tick(this,dt,Grafts.cloneFire);if(this.phase!=='play')return;
       if(p.ward&&p.wardUntil<=this.clock+1e-8){p.ward=0;this.event('leech')}

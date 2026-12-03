@@ -35,7 +35,7 @@ test('every inventory entry has its own visible name, effect and usable artwork'
       assert.ok(existsSync(new URL('./dist/arcade/thornhouse/art/' + icon + '.png', import.meta.url)), id);
     }
   }
-  assert.equal(ids.size, 192);
+  assert.equal(ids.size, 193);
 });
 
 test('each obtainable relic reaches its pickup limit and all three quoted smith upgrades', () => {
@@ -71,6 +71,10 @@ test('each obtainable relic reaches its pickup limit and all three quoted smith 
     assert.equal(game.phase, 'smith');
     game.coins = 200;
     const quote = () => smith.options(game, 'relic').find(option => option.id === base);
+    if (id === 'honorSword') {
+      assert.equal(quote(), undefined);
+      continue;
+    }
     for (let rank = 0; rank < 3; rank++) {
       const offer = quote();
       assert.equal(offer.name, relic.name, id);

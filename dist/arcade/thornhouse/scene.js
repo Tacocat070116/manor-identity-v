@@ -2,7 +2,7 @@
 const ThornScene=(()=>{
   const {W,H,seeded}=ThornGame;
   // An eight-pose running cycle advances with ground travel; idle poses use the game clock.
-  const gait={gardener:{stride:48,idle:2.3},perfumer:{stride:56,idle:2.8},mercenary:{stride:45,idle:2.1},mime:{stride:53,idle:2.6}};
+  const gait={knight:{stride:51,idle:2.4},gardener:{stride:48,idle:2.3},perfumer:{stride:56,idle:2.8},mercenary:{stride:45,idle:2.1},mime:{stride:53,idle:2.6}};
   const poseCount=8,cellSize=26;
   const heroes=Object.keys(gait),sprites={};
   const courtSheets=['mini','mid','main'].flatMap(rank=>['boss-'+rank+'-court','fx-'+rank+'-court']);
@@ -368,7 +368,7 @@ const ThornScene=(()=>{
   function barTop(e){
     return Math.max(3,Math.round(e.y-(royalSizes[e.type]?royalSizes[e.type]/2+6:23)));
   }
-  function healthBar(c,e){
+  function healthBar(c,e,pending=0){
     const elite=e.type==='boss'||e.type==='mid'||e.type==='mini';
     const w=e.type==='boss'?43:elite?34:21,h=elite?4:3;
     const x=Math.round(Math.max(3,Math.min(W-w-3,e.x-w/2)));
@@ -377,6 +377,7 @@ const ThornScene=(()=>{
     const ratio=hp=>Math.max(0,Math.min(w,Math.ceil(w*hp/e.max)));
     rect(c,x,y,ratio(e.barHp),h,'#ffd9a0');rect(c,x,y,ratio(e.hp),h,'#ed7955');
     rect(c,x,y,ratio(e.hp),1,'#ffb981');
+    if(pending>0){const left=ratio(Math.max(0,e.hp-pending));rect(c,x+left,y,ratio(e.hp)-left,h,'#ed9fc0');rect(c,x+left,y,1,h,'#fff3f3')}
     if(elite)for(let i=1;i<4;i++)rect(c,x+w*i/4,y,1,h,'#582c2b');
   }
   function hitMark(c,x,y,remaining,big){
@@ -841,6 +842,7 @@ const ThornScene=(()=>{
       if(game.room!==this.current){this.bg=background(game);this.current=game.room;this.trail=[];this.lastPoint=null}
       const c=this.c,t=game.clock;
       c.drawImage(this.bg,0,0);
+      ThornKnightEffects.hall(c,game,!!reducedMotion?.matches);
       for(const [d,id] of Object.entries(game.room.doors))gate(c,Number(d),game.room.clear,game.room.crossed[d]||game.rooms[id].visited,t,game.rooms[id].type,Number(d)===game.trailDoor);
       emotionStage(c,game,t);
       for(const b of game.beds)drawProp(c,b);
@@ -856,6 +858,7 @@ const ThornScene=(()=>{
       }
       for(const a of game.repairAllies||[])repairedAlly(c,a,game,t);
       characterRelicEffects(c,game,t);
+      ThornKnightEffects.action(c,game,!!reducedMotion?.matches,survivor);
       const weaponHeads=ThornRelicEffects.trails(c,game);
       // Original bosses also emit through the ordinary enemy attack system.
       const boss=game.enemies.find(enemy=>enemy.court);
@@ -907,7 +910,7 @@ const ThornScene=(()=>{
         if(mark.design)emblem(c,mark.design,mark.x,mark.y,26,t);
         else if(mark.big)royalImpact(c,mark.x,mark.y,mark.life,72,game.floor);
       }
-      for(const e of game.enemies)healthBar(c,e);
+      for(const e of game.enemies)healthBar(c,e,game.hall?.records.get(e)?.damage);
       const marked=game.attackTarget;
       if(marked&&marked.hp>0&&!marked.shield){
         const x=Math.round(marked.x),elite=marked.r>9,barY=barTop(marked);
