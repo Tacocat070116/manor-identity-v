@@ -11,7 +11,7 @@ const ThornAttacks = (() => {
     if(!clone)enemy.burn.strongLeft=3;
   }
   function hit(game, enemy, power, attack, source='primary') {
-    if (enemy.hp <= 0 || enemy.shield || power <= 0) return 0;
+    if (!game.canBasicAttack(enemy) || power <= 0) return 0;
     const first=attack.first===null;
     if (first) {
       attack.first = enemy.id;

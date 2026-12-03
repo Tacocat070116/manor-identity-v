@@ -229,17 +229,18 @@
  }
  $('talent-button').onclick=showTalents;
  const gatePositions=[[240,23],[461,150],[240,277],[19,150]];
- const stock=$('dash').querySelector('.honor-stock');
+ const stock=$('honor-hearts');
  function syncHonorStock(hall,unused=0){
    stock.hidden=!hall&&!unused;
    stock.classList.toggle('dispersing',!hall&&unused>0);
    if(!hall){
+     stock.classList.remove('honor-denied');
      if(unused)[...stock.children].forEach((heart,i)=>heart.classList.toggle('used',i>=unused));
      stock.removeAttribute('aria-label');return;
    }
    const label='명예로운 심장 '+hall.hearts+' / '+ThornKnight.capacity;
    if(stock.getAttribute('aria-label')!==label){
-     stock.setAttribute('role','img');stock.setAttribute('aria-label',label);
+     stock.dataset.count=hall.hearts;stock.setAttribute('aria-label',label);
      [...stock.children].forEach((heart,i)=>heart.classList.toggle('used',i>=hall.hearts));
    }
  }
@@ -692,7 +693,7 @@
      if(e.type==='hallOpen'){tone(784,785,.34,.025);tone(1568,1550,.26,.014,'triangle',.05);tone(493,496,.67,.013,'sine',.12)}
      if(e.type==='hallChord'&&music&&score.volume>0){tone(370,372,.8,.033*score.volume,'triangle');tone(554,556,.82,.025*score.volume,'sine',.06)}
      if(e.type==='hallDenied'){
-       const b=$('dash');b.classList.remove('honor-denied');void b.offsetWidth;b.classList.add('honor-denied');
+       stock.classList.remove('honor-denied');void stock.offsetWidth;stock.classList.add('honor-denied');
      }
      if(e.type==='hallPledge'){spendFlash(e.slot,'honor-pledge');tone(105,52,.17,.045)}
      if(e.type==='hallGuard'){spendFlash(e.slot,'honor-block');tone(1080,530,.12,.028,'triangle')}

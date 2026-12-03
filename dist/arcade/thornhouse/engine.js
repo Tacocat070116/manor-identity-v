@@ -107,7 +107,7 @@ const ThornGame=(()=>{
         if(r.type==='boss')r.name=r.bossIdentity.name;
       }
     }
-    resetArena(){this.courtImpacts=[];Repair.finish(this);this.bookQueue=[];this.bookMarkTarget=null;this.heroEffects=[];this.waterStream=null;this.fieldMemory=new WeakMap();this.attackTarget=null;this.velocity={x:0,y:0};this.patternStrokes=[];this.patternMarks=[];this.enemies=[];this.defeatMarks=[];this.bolts=[];this.swings=[];this.followSwings=[];this.traces=[];this.hostile=[];this.particles=[];this.hazards=[];this.beds=[];this.nav=null;this.navKey='';this.wave=0;this.nextWave=0;this.waveDelay=0;this.stairArmed=false;this.nextAttackCue=0}
+    resetArena(){this.bossClearPending=false;this.courtImpacts=[];Repair.finish(this);this.bookQueue=[];this.bookMarkTarget=null;this.heroEffects=[];this.waterStream=null;this.fieldMemory=new WeakMap();this.attackTarget=null;this.velocity={x:0,y:0};this.patternStrokes=[];this.patternMarks=[];this.enemies=[];this.defeatMarks=[];this.bolts=[];this.swings=[];this.followSwings=[];this.traces=[];this.hostile=[];this.particles=[];this.hazards=[];this.beds=[];this.nav=null;this.navKey='';this.wave=0;this.nextWave=0;this.waveDelay=0;this.stairArmed=false;this.nextAttackCue=0}
     get room(){return this.rooms[this.roomId]}
     get theme(){return FLOORS[this.floor]}
     get shardCost(){return Utility.craftCost(this,9+this.crafted*3)}
@@ -353,6 +353,12 @@ const ThornGame=(()=>{
       if(this.player.hp<=0&&!Survival.rescue(this)){this.hall=null;this.hallAfter=null;this.duelReadyAt=0;this.victoryAfterHall=false;this.phase='lost';this.event('end');return true}
       return false;
     }
+    isDuelTarget(enemy){
+      return this.hall?.room===this.room&&this.hall.records.has(enemy);
+    }
+    canBasicAttack(enemy){
+      return enemy.hp>0&&!enemy.shield&&!this.isDuelTarget(enemy);
+    }
     damage(e,n,meleeHit=false,pinScale=0,source){
       if(e.hp<=0||e.shield||n<=0)return 0;
       if(source!=='willReflect'){
@@ -380,14 +386,17 @@ const ThornGame=(()=>{
     }
     applyEnemyDamage(e,n,meleeHit,pinScale,source,settlement){
       const before=e.hp;
-      e.hp=Math.max(0,e.hp-n);
+      // Only settlement can kill a marked duelist. Never raise fractional HP to one.
+      const preserve=source!=='honorDuel'&&this.isDuelTarget(e);
+      e.hp=Math.max(0,before-n);
+      if(preserve&&e.hp===0)e.hp=Math.min(before,1);
       if(pinScale){
         const protectedPhase=e.type==='boss'&&this.floor===2&&e.summoned<2;
         const threshold=protectedPhase?Math.ceil(e.max*(2-e.summoned)/3):0;
         const landed=Math.max(0,before-Math.max(threshold,e.hp));
         if(landed>0){e.forkDamage=(e.forkDamage||0)+landed*pinScale*Field.forkRecordScale(this,pinScale);e.forkScale=Math.max(e.forkScale||0,pinScale)}
       }
-      const executed=source!=='honorDuel'&&source!=='willReflect'&&source!=='joyShare'&&e.hp>0&&e.hp<(e.forkDamage||0)-1e-8;
+      const executed=!preserve&&source!=='honorDuel'&&source!=='willReflect'&&source!=='joyShare'&&e.hp>0&&e.hp<(e.forkDamage||0)-1e-8;
       if(executed)e.hp=0;
       if(e.type==='boss'&&this.floor===2&&e.summoned<2){
         const threshold=Math.ceil(e.max*(2-e.summoned)/3);
@@ -759,7 +768,11 @@ const ThornGame=(()=>{
       this.enemies=this.enemies.filter(e=>e.hp>0);
       this.defeatMarks=this.defeatMarks.filter(mark=>(mark.life-=dt)>0);
       this.particles=this.particles.filter(f=>{f.x+=f.vx*dt;f.y+=f.vy*dt;f.life-=dt;return f.life>0});
-      if(deadBoss){this.enemies=[];if(!this.repair)this.complete()}
+      if(deadBoss||this.bossClearPending){
+        this.enemies=this.enemies.filter(e=>this.isDuelTarget(e));
+        this.bossClearPending=this.enemies.length>0;
+        if(!this.bossClearPending&&!this.repair)this.complete();
+      }
       else if(!this.room.clear&&!this.enemies.length&&!this.repair){
         if(this.nextWave){
           if(!this.waveDelay){this.waveDelay=.95;this.event('reinforcements')}

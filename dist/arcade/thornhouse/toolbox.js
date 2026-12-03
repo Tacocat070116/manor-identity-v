@@ -32,14 +32,14 @@ const ThornToolbox = (() => {
   const angleDiff = (a,b) => Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
   function nearby(game, reach) {
     const p=game.player;
-    return game.enemies.filter(e=>e.hp>0 && !e.shield && dist(p,e)<=reach+e.r && game.reaches(e))
+    return game.enemies.filter(e=>game.canBasicAttack(e) && dist(p,e)<=reach+e.r && game.reaches(e))
       .sort((a,b)=>dist(p,a)-dist(p,b));
   }
   function visual(game, angle, reach, arc, fx, kind, motion) {
     game.swings.push({x:game.player.x,y:game.player.y,angle,reach,arc,fx,kind,motion,life:.19,duration:.19});
   }
   function spark(game, source, targets, power, attack) {
-    const target=targets.find(e=>e!==source && e.hp>0 && !e.shield && !attack.arcs.has(e.id));
+    const target=targets.find(e=>e!==source && game.canBasicAttack(e) && !attack.arcs.has(e.id));
     if (!target) return;
     attack.arcs.add(target.id);
     game.traces.push({x:source.x,y:source.y,tx:target.x,ty:target.y,fx:'coil',life:.16});

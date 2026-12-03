@@ -45,13 +45,13 @@ const ThornGrafts=(()=>{
   const angleTo=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x);
   function nearest(g,point,range=Infinity,hit=null){
     let best=null,min=range;
-    for(const e of g.enemies){if(e.hp<=0||e.shield||hit?.has(e.id))continue;const d=distance(point,e);if(d<min){best=e;min=d}}
+    for(const e of g.enemies){if(!g.canBasicAttack(e)||hit?.has(e.id))continue;const d=distance(point,e);if(d<min){best=e;min=d}}
     return best;
   }
   function arc(g,source,except,power,attack,checkCover=false){
     let target=null,range=78*(checkCover?Temper.value(g,'mirror')/100:1);
     for(const other of g.enemies){
-      if(other===except||other.hp<=0||other.shield||attack.arcs.has(other.id))continue;
+      if(other===except||!g.canBasicAttack(other)||attack.arcs.has(other.id))continue;
       const gap=distance(source,other);
       if(gap<range&&(!checkCover||g.clearPath(source,other,1))){target=other;range=gap}
     }
@@ -78,7 +78,7 @@ const ThornGrafts=(()=>{
     const len=Math.hypot(aim.x,aim.y),dx=aim.x/len,dy=aim.y/len,p=g.player;
     let best=Infinity,target=null;
     for(const e of g.enemies){
-      if(e.hp<=0||e.shield)continue;
+      if(!g.canBasicAttack(e))continue;
       const x=e.x-p.x,y=e.y-p.y,along=x*dx+y*dy;
       if(along>=0&&along<best&&Math.abs(x*dy-y*dx)<=e.r+3&&g.reaches(e)){target=e;best=along}
     }
@@ -172,7 +172,7 @@ const ThornGrafts=(()=>{
       if(bag.coil&&!bag.mirror)arc(g,e,e,b.power*Temper.value(g,'coil')/100*(b.attack.scale||1),b.attack);
       if(b.burst){
         const radius=37;
-        const nearby=g.enemies.filter(other=>other!==e&&other.hp>0&&!other.shield&&distance(e,other)<radius);
+        const nearby=g.enemies.filter(other=>other!==e&&g.canBasicAttack(other)&&distance(e,other)<radius);
         nearby.sort((a,c)=>distance(e,a)-distance(e,c));
         for(const other of nearby.slice(0,3)){
           if(Attack.hit(g,other,b.power*Temper.value(g,'echo')/100*(b.attack.scale||1),b.attack,'echo')>0){
@@ -231,7 +231,7 @@ const ThornGrafts=(()=>{
       // Keep the orbit on the player's side of nearby cover.
       const blocked=x<15||x>465||y<22||y>283||!g.clearPath(p,{x,y},2);
       b.x=blocked?p.x:x;b.y=blocked?p.y:y;
-      if(!blocked)for(const e of g.enemies)if(e.hp>0&&!e.shield&&!b.hit.has(e.id)&&distance(b,e)<e.r+4){b.hit.add(e.id);Attack.hit(g,e,b.power*Temper.value(g,'moon')/100*(b.attack.scale||1),b.attack,'moon')}
+      if(!blocked)for(const e of g.enemies)if(g.canBasicAttack(e)&&!b.hit.has(e.id)&&distance(b,e)<e.r+4){b.hit.add(e.id);Attack.hit(g,e,b.power*Temper.value(g,'moon')/100*(b.attack.scale||1),b.attack,'moon')}
       if(b.orbit>0)return;
       const target=!b.manual&&nearest(g,b);setAngle(b,target?angleTo(b,target):b.heading);b.hit.clear();
     }
@@ -251,13 +251,13 @@ const ThornGrafts=(()=>{
     const hits=[];
     b.travel+=dt;
     for(const e of g.enemies){
-      if(e.hp<=0||e.shield||b.hit.has(e.id))continue;
+      if(!g.canBasicAttack(e)||b.hit.has(e.id))continue;
       const u=circleEntry(line,e.x,e.y,e.r+(b.lance?5:3));
       if(u!==null&&(!barrier||u<barrier.u)&&g.clearPath(line,e,1))hits.push({e,u});
     }
     hits.sort((a,z)=>a.u-z.u||distance(line,a.e)-distance(line,z.e)||a.e.id-z.e.id);
     for(const {e,u} of hits){
-      if(e.hp<=0||e.shield)continue;
+      if(!g.canBasicAttack(e))continue;
       if(b.leaf&&b.hit.size>=1+b.pierce)break;
       b.x=x+dx*u;b.y=y+dy*u;
       if(b.returnOnly&&!b.returning)continue;

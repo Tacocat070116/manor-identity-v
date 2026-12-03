@@ -163,20 +163,22 @@ dialog:is([data-kind=shop],[data-kind=smith]) .modal-actions{flex-shrink:0}
 .honor-details>strong{display:block;margin:9px 0 2px;color:#fff0ef}
 .honor-details p,.item-detail .honor-details p{margin:0 0 8px}
 .honor-description b{color:#fff0ed}
-.honor-stock:not([hidden]){display:inline-flex;align-items:center;gap:2px;vertical-align:middle}
-.honor-stock img{display:block;width:13px;height:13px;image-rendering:pixelated}
+.health-row{display:flex;align-items:center;min-width:0;gap:5px}
+.health-row .hearts{min-width:0}
+.honor-stock:not([hidden]){display:inline-flex;flex:none;align-items:center;gap:1px;padding:2px 4px;border:1px solid #97647c;background:#372535;color:#ffcfde}
+.honor-stock:not(.dispersing)::after{content:attr(data-count) "/2";margin-left:2px;font:600 10px/1 var(--mono),var(--sans)}
+.honor-stock img{display:block;width:15px;height:15px;image-rendering:pixelated}
 .honor-stock img.used{opacity:.34;filter:grayscale(1)}
 .honor-stock .honor-pledge{animation:honorSpend .23s ease-out}
 .honor-stock .honor-block{animation:honorBreak .28s ease-out}
-.honor-stock.dispersing:not([hidden])){position:relative;padding-bottom:11px}
 .honor-stock.dispersing:not([hidden]){animation:honorDisperse .32s ease-out both}
 .honor-stock.dispersing img.used{visibility:hidden}
 @keyframes honorDisperse{to{opacity:0;gap:5px}}
-.dash-btn.honor-denied .honor-stock{animation:honorSpend .23s ease-out}
+.honor-stock.honor-denied{animation:honorSpend .23s ease-out}
 .boss-tag b.honor-recorded{position:relative}.boss-tag b.honor-recorded::after{content:"";position:absolute;right:0;top:0;bottom:0;width:var(--recorded);background:repeating-linear-gradient(115deg,#ffd8e9 0 2px,#d48aa8 2px 4px)}
 @keyframes honorSpend{from{opacity:1;filter:brightness(2)}}
 @keyframes honorBreak{0%{opacity:1;filter:brightness(2)}45%{transform:scale(.75) rotate(15deg)}}
-@media(prefers-reduced-motion:reduce){.honor-stock img,.honor-stock.dispersing,.dash-btn.honor-denied .honor-stock{animation:none!important}.honor-stock.dispersing{visibility:hidden}}
+@media(prefers-reduced-motion:reduce){.honor-stock img,.honor-stock.dispersing,.honor-stock.honor-denied{animation:none!important}.honor-stock.dispersing{visibility:hidden}}
 
 
 .hud{display:grid;grid-template-columns:auto minmax(0,1fr) max-content}
@@ -216,7 +218,7 @@ dialog:is([data-kind=shop],[data-kind=smith]) .modal-actions{flex-shrink:0}
   --face:#553249;--hi:#83516b;--lo:#352333;color:#fff0f7;
   background:conic-gradient(from 0deg,#663749 0deg var(--duel-angle),#ffdeef var(--duel-angle),#ff72b5 calc(var(--duel-angle) + 12deg),#fa81bd 1turn);
 }
-.dash-btn:has(.honor-stock:not([hidden])) .dash-mark{display:none}
+.dash-btn.honor-duel .dash-mark{color:#f8a9d0}
 .honor-duel[aria-disabled=true]{--face:#382b36;--hi:#534051;color:#d6c4ce}
 #utility-action{margin:0 2px;padding:4px 8px;pointer-events:auto;border:1px solid #aa9678;background:#463b30;color:#f8e5c1;font:inherit}
 #utility-action:disabled{opacity:.6}

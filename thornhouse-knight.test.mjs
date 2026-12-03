@@ -2,7 +2,7 @@ import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
-const {Run,K}=loadThornhouse('({Run:ThornGame.Run,K:ThornKnight})');
+const {Run,K,Field,Grafts,Attacks}=loadThornhouse('({Run:ThornGame.Run,K:ThornKnight,Field:ThornFieldRelics,Grafts:ThornGrafts,Attacks:ThornAttacks})');
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,`${a} != ${b}`);
 function game(){
   const g=new Run(173);g.start('knight');g.offers=['honorSword'];assert.ok(g.choose('honorSword'));
@@ -68,20 +68,57 @@ test('honor defense follows invulnerability, wards, buckler and mitigation; one 
   const k=game(),v=spawn(k,110);k.dash();k.hurt('contact',v,2);near(left(k),1);near(k.player.hp,3);
 });
 test('normal movement and basic attacks continue during a duel; recorded hits do not trigger spellbooks or extra hits',()=>{
-  const g=game(),e=spawn(g,400);g.phase='reward';g.offers=['bookEcho'];assert.ok(g.choose('bookEcho'));g.dash();g.dash();
+  const g=game(),e=spawn(g,400),other=spawn(g,90);g.phase='reward';g.offers=['bookEcho'];assert.ok(g.choose('bookEcho'));g.dash();g.dash();
   const initialX=g.player.x,volley=g.player.volley;g.player.shoot=0;g.step(.03,{x:1,ax:1});
   assert.ok(g.player.x>initialX);assert.ok(g.player.volley>volley);g.player.shoot=1000;
   const shotCount=g.events.filter(e=>e.type==='shot').length;
-  until(g,.8);near(strikes(g),6);near(g.player.volley,volley+1);near(g.events.filter(e=>e.type==='shot').length,shotCount);assert.ok(e.hp<400);
+  until(g,.8);near(strikes(g),6);near(g.player.volley,volley+1);near(g.events.filter(e=>e.type==='shot').length,shotCount);near(e.hp,400);assert.ok(other.hp<90);assert.equal(g.attackTarget,other);
 });
-test('each target settles once; early and settlement kills neither heal nor refill, and dead targets are never retargeted',()=>{
-  const g=game(),a=spawn(g,50,200),b=spawn(g,12,100);g.player.hp=1;g.dash();g.dash();until(g,.24);
-  near(strikes(g),2);g.damage(a,100);near(left(g),1);const old=g.kills;until(g,.8);near(strikes(g),2);near(b.hp,12);
-  assert.ok(g.dash());until(g,1.55);near(strikes(g),8);near(b.hp,12);
-  near(left(g),0);until(g,7);near(g.player.hp,1);near(b.hp,0);near(g.kills,old+1);
-  const kills=g.kills;K.tick(g);near(g.kills,kills);near(g.player.hp,1);
-  const k=game(),c=spawn(k,300,400),d=spawn(k,200,300);k.dash();k.dash();until(k,.72);d.max=500;k.dash();until(k,7);
-  near(c.hp,300-recorded(300,2,6));near(d.hp,200-recorded(200,2,6));
+test('lethal damage and executions cannot kill either designated duelist before a single settlement',()=>{
+  const g=game(),a=spawn(g,50,200),b=spawn(g,12,100);g.player.hp=1;g.dash();g.dash();
+  until(g,.24);near(strikes(g),2);
+  a.forkDamage=500;g.damage(a,2);near(a.hp,48);near(g.kills,0);
+  g.damage(a,100,false,0,'book');near(a.hp,1);
+  a.hp=.35;g.damage(a,50,false,0,'willReflect');near(a.hp,.35);
+  b.max=300;assert.ok(g.dash());near(left(g),0);
+  g.damage(b,1000);near(b.hp,1);until(g,6.999);near(strikes(g),12);near(g.kills,0);
+  assert.ok(!g.events.some(e=>e.type==='execute'||e.type==='kill'));
+  until(g,7);near(g.kills,2);near(a.hp,0);near(b.hp,0);near(g.player.hp,1);
+  K.tick(g);near(g.kills,2);
+});
+test('a living duelist can be targeted and killed normally after settlement',()=>{
+  const g=game(),e=spawn(g,450);g.dash();g.dash();until(g,7);
+  near(e.hp,450-recorded(450,2,6));assert.equal(Grafts.targetPlan(g,{x:0,y:0}).target,e);
+  g.damage(e,999);near(g.kills,1);
+});
+test('an airborne seed passes through a newly marked opponent to the next enemy',()=>{
+  const g=game(),front=spawn(g,25,300),back=spawn(g,90),aim={x:0,y:0};front.x=275;back.x=304;
+  g.dash();assert.equal(Grafts.targetPlan(g,aim).target,front);
+  Grafts.fire(g,aim);assert.equal(g.bolts.length,1);g.dash();
+  for(const dir of [aim,{x:1,y:0}])assert.equal(Grafts.targetPlan(g,dir).target,back);
+  until(g,.7);near(front.hp,25);assert.ok(back.hp<90);
+  back.hp=0;g.player.shoot=0;const volley=g.player.volley;until(g,1);
+  near(volley,g.player.volley);assert.equal(g.attackTarget,null);
+  Grafts.fire(g,{x:1,y:0});until(g,1.5);near(front.hp,25);
+  assert.equal(Attacks.hit(g,front,1e4,Attacks.volley()),0);
+});
+test('equipped attack relics skip marked targets, including a siphon attached before designation',()=>{
+  for(const id of Object.keys(Field.rules)){
+    const g=game(),front=spawn(g,25,300),back=spawn(g,90);front.x=262;back.x=271;
+    g.inventory[id]=1;g.fieldSlots=[id];
+    if(id==='atk06'){Grafts.fire(g,{x:0,y:0});assert.equal(Field.activeSiphon(g,g.player)?.latched,front)}
+    g.dash();g.dash();g.player.shoot=0;g.step(.02);
+    assert.equal(g.attackTarget,back,id);near(front.hp,25);
+    if(id==='atk06')assert.equal(Field.activeSiphon(g,g.player)?.latched,back);
+  }
+});
+test('a boss defeat cannot despawn a living marked add before the hall settles',()=>{
+  const g=game();g.room.type='boss';g.room.clear=false;
+  const boss=spawn(g,10,400);Object.assign(boss,{type:'boss',shield:true});
+  const add=spawn(g,180);g.dash();g.dash();boss.shield=false;g.damage(boss,999);
+  until(g,6.99);assert.ok(g.enemies.includes(add));assert.ok(!g.room.clear);
+  until(g,7);near(add.hp,180-recorded(180,2,6));assert.ok(g.room.clear);
+  near(g.guardians,1);near(g.kills,1);
 });
 test('actual healing and max-HP items leave hearts unchanged',()=>{
   const g=game();spawn(g,90);g.player.hp=.5;g.dash();g.dash();

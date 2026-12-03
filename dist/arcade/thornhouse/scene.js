@@ -990,7 +990,7 @@ const ThornScene=(()=>{
         else groundAttack(c,h,t);
       }
 
-      // Sort by the point of contact with the floor. Hover, breathing and atlas padding never shift this anchor.
+      // Sort each elevation by its ground contact. Flying bodies clear scenery; their shadows stay on the floor.
       const world=[];
       for(const b of game.beds)world.push({foot:b.y+b.h,draw:()=>drawProp(c,b)});
       if(room.smith)world.push({foot:room.smith.y,draw:()=>smith(c,room.smith,t)});
@@ -1000,9 +1000,9 @@ const ThornScene=(()=>{
       for(const a of allies){
         c.save();c.globalAlpha=Math.min(.78,(a.until-t)*3);c.strokeStyle='#8dd9b4';
         c.beginPath();c.ellipse(a.x,a.y+6,a.body.r+2,3,0,0,Math.PI*2);c.stroke();c.restore();
-        world.push({foot:a.y+a.body.r,draw:()=>repairedAlly(c,a,game,t)});
+        world.push({air:a.body.profile?.gait==='fly',foot:a.y+a.body.r,draw:()=>repairedAlly(c,a,game,t)});
       }
-      for(const e of game.enemies)world.push({foot:e.y+e.r,draw:()=>enemyBody(c,e,game,t)});
+      for(const e of game.enemies)world.push({air:e.profile?.gait==='fly',foot:e.y+e.r,draw:()=>enemyBody(c,e,game,t)});
       const doubles=game.images.filter(image=>image.floor===game.floor&&image.room===game.roomId);
       for(const image of doubles){
         c.save();c.globalAlpha=.78;c.strokeStyle='#d7b8fc';c.beginPath();c.ellipse(image.x,image.y+7,10,3,0,0,Math.PI*2);c.stroke();c.restore();
@@ -1021,7 +1021,7 @@ const ThornScene=(()=>{
       const {run,phase,pose}=nextPose(this.lastPoint,game);
       this.lastPoint={x:p.x,y:p.y,t,face:p.face,run,phase,pose};
       world.push({foot:p.y+8,draw:()=>playerBody(c,game,pose,still)});
-      world.sort((a,b)=>a.foot-b.foot);
+      world.sort((a,b)=>Number(!!a.air)-Number(!!b.air)||a.foot-b.foot);
       for(const entry of world)entry.draw();
 
       characterRelicEffects(c,game,t);

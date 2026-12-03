@@ -53,7 +53,7 @@ const ThornAttackExpansion=(()=>{
     return !!pair&&(pair.a===other||pair.b===other);
   }
   function candidates(g,s,halfAngle=.65){
-    return g.enemies.filter(e=>e.hp>0&&!e.shield&&distance(s,e)<=s.reach+e.r&&
+    return g.enemies.filter(e=>g.canBasicAttack(e)&&distance(s,e)<=s.reach+e.r&&
       (!s.cast.melee||g.reaches(e))&&g.clearPath(s,e,1)&&Math.abs(delta(angleTo(s,e),s.angle))<=halfAngle)
       .sort((a,b)=>distance(s,a)-distance(s,b)||a.id-b.id);
   }
@@ -121,14 +121,14 @@ const ThornAttackExpansion=(()=>{
         s.pivotEnemy=candidates(g,s,.39)[0];s.followPlayer=false;
         if(!s.pivotEnemy)break;
         const p=s.pivotEnemy;
-        const other=g.enemies.filter(e=>e!==p&&e.hp>0&&!e.shield&&distance(e,p)<(s.cast.melee?26:66)&&
+        const other=g.enemies.filter(e=>e!==p&&g.canBasicAttack(e)&&distance(e,p)<(s.cast.melee?26:66)&&
           (!s.cast.melee||g.reaches(e)&&distance(g.player,e)<=s.cast.reach+e.r)&&g.clearPath(p,e,1))
           .sort((a,b)=>distance(p,a)-distance(p,b))[0];
         if(other){s.radius=distance(p,other);s.bearing=angleTo(p,other)}
         break;
       }
       case 'atk19':{
-        const flank=g.enemies.filter(e=>ordinary(e)&&e.hp>0&&!e.shield&&distance(s,e)<(s.cast.melee?25:39)&&
+        const flank=g.enemies.filter(e=>ordinary(e)&&g.canBasicAttack(e)&&distance(s,e)<(s.cast.melee?25:39)&&
           Math.abs(delta(angleTo(s,e),s.angle))>Math.PI*.34&&g.clearPath(s,e,1)).sort((a,b)=>distance(a,s)-distance(b,s))[0];
         if(flank){s.open=true;s.angle=angleTo(s,flank);s.reach=Math.min(s.reach,51);s.power*=.81}
         break;
@@ -210,7 +210,7 @@ const ThornAttackExpansion=(()=>{
       case 'atk11':pushIntoCover(g,s,e,s.angle,18,s.cast.mainScale);break;
       case 'atk14':
         if(!s.hook)s.hook=e;
-        else if(s.hook!==e&&s.hook.hp>0&&e.hp>0&&g.clearPath(e,s.hook,2)){
+        else if(s.hook!==e&&g.canBasicAttack(s.hook)&&g.canBasicAttack(e)&&g.clearPath(e,s.hook,2)){
           const first=s.hook,a=angleTo(e,first),inward=Math.min(14*s.scale,distance(e,first)*.35);
           moveBody(g,e,a,inward);moveBody(g,first,a+Math.PI,inward);
         }
@@ -392,7 +392,7 @@ const ThornAttackExpansion=(()=>{
     s.loaded=false;s.previousTip=ground;
     s.jumpOrigin=ground;s.jump++;
     if(s.jump===2){
-      const targets=g.enemies.filter(e=>e.hp>0&&!e.shield&&distance(e,ground)<=d+e.r&&
+      const targets=g.enemies.filter(e=>g.canBasicAttack(e)&&distance(e,ground)<=d+e.r&&
         Math.abs(delta(angleTo(ground,e),s.angle))<.85&&g.clearPath(ground,e,1))
         .sort((a,b)=>b.hp-a.hp||distance(a,ground)-distance(b,ground));
       if(targets.length){s.jumpAngle=angleTo(ground,targets[0]);s.jumpLength=Math.min(d,distance(ground,targets[0]))}
