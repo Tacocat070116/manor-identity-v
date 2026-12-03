@@ -19,6 +19,7 @@ const ThornGame=(()=>{
   const Repair=typeof module==='undefined'?ThornRepair:require('./emergency-repair.js');
   const Engravings=typeof module==='undefined'?ThornEngravings:require('./engravings.js');
   const Knight=typeof module==='undefined'?ThornKnight:require('./knight.js');
+  const Mercenary=typeof module==='undefined'?ThornMercenary:require('./mercenary.js');
   const W=480,H=300,STAIRS={x:240,y:150},ENTRY=[[240,48],[439,150],[240,252],[41,150]];
   const RELICS={
     ...Grafts.newRelics,...Field.relics,...Utility.relics,...Survival.relics,...Survivors.exclusives,...Engravings.catalog,
@@ -97,7 +98,7 @@ const ThornGame=(()=>{
       this.player={x:240,y:150,hp:4,max:4,power:BASE_ATTACK,interval:this.baseAttackInterval,shots:1,pierce:0,cooldown:5,invul:0,dashCD:0,dashTime:0,dx:0,dy:1,face:1,shoot:0,moving:false,toolCD:0,toolTime:0,volley:0,toolboxStacks:0,toolboxUntil:0,toolboxReady:0,ward:0,wardUntil:0,lastDashEnd:-Infinity};
       this.level=1;this.overflowLevel=0;this.xp=0;this.points=0;this.talents={};this.fightsWon=0;
       this.fieldSlots=[];this.bellReady=0;this.forkHasteUntil=0;this.forkHaste=0;this.inventory={seed:1};this.engraving=null;this.trinkets={};this.book=null;this.phase='title';this.clock=0;this.elapsed=0;this.kills=0;this.events=[];this.offers=[];this.enemySerial=0;this.repairAllies=[];this.repair=null;
-      Market.init(this);Smith.init(this);Survivors.init(this);this.makeFloor();this.resetArena();
+      Market.init(this);Smith.init(this);Survivors.init(this);Mercenary.init(this);this.makeFloor();this.resetArena();
     }
     makeFloor(){
       const map=newFloor(this.floorSeeds[this.floor],this.floor);
@@ -126,10 +127,14 @@ const ThornGame=(()=>{
     get roomEmotion(){return this.emotion?.room===this.room?this.emotion.kind:null}
     moveRate(enemy){return (this.roomEmotion==='sorrow'?.94:1)*(1-.05*(enemy.forkScale||0))*(enemy.bookFrostUntil>this.clock?1-enemy.bookSlow:1)}
     enemySpeed(enemy,base){return base*1.05*this.moveRate(enemy)}
+    get cooldownFactor(){
+      return this.player.cooldown/5*CoreTemper.intervalFactor(this,'amber')/(1+.07*(this.talents.breath||0))/(1+Trinkets.bonus(this,'abilityHaste'));
+    }
     get skillCooldown(){
       if(this.inventory.honorSword)return Knight.cooldown;
+      if(this.inventory.hood)return (Engravings.active(this,'hood')?CoreTemper.specs.hood.base:CoreTemper.value(this,'hood'))*this.cooldownFactor;
       const skillScale=this.inventory.brokenMask?CoreTemper.value(this,'brokenMask')/5:this.inventory.toolbox?4:this.inventory.perfume?2:1;
-      return this.player.cooldown*skillScale*CoreTemper.intervalFactor(this,'amber')/(1+.07*(this.talents.breath||0))/(1+Trinkets.bonus(this,'abilityHaste'));
+      return 5*skillScale*this.cooldownFactor;
     }
     get toolIntervalFactor(){return 1-.12*(this.foods.food08||0)}
     gainXP(amount){
@@ -155,13 +160,15 @@ const ThornGame=(()=>{
       this.talents[key]=(this.talents[key]||0)+1;this.points--;return true;
     }
     heroEffect(kind,from,to=from,duration=.45){
-      this.heroEffects.push({kind,x:from.x,y:from.y,tx:to.x,ty:to.y,start:this.clock,duration});
+      const fx={kind,x:from.x,y:from.y,tx:to.x,ty:to.y,start:this.clock,duration};
+      this.heroEffects.push(fx);return fx;
     }
     event(type,data={}){
       if(['enter','clear','guardian','utility'].includes(type))this.updateTrail();
       this.events.push({type,...data});Utility.event(this,type,data)}
     start(character='gardener'){if(this.phase==='title'&&Object.hasOwn(Survivors.roster,character)){this.character=character;this.phase='play';this.enter(this.roomId);this.draft(true)}}
     enter(id,from){
+      Mercenary.finish(this);
       this.resetArena();this.roomId=id;const room=this.room,p=this.player;
       if(this.branchPlan&&this.floorRoomCount===NORMAL_ROOM_LIMIT-2&&!room.countedForGuardian&&this.branchPlan.exits[id]&&!isBossRoom(room)){
         finishBranch(this.branchPlan,room);this.branchPlan=null;
@@ -211,7 +218,7 @@ const ThornGame=(()=>{
     }
     clearedRooms(){return this.rooms.filter(room=>room.visited&&room.clear)}
     travelTo(room){
-      if(this.phase!=='play'||!this.room.clear||!room||room===this.room||
+      if(this.phase!=='play'||this.victoryAfterWounds||!this.room.clear||!room||room===this.room||
          this.rooms[room.id]!==room||!room.visited||!room.clear)return false;
       const doors=Object.keys(room.doors);
       const side=doors.find(d=>room.crossed[d])??doors[0];
@@ -249,8 +256,13 @@ const ThornGame=(()=>{
         this.spawn('mob',spot.x,spot.y,roster[i%roster.length]);
       }
     }
-    dash(){
+    dash(direction){
       const p=this.player;
+      if(this.phase==='play'&&this.inventory.hood){
+        if(this.rush)return Mercenary.finish(this,true);
+        if(p.dashCD>0||this.victoryAfterWounds)return false;
+        Mercenary.start(this,direction);Market.ability(this);Survival.ability(this);this.event('dash');return true;
+      }
       if(this.phase==='play'&&this.inventory.honorSword){
         const opening=!this.hall,used=Knight.use(this);
         if(opening&&used){Market.ability(this);Survival.ability(this)}
@@ -326,7 +338,7 @@ const ThornGame=(()=>{
       return h.shape==='lane'?overlaps(p.x,p.y,pad,h):distance(h,p)<h.r+pad;
     }
     hurt(kind,source,amount=1){
-      const p=this.player;if(this.repair||p.invul>0||this.phase!=='play')return;
+      const p=this.player;if(this.repair||p.invul>0||this.phase!=='play'||(this.rush&&kind==='contact'))return;
       if(Survival.block(this,kind,source))return;
       const angle=incomingAngle(p,kind,source);
       const absorbed=p.wardUntil>this.clock?p.ward:0;
@@ -339,19 +351,34 @@ const ThornGame=(()=>{
       p.invul=.85+.15*(this.foods.food03||0)+(this.pendants.pendant09?.65:0);
       p.hitAngle=angle;p.hurtFlash=guarded&&loss===0?0:.48;
       p.ward=0;p.wardUntil=0;
+      const deferred=this.inventory.hood&&loss>0;
       const taken=Math.min(p.hp,loss);
-      p.hp-=loss;
-      if(this.inventory.hood&&taken>0)Survivors.reflectWill(this,kind,source,taken);
-      p.hp=Math.max(0,p.hp);
-      p.hitTone=loss<=0?'guard':this.inventory.hood?'reserve':'health';
+      const wound=deferred?Mercenary.reserve(this,kind,source,loss):null;
+      if(!deferred)p.hp=Math.max(0,p.hp-loss);
+      p.hitTone=loss<=0?'guard':deferred?'reserve':'health';
       if(!guarded||loss>0)this.burst(p.x,p.y,p.hitTone==='guard'?'#a0deff':p.hitTone==='reserve'?'#c3e5a6':'#ff625f',8);
       this.event('hurt',{honorGuarded:guarded>0&&loss===0});
-      if(taken>0)Survival.afterHurt(this,kind,source,taken);
+      if(loss>0){
+        if(Engravings.active(this,'hood'))Survivors.resetWillRecovery(this);
+        Survival.afterHurt(this,kind,source,taken,wound);
+      }
+      if(!deferred)this.checkDefeat();
+    }
+    applyWound(wound){
+      const p=this.player,taken=Math.min(p.hp,wound.amount);
+      p.hp=Math.max(0,p.hp-wound.amount);
+      if(taken>0){
+        Survivors.reflectWill(this,wound,taken);
+        Survival.afterLoss(this,wound.kind,taken,wound);
+      }
       this.checkDefeat();
     }
     checkDefeat(){
-      if(this.player.hp<=0&&!Survival.rescue(this)){this.hall=null;this.hallAfter=null;this.duelReadyAt=0;this.victoryAfterHall=false;this.phase='lost';this.event('end');return true}
-      return false;
+      if(this.player.hp>0)return false;
+      Mercenary.finish(this);this.wounds.length=0;
+      if(Survival.rescue(this))return false;
+      this.hall=null;this.hallAfter=null;this.duelReadyAt=0;this.victoryAfterHall=false;
+      this.victoryAfterWounds=false;this.phase='lost';this.event('end');return true;
     }
     isDuelTarget(enemy){
       return this.hall?.room===this.room&&this.hall.records.has(enemy);
@@ -621,7 +648,10 @@ const ThornGame=(()=>{
         if(confirmation?.replace)return false;
         this.engraving=key;
         const hearts=Engravings.catalog[key].extraHearts;
-        if(hearts){this.player.max+=hearts;this.player.hp+=hearts}
+        if(hearts){
+          this.player.max+=hearts;this.player.hp+=Engravings.catalog[key].healHearts;
+          Survivors.resetWillRecovery(this);
+        }
       }else if(Object.hasOwn(Trinkets.catalog,key)){
         if(confirmation?.replace)return false;
         this.trinkets[key]=(this.trinkets[key]||0)+1;
@@ -638,7 +668,6 @@ const ThornGame=(()=>{
         if(Field.rules[key]){this.fieldSlots.push(key);this.fieldSlots.sort()}
         if(key==='field41'||key==='toolbox')Field.stopWater(this);
         if(key==='toolbox'){this.bookQueue=[];this.swings=[];this.patternStrokes=[];this.patternMarks=[];this.bolts=[];this.traces=[];this.followSwings=[];p.shoot=0}
-        if(key==='hood'){p.max+=2;p.hp+=2;Survivors.resetWillRecovery(this)}
         if(key==='split')p.shots++;if(key==='thorn')p.power++;if(key==='feather')p.interval*=.85;
         if(key==='vial'){p.max++;p.hp=Math.min(p.max,p.hp+1)}if(key==='bloom')p.pierce++;if(key==='amber')p.cooldown*=.82;
         if(this.inventory[key]===1)combos=Grafts.potential(this.inventory,key);
@@ -667,7 +696,7 @@ const ThornGame=(()=>{
       this.room.clear=true;this.countClearedRoom(this.room);this.hostile=[];this.hazards=[];this.bolts=[];this.followSwings=[];
       if(this.room.type==='boss'){
         this.guardians++;
-        if(this.floor===FLOORS.length-1){if(this.hall||this.hallAfter){this.victoryAfterHall=true;return}this.phase='won';this.event('end');return}
+        if(this.floor===FLOORS.length-1){if(this.wounds.length){this.victoryAfterWounds=true;return}if(this.hall||this.hallAfter){this.victoryAfterHall=true;return}Mercenary.finish(this);this.phase='won';this.event('end');return}
         this.room.drops.push({kind:'relic',x:240,y:193});if(this.rng()<.25)this.room.drops.push({kind:'heart',x:211,y:190});this.stairArmed=distance(this.player,STAIRS)>25;
         this.event('guardian');return;
       }
@@ -680,10 +709,46 @@ const ThornGame=(()=>{
       if(this.beds.some(b=>overlaps(prize.x,prize.y,8,b))){prize.x=53;prize.y=150}
       this.event('clear');
     }
+    get movementSpeed(){
+      const p=this.player;
+      return 87*(this.emotion?.kind==='joy'?1.06:1)*Smith.factor(this,'movement')*(1+Trinkets.bonus(this,'movement'))*Utility.speed(this)*(1+.06*(this.foods.food07||0))*(this.hareUntil>this.clock?1.25:1)*(1+.03*(p.toolboxUntil>this.clock?p.toolboxStacks:0))*(1+.04*(this.talents.stride||0));
+    }
+    clipShears(dx,dy,clipped){
+      const p=this.player;
+      for(const b of [...this.beds]){
+        if(!clipped?.has(b)&&overlaps(p.x+dx*9,p.y+dy*9,12,b)){clipped?.add(b);this.breakProp(b,8)}
+      }
+    }
+    finishShears(targets,skill=false){
+      const p=this.player,attack=Attack.volley(false,p.volley,39);
+      const power=this.attackPower+CoreTemper.value(this,'shears');
+      for(const e of targets){
+        if(skill)this.damage(e,power,false,0,'shears');
+        else Attack.hit(this,e,power,attack,'shears');
+      }
+    }
     step(dt,input={}){
-      if(this.phase!=='play')return;dt=cap(dt,0,.033);this.clock+=dt;this.elapsed+=dt;
+      if(this.phase!=='play')return;
+      dt=cap(dt,0,.033);
+      // A wound can mature between a collision and a button press within the same frame.
+      const nextDue=this.wounds[0]?.due,first=nextDue-this.clock;
+      if(first>1e-8&&first<dt-1e-8){
+        this.step(first,{...input,dash:false,tool:false});
+        this.step(dt-first,input);return;
+      }
+      this.clock+=dt;this.elapsed+=dt;
       const p=this.player,startX=p.x,startY=p.y,v=unit(input.x||0,input.y||0);
       p.dashCD=Math.max(0,p.dashCD-dt);if(p.dashCD<1e-8)p.dashCD=0;
+      const wasRushing=!!this.rush,startingInvul=p.invul;
+      if(this.character==='mercenary'){
+        if(v.x||v.y)this.lastMercMove=v;
+        if(this.rush)Mercenary.advance(this,this.clock-dt,this.clock,v,this.movementSpeed);
+        Mercenary.settle(this,this.clock);
+        if(this.phase!=='play')return;
+        if(this.victoryAfterWounds&&!this.wounds.length){
+          Mercenary.finish(this);this.victoryAfterWounds=false;this.phase='won';this.event('end');return;
+        }
+      }
       if(this.inventory.honorSword){
         Knight.tick(this);
         if(this.duelReadyAt)p.dashCD=Math.max(0,this.duelReadyAt-this.clock);
@@ -695,42 +760,40 @@ const ThornGame=(()=>{
       Market.update(this,dt);Survivors.tick(this,dt,Grafts.cloneFire);if(this.phase!=='play')return;
       if(p.ward&&p.wardUntil<=this.clock+1e-8){p.ward=0;this.event('leech')}
       p.toolCD=Math.max(0,p.toolCD-dt);p.toolTime=Math.max(0,p.toolTime-dt);
-      p.invul=Math.max(0,p.invul-dt);p.hurtFlash=Math.max(0,(p.hurtFlash||0)-dt);p.shoot-=dt;
-      if(!this.repair&&(v.x||v.y)&&p.dashTime<=0){p.dx=v.x;p.dy=v.y;if(v.x)p.face=Math.sign(v.x)}
-      if(input.dash)this.dash();if(input.tool)this.tool();if(this.phase!=='play')return;
-      p.moving=!!(v.x||v.y);
+      if(p.invul===startingInvul)p.invul=Math.max(0,p.invul-dt);p.hurtFlash=Math.max(0,(p.hurtFlash||0)-dt);p.shoot-=dt;
+      if(!wasRushing&&!this.repair&&(v.x||v.y)&&p.dashTime<=0){p.dx=v.x;p.dy=v.y;if(v.x)p.face=Math.sign(v.x)}
+      if(input.dash)this.dash(v);if(input.tool)this.tool();if(this.phase!=='play')return;
+      p.moving=!!(this.rush||v.x||v.y);
       const repairing=!!this.repair,dashing=p.dashTime>0||repairing;
       if(repairing){p.moving=true;Repair.step(this,dt)}else if(dashing){
         const travel=Math.min(dt,p.dashTime)*278*.70;
         p.dashTime=Math.max(0,p.dashTime-dt);
         if(p.dashTime<1e-8){p.dashTime=0;p.lastDashEnd=this.clock}
-        if(this.inventory.shears){
-          for(const b of [...this.beds])if(overlaps(p.x+p.dx*9,p.y+p.dy*9,12,b))this.breakProp(b,8);
-        }
+        if(this.inventory.shears)this.clipShears(p.dx,p.dy);
         this.move(p,p.dx*travel,p.dy*travel,6);
         if(this.inventory.shears){
           for(const e of this.enemies){
             if(e.hp>0&&!e.shield&&distance(p,e)<e.r+16&&this.reaches(e))p.dashHits.add(e);
           }
           if(!p.dashTime){
-            const attack=Attack.volley(false,p.volley,39);
-            for(const e of p.dashHits)Attack.hit(this,e,this.attackPower+CoreTemper.value(this,'shears'),attack,'shears');
+            this.finishShears(p.dashHits);
             p.dashHits.clear();
           }
         }
-      }else{
-        const speed=87*(this.emotion?.kind==='joy'?1.06:1)*Smith.factor(this,'movement')*(1+Trinkets.bonus(this,'movement'))*Utility.speed(this)*(1+.06*(this.foods.food07||0))*(this.hareUntil>this.clock?1.25:1)*(1+.03*(p.toolboxUntil>this.clock?p.toolboxStacks:0))*(1+.04*(this.talents.stride||0));this.move(p,v.x*speed*dt,v.y*speed*dt,6);
+      }else if(!wasRushing&&!this.rush){
+        const speed=this.movementSpeed;this.move(p,v.x*speed*dt,v.y*speed*dt,6);
       }
       if(this.character==='perfumer')Survivors.recordPerfumeMovement(this,this.clock-dt,this.clock,startX,startY);
       this.velocity={x:dt?cap((p.x-startX)/dt,-100,100):0,y:dt?cap((p.y-startY)/dt,-100,100):0};
       Utility.tick(this,dt);Survival.tick(this,dt);
-      if(this.phase!=='play'||(!repairing&&this.checkDoors(v)))return;
+      if(this.phase!=='play'||(!repairing&&!wasRushing&&!this.rush&&!this.victoryAfterWounds&&this.checkDoors(v)))return;
       const aim={x:input.ax||0,y:input.ay||0};
       Grafts.aimAndFire(this,aim,dashing);
       for(const e of this.enemies){
         const x=e.x,y=e.y;
         const rushing=e.charge>0||e.slide>0||e.cast?.motion||(e.wind>0&&e.action==='hop');
         this.enemyStep(e,dt);
+        if(this.rush)Mercenary.movingTarget(this,e,x,y);
         if(e.court&&(rushing||e.cast?.motion)&&Math.hypot(e.x-x,e.y-y)>.1){
           if(!e.courtWake||this.clock-e.courtWake.at>.085)e.courtWake={x,y,at:this.clock};
         }
@@ -780,7 +843,7 @@ const ThornGame=(()=>{
           if(this.waveDelay<=0){this.nextWave=0;this.waveDelay=0;this.spawnWave(true)}
         }else this.complete();
       }
-      if(this.phase==='play'&&!this.repair)this.collect();
+      if(this.phase==='play'&&!this.repair&&!this.victoryAfterWounds)this.collect();
     }
   }
   return {Run,RELICS,categoryLabels,FLOORS,DIRS,W,H,seeded,angles,overlaps};

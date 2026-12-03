@@ -101,14 +101,16 @@ const ThornSurvivalExpansion=(()=>{
     }
     return loss;
   }
-  function afterHurt(g){
+  function afterImpact(g){
+    if(has(g,47)){const v=state(g).visit;v.teaElapsed=0;v.teaStart=g.clock}
+  }
+  function afterLoss(g){
     const s=state(g),v=s.visit;
     if(has(g,31)&&ready(g,s,31)){
       const packed=has(g,9);
       if(!packed||g.survivalState?.banked){v.wrap={expires:g.clock+4,stood:0,x:g.player.x,y:g.player.y}}
     }
     g.room.survivalRoundWounded=true;
-    if(has(g,47)){v.teaElapsed=0;v.teaStart=g.clock}
   }
   function killed(g,e){
     if(has(g,38)&&['mini','mid','boss'].includes(e.type)&&!g.room.survivalRoundWounded&&!g.room.survivalStamped){
@@ -308,6 +310,6 @@ const ThornSurvivalExpansion=(()=>{
     if(v.line){const e=v.line.e;c.setLineDash([3,3]);line(p.x,p.y,e.x,e.y,'#d7c6a4')}
     c.restore();
   }
-  return {relics,pairs,aimed,ability,mitigate,afterHurt,killed,broken,projectile,block,tick,draw};
+  return {relics,pairs,aimed,ability,mitigate,afterImpact,afterLoss,killed,broken,projectile,block,tick,draw};
 })();
 if(typeof module!=='undefined')module.exports=ThornSurvivalExpansion;

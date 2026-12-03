@@ -114,13 +114,16 @@ test('engraved perfume fires thirteen times in ten seconds at the engraved damag
   near(game.player.dashCD, 10);
 });
 
-test('engraved hood grants four more hearts once, reflects actual loss and heals from bonus attack', () => {
+test('engraved hood grants six maximum hearts and four current hearts, then reflects settled loss', () => {
   const game = begin('mercenary'), enemy = target(game);
   const max = game.player.max;
   take(game, 'immortalHood');
-  assert.equal(game.player.max, max+4);
+  assert.equal(game.player.max, max+6);
+  assert.equal(game.player.hp, max+4);
   game.player.invul = 0;
   game.hurt('contact', enemy);
+  near(1000-enemy.hp, 0);
+  game.clock=2.99;game.step(.01);
   near(1000-enemy.hp, 12);
   take(game, 'thorn');
   const before = game.player.hp;

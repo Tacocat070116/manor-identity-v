@@ -12,8 +12,8 @@ const ThornEngravings=(()=>{
       get description(){return `10초 동안 조향사의 2초 전 위치를 따라가는 잔향 분신이 ${this.period}초마다 공격력의 ${this.temperBase}%로 공격합니다. 장착한 공격 유물을 함께 사용하며 추가 효과는 절반만 적용되고 마법서는 복제하지 않습니다. 체력 피해를 받을 때 분신이 대신 사라지며 그 피해를 한 번 막습니다. 방을 옮기면 분신도 함께 이동하며, 새 방에서 처음 2초 동안은 입장 위치에 머뭅니다. 분신이 사라진 순간부터 기본 쿨타임 10초가 시작됩니다.`}
     },
     immortalHood:{
-      base:'hood',name:'불멸자의 두건',extraHearts:4,reflectPercent:1200,temperBase:40,temperStep:4,
-      get description(){return `기본 두건의 체력 증가를 유지하고, 각인하는 순간 최대 체력이 ${this.extraHearts}칸 더 늘며 그만큼 회복합니다. 반격이 재사용 시간 없는 피해 반사로 바뀌어 실제로 잃은 체력의 ${this.reflectPercent}%를 공격한 적에게 반사합니다. 회복은 전투 여부와 관계없이 7초간 체력 피해를 받지 않을 때마다 추가 공격력의 ${this.temperBase}%만큼 적용되며, 방을 옮겨도 무피격 시간을 유지합니다.`}
+      base:'hood',name:'불멸자의 두건',extraHearts:6,healHearts:4,reflectPercent:1200,temperBase:40,temperStep:4,
+      get description(){return `결사 돌파와 굳은 의지를 유지합니다. 각인 시 최대 체력이 ${this.extraHearts}칸 늘고 현재 체력을 ${this.healHearts}칸 회복합니다. 예약 피해가 정산될 때 실제로 잃은 체력의 1,200%를 현재 방에 살아 있는 원래 공격자에게 반사합니다. 7초간 유효한 피격이 없을 때마다 추가 공격력의 ${this.temperBase}%만큼 체력을 회복합니다. 방을 옮겨도 무피격 시간은 유지됩니다. 대장장이 강화는 회복량에만 적용됩니다.`}
     },
     oracleMask:{
       base:'brokenMask',name:'빚어진 신탁의 가면',joyPercent:400,sorrowBonus:240,temperBase:6,temperStep:-.5,

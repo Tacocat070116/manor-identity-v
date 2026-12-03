@@ -9,7 +9,7 @@ const ThornScene=(()=>{
   const heroes=Object.keys(gait),sprites={};
   const survivorArt=new Set(heroes.flatMap(hero=>[hero,hero+'-motion']));
   const worldArt=new Set(['menagerie','champions','guardian-regalia','boss-mini-court','boss-mid-court','boss-main-court','greenhouse-smith','shop-jar','root-bud']);
-  const artUrl=id=>'art/'+id+'.png?v='+(survivorArt.has(id)?'bc9c07d5f43f':worldArt.has(id)?'e8267614dc57':'3b12de08cda2');
+  const artUrl=id=>'art/'+id+'.png?v='+(id==='hood'?'2ba155d05f68':survivorArt.has(id)?'bc9c07d5f43f':worldArt.has(id)?'e8267614dc57':'3b12de08cda2');
   const courtSheets=['mini','mid','main'].flatMap(rank=>['boss-'+rank+'-court','fx-'+rank+'-court']);
   for(const id of [...courtSheets,...heroes,...heroes.map(id=>id+'-motion'),'shop-jar','greenhouse-smith','coin','guardian-regalia','heart','bloom','root-bud','spark','menagerie','champions','toolbox']){
     const im=new Image();im.src=artUrl(id);sprites[id]=im;
@@ -825,7 +825,17 @@ const ThornScene=(()=>{
       const age=Math.min(1,(t-fx.start)/fx.duration),fade=Math.min(1,(1-age)*3);
       const u=calm?.45:age,spin=calm?0:u;
       c.save();c.globalAlpha=.85*fade;c.translate(fx.x,fx.y);
-      if(fx.kind==='zip'||fx.kind==='ally'){
+      if(fx.kind==='braceSpark'||fx.kind==='braceRebound'){
+        const rebound=fx.kind==='braceRebound';
+        const dx=fx.tx-fx.x,dy=fx.ty-fx.y;
+        if(rebound)c.translate(dx,dy);
+        c.rotate(Math.atan2(dy,dx));const len=2+u*4;
+        for(const sign of [-1,1])path(c,[[0,0],[-len,sign*2],[-len-1,sign*3]],'#f3d497');
+        rect(c,-1,-1,2,2,'#fff4c9');
+      }else if(fx.kind==='braceRelief'){
+        const p=g.player;c.translate(p.x-fx.x+p.face*6,p.y-fx.y-4);
+        rect(c,-2,0,5,1,'#e0e8bc');rect(c,0,-2,1,5,'#b5cba9');
+      }else if(fx.kind==='zip'||fx.kind==='ally'){
         const dx=fx.tx-fx.x,dy=fx.ty-fx.y,length=Math.hypot(dx,dy);
         c.rotate(Math.atan2(dy,dx));
         const tip=length*(calm?.95:Math.min(1,.3+u*3)),tail=Math.max(0,tip-Math.min(length,65)*(1-u));
@@ -944,7 +954,24 @@ const ThornScene=(()=>{
   function playerBody(c,game,pose,still){
     const p=game.player,t=game.clock;
     if(p.invul>0&&!still&&p.hurtFlash<=0&&Math.floor(t*13)%2)c.globalAlpha=.58;
-    survivor(c,game.character,p.x,p.y-4,pose,p.face);
+    const brace=game.rush;
+    const braking=game.character==='mercenary'&&game.heroEffects.some(f=>f.kind==='braceBrake'&&t-f.start<.15);
+    if(brace||braking){
+      c.save();c.translate(Math.round(p.x),Math.round(p.y));c.scale(brace&&Math.abs(brace.x)>.1?Math.sign(brace.x):p.face,1);
+      const rebound=brace&&brace.lockedUntil>t;
+      if(brace&&!still){
+        const drift=Math.floor(t*18)%3;
+        for(let i=0;i<3;i++)rect(c,-8-i*3,5+((drift+i)%3),3-i%2,1,'#b3aa8a');
+        path(c,[[-9,-5],[-13,-5],[-15,-4]],'#a5b0a1');
+      }
+      c.save();c.transform(1,0,braking?.04:-.16,.88,0,1);
+      survivor(c,game.character,0,-4,pose,1);c.restore();
+      const hand=rebound?-6:6;
+      rect(c,hand-2,-5,6,4,'#383c34');rect(c,hand-1,-5,4,2,'#b7b69d');
+      rect(c,hand,-5,2,1,'#efe1b7');rect(c,hand-1,-2,3,1,'#796454');
+      if(braking)rect(c,4,8,5,2,'#635442');
+      c.restore();
+    }else survivor(c,game.character,p.x,p.y-4,pose,p.face);
     c.globalAlpha=1;
     if(p.ward>0){
       c.save();c.strokeStyle='#b8dcff';c.lineWidth=1.4;c.beginPath();c.ellipse(p.x,p.y-3,13,15,0,0,Math.PI*2);c.stroke();c.restore();
@@ -977,6 +1004,17 @@ const ThornScene=(()=>{
       ThornKnightEffects.hall(c,game,still);
       emotionStage(c,game,t);
       ThornSurvival.draw(c,game);
+      for(const fx of game.heroEffects){
+        if(fx.kind!=='braceBrake')continue;
+        const age=(t-fx.start)/fx.duration;
+        // Draw on the ground, below props and attack warnings. The outer edge is the actual strike radius.
+        const outer=ThornMercenary.radius;c.save();c.translate(fx.x,fx.y);c.globalAlpha=.8*(1-age);
+        c.beginPath();for(const [i,pt] of fx.clip.entries()){if(i)c.lineTo(...pt);else c.moveTo(...pt)}c.closePath();c.clip();
+        c.strokeStyle='#dfcf9f';c.lineWidth=1;c.setLineDash([6,3]);
+        c.beginPath();c.arc(0,0,outer-.5,0,Math.PI*2);c.stroke();
+        c.setLineDash([]);c.strokeStyle='#b8c8ab';c.beginPath();
+        c.arc(0,0,still?outer-3:4+(outer-5)*Math.min(1,age*2),0,Math.PI*2);c.stroke();c.restore();
+      }
       for(const e of game.enemies)enemyFloor(c,e,game,t,still);
       const shield=game.enemies.find(e=>e.shield);
       if(shield)for(const bud of game.enemies.filter(e=>e.type==='bud')){
