@@ -366,7 +366,7 @@ test('one call lands 9 aimed and 18 random bombs on fixed simulation deadlines, 
   assert.equal(blasts.filter(h=>h.enemy===nearEnemy).length,5);
   assert.equal(blasts.filter(h=>h.enemy===farEnemy).length,4);
   assert.equal(blasts.length,9);
-  blasts.forEach(h=>near(h.dealt,.5)); near(blasts.reduce((s,h)=>s+h.dealt,0),4.5);
+  blasts.forEach(h=>near(h.dealt,2.4)); near(blasts.reduce((s,h)=>s+h.dealt,0),21.6);
   assert.equal(hits.filter(h=>h.source==='airBurn' && h.time<=1.51).length,2);
   near(g.player.dashCD,20); assert.equal(g.airRaid,null);
   advance(g,19.99); assert.equal(g.dash(),false); advance(g,.01); assert.ok(g.dash());
@@ -415,21 +415,22 @@ test('one landing deals one hit through cover and refreshes independent fire wit
   e.hp=e.max=1000; g.rng=()=>0;
   g.beds.push({x:265,y:100,w:12,h:100,solid:true,hp:8});
   const hits=recordHits(g); g.dash(); e.y=250; advance(g,.69);
-  e.y=150; advance(g,.01); near(1000-e.hp,.5);
-  e.y=250; advance(g,3);
+  e.y=150; advance(g,.01); near(1000-e.hp,2.4);
+  e.y=250; advance(g,5);
   const ticks=hits.filter(h=>h.source==='airBurn');
-  assert.equal(ticks.length,6); ticks.forEach((h,i)=>{near(h.time,1.2+i*.5);near(h.dealt,.1)});
-  near(1000-e.hp,1.1); near(g.beds[0].hp,8);
+  assert.equal(ticks.length,10); ticks.forEach((h,i)=>{near(h.time,1.2+i*.5);near(h.dealt,.12)});
+  near(ticks.reduce((total,h)=>total+h.dealt,0),1.2);
+  near(1000-e.hp,3.6); near(g.beds[0].hp,8);
   const second=merc(), foe=target(second,320); second.rng=()=>0;
   const log=recordHits(second);second.dash();advance(second,7.7);
   const refreshed=log.filter(h=>h.source==='airBurn');
-  assert.equal(refreshed.length,10);
+  assert.equal(refreshed.length,14);
   refreshed.forEach((h,i)=>{assert.equal(h.enemy,foe);near(h.time,1.2+i*.5)});
   // No targets in the zone: all 27 may hit a new arrival, including the last one.
   const last=merc(); last.rng=()=>0; const late=target(last,450,250);
   last.dash(); advance(last,7.69); late.x=19; late.y=90; advance(last,.01);
-  near(1000-late.hp,.5); near(last.player.dashCD,20);
-  advance(last,3); near(1000-late.hp,1.1); near(last.player.dashCD,17);
+  near(1000-late.hp,2.4); near(last.player.dashCD,20);
+  advance(last,5); near(1000-late.hp,3.6); near(last.player.dashCD,15);
 });
 
 test('a delayed update keeps the burn cadence when a shell refreshes it just before expiry', () => {
@@ -438,8 +439,8 @@ test('a delayed update keeps the burn cadence when a shell refreshes it just bef
     const hits = recordHits(g);
     g.dash();
     const raid = g.airRaid;
-    // Fix the warned positions. Shell 12 lands just before the second hit expires,
-    // while shell 13 lands after expiry and must start a fresh half-second period.
+    // Fix the warned positions. Shell 19 lands just before the second hit expires,
+    // while shell 20 lands after expiry and must start a fresh half-second period.
     raid.warned = 27;
     raid.bombs = Array.from({length:27}, (_, index) => ({
       index, at:.7 + index * 7 / 26,
@@ -449,10 +450,10 @@ test('a delayed update keeps the burn cadence when a shell refreshes it just bef
     assert.equal(hits.filter(h => h.source === 'airBlast').length, 3);
     return hits.filter(h => h.source === 'airBurn').length;
   }
-  const frames = Array.from({length:255}, (_, i) => (i + 1) / 60);
-  for (const [lastHit, ticks] of [[12, 7], [13, 6]]) {
+  const frames = Array.from({length:373}, (_, i) => (i + 1) / 60);
+  for (const [lastHit, ticks] of [[19, 11], [20, 10]]) {
     assert.equal(sample(frames, lastHit), ticks);
-    assert.equal(sample([4.25], lastHit), ticks);
+    assert.equal(sample([373 / 60], lastHit), ticks);
   }
 });
 
@@ -464,17 +465,17 @@ test('shield, existing invulnerability and self-hit interval are independent of 
   near(p.ward,0);near(p.hp,3);near(p.invul,0);
   near(g.combatHealAt,healAt);
   advance(g,.80);near(p.hp,3);advance(g,.01);
-  near(p.hp,2.75);near(p.invul,0);near(enemy.hp,1000);assert.equal(g.passiveHitUntil,0);
+  near(p.hp,2.5);near(p.invul,0);near(enemy.hp,1000);assert.equal(g.passiveHitUntil,0);
   near(g.combatHealAt-g.clock,4.5,.011);
-  g.hurt('contact',enemy);near(p.hp,1.75);near(enemy.hp,1000);assert.ok(p.invul>0);near(g.passiveHitUntil,g.clock+4);
-  const until=p.invul;advance(g,.62);near(p.invul,until-.62);near(p.hp,1.75);
+  g.hurt('contact',enemy);near(p.hp,1.5);near(enemy.hp,1000);assert.ok(p.invul>0);near(g.passiveHitUntil,g.clock+4);
+  const until=p.invul;advance(g,.62);near(p.invul,until-.62);near(p.hp,1.5);
 });
 
 test('a blast blocked by existing invulnerability consumes only the shared blast interval',()=>{
   const g=merc(),p=g.player;target(g,445,250);g.rng=()=>.5;g.dash();
   p.invul=.8;advance(g,.7);near(p.invul,.1);near(g.selfBlastReady,1.3);
   advance(g,.6);near(p.hp,p.max);near(p.invul,0);
-  advance(g,.21);near(p.hp,p.max-.25);near(p.invul,0);
+  advance(g,.21);near(p.hp,p.max-.5);near(p.invul,0);
 });
 
 test('the base hood never reflects an enemy hit or acquires removed engraving bonuses',()=>{
@@ -482,10 +483,10 @@ test('the base hood never reflects an enemy hit or acquires removed engraving bo
   near(e.hp,1000);near(g.player.hp,g.player.max-.25);assert.equal(Smith.engravingOffer(g),null);
 });
 
-test('all bombs share a fixed quarter-heart hit every 0.6 seconds; standing outside avoids it',()=>{
+test('all bombs share a fixed half-heart hit every 0.6 seconds; standing outside avoids it',()=>{
   for(const power of [2,40]){
     const g=merc(), p=g.player;target(g,445,250);p.max=20;p.hp=12;p.power=power;g.rng=()=>.5;
-    g.dash();advance(g,7.7);near(p.hp,12-9*.25);near(p.invul,0);
+    g.dash();advance(g,7.7);near(p.hp,12-9*.5);near(p.invul,0);
     assert.equal(g.airBurns.size,0);assert.equal(impacts(g).length,27);
   }
   const g=merc();target(g,445,250);g.rng=()=>.5;g.dash();g.player.x=340;advance(g,7.7);
@@ -577,7 +578,7 @@ test('air strikes and fire obey boss phase thresholds and shields, including for
 test('a lethal friendly hit ends the raid or revives once without replaying the schedule',()=>{
   for(const revive of [false,true]){
     const g=merc(...(revive?['survival15']:[]));target(g,450,250);g.rng=()=>.5;
-    g.player.hp=.25;g.dash();const raid=g.airRaid;advance(g,.7);
+    g.player.hp=.5;g.dash();const raid=g.airRaid;advance(g,.7);
     assert.equal(impacts(g).length,1);
     if(revive){
       near(g.player.hp,1);assert.ok(g.player.invul>0);assert.equal(g.airRaid,raid);

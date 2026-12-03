@@ -405,34 +405,32 @@ const ThornGame=(()=>{
       this.gainXP(settlement.xp);
       return dealt;
     }
+    bossPhaseFloor(e){
+      return e.type==='boss'&&this.floor===2&&e.summoned<2?Math.ceil(e.max*(2-e.summoned)/3):0;
+    }
     applyEnemyDamage(e,n,meleeHit,pinScale,source,settlement){
-      const before=e.hp;
+      const before=e.hp,phaseFloor=this.bossPhaseFloor(e);
       // Only settlement can kill a marked duelist. Never raise fractional HP to one.
       const preserve=source!=='honorDuel'&&this.isDuelTarget(e);
       e.hp=Math.max(0,before-n);
       if(preserve&&e.hp===0)e.hp=Math.min(before,1);
       if(pinScale){
-        const protectedPhase=e.type==='boss'&&this.floor===2&&e.summoned<2;
-        const threshold=protectedPhase?Math.ceil(e.max*(2-e.summoned)/3):0;
-        const landed=Math.max(0,before-Math.max(threshold,e.hp));
+        const landed=Math.max(0,before-Math.max(phaseFloor,e.hp));
         if(landed>0){e.forkDamage=(e.forkDamage||0)+landed*pinScale*Field.forkRecordScale(this,pinScale);e.forkScale=Math.max(e.forkScale||0,pinScale)}
       }
       const executed=!preserve&&source!=='honorDuel'&&source!=='joyShare'&&e.hp>0&&e.hp<(e.forkDamage||0)-1e-8;
       if(executed)e.hp=0;
-      if(e.type==='boss'&&this.floor===2&&e.summoned<2){
-        const threshold=Math.ceil(e.max*(2-e.summoned)/3);
-        if(e.hp<=threshold){
-          e.hp=Math.min(before,threshold);e.summoned++;e.shield=true;Court.interrupt(this,e);
-          const options=[];
-          for(let y=54;y<=250;y+=42)for(let x=51;x<=430;x+=54){
-            const spot={x,y};
-            if(distance(spot,this.player)>52&&distance(spot,e)>32&&!this.beds.some(b=>overlaps(x,y,9,b)))options.push(spot);
-          }
-          const first=shuffled(options,this.rng)[0];
-          const second=options.reduce((a,b)=>distance(a,first)>distance(b,first)?a:b);
-          for(const spot of [first,second])this.spawn('bud',spot.x,spot.y);
-          this.event('shield');
+      if(phaseFloor&&e.hp<=phaseFloor){
+        e.hp=Math.min(before,phaseFloor);e.summoned++;e.shield=true;Court.interrupt(this,e);
+        const options=[];
+        for(let y=54;y<=250;y+=42)for(let x=51;x<=430;x+=54){
+          const spot={x,y};
+          if(distance(spot,this.player)>52&&distance(spot,e)>32&&!this.beds.some(b=>overlaps(x,y,9,b)))options.push(spot);
         }
+        const first=shuffled(options,this.rng)[0];
+        const second=options.reduce((a,b)=>distance(a,first)>distance(b,first)?a:b);
+        for(const spot of [first,second])this.spawn('bud',spot.x,spot.y);
+        this.event('shield');
       }
       if(this.repair&&(e.hp<=0||e.shield)&&!Repair.enoughTargets(this))Repair.finish(this);
       const dealt=before-e.hp;
@@ -810,6 +808,7 @@ const ThornGame=(()=>{
           if(this.waveDelay<=0){this.nextWave=0;this.waveDelay=0;this.spawnWave(true)}
         }else this.complete();
       }
+      if(this.hall)Knight.refreshExecution(this);
       if(this.phase==='play'&&!this.repair)this.collect();
     }
   }

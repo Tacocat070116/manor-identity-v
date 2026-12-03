@@ -213,3 +213,37 @@ test('hall and engraving use the same scaled clock; cuts and a newly learned ran
     until(g,7+remaining);assert.ok(g.dash());near(g.player.dashCD,0);
   }
 });
+
+test('one remaining duelist closes the hall one game second after the lethal beat',()=>{
+  for(const engraved of [false,true]){
+    const g=game(),e=spawn(g,5);
+    if(engraved)assert.ok(buyTestEngraving(g,Smith,'roseSword'));
+    g.dash();g.dash();until(g,.115);near(g.hall.end,7);
+    until(g,.25);near(g.hall.end,1.23);near(e.hp,5);
+    g.phase='paused';g.step(5);near(g.clock,.25);g.phase='play';
+    assert.ok(g.dash());near(g.hall.end,1.23);
+    until(g,1.229);near(e.hp,5);near(g.player.dashCD,0);
+    until(g,1.23);near(e.hp,0);assert.equal(g.hall,null);near(g.hallAfter.start,1.23);near(g.player.dashCD,20);
+    K.tick(g);near(g.events.filter(e=>e.type==='hallClose').length,1);
+  }
+});
+test('the last-enemy timer requires lethal duel damage and restarts if a live reinforcement intervenes',()=>{
+  const g=game(),last=spawn(g,4,100),other=spawn(g,1);
+  g.dash();g.dash();until(g,.5);near(g.hall.end,7);
+  g.damage(other,10);K.tick(g);near(g.hall.end,1.5);
+  until(g,1.1);const reinforcement=spawn(g,1);reinforcement.shield=true;K.tick(g);near(g.hall.end,7);
+  until(g,1.6);near(last.hp,4);reinforcement.shield=false;g.damage(reinforcement,10);K.tick(g);
+  near(g.hall.end,2.6);until(g,2.6);near(last.hp,0);
+  const k=game(),survivor=spawn(k,200);survivor.forkDamage=1000;k.dash();k.dash();until(k,.9);
+  near(k.hall.end,7);survivor.shield=true;survivor.hp=.1;until(k,2);near(k.hall.end,7);
+  survivor.shield=false;K.tick(k);near(k.hall.end,3);until(k,3);near(survivor.hp,0);
+});
+test('the final boss closes early only after its protected phases, then awards victory once',()=>{
+  const g=game();g.floor=2;g.room.type='boss';g.room.clear=false;g.player.power=200;
+  const boss=spawn(g,120);Object.assign(boss,{type:'boss',summoned:0});g.dash();g.dash();
+  until(g,2);near(g.hall.end,7);near(boss.hp,120);until(g,7);near(boss.hp,80);assert.ok(boss.shield);
+  const k=game();k.floor=2;k.room.type='boss';k.room.clear=false;
+  const final=spawn(k,2);Object.assign(final,{type:'boss',summoned:2});k.dash();k.dash();
+  until(k,1.114);near(final.hp,2);until(k,1.115);near(final.hp,0);
+  until(k,2.14);assert.equal(k.phase,'won');near(k.guardians,1);near(k.kills,1);
+});

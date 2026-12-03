@@ -1,6 +1,7 @@
 'use strict';
 const ThornScene=(()=>{
   const {W,H,seeded}=ThornGame;
+  const {TILE_WIDTH}=ThornDungeon;
   // An eight-pose running cycle advances with ground travel; idle poses use the game clock.
   const gait={knight:{stride:51,idle:2.4},gardener:{stride:48,idle:2.3},perfumer:{stride:56,idle:2.8},mercenary:{stride:45,idle:2.1},mime:{stride:53,idle:2.6}};
   const poseCount=8,survivorCell=28;
@@ -295,9 +296,9 @@ const ThornScene=(()=>{
     rect(c,0,0,W,H,'#292a32');
     for(let row=0;row<20;row++){
       const y=row*17-5;
-      for(let x=-34+(row%2)*16;x<W;x+=34){
+      for(let x=-TILE_WIDTH+(row%2)*16;x<W;x+=TILE_WIDTH){
         const color=tiles[Math.floor(r()*tiles.length)];
-        rect(c,x+1,y+1,33,16,color);rect(c,x+2,y+1,31,1,'#55515a');rect(c,x+1,y+2,1,14,'#4e4c54');
+        rect(c,x+1,y+1,TILE_WIDTH-1,16,color);rect(c,x+2,y+1,TILE_WIDTH-3,1,'#55515a');rect(c,x+1,y+2,1,14,'#4e4c54');
         if(r()>.82){const lx=x+3+r()*14;path(c,[[lx,y+1],[lx+3,y+5],[lx+2,y+8],[lx+6,y+11]],'#383a43')}
         for(let n=0;n<5;n++)rect(c,x+3+r()*26,y+3+r()*11,1+Math.floor(r()*3),1,r()>.5?'#4d4c53':'#404149');
         if(grain()<.28){

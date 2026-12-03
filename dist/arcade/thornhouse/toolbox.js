@@ -3,9 +3,15 @@ const ThornToolbox = (() => {
   const Paths=typeof module==='undefined'?ThornPaths:require('./attack-paths.js');
   const Temper=typeof module==='undefined'?ThornCoreTempering:require('./core-tempering.js');
   const Attack = typeof module === 'undefined' ? ThornAttacks : require('./attacks.js');
+  const {formatMeters}=typeof module==='undefined'?ThornDungeon:require('./dungeon.js');
+  const compassReach=6,teethReach=44;
+  function compassDescription(factor,hasPrism){
+    if(hasPrism)return '이동 속도 +5%. 처음 맞힌 적 주위 '+formatMeters(teethReach*factor)+' 안에서 공구함의 휘두르기에 닿는 다른 적을 최대 셋까지 수정 이빨로 칩니다.';
+    return '이동 속도 +5%. 공구함 사거리가 '+formatMeters(compassReach*factor)+' 늘어납니다. 가까운 적 쪽으로 최대 '+Number((.6*factor).toFixed(3))+'라디안까지 조준을 보정합니다.';
+  }
   const descriptions = {
     seed:'가까운 적을 향해 공구함을 휘두릅니다. 방향키로 휘두를 방향을 정할 수 있습니다.',
-    compass:'이동 속도 +5%. 공구함 사거리 +6px, 가까운 적 방향으로 최대 0.6라디안 조준을 보정합니다.',
+    compass:compassDescription(1,false),
     split:'유물 하나당 타격 피해가 34% 증가합니다.',
     ember:'한 번 휘둘러 처음 맞힌 적 한 기를 3초간 불태웁니다. 기본 화상 피해는 공격력의 120%이며 1.5초마다 20%씩 강해집니다(최대 60%). 다시 맞히면 시간이 갱신되고, 둘 이상이 타면 화상 피해가 25% 줄어듭니다.',
     prism:'명중 지점 옆에 수정 이빨이 돋아 손이 닿는 다른 적 셋까지 긁습니다.',
@@ -47,7 +53,7 @@ const ThornToolbox = (() => {
   }
   function teeth(game, source, targets, power, attack) {
     const tracking=game.inventory.compass;
-    const victims=targets.filter(e=>e!==source && e.hp>0 && dist(e,source)<(tracking?44*Temper.value(game,'compass')/100:30));
+    const victims=targets.filter(e=>e!==source && e.hp>0 && dist(e,source)<(tracking?teethReach*Temper.value(game,'compass')/100:30));
     if(tracking)victims.sort((a,b)=>dist(source,a)-dist(source,b));
     for(const e of victims.slice(0,3)){
       game.traces.push({x:source.x,y:source.y,tx:e.x,ty:e.y,fx:'prism',life:.13});
@@ -107,7 +113,7 @@ const ThornToolbox = (() => {
     const bag=game.inventory,p=game.player;
     const lance=!!bag.lens && sequence%3===0,burst=!!bag.echo && sequence%4===0;
     const motion=bag.split&&bag.crescent?'cross':null;
-    const reach=39+(bag.compass&&!bag.prism?6*Temper.value(game,'compass')/100:0)+(p.pierce+Temper.rank(game,'bloom'))*4+(lance?12:0);
+    const reach=39+(bag.compass&&!bag.prism?compassReach*Temper.value(game,'compass')/100:0)+(p.pierce+Temper.rank(game,'bloom'))*4+(lance?12:0);
     const arc=Paths.toolboxArc;
     const targets=nearby(game,reach), manual=aim.x||aim.y;
     if(!manual && !targets.length)return {target:null};
@@ -136,6 +142,6 @@ const ThornToolbox = (() => {
     game.followSwings=game.followSwings.filter(s=>s.wait>1e-8);
     for(const move of due)sweep(game,move,move.kind);
   }
-  return {descriptions,pairDescriptions,plan,fire,update};
+  return {descriptions,compassDescription,pairDescriptions,plan,fire,update};
 })();
 if(typeof module!=='undefined')module.exports=ThornToolbox;

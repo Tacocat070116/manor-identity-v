@@ -14,7 +14,7 @@
  const filter=$('relic-filter'),labels=ThornGame.categoryLabels;
  for(const [key,label] of Object.entries(labels))filter.add(new Option(label,key));
  filter.onchange=()=>syncInventory();
- const relicDescription=(id,bag=game.inventory)=>(ThornPassives.liveDescription(id,game.smithRanks[id]||0)??ThornGrafts.describe(RELICS,bag,id)).replaceAll('정원사 주위',roster[game.character].name+' 주위');
+ const relicDescription=(id,bag=game.inventory)=>(ThornPassives.liveDescription(id,game.smithRanks[id]||0)??ThornGrafts.describe(RELICS,bag,id,game.smithRanks[id]||0)).replaceAll('정원사 주위',roster[game.character].name+' 주위');
  const storage={get(k,f){try{return localStorage.getItem('manor-thornhouse-'+k)??f}catch{return f}},set(k,v){try{localStorage.setItem('manor-thornhouse-'+k,v)}catch{}}};
  let sound=storage.get('sound','on')==='on',audio=null;
  const score=new ThornMusicBox();
@@ -94,7 +94,7 @@
    return label+' · '+recipe.name+' ('+RELICS[recipe.a].name+' × '+RELICS[recipe.b].name+')';
  }
  function knightText(el,text){
-   const terms=/(명예의 검|풍요의 전당|명예로운 심장|대결투|승부|장미 서약의 검|\d+(?:초|개|칸|회|타|px|%))/g;
+   const terms=/(명예의 검|풍요의 전당|명예로운 심장|대결투|승부|장미 서약의 검|\d+(?:\.\d+)?(?:초|개|칸|회|타|m|%))/g;
    richText(el,text,terms);
  }
  function richText(el,text,terms){
@@ -114,7 +114,7 @@
    }
    parent.append(panel);
  }
- const hoodTerms=/(녹색 두건|굳은 의지|지원 요청|아군 오폭 주의|[\d,]+(?:\.\d+)?(?:초|칸|%|회|px)|¼칸)/g;
+ const hoodTerms=/(녹색 두건|굳은 의지|지원 요청|아군 오폭 주의|[\d,]+(?:\.\d+)?(?:초|칸|%|회|m)|[¼½]칸)/g;
  function hoodText(el,text){richText(el,text,hoodTerms)}
  function hoodDetails(parent){
    const base=ThornCoreTempering.specs.hood;
@@ -318,8 +318,9 @@
    const near=game.room.clear?gatePositions.findIndex(([x,y],i)=>
      Math.hypot(x-p.x,y-p.y)<55&&['mini','mid','boss'].includes(game.rooms[game.room.doors[i]]?.type)):-1;
    const gateName=near>=0?{mini:'미니보스 방',mid:'중간보스 방',boss:'수문장 방'}[game.rooms[game.room.doors[near]].type]:'';
-   const msg=game.room.clear?(gateName?gateName+' 입구':'통로 개방'):game.waveDelay>0?'다음 무리 접근':'남은 적 '+game.enemies.filter(e=>e.hp>0).length;
-   if($('enemies').textContent!==msg)$('enemies').textContent=msg;
+   const msg=game.room.clear?(gateName?gateName+' 입구':'통로 개방'):game.waveDelay>0?'다음 무리 접근':'';
+   const passage=$('passage-status');
+   if(passage.textContent!==msg){passage.textContent=msg;passage.hidden=!msg}
    const boss=game.enemies.find(e=>['boss','mini','mid'].includes(e.type));
    $('boss-hud').hidden=!boss;
    if(boss){const rank=e=>e.type==='mini'?'미니보스':e.type==='mid'?'중간보스':'보스';
@@ -648,7 +649,7 @@
    if(modal.open)return;
    openDialog('guide','게임 안내','씨앗과 유물로 마지막 층의 수문장을 쓰러뜨리세요.');
    const list=document.createElement('ul');list.className='guide-list';
-   for(const line of ['열린 문으로 걸어가세요. 이미 다녀온 방의 입구에는 밝은 민트색 발자국이 빛납니다.','공격은 유물에 따라 색과 모양이 달라집니다. 적의 주황빛 가시탄과 갈라지는 바닥을 피하세요. 왕관이 새겨진 문 너머에는 수문장이 있습니다.','가까이 다가가 공구로 화분과 나무 상자, 통, 마른 가지를 부수세요. 숨겨진 조각과 유물은 다가가면 줍습니다. 바닥에 고정된 석재와 철골 받침대는 엄폐물로 쓸 수 있어요.','적을 처치하거나 장애물을 부수면 코인이 나올 수 있어요. 금빛 항아리 옆에서 구매(E)를 눌러 음식과 팬던트를 구매하세요. 같은 상점에서 다시 살 수 있고, 음식 3개·팬던트 1개를 채운 뒤에도 기존 장비를 골라 교체할 수 있습니다.','탐험 중 대장장이를 만나면 가까이에서 구매(E)를 누르세요. 코인으로 유물과 기본 능력치를 강화하거나, 20코인에 회복 물약을 사서 체력 한 칸을 채울 수 있어요. 기사의 명예의 검을 보유했다면 '+engravings.cost+'코인으로 탐사당 한 번 각인할 수 있어요. 기존 강화 단계는 이어집니다.', '유물 조각을 모으거나 종자고를 발견하면 보상을 고릅니다. 기본 보상 후보는 잡동사니 64%, 수상한 마법책 9%, 유물 27% 확률로 등장합니다. 마법책은 한 번에 한 종류만 장착합니다. 같은 책은 3권까지 모아 효과를 강화할 수 있어요. 다른 책을 고르고 교체를 확인하면 기존 책을 모두 내려놓고 새 책 1권으로 시작합니다. 획득 가능한 전용 유물이 있으면 유물 후보 중 한 자리에 우선 등장합니다. 잡동사니는 모을 때마다 이번 탐사의 능력치를 조금씩 높여요. 회복 아이템은 체력이 가득 차면 남겨 두었다가 돌아와도 돼요.','공격·유틸·생존 유물은 각각 50종입니다. 합성되는 두 유물을 모으면 두 유물의 작동 방식이 하나로 바뀝니다. 첫 공격 유물은 기본 씨앗을 대신합니다. 장착 중인 공격 유물과 짝을 이루면 한 무기로 합쳐지고, 다른 공격 유물을 장착하려면 기존 유물을 버릴지 다시 확인해야 합니다. 전용 유물은 해당 생존자에게만 등장합니다.','레벨마다 기본 공격력이 0.05 오릅니다. 20레벨까지는 특성 포인트를 1 얻고 다음 전투에서 적의 최대 체력이 1레벨 기준으로 5%씩 늘어납니다. 진행 중인 전투는 증원과 보스 소환물까지 입장 당시 레벨을 사용합니다. 이후에는 빨간 경험치 게이지를 채울 때마다 초과 레벨과 공격력이 계속 오릅니다.','왼쪽 위 미니맵은 현재 방과 연결된 길을 보여줘요. 눌러 펼치면 클리어한 방으로 돌아갈 수 있어요. 갈림길은 다른 길과 다시 만나기도 해요. 한 층에서 보스방을 제외한 '+ThornDungeon.NORMAL_ROOM_LIMIT+'번째 방을 지나면 바로 옆에 수문장 방이 있습니다. 수문장을 쓰러뜨리고 계단에 서면 다음 층으로 내려갈 수 있습니다. 내려가기 전까지는 돌아다닐 수 있어요.','PC는 WASD로 이동하고 방향키로 조준합니다. E는 상호작용, Space는 데하·긴급 수리·지원 요청·향수·감정 방출·승부·대결투, Esc는 일시 정지입니다. 휴대폰에서는 이동 패드와 기술 버튼을 사용합니다. 장애물 곁에서는 제거, 상점·대장장이 곁에서는 구매가 표시됩니다.']){
+   for(const line of ['바닥 벽돌 한 장의 가로 길이는 1m입니다. 공격 사거리와 효과 반경은 이 길이를 기준으로 표시합니다.','열린 문으로 걸어가세요. 이미 다녀온 방의 입구에는 밝은 민트색 발자국이 빛납니다.','공격은 유물에 따라 색과 모양이 달라집니다. 적의 주황빛 가시탄과 갈라지는 바닥을 피하세요. 왕관이 새겨진 문 너머에는 수문장이 있습니다.','가까이 다가가 공구로 화분과 나무 상자, 통, 마른 가지를 부수세요. 숨겨진 조각과 유물은 다가가면 줍습니다. 바닥에 고정된 석재와 철골 받침대는 엄폐물로 쓸 수 있어요.','적을 처치하거나 장애물을 부수면 코인이 나올 수 있어요. 금빛 항아리 옆에서 구매(E)를 눌러 음식과 팬던트를 구매하세요. 같은 상점에서 다시 살 수 있고, 음식 3개·팬던트 1개를 채운 뒤에도 기존 장비를 골라 교체할 수 있습니다.','탐험 중 대장장이를 만나면 가까이에서 구매(E)를 누르세요. 코인으로 유물과 기본 능력치를 강화하거나, 20코인에 회복 물약을 사서 체력 한 칸을 채울 수 있어요. 기사의 명예의 검을 보유했다면 '+engravings.cost+'코인으로 탐사당 한 번 각인할 수 있어요. 기존 강화 단계는 이어집니다.', '유물 조각을 모으거나 종자고를 발견하면 보상을 고릅니다. 기본 보상 후보는 잡동사니 64%, 수상한 마법책 9%, 유물 27% 확률로 등장합니다. 마법책은 한 번에 한 종류만 장착합니다. 같은 책은 3권까지 모아 효과를 강화할 수 있어요. 다른 책을 고르고 교체를 확인하면 기존 책을 모두 내려놓고 새 책 1권으로 시작합니다. 획득 가능한 전용 유물이 있으면 유물 후보 중 한 자리에 우선 등장합니다. 잡동사니는 모을 때마다 이번 탐사의 능력치를 조금씩 높여요. 회복 아이템은 체력이 가득 차면 남겨 두었다가 돌아와도 돼요.','공격·유틸·생존 유물은 각각 50종입니다. 합성되는 두 유물을 모으면 두 유물의 작동 방식이 하나로 바뀝니다. 첫 공격 유물은 기본 씨앗을 대신합니다. 장착 중인 공격 유물과 짝을 이루면 한 무기로 합쳐지고, 다른 공격 유물을 장착하려면 기존 유물을 버릴지 다시 확인해야 합니다. 전용 유물은 해당 생존자에게만 등장합니다.','레벨마다 기본 공격력이 0.05 오릅니다. 20레벨까지는 특성 포인트를 1 얻고 다음 전투에서 적의 최대 체력이 1레벨 기준으로 5%씩 늘어납니다. 진행 중인 전투는 증원과 보스 소환물까지 입장 당시 레벨을 사용합니다. 이후에는 빨간 경험치 게이지를 채울 때마다 초과 레벨과 공격력이 계속 오릅니다.','왼쪽 위 미니맵은 현재 방과 연결된 길을 보여줘요. 눌러 펼치면 클리어한 방으로 돌아갈 수 있어요. 갈림길은 다른 길과 다시 만나기도 해요. 한 층에서 보스방을 제외한 '+ThornDungeon.NORMAL_ROOM_LIMIT+'번째 방을 지나면 바로 옆에 수문장 방이 있습니다. 수문장을 쓰러뜨리고 계단에 서면 다음 층으로 내려갈 수 있습니다. 내려가기 전까지는 돌아다닐 수 있어요.','PC는 WASD로 이동하고 방향키로 조준합니다. E는 상호작용, Space는 데하·긴급 수리·지원 요청·향수·감정 방출·승부·대결투, Esc는 일시 정지입니다. 휴대폰에서는 이동 패드와 기술 버튼을 사용합니다. 장애물 곁에서는 제거, 상점·대장장이 곁에서는 구매가 표시됩니다.']){
      const li=document.createElement('li');li.textContent=line;list.append(li)
    }inner.append(list);if(game.character==='knight')swordDetails(inner);if(game.character==='mercenary')hoodDetails(inner);button(actions(),'확인',true,()=>{closeDialog();if(game.phase==='play')$('status').textContent='탐사 중'});giveFocus();
  }

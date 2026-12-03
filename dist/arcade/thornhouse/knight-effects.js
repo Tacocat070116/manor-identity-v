@@ -68,7 +68,7 @@ const ThornKnightEffects=(()=>{
     const h=g.hall||g.hallAfter;if(!h||g.room!==h.room)return;
     const closing=!g.hall,age=g.clock-h.start,fade=closing?clamp(1-age/.85):clamp(age/.52);
     if(!fade)return;
-    const pledges=h.pledges,elapsed=closing?ThornKnight.duration+age:age,late=clamp((elapsed-5.9)/1.1);
+    const pledges=h.pledges,elapsed=g.clock-(h.openedAt??h.start),late=clamp((elapsed-5.9)/1.1);
     c.save();c.globalAlpha=fade;
     const wash=c.createLinearGradient(0,0,0,300);wash.addColorStop(0,'#66668066');wash.addColorStop(.48,'#78647916');wash.addColorStop(1,'#634e6480');
     c.fillStyle=wash;c.fillRect(0,0,480,300);

@@ -6,9 +6,18 @@ const ThornGrafts=(()=>{
   const Toolbox=typeof module==='undefined'?ThornToolbox:require('./toolbox.js');
   const Field=typeof module==='undefined'?ThornFieldRelics:require('./field-relics.js');
   const Paths=typeof module==='undefined'?ThornPaths:require('./attack-paths.js');
+  const {formatMeters}=typeof module==='undefined'?ThornDungeon:require('./dungeon.js');
+  const homingReach=190;
+  function compassDescription(bag,rank){
+    const {base,step}=Temper.specs.compass,factor=(base+rank*step)/100;
+    if(bag.toolbox)return Toolbox.compassDescription(factor,bag.prism);
+    const shot=bag.prism?'처음 맞힌 적 뒤에서 갈라진 수정 파편은':'날아가는 씨앗은';
+    const turn=(bag.prism?5:3.6)*factor;
+    return '이동 속도 +5%. '+shot+' '+formatMeters(homingReach*factor)+' 안의 적을 향해 초당 최대 '+Number(turn.toFixed(3))+'라디안까지 휘어집니다.';
+  }
   const newRelics={
     toolbox:{name:'공구함...?',description:'다 부숴버려요! 모든 기본 공격이 정면 70도로 공구함을 휘두르는 근접 공격이 됩니다. 적중하면 2초간 이동 속도가 3%씩 오릅니다(최대 3중첩). 적중 시 체력 ¼칸을 회복하고, 체력이 가득 차 있으면 2초간 피해 ½칸을 막는 보호막을 얻습니다. 일반 공격과 긴급 수리는 회복·보호막 재사용 시간 1.5초를 공유하며, 보호막은 중첩되거나 연장되지 않습니다. 데하가 긴급 수리로 바뀝니다. 긴급 수리의 기본 쿨타임은 스킬 종료 후 20초입니다. 무적 상태로 적 뒤로 빠르게 이동해 기본 8회 공격합니다. 한 번 타격할 때마다 공격력의 114%만큼 피해를 줍니다. 공격 횟수는 사용 시점의 공격 속도에 비례해 최대 16회까지 늘어납니다. 표적으로 삼을 수 있는 적이 1기 이상이면 사용할 수 있습니다. 최근 두 번의 공격에서 맞히지 않은 적 중 가장 가까운 적을 우선 공격합니다. 다른 표적이 없어 최근 두 번 안에 맞힌 적을 다시 공격하면 접목 가위의 추가 피해를 포함한 타격 피해가 70%로 줄어듭니다. 공격할 수 있는 적이 없으면 즉시 종료됩니다. 긴급 수리로 처치한 적은 4초간 아군이 되어 적을 공격한 뒤 사라집니다.'},
-    compass:{name:'길잡이 꽃술',description:'이동 속도 +5%. 날아가는 씨앗은 190px 안의 적에게 초당 최대 3.6라디안으로 휘어집니다.'},
+    compass:{name:'길잡이 꽃술',description:compassDescription({},0)},
     mirror:{name:'거울잎',description:'씨앗이 벽이나 장애물에 두 번까지 튕깁니다.'},
     prism:{name:'갈라진 수정',description:'씨앗이 처음 맞힌 적 뒤로 수정 파편 세 개를 퍼뜨립니다.'},
     ember:{name:'잿불 꽃씨',description:'공격마다 처음 맞힌 적 한 기를 3초간 불태웁니다. 기본 화상 피해는 3초간 공격력의 120%이며, 같은 적이 타는 동안 1.5초마다 20%씩 강해집니다(최대 60%). 다시 맞히면 지속시간이 갱신됩니다. 둘 이상이 불타면 화상 피해가 25% 줄어듭니다.'},
@@ -81,7 +90,7 @@ const ThornGrafts=(()=>{
       if(along>=0&&along<best&&Math.abs(x*dy-y*dx)<=e.r+3&&g.reaches(e)){target=e;best=along}
     }
     // Manually aimed homing shots still select a nearby enemy on launch.
-    if(g.inventory.compass&&!g.inventory.prism)target=nearest(g,p,190*Temper.value(g,'compass')/100)||target;
+    if(g.inventory.compass&&!g.inventory.prism)target=nearest(g,p,homingReach*Temper.value(g,'compass')/100)||target;
     return {target};
   }
   function aimAndFire(g,aim,paused){
@@ -238,7 +247,7 @@ const ThornGrafts=(()=>{
       if(distance(p,b)<9&&b.travel>.06){b.life=0;return}
       setAngle(b,angleTo(b,p));
     }else if(b.follow){
-      const target=nearest(g,b,190*Temper.value(g,'compass')/100,b.hit);if(target){const {current,diff}=steer(b,angleTo(b,target)),limit=(b.small?5:3.6)*Temper.value(g,'compass')/100*(b.attack.scale||1)*dt;setAngle(b,current+Math.max(-limit,Math.min(limit,diff)))}
+      const target=nearest(g,b,homingReach*Temper.value(g,'compass')/100,b.hit);if(target){const {current,diff}=steer(b,angleTo(b,target)),limit=(b.small?5:3.6)*Temper.value(g,'compass')/100*(b.attack.scale||1)*dt;setAngle(b,current+Math.max(-limit,Math.min(limit,diff)))}
     }
     if(b.curve&&!b.returning){
       const delta=b.curve*(b.travel<.20?1:-1)*dt;
@@ -292,7 +301,8 @@ const ThornGrafts=(()=>{
     Attack.updateBurns(g,dt);
     g.traces=g.traces.filter(t=>(t.life-=dt)>0);
   }
-  function describe(relics,bag,key){
+  function describe(relics,bag,key,rank=0){
+    if(key==='compass')return compassDescription(bag,rank);
     if(key==='atk06'&&bag.toolbox)return '공구함 정면 70도 안에서 가장 가까운 적 한 기를 직접 흡입합니다. 한 번에 세 차례 피해를 주며, 흡입을 유지할수록 피해가 증가합니다. 적이 근접 범위를 벗어나거나 엄폐물에 가리면 끊깁니다.';
     if(Field.rules[key]&&bag.toolbox)return '정면 70도 공구함 타격에 유물 효과가 적용됩니다. '+relics[key].description;
     const forms=Field.keys(bag);

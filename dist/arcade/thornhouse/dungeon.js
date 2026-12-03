@@ -2,6 +2,13 @@
 const ThornDungeon = (() => {
   const DIRS=[{x:0,y:-1},{x:1,y:0},{x:0,y:1},{x:-1,y:0}];
   const NORMAL_ROOM_LIMIT=25;
+  // A metre is the horizontal span of one floor brick in world coordinates.
+  const TILE_WIDTH=34;
+  function formatMeters(distance){
+    const meters=distance/TILE_WIDTH;
+    const rounded=Number(meters.toFixed(2));
+    return (Math.abs(rounded-meters)>1e-9?'약 ':'')+rounded+'m';
+  }
   const isBossRoom=room=>['mini','mid','boss'].includes(room.type);
   const FLOORS=[
     {name:'유리온실',label:'지상',guardian:'접목지기',rooms:['햇살이 바랜 회랑','묘목 창고','깨진 유리방','장미 재배실','덩굴 정원']},
@@ -167,6 +174,6 @@ const ThornDungeon = (() => {
     if(room.type==='rest')room.drops.push({kind:'well',x:240,y:150});
     return props;
   }
-  return {DIRS,FLOORS,NORMAL_ROOM_LIMIT,isBossRoom,seeded,shuffled,distances,newFloor,finishBranch,furnish};
+  return {DIRS,FLOORS,NORMAL_ROOM_LIMIT,TILE_WIDTH,formatMeters,isBossRoom,seeded,shuffled,distances,newFloor,finishBranch,furnish};
 })();
 if(typeof module!=='undefined')module.exports=ThornDungeon;

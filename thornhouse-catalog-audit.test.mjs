@@ -3,10 +3,11 @@ import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {loadThornhouse, buyTestEngraving} from './scripts/thornhouse-test-engine.mjs';
 
-const {Run, relics, roster, equipment, grafts, smith, market, books, trinkets, engravings} = loadThornhouse(`({
+const {Run, relics, roster, equipment, grafts, smith, market, books, trinkets, engravings, dungeon, mercenary} = loadThornhouse(`({
   Run: ThornGame.Run, relics: ThornGame.RELICS, roster: ThornSurvivors.roster,
   equipment: ThornEquipment, grafts: ThornGrafts, smith: ThornSmith,
-  market: ThornMarket, books: ThornBooks, trinkets: ThornTrinkets, engravings: ThornEngravings
+  market: ThornMarket, books: ThornBooks, trinkets: ThornTrinkets, engravings: ThornEngravings,
+  dungeon: ThornDungeon, mercenary: ThornMercenary
 })`);
 
 function start(character = 'gardener') {
@@ -42,6 +43,30 @@ test('every inventory entry has its own visible name, effect and usable artwork'
     }
   }
   assert.equal(ids.size, 190);
+});
+
+test('world distances use one brick per metre across tooltips, fusions and forge ranks', () => {
+  assert.equal(dungeon.TILE_WIDTH, 34);
+  assert.equal(dungeon.formatMeters(34), '1m');
+  assert.equal(dungeon.formatMeters(68), '2m');
+  assert.equal(dungeon.formatMeters(10), '약 0.29m');
+  const descriptions = [
+    ...Object.values(relics).map(item => item.description),
+    ...grafts.active(Object.fromEntries(Object.keys(relics).map(id => [id, 1]))).map(pair => pair.description),
+    ...mercenary.sections().map(([,body]) => body)
+  ];
+  for (const id of Object.keys(relics)) {
+    descriptions.push(grafts.describe(relics, {toolbox:1}, id, 3));
+    const atMax = passives.liveDescription(id, 3);
+    if (atMax) descriptions.push(atMax);
+  }
+  for (const text of descriptions) assert.doesNotMatch(text, /[0-9.]\s*px|픽셀/i);
+  assert.match(relics.atk10.description, /약 0\.29m 이상/);
+  assert.match(relics.roseSword.description, /반경 약 1\.06m/);
+  assert.match(mercenary.sections().map(([,body]) => body).join(' '), /반경 약 0\.65m/);
+  assert.match(grafts.describe(relics, {}, 'compass', 3), /7\.6m/);
+  assert.match(grafts.describe(relics, {toolbox:1}, 'compass', 3), /0\.24m/);
+  assert.match(grafts.describe(relics, {toolbox:1,prism:1}, 'compass', 3), /1\.76m/);
 });
 
 test('each obtainable relic reaches its pickup limit and all three quoted smith upgrades', () => {

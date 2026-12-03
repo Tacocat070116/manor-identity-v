@@ -1,5 +1,7 @@
 'use strict';
 const ThornAttackExpansion=(()=>{
+  const {formatMeters}=typeof module==='undefined'?ThornDungeon:require('./dungeon.js');
+  const pinReleaseDistance=10;
   const tau=2*Math.PI;
   const rules={};
   // The shape supplies the toolbox grip and trail material. Timing, geometry and contacts
@@ -16,7 +18,7 @@ const ThornAttackExpansion=(()=>{
   weapon('atk07','장의사의 줄자','줄을 적 너머로 풀었다가 거둡니다. 줄을 거두는 순간만 피해를 주며, 멀리서 맞힐수록 강합니다.','ribbon','loop','#e0d6ae',204,5,.52);
   weapon('atk08','벌집 밀랍틀','겨눈 적 주위에 육각형 밀랍틀을 1초간 세웁니다. 틀의 안쪽은 비어 있고, 테두리에 닿은 적은 한 번 베입니다.','rake','gear','#e9d598',162,3,1);
   weapon('atk09','은빛 편자','회전하는 편자가 날아갑니다. 편자가 적의 일반 탄환을 한 발 받으면 탄환이 사라지고 이번 편자의 타격이 35% 강해집니다.','sickle','loop','#bcccef',183,6,.5);
-  weapon('atk10','봉제용 시침핀','첫 적의 그림자에 핀을 박습니다. 1.2초 안에 적이 그 자리를 열 픽셀 벗어나면 핀이 뽑히며 한 번 더 찌릅니다.','fork','blade','#ead8f5',176,4,.40);
+  weapon('atk10','봉제용 시침핀','첫 적의 그림자에 핀을 박습니다. 1.2초 안에 적이 그 자리를 ' + formatMeters(pinReleaseDistance) + ' 이상 벗어나면 핀이 뽑히며 한 번 더 찌릅니다.','fork','blade','#ead8f5',176,4,.40);
   weapon('atk11','철제 문빗장','무거운 빗장이 첫 적을 밀어붙입니다. 일반 적이 벽이나 장애물에 걸려 밀리지 않은 거리만큼 충돌 피해가 커집니다.','lance','gear','#b8d5df',129,7,.38);
   weapon('atk12','등대의 차광판','차광판을 열어 좁은 빛 한 줄기로 좌우를 훑습니다. 같은 방향에 선 적은 앞의 적에게 가려집니다.','lance','star','#c5e9f5',203,3,.42);
   weapon('atk13','모래성 삽','낮게 삽날을 휘두릅니다. 부술 수 있는 장애물에 삽날이 닿으면 흙을 뜹니다. 다음 삽질은 흙을 던져 착지 지점의 적들을 덮칩니다.','whip','blade','#dbcdac',145,6,.43);
@@ -30,7 +32,7 @@ const ThornAttackExpansion=(()=>{
 
   const recipes=[
     {a:'atk02',b:'atk07',lead:'atk02',name:'눈금 다림추',description:'적에게 뻗은 줄자의 끝에 심추가 떨어집니다. 줄을 걸고 물러설수록 낙하 지점의 피해가 커집니다. 심추가 떨어질 때까지의 거리를 사용합니다.'},
-    {a:'atk10',b:'atk18',lead:'atk10',name:'옆솔기 쐐기',description:'시침핀이 그림자에 쐐기처럼 박힙니다. 1.2초 안에 적이 핀이 박힌 방향의 옆으로 열 픽셀 벗어나면 쐐기가 벌어지며 강하게 찌릅니다.'},
+    {a:'atk10',b:'atk18',lead:'atk10',name:'옆솔기 쐐기',description:'시침핀이 그림자에 쐐기처럼 박힙니다. 1.2초 안에 적이 핀이 박힌 방향의 옆으로 ' + formatMeters(pinReleaseDistance) + ' 이상 벗어나면 쐐기가 벌어지며 강하게 찌릅니다.'},
     {a:'atk05',b:'atk12',lead:'atk12',name:'추시계 등대',description:'진자가 차광판을 움직여 좁은 빛줄기를 좌우로 훑습니다. 가운데를 지날 때 빛이 강해지고, 앞의 적이 뒤의 적을 가립니다. 다음 빛은 반대쪽에서 출발합니다.'},
     {a:'atk08',b:'atk03',lead:'atk08',name:'벌집 봉인',description:'육각 틀의 테두리에 닿은 적에게 밀랍이 묻습니다. 틀이 남아 있는 동안 그 적이 안쪽 중심까지 들어오면 봉인이 닫혀 공격력의 55%만큼 한 번 더 피해를 줍니다.'},
     {a:'atk15',b:'atk09',lead:'atk15',name:'편자 물수제비',description:'편자가 세 번 튀어 오릅니다. 도약 중 일반 탄환을 한 발 받아내면 다음 착지의 반경이 두 배로 넓어지고 피해가 35% 증가합니다.'},
@@ -337,7 +339,7 @@ const ThornAttackExpansion=(()=>{
       const dx=e.x-s.foot.x,dy=e.y-s.foot.y,v=unit(s.angle);
       const gap=s.crossPin?Math.abs(dx*v.y-dy*v.x):Math.hypot(dx,dy);
       showHead(g,s,at(s.foot,1,-1),api);
-      if(gap>=10){
+      if(gap>=pinReleaseDistance){
         const power=s.crossPin?s.power/s.cast.mainScale*s.cast.partnerRatio*.87:s.power*.54;
         hit(g,e,power*s.scale,s.cast.attack,'pattern');s.finished=true;
       }else if(s.latchAge>=1.2)s.finished=true;
