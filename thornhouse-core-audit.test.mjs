@@ -91,3 +91,30 @@ test('dash shears only mark enemies the character actually grazes around stone c
   near(behindStone.hp, hp);
   near(exposed.hp, hp - game.attackPower - 1);
 });
+
+test('emotion release starts its cooldown when either ten-second zone ends', () => {
+  for (const [roll, kind] of [[.25, 'joy'], [.75, 'sorrow']]) {
+    for (const rank of [0, 3]) {
+      const game = runWith('mime', 'brokenMask');
+      game.smithRanks.brokenMask = rank;
+      game.rng = () => roll;
+      assert.ok(game.dash());
+      assert.equal(game.roomEmotion, kind);
+      near(game.emotion.until - game.clock, 10);
+      near(game.player.dashCD, 0);
+      assert.equal(game.dash(), false);
+
+      // The frame crosses the zone boundary by 10 ms.
+      game.clock = game.emotion.until - .02;
+      game.step(.03);
+      assert.equal(game.emotion, null);
+      const cooldown = 15 - .5 * rank;
+      near(game.player.dashCD, cooldown - .01);
+      for (let i = 0; i < Math.round(cooldown * 100) - 2; i++) game.step(.01);
+      near(game.player.dashCD, .01);
+      assert.equal(game.dash(), false);
+      game.step(.01);
+      assert.ok(game.dash());
+    }
+  }
+});

@@ -20,7 +20,7 @@ const ThornCoreTempering=(()=>{
     vial:spec('유물이 더하는 최대 체력','칸',1,.25),
     toolbox:spec('긴급 수리 1회 타격 피해 (공격력 비례)','%',108,5.4),
     perfume:spec('분신 공격 피해','%',75,6),
-    brokenMask:spec('감정 방출 기본 쿨타임','초',17.5,-.5),
+    brokenMask:spec('감정 구역 종료 후 기본 쿨타임','초',15,-.5),
     hood:spec('7초 무피격 회복량 (추가 공격력 비례)','%',4,.4)
   };
   const reflectionReach=spec('반사 전류의 탐색 거리 배율','%',100,12);

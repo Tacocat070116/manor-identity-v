@@ -204,8 +204,9 @@
  const gatePositions=[[240,23],[461,150],[240,277],[19,150]];
  function fastHUD(){
    const p=game.player,active=!!game.perfumeUntil,ability=abilityName(game.inventory);
-   const remaining=active?Math.max(0,game.perfumeUntil-game.clock):p.dashCD;
-   const cd=remaining>0?remaining.toFixed(1)+'초':'준비',caption=game.repair?'수리 중':active?'잔향':remaining>0?cd:ability;
+   const effectUntil=game.emotion?.until||game.perfumeUntil;
+   const remaining=effectUntil?Math.max(0,effectUntil-game.clock):p.dashCD;
+   const cd=remaining>0?remaining.toFixed(1)+'초':'준비',caption=game.repair?'수리 중':game.emotion?'구역 지속':active?'잔향':remaining>0?cd:ability;
    const zone=game.roomEmotion;
    const skill=zone?(zone==='joy'?'기쁨 구역':'슬픔 구역'):active?'잔향 지속':ability;
    if($('skill-name').textContent!==skill)$('skill-name').textContent=skill;
@@ -216,7 +217,7 @@
    hintBox.hidden=!hint;
    const toolName=nearSmith?'대장장이':nearJar?'항아리':'공구';if($('tool').textContent!==toolName)$('tool').textContent=toolName;
    const needsTargets=game.inventory.toolbox&&!game.repair&&p.dashCD<=0&&!ThornRepair.enoughTargets(game);
-   const status=zone?Math.max(0,game.emotion.until-game.clock).toFixed(1)+'초':game.repair?game.repair.beat+' / 12':needsTargets?'적 3기 필요':cd;
+   const status=game.repair?game.repair.beat+' / 12':needsTargets?'적 3기 필요':cd;
    if($('dash-text').textContent!==status)$('dash-text').textContent=status;
    if($('dash').textContent!==caption)$('dash').textContent=caption;
    $('dash').disabled=active||!!game.emotion||!!game.repair||!!needsTargets||p.dashCD>0;

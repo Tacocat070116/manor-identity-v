@@ -853,6 +853,14 @@
         "공격 유물 교체 시 장착한 마법서의 효과가 유지되도록 수정하고, 귀로의 서 교체 시 탄환이 추가로 관통하는 문제 해결"
       ],
       "announcement": "pending"
+    },
+    {
+      "date": "2026-12-03",
+      "scope": "thornhouse-mime-emotion-cooldown",
+      "summary": [
+        "무언극 아티스트의 감정 방출은 기쁨·슬픔 구역이 끝난 뒤부터 기본 쿨타임 15초가 시작되도록 변경"
+      ],
+      "announcement": "pending"
     }
   ]
 }
