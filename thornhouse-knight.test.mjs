@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
 const {Run,K}=loadThornhouse('({Run:ThornGame.Run,K:ThornKnight})');
@@ -67,4 +68,14 @@ test('final-room victory persists through settlement and automatic heart return'
   const g=game();g.floor=2;g.room.type='boss';g.room.clear=false;const boss=spawn(g,40);boss.type='boss';boss.summoned=2;
   g.dash();g.dash();g.damage(boss,100);until(g,6.9);assert.equal(g.phase,'play');near(g.player.hp,3);
   until(g,7);near(g.player.hp,4);assert.equal(g.guardians,1);until(g,8.02);assert.equal(g.phase,'won');assert.equal(g.guardians,1);
+});
+
+test('Knight art uses the same native sprite, motion and portrait grids as the other survivors',()=>{
+  for(const [suffix,width,height] of [['',26,26],['-motion',208,52],['-portrait',64,64]]){
+    for(const name of ['gardener','perfumer','mercenary','mime','knight']){
+      const file=name+suffix+'.png';
+      const png=readFileSync(new URL('./dist/arcade/thornhouse/art/'+file,import.meta.url));
+      assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[width,height],file);
+    }
+  }
 });

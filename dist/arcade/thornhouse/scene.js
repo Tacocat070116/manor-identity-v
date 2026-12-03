@@ -6,7 +6,7 @@ const ThornScene=(()=>{
   const poseCount=8;
   const heroes=Object.keys(gait),sprites={};
   const knightArt=new Set(['knight','knight-motion','knight-portrait']);
-  const artUrl=id=>'art/'+id+'.png'+(knightArt.has(id)?'?v=richard1':'');
+  const artUrl=id=>'art/'+id+'.png'+(knightArt.has(id)?'?v=01205b38f716':'');
   const courtSheets=['mini','mid','main'].flatMap(rank=>['boss-'+rank+'-court','fx-'+rank+'-court']);
   for(const id of [...courtSheets,...heroes,...heroes.map(id=>id+'-motion'),'shop-jar','greenhouse-smith','coin','guardian-regalia','heart','bloom','spark','menagerie','champions','toolbox']){
     const im=new Image();im.src=artUrl(id);sprites[id]=im;
