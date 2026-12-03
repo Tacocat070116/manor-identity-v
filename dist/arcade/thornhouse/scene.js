@@ -3,7 +3,7 @@ const ThornScene=(()=>{
   const {W,H,seeded}=ThornGame;
   // An eight-pose running cycle advances with ground travel; idle poses use the game clock.
   const gait={knight:{stride:51,idle:2.4},gardener:{stride:48,idle:2.3},perfumer:{stride:56,idle:2.8},mercenary:{stride:45,idle:2.1},mime:{stride:53,idle:2.6}};
-  const poseCount=8;
+  const poseCount=8,survivorCell=26;
   const heroes=Object.keys(gait),sprites={};
   const knightArt=new Set(['knight','knight-motion','knight-portrait']);
   const artUrl=id=>'art/'+id+'.png'+(knightArt.has(id)?'?v=01205b38f716':'');
@@ -34,13 +34,12 @@ const ThornScene=(()=>{
   }
   function survivor(c,hero,x,y,pose,face,red=false){
     const sheet=imageFor(hero+'-motion',red);
-    const cellSize=sheet.height/2;
-    if(!cellSize||!Number.isInteger(cellSize)||sheet.width!==cellSize*poseCount||sheet.complete===false){
-      sprite(c,hero,x,y,29,29,face<0,red);return;
+    if(sheet.complete===false||sheet.width!==survivorCell*poseCount||sheet.height!==survivorCell*2){
+      sprite(c,hero,x,y,survivorCell,survivorCell,face<0,red);return;
     }
-    const column=pose%poseCount,row=Math.floor(pose/poseCount);
+    const column=pose%poseCount,row=Math.floor(pose/poseCount),half=survivorCell/2;
     c.save();c.translate(Math.round(x),Math.round(y));if(face<0)c.scale(-1,1);
-    c.drawImage(sheet,column*cellSize,row*cellSize,cellSize,cellSize,-14,-14,29,29);c.restore();
+    c.drawImage(sheet,column*survivorCell,row*survivorCell,survivorCell,survivorCell,-half,-half,survivorCell,survivorCell);c.restore();
   }
   function smith(c,station,time){
     const sheet=sprites['greenhouse-smith'];
