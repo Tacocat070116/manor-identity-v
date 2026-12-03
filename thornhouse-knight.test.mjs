@@ -71,7 +71,7 @@ test('final-room victory persists through settlement and automatic heart return'
 });
 
 test('Knight art uses the same native sprite, motion and portrait grids as the other survivors',()=>{
-  for(const [suffix,width,height] of [['',26,26],['-motion',208,52],['-portrait',64,64]]){
+  for(const [suffix,width,height] of [['',28,28],['-motion',224,56],['-portrait',64,64]]){
     for(const name of ['gardener','perfumer','mercenary','mime','knight']){
       const file=name+suffix+'.png';
       const png=readFileSync(new URL('./dist/arcade/thornhouse/art/'+file,import.meta.url));

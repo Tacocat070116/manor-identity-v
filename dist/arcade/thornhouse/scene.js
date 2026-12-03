@@ -3,9 +3,12 @@ const ThornScene=(()=>{
   const {W,H,seeded}=ThornGame;
   // An eight-pose running cycle advances with ground travel; idle poses use the game clock.
   const gait={knight:{stride:51,idle:2.4},gardener:{stride:48,idle:2.3},perfumer:{stride:56,idle:2.8},mercenary:{stride:45,idle:2.1},mime:{stride:53,idle:2.6}};
-  const poseCount=8,survivorCell=26;
+  const poseCount=8,survivorCell=28;
+  // Full-body frames extend upward from the existing ground contact point.
+  const survivorCenterY=-1;
   const heroes=Object.keys(gait),sprites={};
-  const artUrl=id=>'art/'+id+'.png?v=3b12de08cda2';
+  const survivorArt=new Set(heroes.flatMap(hero=>[hero,hero+'-motion']));
+  const artUrl=id=>'art/'+id+'.png?v='+(survivorArt.has(id)?'bc9c07d5f43f':'3b12de08cda2');
   const courtSheets=['mini','mid','main'].flatMap(rank=>['boss-'+rank+'-court','fx-'+rank+'-court']);
   for(const id of [...courtSheets,...heroes,...heroes.map(id=>id+'-motion'),'shop-jar','greenhouse-smith','coin','guardian-regalia','heart','bloom','spark','menagerie','champions','toolbox']){
     const im=new Image();im.src=artUrl(id);sprites[id]=im;
@@ -34,10 +37,10 @@ const ThornScene=(()=>{
   function survivor(c,hero,x,y,pose,face,red=false){
     const sheet=imageFor(hero+'-motion',red);
     if(sheet.complete===false||sheet.width!==survivorCell*poseCount||sheet.height!==survivorCell*2){
-      sprite(c,hero,x,y,survivorCell,survivorCell,face<0,red);return;
+      sprite(c,hero,x,y+survivorCenterY,survivorCell,survivorCell,face<0,red);return;
     }
     const column=pose%poseCount,row=Math.floor(pose/poseCount),half=survivorCell/2;
-    c.save();c.translate(Math.round(x),Math.round(y));if(face<0)c.scale(-1,1);
+    c.save();c.translate(Math.round(x),Math.round(y)+survivorCenterY);if(face<0)c.scale(-1,1);
     c.drawImage(sheet,column*survivorCell,row*survivorCell,survivorCell,survivorCell,-half,-half,survivorCell,survivorCell);c.restore();
   }
   function smith(c,station,time){
