@@ -8,9 +8,10 @@ const ThornScene=(()=>{
   const survivorCenterY=-1;
   const heroes=Object.keys(gait),sprites={};
   const survivorArt=new Set(heroes.flatMap(hero=>[hero,hero+'-motion']));
-  const artUrl=id=>'art/'+id+'.png?v='+(survivorArt.has(id)?'bc9c07d5f43f':'3b12de08cda2');
+  const worldArt=new Set(['menagerie','champions','guardian-regalia','boss-mini-court','boss-mid-court','boss-main-court','greenhouse-smith','shop-jar','root-bud']);
+  const artUrl=id=>'art/'+id+'.png?v='+(survivorArt.has(id)?'bc9c07d5f43f':worldArt.has(id)?'e8267614dc57':'3b12de08cda2');
   const courtSheets=['mini','mid','main'].flatMap(rank=>['boss-'+rank+'-court','fx-'+rank+'-court']);
-  for(const id of [...courtSheets,...heroes,...heroes.map(id=>id+'-motion'),'shop-jar','greenhouse-smith','coin','guardian-regalia','heart','bloom','spark','menagerie','champions','toolbox']){
+  for(const id of [...courtSheets,...heroes,...heroes.map(id=>id+'-motion'),'shop-jar','greenhouse-smith','coin','guardian-regalia','heart','bloom','root-bud','spark','menagerie','champions','toolbox']){
     const im=new Image();im.src=artUrl(id);sprites[id]=im;
   }
   function rect(c,x,y,w,h,ink){c.fillStyle=ink;c.fillRect(Math.round(x),Math.round(y),w,h)}
@@ -94,9 +95,9 @@ const ThornScene=(()=>{
   }
   const royalSizes={mini:56,mid:66,boss:84};
   const heraldry=[
-    {shadow:'#3e3437',metal:'#a48466',light:'#e5c392'},
-    {shadow:'#30383e',metal:'#8e8980',light:'#d5c0a3'},
-    {shadow:'#40313b',metal:'#a47680',light:'#e9afb1'}
+    {metal:'#a48466',light:'#e5c392'},
+    {metal:'#8e8980',light:'#d5c0a3'},
+    {metal:'#a47680',light:'#e9afb1'}
   ];
   function courtBody(c,e,y,t,red){
     const id=e.court,sheet=imageFor('boss-'+(id.rank==='boss'?'main':id.rank)+'-court',red);
@@ -143,21 +144,40 @@ const ThornScene=(()=>{
     const size=royalSizes[e.type],summons=Math.max(0,1-e.age/.68);
     return {size,summons,x:e.x,y:e.y+size*.18,width:size*(.31+.1*summons)};
   }
+  // Draw each stepped band once so translucent rows leave the floor joints visible.
+  function footprint(c,x,y,width,height,ink){
+    const left=Math.round(x-width/2),top=Math.round(y-height/2),inset=Math.max(1,Math.round(width*.16));
+    rect(c,left+inset,top,width-inset*2,1,ink);
+    rect(c,left,top+1,width,height-2,ink);
+    rect(c,left+inset,top+height-1,width-inset*2,1,ink);
+  }
+  function contactShadow(c,x,y,width,height,hover=false){
+    footprint(c,x+2,y+1,width,height,hover?'#191b272e':'#191b2740');
+    const core=Math.max(3,Math.round(width*(hover?.45:.68)));
+    rect(c,x-core/2,y,core,hover?1:Math.max(1,Math.floor(height/3)),hover?'#1f202b1c':'#1f202b54');
+  }
+  function enemyShadow(c,e,x,y){
+    const size=royalSizes[e.type],hover=e.profile?.gait==='fly';
+    if(size)contactShadow(c,x,y+e.r,Math.round(size*.65),Math.round(size*.13),hover);
+    else contactShadow(c,x,y+e.r,hover?11:15,hover?3:5,hover);
+  }
   function groundShadows(c,game){
-    c.save();
-    for(const b of game.beds)rect(c,b.x-1,b.y+3,b.w+2,b.h,'#2b2b36');
-    for(const item of game.room.drops)rect(c,item.x-5,item.y+4,10,2,'#38333d');
-    for(const e of game.enemies){
-      if(royalSizes[e.type]&&!(e.court?.index>=0)){
-        const {x,y,width,size}=royalFootprint(e);
-        c.globalAlpha=.64;c.fillStyle=heraldry[game.floor].shadow;
-        c.beginPath();c.ellipse(x,y,width,4+size*.04,0,0,Math.PI*2);c.fill();
-        c.globalAlpha=1;
+    for(const b of game.beds){
+      const x=b.x+b.w/2,y=b.y+b.h;
+      if(b.kind==='crate'){
+        rect(c,b.x+2,b.y+1,b.w,b.h+1,'#191b2740');
+        rect(c,b.x+1,y,b.w-1,2,'#1f202b54');
+      }else{
+        const width=b.kind==='pot'?b.w-3:b.kind==='root'?b.w-1:b.w+1;
+        contactShadow(c,x,y-1,width,b.kind==='root'?4:6);
       }
-      rect(c,e.x-e.r,e.y+e.r-1,e.r*2,3,'#2d2d39');
     }
-    rect(c,game.player.x-8,game.player.y+7,16,3,'#2d2b34');
-    c.restore();
+    if(game.room.jar)contactShadow(c,game.room.jar.x,game.room.jar.y+9,22,5);
+    if(game.room.smith)contactShadow(c,game.room.smith.x,game.room.smith.y,35,5);
+    for(const item of game.room.drops)contactShadow(c,item.x,item.y+5,item.kind==='relic'?13:9,3,true);
+    for(const e of game.enemies)enemyShadow(c,e,e.x,e.y);
+    for(const a of game.repairAllies||[])enemyShadow(c,a.body,a.x,a.y);
+    contactShadow(c,game.player.x,game.player.y+8,16,5);
   }
   // Boss regalia stays close to the body. Only the separate attack warning projects into the room.
   function royalPresence(c,e,floor,t){
@@ -252,7 +272,7 @@ const ThornScene=(()=>{
   function background(game){
     const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
     const c=canvas.getContext('2d');c.imageSmoothingEnabled=false;
-    const room=game.room,r=seeded(room.seed),boss=room.type==='boss';
+    const room=game.room,r=seeded(room.seed),grain=seeded(room.seed^0x54b930),boss=room.type==='boss';
     const tiles=[['#44434b','#45454d','#49474e','#42434a'],['#34484d','#384b50','#3b4e53','#35464e'],['#463c43','#4a4047','#423b42','#4d4148']][game.floor];
     rect(c,0,0,W,H,'#292a32');
     for(let row=0;row<20;row++){
@@ -262,6 +282,10 @@ const ThornScene=(()=>{
         rect(c,x+1,y+1,33,16,color);rect(c,x+2,y+1,31,1,'#55515a');rect(c,x+1,y+2,1,14,'#4e4c54');
         if(r()>.82){const lx=x+3+r()*14;path(c,[[lx,y+1],[lx+3,y+5],[lx+2,y+8],[lx+6,y+11]],'#383a43')}
         for(let n=0;n<5;n++)rect(c,x+3+r()*26,y+3+r()*11,1+Math.floor(r()*3),1,r()>.5?'#4d4c53':'#404149');
+        if(grain()<.28){
+          const sx=x+5+Math.floor(grain()*23);
+          rect(c,sx,y+14,4,1,'#20243130');rect(c,sx+3,y+13,2,1,'#c4b5bd17');
+        }
       }
     }
     if(game.floor===0){
@@ -273,12 +297,16 @@ const ThornScene=(()=>{
       const a=i*Math.PI/4, cx=240,cy=150;
       const rot=(s,t)=>[cx+Math.cos(a)*s-Math.sin(a)*t,cy+(Math.sin(a)*s+Math.cos(a)*t)*.7];
       path(c,[rot(3,0),rot(18,4),rot(32,0),rot(18,-4),rot(3,0)],'#6c636a');
+      const [tipX,tipY]=rot(35,0);rect(c,tipX,tipY,2,1,'#9b8a8b85');
     }
     }else if(game.floor===1){
       // Grated water channels sit flush with the walkable stone.
       for(const y of [67,219]){
         rect(c,15,y,450,9,'#283d44');rect(c,15,y,450,1,'#6b7a79');
         for(let x=18;x<464;x+=8){rect(c,x,y+1,2,7,'#5a6b71');if(r()>.5)rect(c,x+3,y+4,3,1,'#6d8c87')}
+        for(let x=34;x<460;x+=48){
+          rect(c,x,y+1,2,1,'#89918b');rect(c,x+3,y+6,4,1,'#47636a');rect(c,x+6,y+5,2,1,'#78948f');
+        }
       }
       for(let i=0;i<22;i++){const x=22+r()*430,y=32+r()*232;rect(c,x,y,5+r()*8,1,'#66807d')}
     }else{
@@ -287,6 +315,10 @@ const ThornScene=(()=>{
         const points=[[x,y]];for(let j=0;j<5;j++){x+=r()*13-5;y+=r()*11-3;points.push([x,y])}
         path(c,points,'#615052');path(c,points.map(([x,y])=>[x+1,y+1]),'#37333c');
         if(i%4===0)path(c,[points[1],[points[1][0]-5,points[1][1]-6],[points[1][0]-12,points[1][1]-6]],'#6f5d59');
+        if(i%3===0){
+          const [bx,by]=points[3];
+          rect(c,bx-2,by-1,3,1,'#786463');rect(c,bx-4,by-2,2,1,'#66575a');
+        }
       }
     }
     rect(c,0,0,W,22,'#252731');rect(c,0,H-15,W,15,'#272832');
@@ -299,6 +331,8 @@ const ThornScene=(()=>{
       rect(c,x,2,23,16,'#262935');path(c,[[x+2,17],[x+2,8],[x+11,1],[x+20,8],[x+20,17]],'#8a7b8e');
       path(c,[[x+3,16],[x+3,9],[x+11,3],[x+19,9],[x+19,16]],boss?'#87657d':'#74768c',true);
       rect(c,x+10,3,2,14,'#3c3d4b');rect(c,x+2,11,18,2,'#414150');
+      rect(c,x+6,8,1,2,'#aca2b1');rect(c,x+7,7,2,1,'#9894a6');
+      rect(c,x+12,13,6,1,'#626475');rect(c,x+2,17,19,1,'#625c6a');
       path(c,[[x,23],[x+20,23],[x+53,65],[x+39,67]],'#d2bfee09',true);
     }
     for(const x of [0,W-13]){
@@ -329,20 +363,34 @@ const ThornScene=(()=>{
       path(c,[[x,y+5],[x+5,y-3],[x+w-8,y-4],[x+w,y+3],[x+w-2,y+h],[x+3,y+h]],'#68616a',true);
       path(c,[[x+3,y+6],[x+7,y],[x+w-10,y-2],[x+w-4,y+4],[x+w-11,y+7]],'#8d8388',true);
       path(c,[[x+2,y+h-3],[x+12,y+h-3],[x+15,y+7],[x+22,y+5]],'#494751');
+      rect(c,x+7,y+1,6,1,'#a29798');rect(c,x+6,y+2,2,1,'#979095');
+      rect(c,x+w-10,y+9,4,1,'#5d5762');rect(c,x+w-7,y+8,2,1,'#817981');
+      rect(c,x+5,y+h-2,5,1,'#5c5661');
     }else if(b.kind==='crate'){
       rect(c,x,y-3,w,h+3,'#685451');rect(c,x+2,y-2,w-4,h-2,'#9a7963');
       for(let i=3;i<w-2;i+=5)rect(c,x+i,y,1,h-3,'#6e5854');
       path(c,[[x+2,y+h-3],[x+w-3,y]],'#c29e7f');path(c,[[x+2,y+h-2],[x+w-3,y+1]],'#b38e75');
       rect(c,x,y-3,w,3,'#c1a284');rect(c,x,y+h-4,w,3,'#82645b');
+      for(const px of [x+2,x+w-4]){
+        rect(c,px,y-2,2,1,'#776763');rect(c,px,y-2,1,1,'#a0998b');
+        rect(c,px,y+h-3,1,1,'#544a4d');
+      }
+      rect(c,x+6,y+4,1,4,'#b08a70');rect(c,x+7,y+7,1,2,'#866858');
+      rect(c,x+w-8,y+h-8,1,3,'#ad876c');
       if(b.content==='relic'){rect(c,x+w/2-2,y+6,4,4,'#e8cc91');rect(c,x+w/2-1,y+5,2,6,'#f4dba3')}
     }else if(b.kind==='pot'){
       path(c,[[x,y],[x+w,y],[x+w-3,y+h-2],[x+w-6,y+h],[x+4,y+h],[x+2,y+7]],'#a66f64',true);
       rect(c,x-1,y-2,w+2,4,'#d69e83');rect(c,x+2,y-2,w-4,1,'#745953');rect(c,x+4,y+4,2,5,'#cb9180');
       leaf(c,x+9,y-2,rand,true);
+      rect(c,x,y-1,4,1,'#e0b099');rect(c,x+w-5,y+2,4,1,'#885e58');
+      rect(c,x+w-5,y+5,2,4,'#94665d');rect(c,x+w-6,y+9,2,3,'#94665d');
+      rect(c,x+5,y+h-2,w-11,1,'#ba8272');
     }else{
       rect(c,x,y+1,w,h-1,'#534c4e');
       for(let i=0;i<20;i++){const xx=x+rand()*(w-5),yy=y+3+rand()*(h-5);
-        path(c,[[xx,yy+2],[xx+3,yy-3],[xx+7,yy-1]],'#998677');leaf(c,xx+2,yy+1,rand)}
+        path(c,[[xx,yy+2],[xx+3,yy-3],[xx+7,yy-1]],'#998677');leaf(c,xx+2,yy+1,rand);
+        if(i%5===0){rect(c,xx+2,yy-2,2,1,'#b09a87');rect(c,xx+4,yy-1,2,1,'#8b9681')}
+      }
     }
     if(b.hp<b.max){path(c,[[x+w*.5,y],[x+w*.38,y+5],[x+w*.57,y+9],[x+w*.42,y+h]],'#392f37');rect(c,x+3,y+h-2,4,2,'#d4ad89')}
   }
@@ -740,6 +788,7 @@ const ThornScene=(()=>{
     rect(c,-20,-11,40,22,'#292630');rect(c,-16,-11,32,21,clear?'#151c24':'#48414b');
     for(const s of [-1,1]){
       rect(c,s<0?-22:17,-10,5,22,'#766a74');rect(c,s<0?-22:17,8,5,2,'#a18b92');
+      const edge=s<0?-21:18;rect(c,edge,-7,2,1,'#988591');rect(c,edge+1,3,2,1,'#5c535f');
     }
     if(clear){
       const tint='#b5bba0';const off=Math.floor(t*2)%2;
@@ -851,7 +900,7 @@ const ThornScene=(()=>{
     c.save();c.globalAlpha=Math.min(.78,(a.until-t)*3);
     if(e.court?.index>=0)courtBody(c,e,y,t,false);
     else if(e.type==='boss')guardian(c,e,g.floor,y,false);
-    else if(e.type==='bud')sprite(c,'bloom',e.x,y,25);
+    else if(e.type==='bud')sprite(c,'root-bud',e.x,y,25);
     else creature(c,e,e.x,y,false);
     c.restore();
   }
@@ -862,7 +911,7 @@ const ThornScene=(()=>{
       if(e.court?.index>=0)courtBody(c,e,e.y-4+bob,t,red);
       else if(e.profile&&e.type!=='bud')creature(c,e,e.x,e.y-4+bob,red);
       else if(e.type==='boss')guardian(c,e,game.floor,e.y-4+bob,red);
-      else sprite(c,'bloom',e.x,e.y-4+bob,25,undefined,false,red);
+      else sprite(c,'root-bud',e.x,e.y-4+bob,25,undefined,false,red);
     };
     drawEnemy(false);
     if(e.flash>0){c.globalAlpha=.82*e.flash/.19;drawEnemy(true)}
