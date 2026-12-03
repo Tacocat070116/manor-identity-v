@@ -1058,14 +1058,18 @@ const ThornScene=(()=>{
   function playerBody(c,game,pose,still){
     const p=game.player,t=game.clock;
     if(p.invul>0&&!still&&p.hurtFlash<=0&&Math.floor(t*13)%2)c.globalAlpha=.58;
-    survivor(c,game.character,p.x,p.y-4,pose,p.face);
+    const signaling=game.airRaid&&t-game.airRaid.start<ThornMercenary.lead;
+    if(signaling)ThornMercenaryEffects.signalPose(c,game,pose,false,survivor,still);
+    else survivor(c,game.character,p.x,p.y-4,pose,p.face);
     c.globalAlpha=1;
     if(p.ward>0){
       c.save();c.strokeStyle='#b8dcff';c.lineWidth=1.4;c.beginPath();c.ellipse(p.x,p.y-3,13,15,0,0,Math.PI*2);c.stroke();c.restore();
     }
     if(p.hurtFlash>.32&&!still&&p.hitTone==='health'){
       c.globalAlpha=.63*(p.hurtFlash-.32)/.16;
-      survivor(c,game.character,p.x,p.y-4,pose,p.face,true);c.globalAlpha=1;
+      if(signaling)ThornMercenaryEffects.signalPose(c,game,pose,true,survivor,still);
+      else survivor(c,game.character,p.x,p.y-4,pose,p.face,true);
+      c.globalAlpha=1;
     }
     if(p.toolTime>0){
       c.save();c.translate(Math.round(p.x),Math.round(p.y));c.rotate(p.toolAngle+.6-p.toolTime*6);
@@ -1076,50 +1080,6 @@ const ThornScene=(()=>{
     const key={well:'heart',heart:'heart',shard:'spark',relic:'bloom',coin:'coin'}[item.kind];
     const size=item.kind==='relic'?23:item.kind==='well'?19:13;
     sprite(c,key,item.x,item.y-3+Math.sin(t*3+item.x)*1.7,size);
-  }
-  function airSupport(c,g,t,still){
-    const raid=g.airRaid,r=ThornMercenary.radius;
-    if(!raid&&!g.airFlashes.length)return;
-    c.save();
-    if(raid){
-      const age=t-raid.start,progress=age/ThornMercenary.duration;
-      if(age<.55){
-        c.strokeStyle='#a8bf934d';c.setLineDash([4,5]);c.strokeRect(raid.left,raid.top,raid.right-raid.left,raid.bottom-raid.top);c.setLineDash([]);
-      }
-      rect(c,raid.x-2,raid.y-2,4,3,'#84613d');rect(c,raid.x-1,raid.y-5,2,4,'#ffe1a4');
-      for(let i=0;i<3;i++){
-        const u=(i/3+(still?0:t*.7))%1;
-        rect(c,raid.x+Math.sin(u*5)*2,raid.y-5-u*14,2,2,'#c9c9a08a');
-      }
-      if(age<.35)rect(c,raid.x-1,raid.y-5-age*68,2,4,'#fff0a4');
-      const x=raid.right+18-progress*(raid.right-raid.left+36),y=Math.max(16,raid.top-8);
-      path(c,[[x-13,y],[x-8,y-2],[x-2,y-2],[x+3,y-9],[x+6,y-9],[x+4,y-2],[x+10,y-1],[x+12,y-4],[x+14,y-4],[x+13,y+1],[x+6,y+2],[x+8,y+7],[x+5,y+7],[x-1,y+2],[x-10,y+2]],'#82968c',true);
-      rect(c,x-10,y-1,11,1,'#ced5b8');rect(c,x-6,y-2,4,2,'#92c8cb');rect(c,x+3,y-7,2,2,'#e3c48d');
-      for(let i=raid.landed;i<raid.warned;i++){
-        const b=raid.bombs[i],u=Math.max(0,Math.min(1,(t-b.warnAt)/ThornMercenary.lead));
-        c.strokeStyle='#e4c688';c.lineWidth=1;c.setLineDash([3,3]);
-        c.beginPath();c.arc(b.x,b.y,r-.5,0,Math.PI*2);c.stroke();c.setLineDash([]);
-        // Keep all four countdowns visible when successive bombs mark the same enemy.
-        let inside=0;
-        for(let j=raid.landed;j<i;j++){
-          const prior=raid.bombs[j];
-          if(Math.hypot(b.x-prior.x,b.y-prior.y)<3)inside++;
-        }
-        c.strokeStyle='#fff1bd';c.beginPath();c.arc(b.x,b.y,r-2-inside*2,-Math.PI/2,-Math.PI/2+2*Math.PI*u);c.stroke();
-        rect(c,b.x-2,b.y,5,1,'#ecc491');rect(c,b.x,b.y-2,1,5,'#ecc491');
-        if(!still){rect(c,b.x+4*(1-u),b.y-22*(1-u)-3,2,4,'#cdb891')}
-      }
-    }
-    for(const b of g.airFlashes){
-      const u=Math.max(0,Math.min(1,(t-b.at)/.28));c.globalAlpha=(1-u)*.8;
-      c.strokeStyle='#ffcb8a';c.beginPath();c.arc(b.x,b.y,still?r-1:4+(r-4)*Math.min(1,u*2),0,Math.PI*2);c.stroke();
-      rect(c,b.x-2,b.y-2,4,4,'#fff2be');
-      for(let i=0;i<5;i++){
-        const a=i*2.4+b.index,d=5+(still?5:u*12);
-        rect(c,b.x+Math.cos(a)*d,b.y+Math.sin(a)*d,2,2,i%2?'#eac08a':'#b6aa9488');
-      }
-    }
-    c.restore();
   }
   class Painter{
     constructor(canvas){this.c=canvas.getContext('2d');this.c.imageSmoothingEnabled=false;this.current=null;this.trail=[];this.lastPoint=null}
@@ -1132,6 +1092,7 @@ const ThornScene=(()=>{
       if(room.smith)merchantMarkings(c,room.smith,true);
       if(room.jar)merchantMarkings(c,room.jar,false);
       groundShadows(c,game);
+      ThornMercenaryEffects.floor(c,game,still);
       ThornKnightEffects.hall(c,game,still);
       emotionStage(c,game,t);
       ThornSurvival.draw(c,game);
@@ -1186,7 +1147,7 @@ const ThornScene=(()=>{
       for(const image of doubles)perfumeMist(c,image,t);
       const weaponHeads=ThornRelicEffects.trails(c,game);
       for(const swing of game.swings||[])toolboxSwing(c,swing);
-      airSupport(c,game,t,still);
+      ThornMercenaryEffects.warnings(c,game,still);
       ThornKnightEffects.action(c,game,still,survivor);
       ThornRelicEffects.tips(c,weaponHeads,t);
       for(const mark of game.defeatMarks){

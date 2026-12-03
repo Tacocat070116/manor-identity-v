@@ -1,10 +1,10 @@
 'use strict';
 const ThornMercenary=(()=>{
-  const duration=6,count=27,precision=9,lead=.7,radius=22,interval=(duration-lead)/(count-1),recovery=4.5,epsilon=1e-8;
+  const duration=6,count=27,precision=9,lead=.7,radius=22,interval=(duration-lead)/(count-1),recovery=4.5,afterglow=1.4,epsilon=1e-8;
   const summary='녹색 두건을 얻으면 최대 체력이 2칸 늘고 체력을 2칸 회복합니다. 체력이 초록색 굳은 의지로 표시되며, 데하가 지원 요청으로 변경됩니다.';
   function sections(cd=20){return [
     ['굳은 의지','살아 있는 적이 남은 방에서 4.5초 동안 체력 피해를 받지 않으면 ¼칸을 회복하며, 이후에도 4.5초마다 반복합니다. 적의 공격이나 자신의 폭격으로 실제 체력이 줄면 처음부터 다시 셉니다. 완전히 막은 피해는 시간을 초기화하지 않습니다. 체력이 가득 차면 회복을 저장하지 않으며, 방을 이동하거나 전투가 끝나면 대기시간이 초기화됩니다.'],
-    ['지원 요청 — 쿨타임 '+cd+'초','현재 위치에 신호탄을 쏩니다. 전투기가 오른쪽에서 왼쪽으로 지나가며 신호탄 주위 280×120px 구역을 6초 동안 총 27회 폭격합니다. 처음 9회는 구역 안의 적을 겨냥하며, 표적이 없거나 이후 18회에는 무작위 위치에 떨어집니다. 착탄 0.7초 전에 표시된 위치는 고정됩니다. 이동과 일반 공격은 계속되며 쿨타임은 공습 종료부터 시작됩니다. 방을 떠나면 남은 공습이 취소됩니다.'],
+    ['지원 요청 — 쿨타임 '+cd+'초','녹색 신호탄을 쏘면, 폭격기가 신호탄 높이에서 방의 오른쪽 끝부터 왼쪽 끝까지 가로지릅니다. 포격 구역은 방의 가로 전체와 신호탄 위아래 60px입니다. 6초 동안 총 27회 폭격합니다. 처음 9회는 구역 안에서 직전 표적을 제외한 적을 무작위로 겨냥합니다. 다른 표적이 없으면 그 한 발은 무작위 지점에 떨어집니다. 이후 18회도 무작위 지점을 포격합니다. 착탄 0.7초 전에 표시된 위치는 고정됩니다. 이동과 일반 공격은 계속되며 쿨타임은 공습 종료부터 시작됩니다. 방을 떠나면 남은 공습이 취소됩니다.'],
     ['폭발과 화상','각 폭탄은 반경 22px 안의 적에게 공격력의 25% 피해를 줍니다. 실제 피해를 입은 적은 3초 동안 초당 공격력의 10%에 해당하는 화상 피해를 받습니다. 0.5초마다 공격력의 5%가 적용됩니다. 다시 맞으면 화상의 지속시간만 갱신됩니다.'],
     ['아군 오폭 주의','자신의 폭발 안에서는 하트 ¼칸의 고정 기본 피해를 받습니다. 자기 폭격으로는 화상을 입지 않습니다. 오폭은 최소 0.6초 간격으로 적용되며 적의 공격에 대한 피격 무적을 주지 않습니다.']
   ]}
@@ -17,14 +17,15 @@ const ThornMercenary=(()=>{
   function warn(g,raid){
     const index=raid.warned++,at=raid.start+index*interval;
     const {left,right,top,bottom}=raid;
-    const candidates=index<precision?g.enemies.filter(e=>e.hp>0&&!e.shield&&e.x>=left&&e.x<=right&&e.y>=top&&e.y<=bottom):[];
+    const candidates=index<precision?g.enemies.filter(e=>e.id!==raid.lastTargetId&&e.hp>0&&!e.shield&&e.x>=left&&e.x<=right&&e.y>=top&&e.y<=bottom):[];
     const target=candidates.length?candidates[Math.floor(g.rng()*candidates.length)]:null;
+    raid.lastTargetId=target?.id??null;
     const x=target?target.x:left+g.rng()*(right-left),y=target?target.y:top+g.rng()*(bottom-top);
     raid.bombs.push({index,x,y,warnAt:at,at:at+lead,aimed:!!target});
   }
   function start(g){
     const {x,y}=g.player;
-    const raid={x,y,start:g.clock,end:g.clock+duration,left:Math.max(19,x-140),right:Math.min(461,x+140),
+    const raid={x,y,face:g.player.face,start:g.clock,end:g.clock+duration,left:19,right:461,lastTargetId:null,
       top:Math.max(26,y-60),bottom:Math.min(278,y+60),warned:0,landed:0,bombs:[]};
     g.airRaid=raid;warn(g,raid);g.event('supportCall');
   }
@@ -62,7 +63,7 @@ const ThornMercenary=(()=>{
         if(raid.landed===count)finish(g,raid.end);
       }
     }
-    g.airFlashes=g.airFlashes.filter(b=>g.clock-b.at<.28);
+    g.airFlashes=g.airFlashes.filter(b=>g.clock-b.at<afterglow);
   }
   function recover(g,dt){
     if(!g.inventory.hood||g.player.hp<=0||!g.enemies.some(e=>e.hp>0)){g.combatHealAt=null;return}
@@ -72,6 +73,6 @@ const ThornMercenary=(()=>{
     const p=g.player;
     if(p.hp<p.max){p.hp=Math.min(p.max,p.hp+.25);g.event('willHeal')}
   }
-  return {duration,lead,radius,recovery,summary,sections,init,clear,start,tick,recover};
+  return {duration,lead,radius,recovery,afterglow,summary,sections,init,clear,start,tick,recover};
 })();
 if(typeof module!=='undefined')module.exports=ThornMercenary;
