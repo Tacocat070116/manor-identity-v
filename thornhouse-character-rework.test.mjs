@@ -335,7 +335,7 @@ test('one call lands 9 aimed and 18 random bombs on fixed simulation deadlines, 
     g.phase = phase; g.step(2); near(g.clock, clock); near(raid.bombs[0].at,fireAt);
   }
   g.phase = 'play'; assert.equal(g.dash(), false); near(g.hareUntil,2.5);
-  near(g.player.dashTime,0); near(raid.x,240); assert.ok(g.player.x<raid.x);
+  near(g.player.dashTime,0); near(raid.x,240); near(g.player.x,raid.x);
   // Render stalls can cross many event deadlines in a single scheduler update.
   for (const time of [.69,.7,1.51,2.82,4.77,5.99,6]) {
     g.clock = time; Mercenary.tick(g);
@@ -458,12 +458,52 @@ test('all bombs share a fixed quarter-heart hit every 0.6 seconds; standing outs
   near(g.player.hp,g.player.max);
 });
 
-test('normal attacks and spellbook still fire on their original cadence and the call itself adds no volleys',()=>{
+test('the flare locks walking and firing on the activation frame, then resumes the held direction at 0.7s',()=>{
+  const g=merc(),p=g.player;target(g,310);p.shoot=0;
+  g.step(.01,{dash:true,x:-1,ax:1});
+  const {x,y,face}=g.airRaid,volley=p.volley;
+  near(x,240);near(y,150);near(p.x,x);assert.equal(volley,0);assert.equal(p.moving,false);
+  advance(g,.68,{x:1,ax:-1});near(p.x,x);near(p.y,y);assert.equal(p.face,face);
+  assert.equal(p.volley,0);assert.equal(g.attackTarget,null);
+  g.phase='paused';g.step(1,{x:1});g.phase='play';
+  g.step(.013,{y:1});near(p.y,y);assert.equal(p.volley,0);
+  g.step(.027,{y:1});near(p.x,x);near(p.y,y+g.movementSpeed*.020);
+  assert.equal(p.volley,1);assert.equal(p.moving,true);assert.equal(impacts(g).length,1);
+  advance(g,.04);near(p.y,y+g.movementSpeed*.020);
+});
+
+test('a held exit direction cannot change rooms during the flare pose',()=>{
+  const g=merc(),room=g.room,p=g.player;
+  const dir=Object.keys(room.doors)[0];
+  const [x,y,dx,dy]=[[240,26,0,-1],[461,150,1,0],[240,278,0,1],[19,150,-1,0]][dir];
+  p.x=x;p.y=y;room.clear=true;g.dash();
+  advance(g,.69,{x:dx,y:dy});
+  assert.equal(g.room,room);near(p.x,x);near(p.y,y);
+  advance(g,.04,{x:dx,y:dy});assert.notEqual(g.room,room);assert.equal(g.airRaid,null);
+});
+
+test('a running water stream or glass straw stops during signaling and reacquires after release',()=>{
+  for(const weapon of ['field01','atk06']){
+    const g=merc(weapon),p=g.player,e=target(g,288);p.shoot=0;
+    advance(g,.03);assert.ok(p.volley>0);
+    const hp=e.hp,volley=p.volley;assert.ok(g.dash());
+    advance(g,.69);near(e.hp,hp);assert.equal(p.volley,volley);assert.equal(g.waterStream,null);
+    assert.ok(!g.patternStrokes.some(s=>s.weapon===weapon));near(p.x,240);
+    advance(g,1.1);assert.ok(p.volley>volley);
+  }
+});
+
+test('normal attacks and spellbook resume on their original cadence after the flare, without banking volleys',()=>{
   const normal=merc('bookEcho'),bombing=merc('bookEcho');
   for(const g of [normal,bombing]){
     target(g,318);g.rng=()=>0;g.player.shoot=0;
   }
-  bombing.dash();advance(normal,5);advance(bombing,5);
+  bombing.dash();advance(bombing,.69);
+  assert.equal(bombing.player.volley,0);assert.equal(bombing.bookQueue.length,0);
+  // Start both attack clocks with a ready weapon on the first unlocked frame.
+  advance(bombing,.01);advance(normal,.01);
+  assert.equal(bombing.player.volley,1);near(bombing.player.shoot,normal.player.shoot);
+  advance(normal,4.3);advance(bombing,4.3);
   assert.ok(normal.player.volley>1);assert.equal(bombing.player.volley,normal.player.volley);
   assert.equal(bombing.bolts.length,normal.bolts.length);
   assert.equal(bombing.bookQueue.length,normal.bookQueue.length);

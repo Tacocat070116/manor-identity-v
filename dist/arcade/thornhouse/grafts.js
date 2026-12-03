@@ -86,8 +86,8 @@ const ThornGrafts=(()=>{
     if(g.inventory.compass&&!g.inventory.prism)target=nearest(g,p,190*Temper.value(g,'compass')/100)||target;
     return {target};
   }
-  function aimAndFire(g,aim,dashing){
-    if(dashing){Field.stopWater(g);g.attackTarget=null;return}
+  function aimAndFire(g,aim,paused){
+    if(paused){Field.stopWater(g);g.attackTarget=null;return}
     const p=g.player;
     if(g.waterStream){
       const current=Field.plan(g,aim,'field01');

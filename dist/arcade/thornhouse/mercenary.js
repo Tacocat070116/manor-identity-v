@@ -4,11 +4,15 @@ const ThornMercenary=(()=>{
   const summary='녹색 두건을 얻으면 최대 체력이 2칸 늘고 체력을 2칸 회복합니다. 체력이 초록색 굳은 의지로 표시되며, 데하가 지원 요청으로 변경됩니다.';
   function sections(cd=20){return [
     ['굳은 의지','살아 있는 적이 남은 방에서 4.5초 동안 체력 피해를 받지 않으면 ¼칸을 회복하며, 이후에도 4.5초마다 반복합니다. 적의 공격이나 자신의 폭격으로 실제 체력이 줄면 처음부터 다시 셉니다. 완전히 막은 피해는 시간을 초기화하지 않습니다. 체력이 가득 차면 회복을 저장하지 않으며, 방을 이동하거나 전투가 끝나면 대기시간이 초기화됩니다.'],
-    ['지원 요청 — 쿨타임 '+cd+'초','녹색 신호탄을 쏘면, 폭격기가 신호탄 높이에서 방의 오른쪽 끝부터 왼쪽 끝까지 가로지릅니다. 포격 구역은 방의 가로 전체와 신호탄 위아래 60px입니다. 6초 동안 총 27회 폭격합니다. 처음 9회는 구역 안에서 직전 표적을 제외한 적을 무작위로 겨냥합니다. 다른 표적이 없으면 그 한 발은 무작위 지점에 떨어집니다. 이후 18회도 무작위 지점을 포격합니다. 착탄 0.7초 전에 표시된 위치는 고정됩니다. 이동과 일반 공격은 계속되며 쿨타임은 공습 종료부터 시작됩니다. 방을 떠나면 남은 공습이 취소됩니다.'],
+    ['지원 요청 — 쿨타임 '+cd+'초','신호총을 쏘는 0.7초 동안 이동과 일반 공격이 멈춥니다. 발사 동작이 끝나면 다시 움직이며 공격할 수 있습니다. 폭격기는 신호탄 높이에서 방의 오른쪽 끝부터 왼쪽 끝까지 가로지릅니다. 포격 구역은 방의 가로 전체와 신호탄 위아래 60px입니다. 6초 동안 총 27회 폭격합니다. 처음 9회는 구역 안에서 직전 표적을 제외한 적을 무작위로 겨냥합니다. 다른 표적이 없으면 그 한 발은 무작위 지점에 떨어집니다. 이후 18회도 무작위 지점을 포격합니다. 착탄 0.7초 전에 표시된 위치는 고정됩니다. 쿨타임은 공습 종료부터 시작됩니다. 방을 떠나면 남은 공습이 취소됩니다.'],
     ['폭발과 화상','각 폭탄은 반경 22px 안의 적에게 공격력의 25% 피해를 줍니다. 실제 피해를 입은 적은 3초 동안 초당 공격력의 10%에 해당하는 화상 피해를 받습니다. 0.5초마다 공격력의 5%가 적용됩니다. 다시 맞으면 화상의 지속시간만 갱신됩니다.'],
     ['아군 오폭 주의','자신의 폭발 안에서는 하트 ¼칸의 고정 기본 피해를 받습니다. 자기 폭격으로는 화상을 입지 않습니다. 오폭은 최소 0.6초 간격으로 적용되며 적의 공격에 대한 피격 무적을 주지 않습니다.']
   ]}
   function init(g){g.airRaid=null;g.airBurns=new Map();g.airFlashes=[];g.selfBlastReady=0;g.combatHealAt=null}
+  function signalRemaining(g,at=g.clock){
+    const left=g.airRaid?g.airRaid.start+lead-at:0;
+    return left>epsilon?left:0;
+  }
   function finish(g,at){
     if(!g.airRaid)return;
     g.airRaid=null;g.player.dashCD=Math.max(0,g.skillCooldown-(g.clock-at));
@@ -73,6 +77,6 @@ const ThornMercenary=(()=>{
     const p=g.player;
     if(p.hp<p.max){p.hp=Math.min(p.max,p.hp+.25);g.event('willHeal')}
   }
-  return {duration,lead,radius,recovery,afterglow,summary,sections,init,clear,start,tick,recover};
+  return {duration,lead,radius,recovery,afterglow,summary,sections,signalRemaining,init,clear,start,tick,recover};
 })();
 if(typeof module!=='undefined')module.exports=ThornMercenary;

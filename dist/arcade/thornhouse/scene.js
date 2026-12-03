@@ -1058,7 +1058,7 @@ const ThornScene=(()=>{
   function playerBody(c,game,pose,still){
     const p=game.player,t=game.clock;
     if(p.invul>0&&!still&&p.hurtFlash<=0&&Math.floor(t*13)%2)c.globalAlpha=.58;
-    const signaling=game.airRaid&&t-game.airRaid.start<ThornMercenary.lead;
+    const signaling=ThornMercenary.signalRemaining(game)>0;
     if(signaling)ThornMercenaryEffects.signalPose(c,game,pose,false,survivor,still);
     else survivor(c,game.character,p.x,p.y-4,pose,p.face);
     c.globalAlpha=1;

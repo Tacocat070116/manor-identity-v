@@ -260,6 +260,8 @@ const ThornGame=(()=>{
       const p=this.player;
       if(this.phase==='play'&&this.inventory.hood){
         if(this.airRaid||p.dashCD>0)return false;
+        const siphon=Field.activeSiphon(this,p);
+        if(siphon)siphon.finished=true;
         Mercenary.start(this);Market.ability(this);Survival.ability(this);return true;
       }
       if(this.phase==='play'&&this.inventory.honorSword){
@@ -729,9 +731,10 @@ const ThornGame=(()=>{
       if(p.ward&&p.wardUntil<=this.clock+1e-8){p.ward=0;this.event('leech')}
       p.toolCD=Math.max(0,p.toolCD-dt);p.toolTime=Math.max(0,p.toolTime-dt);
       p.invul=Math.max(0,p.invul-dt);p.hurtFlash=Math.max(0,(p.hurtFlash||0)-dt);p.shoot-=dt;
-      if(!this.repair&&(v.x||v.y)&&p.dashTime<=0){p.dx=v.x;p.dy=v.y;if(v.x)p.face=Math.sign(v.x)}
+      if(!this.repair&&(v.x||v.y)&&p.dashTime<=0&&!Mercenary.signalRemaining(this)){p.dx=v.x;p.dy=v.y;if(v.x)p.face=Math.sign(v.x)}
       if(input.dash)this.dash();if(input.tool)this.tool();if(this.phase!=='play')return;
-      p.moving=!!(v.x||v.y);
+      const signaling=Mercenary.signalRemaining(this)>0;
+      p.moving=!signaling&&!!(v.x||v.y);
       const repairing=!!this.repair,dashing=p.dashTime>0||repairing;
       if(repairing){p.moving=true;Repair.step(this,dt)}else if(dashing){
         const travel=Math.min(dt,p.dashTime)*278*.70;
@@ -748,19 +751,22 @@ const ThornGame=(()=>{
             p.dashHits.clear();
           }
         }
-      }else{
-        const speed=this.movementSpeed;this.move(p,v.x*speed*dt,v.y*speed*dt,6);
+      }else if(!signaling){
+        const moveTime=Math.max(0,dt-Mercenary.signalRemaining(this,this.clock-dt));
+        const distance=this.movementSpeed*moveTime;
+        this.move(p,v.x*distance,v.y*distance,6);
       }
       if(this.character==='perfumer')Survivors.recordPerfumeMovement(this,this.clock-dt,this.clock,startX,startY);
       this.velocity={x:dt?cap((p.x-startX)/dt,-100,100):0,y:dt?cap((p.y-startY)/dt,-100,100):0};
       Utility.tick(this,dt);Survival.tick(this,dt);
-      if(this.phase!=='play'||(!repairing&&this.checkDoors(v)))return;
+      if(this.phase!=='play'||(!repairing&&!signaling&&this.checkDoors(v)))return;
       if(this.inventory.hood){
         Mercenary.tick(this);
         if(this.phase!=='play')return;
       }
       const aim={x:input.ax||0,y:input.ay||0};
-      Grafts.aimAndFire(this,aim,dashing);
+      const pauseAttacks=dashing||signaling;
+      Grafts.aimAndFire(this,aim,pauseAttacks);
       for(const e of this.enemies){
         const x=e.x,y=e.y;
         const rushing=e.charge>0||e.slide>0||e.cast?.motion||(e.wind>0&&e.action==='hop');
@@ -782,7 +788,7 @@ const ThornGame=(()=>{
       }
       if(this.phase!=='play')return;
       this.hazards=this.hazards.filter(h=>h.live>0);
-      Grafts.update(this,dt,overlaps,dashing);
+      Grafts.update(this,dt,overlaps,pauseAttacks);
       if(this.courtImpacts.length)this.courtImpacts=this.courtImpacts.filter(f=>this.clock-f.at<.2);
       const hostileCount=this.hostile.length,royal=hostileCount&&this.enemies.find(e=>e.court);
       for(let i=0;i<hostileCount;i++){
