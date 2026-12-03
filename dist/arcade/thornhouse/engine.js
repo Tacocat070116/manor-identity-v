@@ -584,9 +584,10 @@ const ThornGame=(()=>{
       if(Object.hasOwn(Engravings.catalog,key))return false;
       if(Object.hasOwn(Books.catalog,key))return Books.canTake(this,key);
       if(Object.hasOwn(Trinkets.catalog,key))return true;
-      if(characterRelics.has(key)&&Survivors.roster[this.character].exclusive!==key)return false;
-      const replacesDash=id=>id==='perfume'||id==='brokenMask'||id==='honorSword';
-      if((key==='shears'&&(this.inventory.perfume||this.inventory.brokenMask||this.inventory.honorSword))||(replacesDash(key)&&this.inventory.shears))return false;
+      const exclusive=Survivors.roster[this.character].exclusive;
+      if(characterRelics.has(key)&&exclusive!==key)return false;
+      // Emergency Repair still uses the shears during its charge.
+      if(exclusive!=='toolbox'&&((key==='shears'&&this.inventory[exclusive])||(key===exclusive&&this.inventory.shears)))return false;
       return Object.hasOwn(RELICS,key)&&key!=='seed'&&(this.inventory[key]||0)<RELICS[key].limit;
     }
     drawRelics({exclude=[],count=3,exclusiveChance=Math.min(1,count*characterPercent/relicPercent)}={}){

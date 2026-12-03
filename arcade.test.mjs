@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {encounters, shuffleEncounters, roundStages} from './dist/arcade-events.js';
 import {mountSurprise, encounterTiming} from './dist/arcade.js';
 import {mountArcade} from './dist/arcade-lobby.js';
+import {loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
 
 class Element {
  handlers=new Map();
@@ -77,6 +78,7 @@ test('game selection opens its guide before difficulty and supports returning af
  assert.match(x.root.innerHTML,/data-game="thornhouse"/);
  choose({game:'thornhouse'});
  assert.match(x.root.innerHTML,/가시온실 입장/);
+ for(const {name} of Object.values(loadThornhouse('ThornSurvivors.roster')))assert.ok(x.root.innerHTML.includes(name),name);
  assert.ok(x.root.innerHTML.includes('href="./arcade/thornhouse/"'));
  const gamePage=new URL('./dist/arcade/thornhouse/index.html',import.meta.url);
  const gameHTML=readFileSync(gamePage,'utf8');

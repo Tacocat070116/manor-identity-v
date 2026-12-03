@@ -1,4 +1,4 @@
-import {loadFeature} from './feature-loader.js?v=a35a7e20b6c9';
+import {loadFeature} from './feature-loader.js?v=e626a9ec399f';
 import './typography.js?v=1f2b416d86f0';
 import {tournamentRelations,observedDetails,expandTournamentDetails,characterEvidence,contextEvidence,summaryEvidence,evidenceDetail} from './compendium-model.js?v=9e3ed7876027';
 import {mountNavigation} from './navigation.js?v=d2f36fe32cec';

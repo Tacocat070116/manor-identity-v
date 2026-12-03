@@ -299,6 +299,15 @@ function recordHits(game) {
   return hits;
 }
 
+test('relic drafts exclude dash-only shears with the green hood in either acquisition order', () => {
+  for (const [owned, other] of [['hood', 'shears'], ['shears', 'hood']]) {
+    const g = arena('mercenary', owned);
+    assert.equal(g.canChoose(other), false);
+    assert.ok(!g.drawRelics({count:200, exclusiveChance:1}).includes(other));
+  }
+  assert.ok(arena('gardener', 'toolbox').canChoose('shears'));
+});
+
 test('green hood grants hearts once and normal forge ranks shorten only the end cooldown', () => {
   const g = arena('mercenary', 'vial'), p = g.player;
   p.hp = .25;
@@ -419,6 +428,30 @@ test('one landing deals one hit through cover and refreshes independent fire wit
   last.dash(); advance(last,7.69); late.x=19; late.y=90; advance(last,.01);
   near(1000-late.hp,.5); near(last.player.dashCD,20);
   advance(last,3); near(1000-late.hp,1.1); near(last.player.dashCD,17);
+});
+
+test('a delayed update keeps the burn cadence when a shell refreshes it just before expiry', () => {
+  function sample(times, lastHit) {
+    const g = merc(), enemy = target(g, 320);
+    const hits = recordHits(g);
+    g.dash();
+    const raid = g.airRaid;
+    // Fix the warned positions. Shell 12 lands just before the second hit expires,
+    // while shell 13 lands after expiry and must start a fresh half-second period.
+    raid.warned = 27;
+    raid.bombs = Array.from({length:27}, (_, index) => ({
+      index, at:.7 + index * 7 / 26,
+      x:[0, 1, lastHit].includes(index) ? enemy.x : 19, y:enemy.y
+    }));
+    for (const time of times) { g.clock = time; Mercenary.tick(g); }
+    assert.equal(hits.filter(h => h.source === 'airBlast').length, 3);
+    return hits.filter(h => h.source === 'airBurn').length;
+  }
+  const frames = Array.from({length:255}, (_, i) => (i + 1) / 60);
+  for (const [lastHit, ticks] of [[12, 7], [13, 6]]) {
+    assert.equal(sample(frames, lastHit), ticks);
+    assert.equal(sample([4.25], lastHit), ticks);
+  }
 });
 
 test('shield, existing invulnerability and self-hit interval are independent of enemy hits and no-hit healing',()=>{

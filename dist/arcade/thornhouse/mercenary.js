@@ -52,9 +52,11 @@ const ThornMercenary=(()=>{
     while(g.phase==='play'){
       const raid=g.airRaid,warning=raid&&raid.warned<count?raid.start+raid.warned*interval:Infinity;
       const bomb=raid?.bombs[raid.landed],landing=bomb?.at??Infinity;
+      // A pending landing can renew a burn before it expires, even on a late frame.
+      const through=Math.min(warning,landing,g.clock);
       let nextFire=Infinity,enemy;
       for(const [e,burn] of g.airBurns){
-        if(e.hp<=0||!g.enemies.includes(e)||burn.end+epsilon<Math.min(g.clock,burn.next)){g.airBurns.delete(e);continue}
+        if(e.hp<=0||!g.enemies.includes(e)||burn.end+epsilon<Math.min(through,burn.next)){g.airBurns.delete(e);continue}
         if(burn.next<=burn.end+epsilon&&burn.next<nextFire){nextFire=burn.next;enemy=e}
       }
       if(Math.min(warning,landing,nextFire)>g.clock+epsilon)break;
