@@ -962,6 +962,15 @@
         "전용 유물 각인 4종을 보상 추첨에서 제외하고 대장장이 100코인 구매로 전환하며 효과 조정"
       ],
       "announcement": "pending"
+    },
+    {
+      "date": "2026-12-03",
+      "scope": "thornhouse-knight-sword-engraving",
+      "summary": [
+        "명예의 검 각인 시 전당당 대결투 1회 추가, 7타 연격과 마지막 광역 휩쓸기 적용",
+        "대결투 한 타의 기사 공격력 계수를 140%에서 135%로 조정"
+      ],
+      "announcement": "pending"
     }
   ]
 }

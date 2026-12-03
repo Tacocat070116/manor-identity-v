@@ -94,7 +94,7 @@
    return label+' · '+recipe.name+' ('+RELICS[recipe.a].name+' × '+RELICS[recipe.b].name+')';
  }
  function knightText(el,text){
-   const terms=/(명예의 검|풍요의 전당|명예로운 심장|대결투|승부|7초|20초|1개|2개|1칸|6회|3%|기사 공격력의 140%)/g;
+   const terms=/(명예의 검|풍요의 전당|명예로운 심장|대결투|승부|장미 서약의 검|\d+(?:초|개|칸|회|타|px|%))/g;
    richText(el,text,terms);
  }
  function richText(el,text,terms){
@@ -108,7 +108,7 @@
  function swordDetails(parent){
    const panel=document.createElement('details');panel.className='honor-details';
    const summary=document.createElement('summary');summary.textContent='명예의 검 · 기술 상세';panel.append(summary);
-   for(const [title,body] of ThornKnight.sections.slice(1)){
+   for(const [title,body] of ThornKnight.details(engravings.active(game,'honorSword')).slice(1)){
      const head=document.createElement('strong'),para=document.createElement('p');
      head.textContent=title;knightText(para,body);panel.append(head,para);
    }
@@ -162,7 +162,7 @@
      const label=document.createElement('p');label.className='combo-note';label.textContent=fusionLabel(fusion);
      info.append(label);desc.textContent=ThornGrafts.describeCombo(game.inventory,fusion);
    }else desc.textContent=category==='relic'?(engraving?engravings.description(engraving,ThornCoreTempering.rank(game,selected)):relicDescription(selected)):ThornBooks.catalog[selected]?ThornBooks.description(selected,game.book.rank,game.inventory.toolbox):items[selected].description;
-   if(selected==='honorSword')knightText(desc,ThornKnight.sections[0][1]);
+   if(selected==='honorSword')knightText(desc,engraving?.description??ThornKnight.sections[0][1]);
    if(selected==='hood')braceText(desc,engraving?engravings.description(engraving,ThornCoreTempering.rank(game,selected)):ThornMercenary.summary);
    info.append(desc);if(selected==='hood')braceDetails(info,!!engraving);
    if(selected==='honorSword')swordDetails(info);
@@ -307,7 +307,7 @@
    const effectUntil=game.emotion?.until||game.perfumeUntil;
    const cooling=!hall&&!effectUntil&&!game.repair&&p.dashCD>0;
    const needsTargets=game.inventory.toolbox&&!game.repair&&!cooling&&!ThornRepair.enoughTargets(game);
-   const caption=game.rush?'제동 강타':hall?'대결투':game.repair?'수리 중':game.emotion?(game.emotion.kind==='joy'?'기쁨 구역':'슬픔 구역'):game.perfumeUntil?'잔향 보호':abilityName(game.inventory);
+   const caption=game.rush?'제동 강타':hall?(hall.engraving?'대결투 ×'+(hall.hearts+Number(hall.bonusDuel)):'대결투'):game.repair?'수리 중':game.emotion?(game.emotion.kind==='joy'?'기쁨 구역':'슬픔 구역'):game.perfumeUntil?'잔향 보호':abilityName(game.inventory);
    const remaining=game.rush?game.rush.end-game.clock:hall?hall.end-game.clock:effectUntil?effectUntil-game.clock:p.dashCD;
    const status=remaining>0?(Math.ceil(remaining*10-1e-8)/10).toFixed(1)+'초':game.repair?game.repair.beat+' / '+game.repair.strikeLimit:needsTargets?'표적 없음':'';
    if($('dash-caption').textContent!==caption)$('dash-caption').textContent=caption;
@@ -323,10 +323,10 @@
    syncHonorStock(hall,after&&game.clock-after.start<.32?after.unused:0);
    const disabled=game.phase!=='play'||cooling||!!effectUntil||!!game.repair||!!needsTargets;
    dashButton.disabled=disabled;
-   const unavailable=disabled||!!hall&&(!hall.hearts||!ThornKnight.activeHere(game)||!ThornKnight.target(game));
+   const unavailable=disabled||!!hall&&(!hall.hearts&&!hall.bonusDuel||!ThornKnight.activeHere(game)||!ThornKnight.target(game));
    dashButton.setAttribute('aria-disabled',String(unavailable));
    if(hall)dashButton.style.setProperty('--duel-angle',(360*(1-Math.min(1,remaining/ThornKnight.duration))).toFixed(2)+'deg');
-   const label=game.rush?'제동 강타 · 돌파 종료까지 '+status:hall?'대결투 · 명예로운 심장 '+hall.hearts+'개 · 정산까지 '+status:caption+' · '+(cooling?'재사용까지 ':'')+(status||'준비');
+   const label=game.rush?'제동 강타 · 돌파 종료까지 '+status:hall?caption+' · 명예로운 심장 '+hall.hearts+'개 · 정산까지 '+status:caption+' · '+(cooling?'재사용까지 ':'')+(status||'준비');
    if(dashButton.getAttribute('aria-label')!==label)dashButton.setAttribute('aria-label',label);
  }
  function fastHUD(){
@@ -599,9 +599,9 @@
    inner.append(tabs,list);
    if(kind==='engraving'){
      const q=ThornSmith.engravingOffer(game);
-     if(!q)list.textContent='명예의 검에는 각인이 없습니다.';
+     if(!q)list.textContent='이 전용 유물에는 각인이 없습니다.';
      else tradeRow(list,{engraved:true,name:q.name,image:q.id,effect:q.description,
-       change:items[q.base].name+' +'+q.rank+' · 강화 단계 계승',cost:q.cost,blocked:q.blocked,action:'각인',
+       change:q.base==='honorSword'?items[q.base].name:items[q.base].name+' +'+q.rank+' · 강화 단계 계승',cost:q.cost,blocked:q.blocked,action:'각인',
        onBuy:()=>{
          const bought=ThornSmith.engrave(game,q.id);
          if(bought){unlockAudio();tone(440,850,.23);syncHUD();syncInventory();fastHUD()}
@@ -735,9 +735,9 @@
      if(e.type==='hallDenied'){
        stock.classList.remove('honor-denied');void stock.offsetWidth;stock.classList.add('honor-denied');
      }
-     if(e.type==='hallPledge'){spendFlash(e.slot,'honor-pledge');tone(105,52,.17,.045)}
+     if(e.type==='hallPledge'){if(e.slot!==null)spendFlash(e.slot,'honor-pledge');tone(105,52,.17,.045)}
      if(e.type==='hallGuard'){spendFlash(e.slot,'honor-block');tone(1080,530,.12,.028,'triangle')}
-     if(e.type==='duelStrike'){const final=e.stage===5;tone(800+e.stage*100,final?275:410,.065,.018,'sawtooth');tone(final?2110:1500,980,final?.17:.065,.014,'triangle')}
+     if(e.type==='duelStrike'){const final=e.final;tone(800+e.stage*100,final?275:410,.065,.018,'sawtooth');tone(final?2110:1500,980,final?.17:.065,.014,'triangle')}
      if(e.type==='hallClose'){tone(1320,260,.14,.023,'sawtooth');tone(990,1480,.33,.021,'sine',.105);if(e.hit)tone(177,72,.19,.035,'triangle',.14)}
      if(e.type==='perfume')tone(600,840,.22,.025);
      if(e.type==='perfumeGuard'){syncHearts();tone(760,440,.19,.03);notify('잔향이 피해를 막았습니다.',1.3)}

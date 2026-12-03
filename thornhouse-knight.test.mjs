@@ -1,8 +1,8 @@
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
-import {loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
-const {Run,K,Field,Grafts,Attacks}=loadThornhouse('({Run:ThornGame.Run,K:ThornKnight,Field:ThornFieldRelics,Grafts:ThornGrafts,Attacks:ThornAttacks})');
+import {loadThornhouse,buyTestEngraving} from './scripts/thornhouse-test-engine.mjs';
+const {Run,K,Field,Grafts,Attacks,Smith}=loadThornhouse('({Run:ThornGame.Run,K:ThornKnight,Field:ThornFieldRelics,Grafts:ThornGrafts,Attacks:ThornAttacks,Smith:ThornSmith})');
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,`${a} != ${b}`);
 function game(){
   const g=new Run(173);g.start('knight');g.offers=['honorSword'];assert.ok(g.choose('honorSword'));
@@ -11,14 +11,14 @@ function game(){
 function spawn(g,hp,max=hp){const e=g.spawn('bud',300+g.enemies.length*10,150);Object.assign(e,{hp,max,baseMax:max,xp:0});return e}
 function until(g,t){while(g.phase==='play'&&g.clock<t-1e-8)g.step(Math.min(1/60,t-g.clock))}
 const strikes=g=>g.events.filter(e=>e.type==='duelStrike').length;
-test('only knight can take the sword; original dash works without it; no undesigned engraving or smith coefficient',()=>{
+test('only knight can take the sword; original dash works without it; no engraving offered as a reward',()=>{
   const other=new Run(1);other.start('gardener');assert.equal(other.canChoose('honorSword'),false);
   const g=new Run(1);g.start('knight');assert.ok(g.canChoose('honorSword'));g.phase='play';assert.ok(g.dash());assert.ok(g.player.dashTime>0);assert.ok(!g.hall);
   const k=game();assert.equal(k.canChoose('honorSword'),false);assert.equal(k.exclusiveOffer,undefined);
 });
 const left=g=>g.hall.hearts;
 function recorded(hp,attack,count,prior=0){
-  for(let i=0;i<count;i++)prior+=Math.max(0,hp-prior)*.03+attack*1.4;
+  for(let i=0;i<count;i++)prior+=Math.max(0,hp-prior)*.03+attack*1.35;
   return prior;
 }
 test('seven-second hall grants exactly two independent hearts even at fractional life, then starts a twenty-second cooldown',()=>{
@@ -171,4 +171,28 @@ test('Knight art uses the same native sprite, motion and portrait grids as the o
       assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[width,height],file);
     }
   }
+});
+
+test('engraving grants one attack-only use and three seven-hit duels; only the last hit sweeps',()=>{
+  const g=game();assert.ok(buyTestEngraving(g,Smith,'roseSword'));
+  const main=spawn(g,1500),nearby=spawn(g,200),edge=spawn(g,190),outside=spawn(g,180),shield=spawn(g,140),behind=spawn(g,150);
+  edge.x=main.x+43;outside.x=edge.x+.01;shield.shield=true;behind.x=main.x;behind.y+=32;
+  g.beds.push({x:main.x-5,y:main.y+12,w:10,h:5,hp:Infinity});
+  g.dash();assert.ok(g.dash());near(left(g),2);assert.ok(g.dash());assert.ok(g.dash());assert.equal(g.dash(),false);
+  until(g,.7);near(strikes(g),18);assert.equal(g.hall.records.size,1);
+  until(g,.82);near(strikes(g),21);near(g.hall.pledges.length,3);
+  near(g.hall.records.get(main).damage,recorded(1500,2,21));
+  for(const e of [nearby,edge]){near(g.hall.records.get(e).damage,recorded(e.hp,2,3));assert.ok(g.canBasicAttack(e))}
+  for(const e of [outside,behind,shield])assert.ok(!g.hall.records.has(e));
+  near(nearby.hp,200);g.damage(edge,999);assert.ok(edge.hp<=0);until(g,7);
+  near(main.hp,1500-recorded(1500,2,21));near(nearby.hp,200-recorded(200,2,3));
+  near(g.events.filter(e=>e.type==='duelStrike'&&e.final).length,3);
+});
+test('guards consume only the two hearts and the late bonus duel still finishes in the hall',()=>{
+  const g=game();assert.ok(buyTestEngraving(g,Smith,'roseSword'));g.dash();assert.equal(g.dash(),false);
+  const main=spawn(g,800),other=spawn(g,80);
+  for(let i=0;i<3;i++){g.player.invul=0;g.hurt('contact',main)}
+  near(left(g),0);near(g.player.hp,3);assert.ok(g.hall.bonusDuel);
+  until(g,6.99);assert.ok(g.dash());assert.equal(g.dash(),false);until(g,7);
+  near(strikes(g),7);near(main.hp,800-recorded(800,2,7));near(other.hp,80-recorded(80,2,1));near(g.player.dashCD,20);
 });

@@ -32,8 +32,8 @@ const ThornKnightEffects=(()=>{
   const openingRoses=[105,605,1205].map(perimeter);
   const rosesPerDuel=9;
   // Opposite edges get the same nine sprigs in the same order and at the same sizes.
-  const duelRoses=Array.from({length:ThornKnight.capacity},(_,duel)=>
-    Array.from({length:rosesPerDuel},(_,i)=>perimeter((48+(i*4%rosesPerDuel)*160+duel*720)%1440)));
+  const duelRoses=Array.from({length:ThornKnight.capacity+1},(_,duel)=>
+    Array.from({length:rosesPerDuel},(_,i)=>perimeter((48+(i*4%rosesPerDuel)*160+[0,720,40][duel])%1440)));
   function sprig(c,position,i,growth,late,turn=0){
     if(growth<=0)return;
     const [x,y]=position;
@@ -140,6 +140,10 @@ const ThornKnightEffects=(()=>{
     [-1.54,.32,-.45,.11,.99,-.25]
   ];
   function bladePoint(stage,t,r,side){
+    if(stage===6){
+      const angle=-.8+t*tau;
+      return [Math.cos(angle)*r,Math.sin(angle)*r];
+    }
     if(stage===2){
       const angle=-2.7+t*5.6;
       return [Math.cos(angle)*r,(Math.sin(angle)*.54-Math.cos(angle)*.23)*r];
@@ -214,11 +218,11 @@ const ThornKnightEffects=(()=>{
       c.setLineDash([]);if(!still)star(c,ox+dx*u,oy+dy*u,4);c.restore();
     }
     if(marked.size){for(const e of marked)targetMark(c,e,true,still,g.clock)}
-    else if(h.hearts>0){const next=ThornKnight.target(g);if(next)targetMark(c,next,false,still,g.clock)}
+    else if(h.hearts>0||h.bonusDuel){const next=ThornKnight.target(g);if(next)targetMark(c,next,false,still,g.clock)}
     c.restore();
   }
-  function strike(c,survivor,stage,r,u,still,side){
-    const finish=stage===5,tip=still?1:.24+.76*(1-Math.pow(1-clamp(u/.65),2));
+  function strike(c,survivor,stage,r,u,still,side,finish){
+    const tip=still?1:.24+.76*(1-Math.pow(1-clamp(u/.65),2));
     const fade=still?.68:1-clamp((u-.43)/.57);
     c.save();c.globalAlpha=fade;
     bladeTrail(c,stage,r,tip,side);
@@ -274,11 +278,12 @@ const ThornKnightEffects=(()=>{
           sword(c,origin.x+7,origin.y-3,.35,13+u*10);
         }
         for(const i of series.hits){
-          const delta=g.clock-(start+spacing*(i+1)),life=i===5?.44:.23;
+          const delta=g.clock-(start+spacing*(i+1)),finish=i===series.count-1,life=finish?.44:.23;
           if(delta<-.000001||delta>=life)continue;
           const u=clamp(delta/life);
-          c.save();c.translate(e.x,e.y-4);
-          strike(c,survivor,i,r,u,still,1);
+          const sweep=finish&&series.sweep;
+          c.save();c.translate(sweep?sweep.x:e.x,sweep?sweep.y:e.y-4);
+          strike(c,survivor,i,sweep?h.engraving.sweepRadius:r,u,still,1,finish);
           if(i===4)strike(c,survivor,i,r,u,still,-1);
           c.restore();
         }

@@ -2,6 +2,10 @@
 const ThornEngravings=(()=>{
   const cost=100;
   const catalog={
+    roseSword:{
+      base:'honorSword',name:'장미 서약의 검',beats:7,sweepRadius:36,
+      describe(){return `풍요의 전당마다 대결투를 1회 더 사용할 수 있습니다. 첫 대결투에는 명예로운 심장을 소비하지 않습니다. 대결투가 ${this.beats}타로 늘어나며, 마지막 타격은 결투 상대 주위 ${this.sweepRadius}px를 크게 휩쓸어 범위 안의 적마다 한 타분의 피해를 기록합니다. 전당이 끝날 때 함께 정산됩니다.`}
+    },
     paradiseToolbox:{
       base:'toolbox',name:'만개한 낙원의 공구함',repeatScale:.85,temperBase:135,temperStep:6,
       describe(value){return `기본 공구함의 근접 공격과 적중 회복·보호막을 유지합니다. 긴급 수리 한 타가 공격력의 ${value}% 피해를 줍니다. 적 한 기만 있어도 발동하며, 최근 두 타격의 대상과 겹치면 한 타 피해의 ${this.repeatScale*100}%를 줍니다. 공격 횟수는 공격 속도에 따라 8~16회입니다. 긴급 수리 도중에는 무적이며, 처치한 적은 4초간 아군이 됩니다. 기본 쿨타임은 스킬 종료 후 20초입니다.`}
@@ -20,7 +24,7 @@ const ThornEngravings=(()=>{
     }
   };
   const byBase=Object.fromEntries(Object.entries(catalog).map(([id,entry])=>[entry.base,id]));
-  function description(entry,rank=0){return entry.describe(entry.temperBase+entry.temperStep*rank)}
+  function description(entry,rank=0){return entry.temperBase===undefined?entry.describe():entry.describe(entry.temperBase+entry.temperStep*rank)}
   for(const [id,entry] of Object.entries(catalog)){
     entry.art=id;entry.limit=1;entry.category='character';entry.description=description(entry);
   }

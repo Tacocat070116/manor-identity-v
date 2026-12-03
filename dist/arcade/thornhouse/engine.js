@@ -381,7 +381,7 @@ const ThornGame=(()=>{
       this.victoryAfterWounds=false;this.phase='lost';this.event('end');return true;
     }
     isDuelTarget(enemy){
-      return this.hall?.room===this.room&&this.hall.records.has(enemy);
+      return this.hall?.room===this.room&&(this.hall.records.get(enemy)?.duels??0)>0;
     }
     canBasicAttack(enemy){
       return enemy.hp>0&&!enemy.shield&&!this.isDuelTarget(enemy);

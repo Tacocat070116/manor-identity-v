@@ -35,11 +35,6 @@ function near(actual, expected) {
 test('each forge engraving keeps the held relic and inherits its smith ranks', () => {
   for (const [character, hero] of Object.entries(roster)) {
     const game = begin(character), base = hero.exclusive, id = engravings.byBase[base];
-    if (character === 'knight') {
-      assert.equal(id, undefined);
-      assert.ok(!Object.keys(engravings.catalog).some(key => game.canChoose(key)));
-      continue;
-    }
     assert.equal(smith.engravingOffer(game).id, id);
     assert.ok(Object.keys(engravings.catalog).every(key => !game.canChoose(key)));
     game.smithRanks[base] = 2;
@@ -51,6 +46,7 @@ test('each forge engraving keeps the held relic and inherits its smith ranks', (
     assert.equal(game.canChoose(base), false);
     assert.ok(Object.keys(engravings.catalog).every(key => !game.canChoose(key)));
     const entry = engravings.catalog[id], quote = smith.options(game, 'relic').find(row => row.id === base);
+    if (base==='honorSword') {assert.equal(quote,undefined);continue}
     assert.equal(quote.name, entry.name);
     assert.equal(quote.rank, 2);
     near(quote.before, entry.temperBase + 2 * entry.temperStep);
@@ -99,7 +95,7 @@ test('forge rechecks station, phase, ownership, balance and duplicate purchases 
   assert.ok(smith.engrave(g,'immortalHood'));assert.equal(g.coins,0);
   g.coins=100;const max=g.player.max;
   assert.equal(smith.engrave(g,'immortalHood'),false);assert.equal(g.coins,100);assert.equal(g.player.max,max);
-  const next=new Run(33);next.start('knight');assert.equal(next.engraving,null);assert.equal(smith.engravingOffer(next),null);
+  const next=new Run(33);next.start('knight');assert.equal(next.engraving,null);assert.equal(smith.engravingOffer(next).blocked,'전용 유물 필요');
 });
 
 test('engraved emergency repair lands eight strikes with reduced repeat damage on a lone target', () => {
