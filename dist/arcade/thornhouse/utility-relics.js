@@ -167,23 +167,29 @@ const ThornUtility=(()=>{
   function appraised(g){
     return g.beds.filter(b=>b.content).sort((a,b)=>dist(mid(a),g.player)-dist(mid(b),g.player)).slice(0,value(g,1));
   }
-  function tool(g,best){
-    const s=state(g),p=g.player;
-    if(has(g,8)){
-      const targets=best?.content?[best]:!best&&has(g,1)?appraised(g).filter(b=>dist(mid(b),p)<=90&&g.reaches(mid(b),b)):[];
-      if(targets.length){
-        for(const b of targets){g.room.drops.push({kind:b.content,x:p.x,y:p.y});b.content=null}
-        const first=mid(targets[0]);p.toolAngle=Math.atan2(first.y-p.y,first.x-p.x);
-        p.toolCD=value(g,8)*g.toolIntervalFactor;p.toolTime=.18;log(g,'엄폐물을 남기고 물건을 꺼냈습니다.');return true;
-      }
+  function remoteTool(g){
+    if(has(g,8)&&has(g,1)){
+      const targets=appraised(g).filter(b=>dist(mid(b),g.player)<=90&&g.reaches(mid(b),b));
+      if(targets.length)return {kind:'extract',targets};
     }
-    if(!best&&has(g,16)&&g.clock>=(s.chimeReady||0)){
-      const shards=g.room.drops.filter(d=>d.kind==='shard'&&dist(d,p)>1&&dist(d,p)<=value(g,16));
-      if(shards.length){
-        for(const drop of shards){drop.x=p.x;drop.y=p.y}
-        p.toolAngle=Math.atan2(p.dy,p.dx);p.toolCD=.32*g.toolIntervalFactor;p.toolTime=.18;
-        s.chimeReady=g.clock+4;g.burst(p.x,p.y,'#c6c3ff',7);return true;
-      }
+    if(has(g,16)&&g.clock>=(g.utilityState?.chimeReady||0)){
+      const targets=g.room.drops.filter(d=>d.kind==='shard'&&dist(d,g.player)>1&&dist(d,g.player)<=value(g,16));
+      if(targets.length)return {kind:'chime',targets};
+    }
+    return null;
+  }
+  function tool(g,best,context){
+    const p=g.player;
+    const targets=best?.content&&has(g,8)?[best]:context?.kind==='extract'?context.targets:null;
+    if(targets){
+      for(const b of targets){g.room.drops.push({kind:b.content,x:p.x,y:p.y});b.content=null}
+      const first=mid(targets[0]);p.toolAngle=Math.atan2(first.y-p.y,first.x-p.x);
+      p.toolCD=value(g,8)*g.toolIntervalFactor;p.toolTime=.18;log(g,'엄폐물을 남기고 물건을 꺼냈습니다.');return true;
+    }
+    if(context?.kind==='chime'){
+      for(const drop of context.targets){drop.x=p.x;drop.y=p.y}
+      p.toolAngle=Math.atan2(p.dy,p.dx);p.toolCD=.32*g.toolIntervalFactor;p.toolTime=.18;
+      state(g).chimeReady=g.clock+4;g.burst(p.x,p.y,'#c6c3ff',7);return true;
     }
     return false;
   }
@@ -314,6 +320,6 @@ const ThornUtility=(()=>{
     return true;
   }
   Object.assign(relics,expansion.relics);
-  return {relics,pairs,event,tick,tool,speed,actions,act,hint,craftCost};
+  return {relics,pairs,event,tick,remoteTool,tool,speed,actions,act,hint,craftCost};
 })();
 if(typeof module!=='undefined')module.exports=ThornUtility;

@@ -299,17 +299,24 @@ const ThornGame=(()=>{
       if(prop.content)this.room.drops.push({kind:prop.content,x,y});
       this.event('break',{prop});
     }
-    tool(){
-      const p=this.player;if(this.phase!=='play'||this.repair||p.dashTime>0||p.toolCD>0)return false;
-      if(Smith.near(this)){this.phase='smith';this.event('smith');return true}
-      if(Market.near(this)){this.phase='shop';this.event('shop');return true}
+    toolContext(){
+      if(Smith.near(this))return {kind:'smith'};
+      if(Market.near(this))return {kind:'shop'};
+      const p=this.player;
       let best=null,min=Infinity;
       for(const prop of this.beds){
         const x=cap(p.x,prop.x,prop.x+prop.w),y=cap(p.y,prop.y,prop.y+prop.h);
         const d=Math.hypot(p.x-x,p.y-y);
-        if(Number.isFinite(prop.hp)&&d<=31&&d<min&&clearLine(p,{x,y},this.beds.filter(b=>b!==prop),1)){min=d;best=prop}
+        if(Number.isFinite(prop.hp)&&prop.hp>0&&d<=31&&d<min&&clearLine(p,{x,y},this.beds.filter(b=>b!==prop),1)){min=d;best=prop}
       }
-      if(Utility.tool(this,best))return true;
+      return best?{kind:'obstacle',prop:best}:Utility.remoteTool(this);
+    }
+    tool(){
+      const p=this.player;if(this.phase!=='play'||this.repair||p.dashTime>0||p.toolCD>0)return false;
+      const context=this.toolContext(),kind=context?.kind;
+      if(kind==='smith'||kind==='shop'){this.phase=kind;this.event(kind);return true}
+      const best=context?.prop;
+      if(Utility.tool(this,best,context))return true;
       p.toolCD=.32*this.toolIntervalFactor;p.toolTime=.18;p.toolAngle=best?Math.atan2(best.y+best.h/2-p.y,best.x+best.w/2-p.x):Math.atan2(p.dy,p.dx);
       if(best){this.breakProp(best,3+(this.talents.grip||0)+(this.foods.food05||0)+(this.pendants.pendant02?2:0))}else this.event('toolMiss');
       return !!best;
