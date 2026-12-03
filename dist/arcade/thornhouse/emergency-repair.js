@@ -1,6 +1,7 @@
 'use strict';
 const ThornRepair=(()=>{
   const temper=typeof module==='undefined'?ThornCoreTempering:require('./core-tempering.js');
+  const Engravings=typeof module==='undefined'?ThornEngravings:require('./engravings.js');
   const interval=.12, travel=.075, baseStrikes=8, maxStrikes=16;
   const gap=(a,b)=>Math.hypot(b.x-a.x,b.y-a.y);
   function landing(g,e,heading){
@@ -15,13 +16,17 @@ const ThornRepair=(()=>{
     const heading=e.heading??Math.atan2(g.player.y-e.y,g.player.x-e.x);
     return !!landing(g,e,heading);
   }
+  function minimumTargets(g){return Engravings.active(g,'toolbox')?.minimumTargets??3}
   function enoughTargets(g){
-    let count=0;
-    for(const e of g.enemies)if(canTarget(g,e)&&++count===3)return true;
+    const minimum=minimumTargets(g);let count=0;
+    for(const e of g.enemies)if(canTarget(g,e)&&++count===minimum)return true;
     return false;
   }
   function acquire(g,previous){
-    const options=g.enemies.filter(e=>e.hp>0&&!e.shield&&!previous.includes(e.id)).sort((a,b)=>gap(g.player,a)-gap(g.player,b));
+    const canRepeat=minimumTargets(g)===1;
+    const options=g.enemies.filter(e=>e.hp>0&&!e.shield&&(canRepeat||!previous.includes(e.id)));
+    // Prefer fresh targets, then the least recent repeat, then the nearest enemy.
+    options.sort((a,b)=>previous.lastIndexOf(a.id)-previous.lastIndexOf(b.id)||gap(g.player,a)-gap(g.player,b));
     for(const enemy of options){
       const heading=enemy.heading??Math.atan2(g.player.y-enemy.y,g.player.x-enemy.x);
       const to=landing(g,enemy,heading);
@@ -102,6 +107,6 @@ const ThornRepair=(()=>{
       }
     }
   }
-  return {enoughTargets,start,finish,step,allies};
+  return {minimumTargets,enoughTargets,start,finish,step,allies};
 })();
 if(typeof module!=='undefined')module.exports=ThornRepair;

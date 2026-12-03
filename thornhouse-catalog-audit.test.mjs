@@ -3,10 +3,10 @@ import {existsSync} from 'node:fs';
 import test from 'node:test';
 import {loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
 
-const {Run, relics, roster, equipment, grafts, smith, market, books, trinkets} = loadThornhouse(`({
+const {Run, relics, roster, equipment, grafts, smith, market, books, trinkets, engravings} = loadThornhouse(`({
   Run: ThornGame.Run, relics: ThornGame.RELICS, roster: ThornSurvivors.roster,
   equipment: ThornEquipment, grafts: ThornGrafts, smith: ThornSmith,
-  market: ThornMarket, books: ThornBooks, trinkets: ThornTrinkets
+  market: ThornMarket, books: ThornBooks, trinkets: ThornTrinkets, engravings: ThornEngravings
 })`);
 
 function start(character = 'gardener') {
@@ -35,12 +35,13 @@ test('every inventory entry has its own visible name, effect and usable artwork'
       assert.ok(existsSync(new URL('./dist/arcade/thornhouse/art/' + icon + '.png', import.meta.url)), id);
     }
   }
-  assert.equal(ids.size, 188);
+  assert.equal(ids.size, 192);
 });
 
 test('each obtainable relic reaches its pickup limit and all three quoted smith upgrades', () => {
   for (const [id, relic] of Object.entries(relics)) {
-    const owner = Object.entries(roster).find(([, hero]) => hero.exclusive === id);
+    const base = engravings.catalog[id]?.base || id;
+    const owner = Object.entries(roster).find(([, hero]) => hero.exclusive === base);
     const game = start(owner?.[0]);
     if (id === 'seed') {
       assert.equal(game.inventory.seed, 1);
@@ -52,9 +53,14 @@ test('each obtainable relic reaches its pickup limit and all three quoted smith 
         assert.equal(start(other).canChoose(id), false, id);
       }
     }
+    if (base !== id) {
+      assert.equal(game.canChoose(id), false);
+      take(game, base);
+    }
     for (let count = 1; count <= relic.limit; count++) {
       take(game, id);
-      assert.equal(game.inventory[id], count, id);
+      assert.equal(game.inventory[base], count, id);
+      if (base !== id) assert.equal(game.engraving, id);
     }
     assert.equal(game.canChoose(id), false, id);
     if (relic.category === 'attack') assert.equal(equipment.weapon(game), id);
@@ -64,19 +70,19 @@ test('each obtainable relic reaches its pickup limit and all three quoted smith 
     assert.ok(game.tool(), id);
     assert.equal(game.phase, 'smith');
     game.coins = 200;
-    const quote = () => smith.options(game, 'relic').find(option => option.id === id);
+    const quote = () => smith.options(game, 'relic').find(option => option.id === base);
     for (let rank = 0; rank < 3; rank++) {
       const offer = quote();
       assert.equal(offer.name, relic.name, id);
       assert.ok(offer.label && Number.isFinite(offer.before) && Number.isFinite(offer.after), id);
       assert.notEqual(offer.after, offer.before, id);
       const balance = game.coins;
-      assert.ok(smith.buy(game, 'relic', id, rank), id);
+      assert.ok(smith.buy(game, 'relic', base, rank), id);
       assert.equal(game.coins, balance - offer.cost, id);
       assert.equal(quote().before, offer.after, id);
-      assert.equal(smith.buy(game, 'relic', id, rank), false, id);
+      assert.equal(smith.buy(game, 'relic', base, rank), false, id);
     }
-    assert.equal(smith.buy(game, 'relic', id, 3), false, id);
+    assert.equal(smith.buy(game, 'relic', base, 3), false, id);
   }
 });
 

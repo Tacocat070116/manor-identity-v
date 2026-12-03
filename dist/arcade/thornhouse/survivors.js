@@ -1,6 +1,7 @@
 'use strict';
 const ThornSurvivors=(()=>{
   const Temper=typeof module==='undefined'?ThornCoreTempering:require('./core-tempering.js');
+  const Engravings=typeof module==='undefined'?ThornEngravings:require('./engravings.js');
   const roster={
     gardener:{name:'정원사',exclusive:'toolbox'},
     perfumer:{name:'조향사',exclusive:'perfume'},
@@ -23,7 +24,7 @@ const ThornSurvivors=(()=>{
     if(attackerId==null)return;
     resetWillRecovery(g);
     const attacker=g.enemies.find(e=>e.id===attackerId);
-    if(attacker&&g.damage(attacker,taken*.20,false,0,'willReflect')>0){
+    if(attacker&&g.damage(attacker,taken*(Engravings.active(g,'hood')?.reflectPercent??20)/100,false,0,'willReflect')>0){
       g.heroEffect('will',g.player,attacker,.52);
     }
   }
@@ -37,7 +38,7 @@ const ThornSurvivors=(()=>{
   function tick(g,dt,fire){
     for(const image of g.images){
       if(g.clock+1e-8>=image.next&&image.next<=image.until){
-        image.next+=1.5;if(image.floor===g.floor&&image.room===g.roomId)fire(g,image);
+        image.next+=Engravings.active(g,'perfume')?.period??1.5;if(image.floor===g.floor&&image.room===g.roomId)fire(g,image);
       }
     }
     g.images=g.images.filter(i=>g.clock<i.until-1e-8);
@@ -63,7 +64,7 @@ const ThornSurvivors=(()=>{
   function cast(g){
     const p=g.player;
     g.perfumeUntil=g.clock+10;
-    g.images.push({x:p.x,y:p.y,face:p.face,floor:g.floor,room:g.roomId,until:g.perfumeUntil,next:g.clock+1.5,volley:0});
+    g.images.push({x:p.x,y:p.y,face:p.face,floor:g.floor,room:g.roomId,until:g.perfumeUntil,next:g.clock+(Engravings.active(g,'perfume')?.period??1.5),volley:0});
     g.event('perfume');
   }
   return {roster,exclusives,sorrowDamageBonus,init,resetWillRecovery,reflectWill,healWillIfDue,releaseEmotion,expireEmotion,tick,cast};

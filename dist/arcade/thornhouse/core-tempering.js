@@ -1,5 +1,6 @@
 'use strict';
 const ThornCoreTempering=(()=>{
+  const Engravings=typeof module==='undefined'?ThornEngravings:require('./engravings.js');
   const spec=(label,unit,base,step)=>({label,unit,base,step});
   const specs={
     split:spec('쌍떡잎 한 개당 추가 피해','%',34,4),
@@ -29,6 +30,8 @@ const ThornCoreTempering=(()=>{
   const repairShears=spec('긴급 수리 타격에 더하는 피해','',0,specs.shears.step);
   function rank(g,id){return Math.min(3,Math.max(0,g.smithRanks?.[id]||0))}
   function specFor(g,id){
+    const engraving=Engravings.active(g,id);
+    if(engraving)return {...specs[id],base:engraving.temperBase,step:engraving.temperStep};
     const bag=g.inventory||{};
     if(id==='mirror')return bag.coil?reflectionReach:bag.toolbox?meleeRebound:specs.mirror;
     if(id==='coil'&&bag.mirror)return reflectedArc;

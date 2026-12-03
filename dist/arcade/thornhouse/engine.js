@@ -17,9 +17,10 @@ const ThornGame=(()=>{
   const Equipment=typeof module==='undefined'?ThornEquipment:require('./equipment.js');
   const Books=typeof module==='undefined'?ThornBooks:require('./spellbooks.js');
   const Repair=typeof module==='undefined'?ThornRepair:require('./emergency-repair.js');
+  const Engravings=typeof module==='undefined'?ThornEngravings:require('./engravings.js');
   const W=480,H=300,STAIRS={x:240,y:150},ENTRY=[[240,48],[439,150],[240,252],[41,150]];
   const RELICS={
-    ...Grafts.newRelics,...Field.relics,...Utility.relics,...Survival.relics,...Survivors.exclusives,
+    ...Grafts.newRelics,...Field.relics,...Utility.relics,...Survival.relics,...Survivors.exclusives,...Engravings.catalog,
     seed:{name:'가시 씨앗',description:'가까운 적에게 씨앗을 자동으로 발사합니다.'},
     split:{name:'쌍떡잎',description:'씨앗을 한 발 더 쏩니다. 피해가 나뉘어 모든 씨앗을 맞히면 기본 사격보다 유물 하나당 34% 더 강합니다.',limit:2},
     thorn:{name:'붉은 가시',description:'씨앗 한 발의 공격력이 1 증가합니다.',limit:3},
@@ -94,7 +95,7 @@ const ThornGame=(()=>{
       this.bossRoster=Court.roster(seed);this.floor=0;this.visited=0;this.shards=0;this.crafted=0;this.broken=0;this.guardians=0;
       this.player={x:240,y:150,hp:4,max:4,power:BASE_ATTACK,interval:this.baseAttackInterval,shots:1,pierce:0,cooldown:5,invul:0,dashCD:0,dashTime:0,dx:0,dy:1,face:1,shoot:0,moving:false,toolCD:0,toolTime:0,volley:0,toolboxStacks:0,toolboxUntil:0,toolboxReady:0,ward:0,wardUntil:0,lastDashEnd:-Infinity};
       this.level=1;this.overflowLevel=0;this.xp=0;this.points=0;this.talents={};this.fightsWon=0;
-      this.fieldSlots=[];this.bellReady=0;this.forkHasteUntil=0;this.forkHaste=0;this.inventory={seed:1};this.trinkets={};this.book=null;this.phase='title';this.clock=0;this.elapsed=0;this.kills=0;this.events=[];this.offers=[];this.enemySerial=0;this.repairAllies=[];this.repair=null;
+      this.fieldSlots=[];this.bellReady=0;this.forkHasteUntil=0;this.forkHaste=0;this.inventory={seed:1};this.engraving=null;this.trinkets={};this.book=null;this.phase='title';this.clock=0;this.elapsed=0;this.kills=0;this.events=[];this.offers=[];this.enemySerial=0;this.repairAllies=[];this.repair=null;
       Market.init(this);Smith.init(this);Survivors.init(this);this.makeFloor();this.resetArena();
     }
     makeFloor(){
@@ -342,13 +343,14 @@ const ThornGame=(()=>{
         n*=1+.10*(e.forkScale||0);
       }
       const zone=this.roomEmotion;
-      if(zone==='sorrow')n*=1+Survivors.sorrowDamageBonus/100;
+      const mask=zone&&Engravings.active(this,'brokenMask');
+      if(zone==='sorrow')n*=1+(mask?.sorrowBonus??Survivors.sorrowDamageBonus)/100;
       if(zone!=='joy')return this.applyEnemyDamage(e,n,meleeHit,pinScale,source);
 
       // Freeze the recipients before this hit can summon buds or remove a boss shield.
       const targets=this.enemies.filter(target=>target.hp>0&&!target.shield);
       if(!targets.includes(e))return 0;
-      const share=n/targets.length,settlement={xp:0};
+      const share=n*((mask?.joyPercent??100)/100)/targets.length,settlement={xp:0};
       const dealt=this.applyEnemyDamage(e,share,meleeHit,pinScale,source,settlement);
       for(const target of targets){
         if(target!==e)this.applyEnemyDamage(target,share,false,0,'joyShare',settlement);
@@ -520,7 +522,14 @@ const ThornGame=(()=>{
         }else if(drop.kind==='relic'){this.draft();return}
       }
     }
+    get exclusiveOffer(){
+      const base=Survivors.roster[this.character].exclusive;
+      return this.inventory[base]?Engravings.byBase[base]:base;
+    }
+    get exclusivePercent(){return Engravings.catalog[this.exclusiveOffer]?Engravings.slotPercent:characterPercent}
     canChoose(key){
+      const engraving=Engravings.catalog[key];
+      if(engraving)return !this.engraving&&key===this.exclusiveOffer;
       if(Object.hasOwn(Books.catalog,key))return Books.canTake(this,key);
       if(Object.hasOwn(Trinkets.catalog,key))return true;
       if(characterRelics.has(key)&&Survivors.roster[this.character].exclusive!==key)return false;
@@ -528,13 +537,13 @@ const ThornGame=(()=>{
       if((key==='shears'&&(this.inventory.perfume||this.inventory.brokenMask))||(replacesDash(key)&&this.inventory.shears))return false;
       return Object.hasOwn(RELICS,key)&&key!=='seed'&&(this.inventory[key]||0)<RELICS[key].limit;
     }
-    drawRelics({exclude=[],count=3,exclusiveChance=Math.min(1,count*characterPercent/relicPercent)}={}){
+    drawRelics({exclude=[],count=3,exclusiveChance=Math.min(1,count*this.exclusivePercent/relicPercent)}={}){
       if(count<=0)return [];
       const eligible=Object.keys(RELICS).filter(id=>!exclude.includes(id)&&this.canChoose(id));
-      const exclusive=Survivors.roster[this.character].exclusive;
+      const exclusive=this.exclusiveOffer;
       // Pick at most one exclusive without changing its per-slot odds on a normal draft.
       const includeExclusive=eligible.includes(exclusive)&&this.rng()<exclusiveChance;
-      const ordinary=shuffled(eligible.filter(id=>id!==exclusive),this.rng);
+      const ordinary=shuffled(eligible.filter(id=>RELICS[id].category!=='character'),this.rng);
       const result=ordinary.slice(0,includeExclusive?count-1:count);
       if(includeExclusive)result.push(exclusive);
       return shuffled(result,this.rng);
@@ -556,7 +565,7 @@ const ThornGame=(()=>{
       });
       // A character relic can occupy only one slot, even if several slots roll relics.
       const noRelic=single?(1-bookChance)*commonJunk**count+bookChance*commonJunk**(count-1):nonRelicChance**count;
-      const exclusiveChance=count?Math.min(1,count*characterPercent/100/(1-noRelic)):0;
+      const exclusiveChance=count?Math.min(1,count*this.exclusivePercent/100/(1-noRelic)):0;
       const relics=this.drawRelics({exclude,count:slots.filter(k=>k==='relic').length,exclusiveChance});
       const books=shuffled(bookPool,this.rng);
       const items=shuffled(Object.keys(Trinkets.catalog).filter(id=>!exclude.includes(id)),this.rng);
@@ -579,6 +588,11 @@ const ThornGame=(()=>{
       let combos=[];
       if(Object.hasOwn(Books.catalog,key)){
         if(!Books.equip(this,key,confirmation))return false;
+      }else if(Engravings.catalog[key]){
+        if(confirmation?.replace)return false;
+        this.engraving=key;
+        const hearts=Engravings.catalog[key].extraHearts;
+        if(hearts){this.player.max+=hearts;this.player.hp+=hearts}
       }else if(Object.hasOwn(Trinkets.catalog,key)){
         if(confirmation?.replace)return false;
         this.trinkets[key]=(this.trinkets[key]||0)+1;

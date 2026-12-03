@@ -5,6 +5,7 @@ const ThornSmith=(()=>{
   const Utility=typeof module==='undefined'?ThornUtilityTempering:require('./utility-tempering.js');
   const Survival=typeof module==='undefined'?ThornSurvivalTempering:require('./survival-tempering.js');
   const catalog=()=>typeof module==='undefined'?ThornGame.RELICS:require('./engine.js').RELICS;
+  const Engravings=typeof module==='undefined'?ThornEngravings:require('./engravings.js');
   const authors=[Core,Field,Utility,Survival];
   const prices={relic:[36,58,84],stat:[14,24,38]};
   const statSpecs={
@@ -25,7 +26,7 @@ const ThornSmith=(()=>{
       if(!Object.hasOwn(g.inventory,id)||!g.inventory[id])return null;
       const source=authors.find(module=>Object.hasOwn(module.specs,id));
       if(!source)return null;
-      spec=source.specFor?source.specFor(g,id):source.specs[id];name=catalog()[id].name;
+      spec=source.specFor?source.specFor(g,id):source.specs[id];name=Engravings.active(g,id)?.name??catalog()[id].name;
       rank=g.smithRanks?.[id]||0;
     }else if(kind==='stat'&&Object.hasOwn(statSpecs,id)){
       spec=statSpecs[id];name=spec.name;rank=g.smithStats?.[id]||0;

@@ -133,3 +133,28 @@ dialog[data-kind=smith] .smith-tabs{margin:0}
 dialog:is([data-kind=shop],[data-kind=smith]) .modal-actions{flex-shrink:0}
 #modal-inner .smith-receipt{margin:0}
 @media(max-width:420px){.trade-row{grid-template-columns:30px minmax(0,1fr) auto;gap:6px;padding:7px}.trade-icon{width:30px;height:30px}.trade-end .secondary{min-height:41px}}
+
+/* Engraved rewards and their permanent inventory mark. */
+.reward-btn.engraved,.slot.engraved,.trade-row.engraved,.item-detail.engraved,#notice.engraved{
+  position:relative;isolation:isolate;overflow:hidden;border:1px solid #d3a149;
+  color:#fff1c3;background:radial-gradient(ellipse at 12% 15%,#685027 0%,transparent 48%),linear-gradient(120deg,#35291e,#28212a 65%,#49351e);
+  box-shadow:inset 0 0 0 1px #846335,0 0 12px #e8ad4129;
+}
+.reward-btn.engraved::after,.slot.engraved::after,#notice.engraved::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(108deg,transparent 37%,#ffe3a21c 47%,#fff3b640 50%,transparent 62%);
+  transform:translateX(-110%);animation:engraving-sheen 4.8s ease-out infinite;
+}
+.reward-btn.engraved::before,.slot.engraved::before,.item-detail.engraved::before{
+  content:"";position:absolute;right:7px;top:7px;width:12px;height:12px;background:#fff2ae;
+  clip-path:polygon(50% 0,60% 38%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 38%);pointer-events:none;
+}
+.reward-btn.engraved,.item-detail.engraved{padding-right:22px}
+.reward-btn.engraved strong,.item-detail.engraved strong,.trade-row.engraved strong{color:#ffeca7}
+.reward-btn.engraved small.relic-class,.item-detail.engraved .relic-class{color:#ffd36c;font-weight:750}
+.reward-btn.engraved img,.slot.engraved img,.trade-row.engraved img{filter:drop-shadow(0 0 3px #ffdb78bd)}
+.reward-btn.engraved[aria-pressed=true],.slot.engraved.selected{border-color:#ffedb4;box-shadow:inset 3px 0 #fff0b8,inset 0 0 0 1px #dca847,0 0 12px #edbb584f}
+.slot.engraved::before{right:2px;top:2px;width:8px;height:8px}
+#notice.engraved{position:absolute;color:#fff0bf}
+@keyframes engraving-sheen{0%,35%{transform:translateX(-110%)}70%,100%{transform:translateX(110%)}}
+@media(prefers-reduced-motion:reduce){.reward-btn.engraved::after,.slot.engraved::after,#notice.engraved::after{animation:none;transform:none;background:none}}
