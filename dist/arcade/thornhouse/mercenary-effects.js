@@ -98,7 +98,7 @@ const ThornMercenaryEffects=(()=>{
     if(atlas.naturalWidth){
       const x=flyoverX(raid,age),y=raid.y+5-10*clamp(age/duration);
       // Shade the terrain and bodies together. The overlay blend preserves emissive firelight.
-      c.globalCompositeOperation='overlay';c.globalAlpha=(still?.66:.75)*clamp((duration-age)/.45);
+      c.globalCompositeOperation='overlay';c.globalAlpha=(still?.57:.65)*clamp((duration-age)/.45);
       c.drawImage(atlas,0,144,139,105,Math.round(x-69),Math.round(y-52),139,105);
       c.globalCompositeOperation='source-over';
     }
