@@ -5,8 +5,7 @@ const ThornScene=(()=>{
   const gait={knight:{stride:51,idle:2.4},gardener:{stride:48,idle:2.3},perfumer:{stride:56,idle:2.8},mercenary:{stride:45,idle:2.1},mime:{stride:53,idle:2.6}};
   const poseCount=8,survivorCell=26;
   const heroes=Object.keys(gait),sprites={};
-  const knightArt=new Set(['knight','knight-motion','knight-portrait']);
-  const artUrl=id=>'art/'+id+'.png'+(knightArt.has(id)?'?v=01205b38f716':'');
+  const artUrl=id=>'art/'+id+'.png?v=3b12de08cda2';
   const courtSheets=['mini','mid','main'].flatMap(rank=>['boss-'+rank+'-court','fx-'+rank+'-court']);
   for(const id of [...courtSheets,...heroes,...heroes.map(id=>id+'-motion'),'shop-jar','greenhouse-smith','coin','guardian-regalia','heart','bloom','spark','menagerie','champions','toolbox']){
     const im=new Image();im.src=artUrl(id);sprites[id]=im;
@@ -48,7 +47,7 @@ const ThornScene=(()=>{
     const pose=cycle<.49?0:cycle<.85?1:cycle<.96?2:cycle<1.08?3:cycle<1.27?4:0;
     c.drawImage(sheet,pose*44,0,44,34,Math.round(station.x)-21,Math.round(station.y)-32,44,34);
   }
-  function merchant(c,station,isSmith,time){
+  function merchantMarkings(c,station,isSmith){
     const {x,y}=station;
     const trim=isSmith?'#a9d6e5':'#f1ce84',light=isSmith?'#e4f7ff':'#fff1c4';
     const dark=isSmith?'#223039':'#382d26';
@@ -58,8 +57,6 @@ const ThornScene=(()=>{
       const edge=x+side*(isSmith?22:17);
       rect(c,edge,y+3,2,6,trim);rect(c,side<0?edge:edge-5,y+8,7,2,trim);
     }
-    if(isSmith)smith(c,station,time);
-    else sprite(c,'shop-jar',x,y-4,32);
 
     // Place upper-room signs underneath the counter, clear of the combat HUD.
     const label=isSmith?'대장장이':'항아리 상점';
@@ -143,8 +140,10 @@ const ThornScene=(()=>{
     const size=royalSizes[e.type],summons=Math.max(0,1-e.age/.68);
     return {size,summons,x:e.x,y:e.y+size*.18,width:size*(.31+.1*summons)};
   }
-  function actorShadows(c,game){
+  function groundShadows(c,game){
     c.save();
+    for(const b of game.beds)rect(c,b.x-1,b.y+3,b.w+2,b.h,'#2b2b36');
+    for(const item of game.room.drops)rect(c,item.x-5,item.y+4,10,2,'#38333d');
     for(const e of game.enemies){
       if(royalSizes[e.type]&&!(e.court?.index>=0)){
         const {x,y,width,size}=royalFootprint(e);
@@ -323,7 +322,6 @@ const ThornScene=(()=>{
   }
   function drawProp(c,b){
     const x=Math.round(b.x),y=Math.round(b.y),w=b.w,h=b.h,rand=seeded(b.seed);
-    rect(c,x-1,y+3,w+2,h,'#2b2b36');
     if(b.kind==='stone'){
       path(c,[[x,y+5],[x+5,y-3],[x+w-8,y-4],[x+w,y+3],[x+w-2,y+h],[x+3,y+h]],'#68616a',true);
       path(c,[[x+3,y+6],[x+7,y],[x+w-10,y-2],[x+w-4,y+4],[x+w-11,y+7]],'#8d8388',true);
@@ -599,7 +597,7 @@ const ThornScene=(()=>{
     }
     c.restore();
   }
-  function dashEcho(c,trail,p,character){
+  function dashEcho(c,trail,p,character,world){
     const available=trail.length;
     if(!available||p.dashTime<=0)return;
     const travel=Math.hypot(p.x-trail[0].x,p.y-trail[0].y);
@@ -610,7 +608,10 @@ const ThornScene=(()=>{
     const right=trail.slice().reverse().map(pt=>[pt.x-nx*2,pt.y-ny*2+1]);
     path(c,[...left,[p.x+nx*3,p.y+ny*3+1],[p.x-nx*3,p.y-ny*3+1],...right],'#bcc8f9',true);
     for(const i of [0,Math.floor(available*.55)]){
-      const pt=trail[i];c.globalAlpha=i?.4:.21;survivor(c,character,pt.x,pt.y-4,pt.pose,pt.face);
+      const pt=trail[i];
+      world.push({foot:pt.y+8,draw:()=>{
+        c.save();c.globalAlpha=i?.4:.21;survivor(c,character,pt.x,pt.y-4,pt.pose,pt.face);c.restore();
+      }});
     }
     c.globalAlpha=.82;path(c,left,'#d7dbf5');
     for(const k of [-1,1])path(c,[[p.x-9*p.dx+k*nx*5,p.y-9*p.dy+k*ny*5],[p.x-4*p.dx+k*nx*6,p.y-4*p.dy+k*ny*6]],'#c4d7ec');
@@ -849,130 +850,141 @@ const ThornScene=(()=>{
     else if(e.type==='boss')guardian(c,e,g.floor,y,false);
     else if(e.type==='bud')sprite(c,'bloom',e.x,y,25);
     else creature(c,e,e.x,y,false);
-    const h=y-e.r-7;
-    path(c,[[e.x-4,h+1],[e.x,h-3],[e.x+4,h+1],[e.x,h+4]],'#bff4cf',true);
-    c.strokeStyle='#8dd9b4';c.beginPath();c.ellipse(e.x,e.y+6,e.r+2,3,0,0,Math.PI*2);c.stroke();
     c.restore();
+  }
+  function enemyBody(c,e,game,t){
+    if(e.age<.6)c.globalAlpha=.5+e.age*.7;
+    const floating=e.profile?.gait==='fly',bob=Math.sin(t*(floating?7:4)+e.offset)*(floating?2.3:1);
+    const drawEnemy=red=>{
+      if(e.court?.index>=0)courtBody(c,e,e.y-4+bob,t,red);
+      else if(e.profile&&e.type!=='bud')creature(c,e,e.x,e.y-4+bob,red);
+      else if(e.type==='boss')guardian(c,e,game.floor,e.y-4+bob,red);
+      else sprite(c,'bloom',e.x,e.y-4+bob,25,undefined,false,red);
+    };
+    drawEnemy(false);
+    if(e.flash>0){c.globalAlpha=.82*e.flash/.19;drawEnemy(true)}
+    c.globalAlpha=1;
+    if(e.burn)burnMark(c,e,t);
+    if(e.forkScale)ThornWeaponHeads.draw(c,'field41',e.x+e.r*.65,e.y-4,-2.35,t,.75);
+    if(e.shield){c.save();c.strokeStyle='#dcc2a3';c.setLineDash([3,3]);c.beginPath();c.arc(e.x,e.y-3,royalSizes.boss*.44,0,Math.PI*2);c.stroke();c.restore()}
+  }
+  function enemyFloor(c,e,game,t,still){
+    if(e.court?.index>=0){
+      if(e.age<1||e.cast)emblem(c,e.court,e.x,e.y+e.r+1,e.age<1?20:14,t);
+    }else if(royalSizes[e.type])royalPresence(c,e,game.floor,t);
+    if(e.age<.6){
+      c.save();c.globalAlpha=.5+e.age*.7;
+      path(c,[[e.x-11,e.y],[e.x,e.y-7],[e.x+11,e.y],[e.x,e.y+7],[e.x-11,e.y]],'#c994a2');
+      c.restore();
+    }
+    if(e.court)ThornBossEffects.wake(c,e,t,still);
+  }
+  function enemySignals(c,e,game,still){
+    const royal=!!royalSizes[e.type];
+    if(e.cast)ThornBossEffects.cast(c,e,still);
+    else if(e.wind>0||e.aftershot||e.echo>0||(royal&&e.repeat>0))tell(c,e,game.floor);
+    if(e.flash>0){
+      hitMark(c,e.x,e.y-4,e.flash,royal);
+      if(e.court)emblem(c,e.court,e.x+e.r*.8,e.y-e.r*.55,18,game.clock);
+      else if(royal)royalImpact(c,e.x,e.y-4,e.flash,royalSizes[e.type],game.floor);
+    }
+  }
+  function playerBody(c,game,pose,still){
+    const p=game.player,t=game.clock;
+    if(p.invul>0&&!still&&p.hurtFlash<=0&&Math.floor(t*13)%2)c.globalAlpha=.58;
+    survivor(c,game.character,p.x,p.y-4,pose,p.face);
+    c.globalAlpha=1;
+    if(p.ward>0){
+      c.save();c.strokeStyle='#b8dcff';c.lineWidth=1.4;c.beginPath();c.ellipse(p.x,p.y-3,13,15,0,0,Math.PI*2);c.stroke();c.restore();
+    }
+    if(p.hurtFlash>.32&&!still&&p.hitTone==='health'){
+      c.globalAlpha=.63*(p.hurtFlash-.32)/.16;
+      survivor(c,game.character,p.x,p.y-4,pose,p.face,true);c.globalAlpha=1;
+    }
+    if(p.toolTime>0){
+      c.save();c.translate(Math.round(p.x),Math.round(p.y));c.rotate(p.toolAngle+.6-p.toolTime*6);
+      path(c,[[9,6],[17,0],[21,-8]],'#ead4ac');path(c,[[9,6],[20,4],[25,-2]],'#c4d1bb');c.restore();
+    }
+  }
+  function dropBody(c,item,t){
+    const key={well:'heart',heart:'heart',shard:'spark',relic:'bloom',coin:'coin'}[item.kind];
+    const size=item.kind==='relic'?23:item.kind==='well'?19:13;
+    sprite(c,key,item.x,item.y-3+Math.sin(t*3+item.x)*1.7,size);
   }
   class Painter{
     constructor(canvas){this.c=canvas.getContext('2d');this.c.imageSmoothingEnabled=false;this.current=null;this.trail=[];this.lastPoint=null}
     draw(game){
       if(game.room!==this.current){this.bg=background(game);this.current=game.room;this.trail=[];this.lastPoint=null}
-      const c=this.c,t=game.clock;
+      const c=this.c,t=game.clock,p=game.player,room=game.room,still=!!reducedMotion?.matches;
       c.drawImage(this.bg,0,0);
-      actorShadows(c,game);
-      ThornKnightEffects.hall(c,game,!!reducedMotion?.matches);
-      for(const [d,id] of Object.entries(game.room.doors))gate(c,Number(d),game.room.clear,game.room.crossed[d]||game.rooms[id].visited,t,game.rooms[id].type,Number(d)===game.trailDoor);
+      for(const [d,id] of Object.entries(room.doors))gate(c,Number(d),room.clear,room.crossed[d]||game.rooms[id].visited,t,game.rooms[id].type,Number(d)===game.trailDoor);
+      if(room.type==='boss'&&room.clear&&game.floor<2)stairs(c,t);
+      if(room.smith)merchantMarkings(c,room.smith,true);
+      if(room.jar)merchantMarkings(c,room.jar,false);
+      groundShadows(c,game);
+      ThornKnightEffects.hall(c,game,still);
       emotionStage(c,game,t);
-      for(const b of game.beds)drawProp(c,b);
       ThornSurvival.draw(c,game);
-      if(game.room.type==='boss'&&game.room.clear&&game.floor<2)stairs(c,t);
-      if(game.room.smith)merchant(c,game.room.smith,true,t);
-      if(game.room.jar)merchant(c,game.room.jar,false,t);
-      for(const item of game.room.drops){
-        const key={well:'heart',heart:'heart',shard:'spark',relic:'bloom',coin:'coin'}[item.kind];
-        const size=item.kind==='relic'?23:item.kind==='well'?19:13;
-        rect(c,item.x-5,item.y+4,10,2,'#38333d');
-        sprite(c,key,item.x,item.y-3+Math.sin(t*3+item.x)*1.7,size);
-      }
-      for(const a of game.repairAllies||[])repairedAlly(c,a,game,t);
-      characterRelicEffects(c,game,t);
-      ThornKnightEffects.focus(c,game,!!reducedMotion?.matches);
-      const weaponHeads=ThornRelicEffects.trails(c,game);
-      // Original bosses also emit through the ordinary enemy attack system.
-      const boss=game.enemies.find(enemy=>enemy.court);
-      const designFor=effect=>effect.design||(boss&&effect.owner===boss.id?boss.court:null);
-      for(const h of game.hazards){
-        const design=designFor(h);
-        if(design)ThornBossEffects.area(c,h,design,!!reducedMotion?.matches);
-        else groundAttack(c,h,t);
-      }
-      for(const swing of game.swings||[])toolboxSwing(c,swing);
+      for(const e of game.enemies)enemyFloor(c,e,game,t,still);
       const shield=game.enemies.find(e=>e.shield);
       if(shield)for(const bud of game.enemies.filter(e=>e.type==='bud')){
         path(c,[[shield.x,shield.y],[Math.round((shield.x+bud.x)/2),Math.round((shield.y+bud.y)/2+Math.sin(t*4)*4)],[bud.x,bud.y]],'#c3ab9577');
       }
-      for(const e of game.enemies){
-        const royal=!!royalSizes[e.type];
-        if(e.court?.index>=0){
-          if(e.age<1||e.cast)emblem(c,e.court,e.x,e.y+e.r+1,e.age<1?20:14,t);
-        }else if(royal)royalPresence(c,e,game.floor,t);
-        else if(e.wind>0||e.aftershot||e.echo>0)tell(c,e,game.floor);
-        if(e.age<.6){c.globalAlpha=.5+e.age*.7;path(c,[[e.x-11,e.y],[e.x,e.y-7],[e.x+11,e.y],[e.x,e.y+7],[e.x-11,e.y]],'#c994a2')}
-        const floating=e.profile?.gait==='fly',bob=Math.sin(t*(floating?7:4)+e.offset)*(floating?2.3:1);
-        const drawEnemy=red=>{
-          if(e.court?.index>=0)courtBody(c,e,e.y-4+bob,t,red);
-          else if(e.profile&&e.type!=='bud')creature(c,e,e.x,e.y-4+bob,red);
-          else if(e.type==='boss')guardian(c,e,game.floor,e.y-4+bob,red);
-          else sprite(c,'bloom',e.x,e.y-4+bob,25,undefined,false,red);
-        };
-        if(e.court)ThornBossEffects.wake(c,e,t,!!reducedMotion?.matches);
-        drawEnemy(false);
-        if(e.cast)ThornBossEffects.cast(c,e,!!reducedMotion?.matches);
-        else if(royal&&(e.wind>0||e.aftershot||e.echo>0||e.repeat>0))tell(c,e,game.floor);
-        if(e.flash>0){
-          c.globalAlpha=.82*e.flash/.19;drawEnemy(true);c.globalAlpha=1;
-          hitMark(c,e.x,e.y-4,e.flash,royal);
-          if(e.court)emblem(c,e.court,e.x+e.r*.8,e.y-e.r*.55,18,t);
-          else if(royal)royalImpact(c,e.x,e.y-4,e.flash,royalSizes[e.type],game.floor);
-        }
-        c.globalAlpha=1;
-        if(e.burn)burnMark(c,e,t);
-        if(e.forkScale)ThornWeaponHeads.draw(c,'field41',e.x+e.r*.65,e.y-4,-2.35,t,.75);
-        if(e.shield){c.save();c.strokeStyle='#dcc2a3';c.setLineDash([3,3]);c.beginPath();c.arc(e.x,e.y-3,royalSizes.boss*.44,0,Math.PI*2);c.stroke();c.restore()}
-
+      const boss=game.enemies.find(enemy=>enemy.court);
+      const designFor=effect=>effect.design||(boss&&effect.owner===boss.id?boss.court:null);
+      for(const h of game.hazards){
+        const design=designFor(h);
+        if(design)ThornBossEffects.area(c,h,design,still);
+        else groundAttack(c,h,t);
       }
-      ThornKnightEffects.action(c,game,!!reducedMotion?.matches,survivor);
+
+      // Sort by the point of contact with the floor. Hover, breathing and atlas padding never shift this anchor.
+      const world=[];
+      for(const b of game.beds)world.push({foot:b.y+b.h,draw:()=>drawProp(c,b)});
+      if(room.smith)world.push({foot:room.smith.y,draw:()=>smith(c,room.smith,t)});
+      if(room.jar)world.push({foot:room.jar.y+9,draw:()=>sprite(c,'shop-jar',room.jar.x,room.jar.y-4,32)});
+      for(const item of room.drops)world.push({foot:item.y+5,draw:()=>dropBody(c,item,t)});
+      const allies=game.repairAllies||[];
+      for(const a of allies){
+        c.save();c.globalAlpha=Math.min(.78,(a.until-t)*3);c.strokeStyle='#8dd9b4';
+        c.beginPath();c.ellipse(a.x,a.y+6,a.body.r+2,3,0,0,Math.PI*2);c.stroke();c.restore();
+        world.push({foot:a.y+a.body.r,draw:()=>repairedAlly(c,a,game,t)});
+      }
+      for(const e of game.enemies)world.push({foot:e.y+e.r,draw:()=>enemyBody(c,e,game,t)});
+      const doubles=game.images.filter(image=>image.floor===game.floor&&image.room===game.roomId);
+      for(const image of doubles){
+        c.save();c.globalAlpha=.78;c.strokeStyle='#d7b8fc';c.beginPath();c.ellipse(image.x,image.y+7,10,3,0,0,Math.PI*2);c.stroke();c.restore();
+        world.push({foot:image.y+7,draw:()=>{
+          const idle=Math.floor((t/gait.perfumer.idle%1)*poseCount);
+          c.save();c.globalAlpha=.48;survivor(c,'perfumer',image.x,image.y-5,idle,image.face);c.restore();
+        }});
+      }
+      if(p.dashTime>0){
+        if(this.lastPoint&&this.lastPoint.t<t){
+          this.trail.push(this.lastPoint);
+          while(this.trail.length>1&&t-this.trail[0].t>.12)this.trail.shift();
+        }
+        dashEcho(c,this.trail,p,game.character,world);
+      }else this.trail.length=0;
+      const {run,phase,pose}=nextPose(this.lastPoint,game);
+      this.lastPoint={x:p.x,y:p.y,t,face:p.face,run,phase,pose};
+      world.push({foot:p.y+8,draw:()=>playerBody(c,game,pose,still)});
+      world.sort((a,b)=>a.foot-b.foot);
+      for(const entry of world)entry.draw();
+
+      characterRelicEffects(c,game,t);
+      for(const image of doubles)perfumeMist(c,image,t);
+      const weaponHeads=ThornRelicEffects.trails(c,game);
+      for(const swing of game.swings||[])toolboxSwing(c,swing);
+      ThornKnightEffects.action(c,game,still,survivor);
       ThornRelicEffects.tips(c,weaponHeads,t);
       for(const mark of game.defeatMarks){
         hitMark(c,mark.x,mark.y,mark.life,mark.big);
         if(mark.design)emblem(c,mark.design,mark.x,mark.y,26,t);
         else if(mark.big)royalImpact(c,mark.x,mark.y,mark.life,72,game.floor);
       }
-      for(const e of game.enemies)healthBar(c,e,game.hall?.records.get(e)?.damage);
-      const marked=game.attackTarget;
-      if(marked&&marked.hp>0&&!marked.shield){
-        const x=Math.round(marked.x),elite=marked.r>9,barY=barTop(marked);
-        const tip=barY>=10?barY-2:barY+(elite?4:3)+8;
-        path(c,[[x-5,tip-6],[x+5,tip-6],[x,tip+1]],'#311922',true);
-        path(c,[[x-3,tip-5],[x+3,tip-5],[x,tip-1]],'#ff4b58',true);
-      }
-      for(const phantom of game.images){
-        if(phantom.floor!==game.floor||phantom.room!==game.roomId)continue;
-        perfumeMist(c,phantom,t);
-        const idle=Math.floor((t/gait.perfumer.idle%1)*poseCount);
-        c.save();c.globalAlpha=.48;survivor(c,'perfumer',phantom.x,phantom.y-5,idle,phantom.face);
-        c.globalAlpha=.78;c.strokeStyle='#d7b8fc';c.beginPath();c.ellipse(phantom.x,phantom.y+7,10,3,0,0,Math.PI*2);c.stroke();
-        // A small shield above the double marks the one remaining block without a floor zone.
-        const crestY=Math.max(7,phantom.y-24);
-        path(c,[[phantom.x-4,crestY-3],[phantom.x,crestY-5],[phantom.x+4,crestY-3],[phantom.x+3,crestY+1],[phantom.x,crestY+4],[phantom.x-3,crestY+1],[phantom.x-4,crestY-3]],'#b9eee0');
-        path(c,[[phantom.x-2,crestY],[phantom.x,crestY+1],[phantom.x+2,crestY-2]],'#f3e6ff');c.restore();
-      }
-      const p=game.player;
-      if(p.dashTime>0){
-        if(this.lastPoint&&this.lastPoint.t<t){
-          this.trail.push(this.lastPoint);
-          while(this.trail.length>1&&t-this.trail[0].t>.12)this.trail.shift();
-        }
-        dashEcho(c,this.trail,p,game.character);
-      }else this.trail.length=0;
-      const {run,phase,pose}=nextPose(this.lastPoint,game);
-      this.lastPoint={x:p.x,y:p.y,t,face:p.face,run,phase,pose};
-      const still=!!reducedMotion?.matches;
-      if(p.invul>0&&!still&&p.hurtFlash<=0&&Math.floor(t*13)%2)c.globalAlpha=.58;
-      survivor(c,game.character,p.x,p.y-4,pose,p.face);
-      c.globalAlpha=1;
-      if(p.ward>0){
-        c.save();c.strokeStyle='#b8dcff';c.lineWidth=1.4;c.beginPath();c.ellipse(p.x,p.y-3,13,15,0,0,Math.PI*2);c.stroke();c.restore();
-      }
-      if(p.hurtFlash>.32&&!still&&p.hitTone==='health'){
-        c.globalAlpha=.63*(p.hurtFlash-.32)/.16;
-        survivor(c,game.character,p.x,p.y-4,pose,p.face,true);c.globalAlpha=1;
-      }
-      if(p.toolTime>0){
-        c.save();c.translate(Math.round(p.x),Math.round(p.y));c.rotate(p.toolAngle+.6-p.toolTime*6);
-        path(c,[[9,6],[17,0],[21,-8]],'#ead4ac');path(c,[[9,6],[20,4],[25,-2]],'#c4d1bb');c.restore();
-      }
+      // Attack tells, missiles and status markers must remain legible across overlapping bodies.
+      for(const e of game.enemies)enemySignals(c,e,game,still);
       for(const trace of game.traces)magicTrace(c,trace);
       for(const f of game.particles)rect(c,f.x,f.y,2,1,f.color);
       for(const b of game.bolts)friendlyShot(c,b,t);
@@ -981,6 +993,26 @@ const ThornScene=(()=>{
         const design=designFor(b);
         if(design)ThornBossEffects.missile(c,b,design);
         else hostileShot(c,b);
+      }
+      ThornKnightEffects.focus(c,game,still);
+      for(const a of allies){
+        const h=a.y-4-a.body.r-7;
+        c.save();c.globalAlpha=Math.min(.78,(a.until-t)*3);
+        path(c,[[a.x-4,h+1],[a.x,h-3],[a.x+4,h+1],[a.x,h+4]],'#bff4cf',true);c.restore();
+      }
+      for(const image of doubles){
+        const x=image.x,y=Math.max(7,image.y-24);
+        c.save();c.globalAlpha=.78;
+        path(c,[[x-4,y-3],[x,y-5],[x+4,y-3],[x+3,y+1],[x,y+4],[x-3,y+1],[x-4,y-3]],'#b9eee0');
+        path(c,[[x-2,y],[x,y+1],[x+2,y-2]],'#f3e6ff');c.restore();
+      }
+      for(const e of game.enemies)healthBar(c,e,game.hall?.records.get(e)?.damage);
+      const marked=game.attackTarget;
+      if(marked&&marked.hp>0&&!marked.shield){
+        const x=Math.round(marked.x),elite=marked.r>9,barY=barTop(marked);
+        const tip=barY>=10?barY-2:barY+(elite?4:3)+8;
+        path(c,[[x-5,tip-6],[x+5,tip-6],[x,tip+1]],'#311922',true);
+        path(c,[[x-3,tip-5],[x+3,tip-5],[x,tip-1]],'#ff4b58',true);
       }
       if(p.hurtFlash>0)playerImpact(c,p,still);
     }

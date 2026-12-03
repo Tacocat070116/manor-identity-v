@@ -6,7 +6,7 @@ const ThornRelicEffects=(()=>{
   function expansionTip(ctx,id,x,y,angle,scale){
     if(!ThornAttackExpansion.rules[id])return false;
     let image=expansionTips.get(id);
-    if(!image){image=new Image();image.src='art/'+id+'.png';expansionTips.set(id,image)}
+    if(!image){image=new Image();image.src=ThornScene.artUrl(id);expansionTips.set(id,image)}
     if(!image.complete||!image.naturalWidth)return false;
     ctx.save();ctx.translate(Math.round(x),Math.round(y));
     if(!upright.has(id))ctx.rotate(angle+Math.PI/4);

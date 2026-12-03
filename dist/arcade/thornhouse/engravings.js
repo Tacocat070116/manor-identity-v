@@ -21,7 +21,7 @@ const ThornEngravings=(()=>{
     }
   };
   const byBase=Object.fromEntries(Object.entries(catalog).map(([id,entry])=>[entry.base,id]));
-  for(const entry of Object.values(catalog)){entry.art=entry.base;entry.limit=1;entry.category='character'}
+  for(const [id,entry] of Object.entries(catalog)){entry.art=id;entry.limit=1;entry.category='character'}
   function active(game,base){
     const entry=catalog[game.engraving];
     return entry?.base===base?entry:undefined;

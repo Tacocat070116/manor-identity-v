@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {existsSync} from 'node:fs';
+import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
 
@@ -24,6 +24,7 @@ function take(game, id) {
 test('every inventory entry has its own visible name, effect and usable artwork', () => {
   const ids = new Set();
   const names = new Set();
+  const icons = new Set();
   for (const catalog of [relics, market.catalog, books.catalog, trinkets.catalog]) {
     for (const [id, item] of Object.entries(catalog)) {
       assert.ok(!ids.has(id) && !names.has(item.name), id);
@@ -31,8 +32,12 @@ test('every inventory entry has its own visible name, effect and usable artwork'
       names.add(item.name);
       const effect = catalog === books.catalog ? books.description(id, 1) : item.description;
       assert.ok(item.name.trim() && effect.trim(), id);
-      const icon = item.art || (id === 'vial' ? 'heart' : id);
-      assert.ok(existsSync(new URL('./dist/arcade/thornhouse/art/' + icon + '.png', import.meta.url)), id);
+      const icon = item.art ?? id;
+      assert.ok(!icons.has(icon), id + ' shares its icon with another item');
+      icons.add(icon);
+      const png = readFileSync(new URL('./dist/arcade/thornhouse/art/' + icon + '.png', import.meta.url));
+      assert.equal(png.toString('ascii', 12, 16), 'IHDR', id);
+      assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [26, 26], id);
     }
   }
   assert.equal(ids.size, 193);

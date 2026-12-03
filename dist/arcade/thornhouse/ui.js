@@ -9,8 +9,8 @@
  let game=new Run(),selected='seed',dialogKind='',last=0,acc=0,toastTime=0,pendingDash=false,pendingTool=false,stickPointer=null;
  const vec={x:0,y:0},keys=new Set();
  const modal=$('modal'),inner=$('modal-inner'),stage=$('stage');
- const artKey=id=>items[id]?.art||(id==='vial'?'heart':id);
- const relicArt=id=>'art/'+artKey(id)+'.png';
+ const artKey=id=>items[id]?.art??id;
+ const relicArt=id=>ThornScene.artUrl(artKey(id));
  const filter=$('relic-filter'),labels=ThornGame.categoryLabels;
  for(const [key,label] of Object.entries(labels))filter.add(new Option(label,key));
  filter.onchange=()=>syncInventory();
@@ -122,7 +122,7 @@
      const engraving=engravings.active(game,id);
      if(engraving)b.classList.add('engraved');
      b.title=engraving?'각인 · '+engraving.name:items[id].name;b.setAttribute('aria-label',b.title+(bag[id]>1?' '+bag[id]+'개':''));b.setAttribute('aria-pressed',String(selected===id));
-     const img=document.createElement('img');img.src=relicArt(id);img.alt='';b.append(img);
+     const img=document.createElement('img');img.src=ThornScene.artUrl(engraving?.art??artKey(id));img.alt='';b.append(img);
      if(bag[id]>1){const count=document.createElement('em');count.textContent='×'+bag[id];b.append(count)}
      b.onclick=()=>{selected=id;syncInventory();root.querySelector('.selected')?.focus({preventScroll:true})};root.append(b);
    }
@@ -488,7 +488,7 @@
  }
  function tradeRow(list,{name,image,effect,change,cost,blocked,action,onBuy,engraved=false}){
    const row=document.createElement('div');row.className=engraved?'trade-row engraved':'trade-row';
-   const icon=document.createElement('img');icon.className='trade-icon';icon.src='art/'+image+'.png';icon.alt='';
+   const icon=document.createElement('img');icon.className='trade-icon';icon.src=ThornScene.artUrl(image);icon.alt='';
    const copy=document.createElement('div');copy.className='trade-copy';
    const title=document.createElement('strong');title.textContent=name;copy.append(title);
    if(effect){const detail=document.createElement('small');detail.textContent=effect;copy.append(detail)}
@@ -536,7 +536,7 @@
    inner.append(tabs,list);
    if(kind==='potion'){
      const q=ThornSmith.potion(game);
-     tradeRow(list,{name:q.name,image:'heart',effect:'구매 즉시 체력을 최대 1칸 회복합니다.',
+     tradeRow(list,{name:q.name,image:'smithPotion',effect:'구매 즉시 체력을 최대 1칸 회복합니다.',
        change:'체력 '+smithValue(q.before,'')+' → '+smithValue(q.after,'칸'),cost:q.cost,
        blocked:q.before>=q.after?'체력 가득':game.coins<q.cost?'코인 부족':'',action:'구매',
        onBuy:()=>{const bought=ThornSmith.buyPotion(game,q.before);if(bought){unlockAudio();tone(350,590,.15);syncHearts();syncResources()}
@@ -547,7 +547,8 @@
      if(!entries.length)list.textContent='강화할 유물이 없습니다.';
      for(const q of entries){
        const max=q.rank===q.maxRank,before=smithValue(q.before,q.unit);
-       tradeRow(list,{engraved:kind==='relic'&&!!engravings.active(game,q.id),name:q.name+' +'+q.rank,image:kind==='stat'?icons[q.id]:artKey(q.id),effect:q.label,
+       const engraving=kind==='relic'&&engravings.active(game,q.id);
+       tradeRow(list,{engraved:!!engraving,name:q.name+' +'+q.rank,image:kind==='stat'?icons[q.id]:(engraving?.art??artKey(q.id)),effect:q.label,
          change:max?before:before+' → '+smithValue(q.after,q.unit),cost:q.cost,action:'강화',
          blocked:max?'MAX':game.coins<q.cost?'코인 부족':'',onBuy:()=>{
            const offset=list.scrollTop,bought=ThornSmith.buy(game,kind,q.id,q.rank);
