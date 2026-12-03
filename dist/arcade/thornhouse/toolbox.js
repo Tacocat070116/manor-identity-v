@@ -1,6 +1,7 @@
 'use strict';
 const ThornToolbox = (() => {
   const Paths=typeof module==='undefined'?ThornPaths:require('./attack-paths.js');
+  const Ranges=typeof module==='undefined'?ThornRanges:require('./attack-ranges.js');
   const Temper=typeof module==='undefined'?ThornCoreTempering:require('./core-tempering.js');
   const Attack = typeof module === 'undefined' ? ThornAttacks : require('./attacks.js');
   const {formatMeters}=typeof module==='undefined'?ThornDungeon:require('./dungeon.js');
@@ -31,21 +32,20 @@ const ThornToolbox = (() => {
   const pairDescriptions = {
     'compass:prism':'처음 맞힌 적에게서 수정 이빨 세 개가 갈라져, 각각 근접 범위 안의 다른 적 한 기를 찾아갑니다.',
     'split:crescent':'공구함을 비스듬히 휘두른 뒤 반대쪽에서 되감아, 앞의 두 궤적이 서로 교차합니다.',
-    'mirror:coil':'공구함이 벽이나 장애물을 처음 맞히면 되받는 힘이 전류로 바뀌어, 근접 범위 안의 적 한 기로 흐릅니다.'
+    'mirror:coil':'공구함이 처음 부딪힌 벽이나 장애물에서 전류가 흐릅니다. 시전자 정면 70°에서 반사면과 시전자 모두에게 보이는 적을 찾습니다. 전류의 최대 사거리는 현재 휘두르기 사거리의 1 / 1.12 / 1.24 / 1.36배입니다(거울잎 미강화부터 3단계).'
   };
   const dist = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
   const angleTo = (a,b) => Math.atan2(b.y-a.y,b.x-a.x);
   const angleDiff = (a,b) => Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
   function nearby(game, reach) {
     const p=game.player;
-    return game.enemies.filter(e=>game.canBasicAttack(e) && dist(p,e)<=reach+e.r && game.reaches(e))
-      .sort((a,b)=>dist(p,a)-dist(p,b));
+    return game.autoCandidates(p,{ideal:reach,max:reach}).filter(e=>game.reaches(e));
   }
   function visual(game, angle, reach, arc, fx, kind, motion) {
     game.swings.push({x:game.player.x,y:game.player.y,angle,reach,arc,fx,kind,motion,life:.19,duration:.19});
   }
   function spark(game, source, targets, power, attack) {
-    const target=targets.find(e=>e!==source && game.canBasicAttack(e) && !attack.arcs.has(e.id));
+    const target=targets.find(e=>e!==source && game.canBasicAttack(e) && !attack.arcs.has(e.id) && game.hasTargetSight(source,e));
     if (!target) return;
     attack.arcs.add(target.id);
     game.traces.push({x:source.x,y:source.y,tx:target.x,ty:target.y,fx:'coil',life:.16});
@@ -53,7 +53,7 @@ const ThornToolbox = (() => {
   }
   function teeth(game, source, targets, power, attack) {
     const tracking=game.inventory.compass;
-    const victims=targets.filter(e=>e!==source && e.hp>0 && dist(e,source)<(tracking?teethReach*Temper.value(game,'compass')/100:30));
+    const victims=targets.filter(e=>e!==source && dist(e,source)<(tracking?teethReach*Temper.value(game,'compass')/100:30) && game.hasTargetSight(source,e));
     if(tracking)victims.sort((a,b)=>dist(source,a)-dist(source,b));
     for(const e of victims.slice(0,3)){
       game.traces.push({x:source.x,y:source.y,tx:e.x,ty:e.y,fx:'prism',life:.13});
@@ -64,7 +64,8 @@ const ThornToolbox = (() => {
   function sweep(game, move, kind='swing') {
     const {angle,reach,arc,power,attack}=move,bag=game.inventory,p=game.player;
     attack.bookHeading=angle;
-    const targets=nearby(game,reach).filter(e=>Paths.inSwing(p,angle,e,reach));
+    attack.origin??={x:p.x,y:p.y};
+    const targets=nearby(game,reach).filter(e=>Paths.inSwing(p,angle,e,reach)&&Ranges.inRange(attack.origin,e,reach));
     const hits=targets.slice(0,2+p.pierce+Temper.rank(game,'bloom'));
     visual(game,angle,reach,arc,move.fx,kind,move.motion);
     const primary=hits[0];
@@ -74,7 +75,7 @@ const ThornToolbox = (() => {
     if(primary && bag.coil && !bag.mirror)spark(game,primary,targets,power*Temper.value(game,'coil')/100,attack);
     if(primary && move.burst){
       const radius=30;
-      for(const e of targets.filter(e=>e!==primary&&dist(e,primary)<radius).slice(0,3)){
+      for(const e of targets.filter(e=>e!==primary&&dist(e,primary)<radius&&game.hasTargetSight(primary,e)).slice(0,3)){
         game.traces.push({x:primary.x,y:primary.y,tx:e.x,ty:e.y,fx:'echo',life:.15});
         Attack.hit(game,e,power*Temper.value(game,'echo')/100,attack,'echo');
       }
@@ -98,7 +99,11 @@ const ThornToolbox = (() => {
     }
     if(contact && bag.mirror){
       if(bag.coil){
-        const visible=nearby(game,reach*Temper.value(game,'mirror')/100).filter(e=>Paths.inSwing(p,angle,e,reach*Temper.value(game,'mirror')/100)&&game.clearPath(contact,e,1)).sort((a,b)=>dist(contact,a)-dist(contact,b));
+        // Start the arc on the exposed side of the struck surface.
+        const gap=dist(p,contact)||1;
+        contact={x:contact.x+(p.x-contact.x)*.01/gap,y:contact.y+(p.y-contact.y)*.01/gap};
+        const arcReach=reach*Temper.value(game,'mirror')/100;
+        const visible=nearby(game,arcReach).filter(e=>Paths.inSwing(p,angle,e,arcReach)&&game.clearPath(contact,e,1)).sort((a,b)=>dist(contact,a)-dist(contact,b));
         spark(game,contact,visible,power*Temper.value(game,'coil')/100,attack);
       }else{
         game.followSwings.push({...move,angle,power:power*Temper.value(game,'mirror')/100,wait:.11,kind:'rebound',fx:'mirror'});
@@ -109,22 +114,27 @@ const ThornToolbox = (() => {
       game.followSwings.push({...move,angle:returningAngle,power:power*Temper.value(game,'crescent')/100,wait:.19,kind:'return',fx:'crescent'});
     }
   }
+  function reachFor(bag,ranks,sequence,pierce=bag.bloom||0){
+    const stats={inventory:bag,smithRanks:ranks};
+    return 39+(bag.compass&&!bag.prism?compassReach*Temper.value(stats,'compass')/100:0)+(pierce+Temper.rank(stats,'bloom'))*4+(bag.lens&&sequence%3===0?12:0);
+  }
   function plan(game, aim,sequence=game.player.volley+1) {
     const bag=game.inventory,p=game.player;
     const lance=!!bag.lens && sequence%3===0,burst=!!bag.echo && sequence%4===0;
     const motion=bag.split&&bag.crescent?'cross':null;
-    const reach=39+(bag.compass&&!bag.prism?compassReach*Temper.value(game,'compass')/100:0)+(p.pierce+Temper.rank(game,'bloom'))*4+(lance?12:0);
+    const reach=reachFor(bag,game.smithRanks,sequence,p.pierce),profile=game.attackRange(game.basicRangeKey(sequence),reach);
     const arc=Paths.toolboxArc;
-    const targets=nearby(game,reach), manual=aim.x||aim.y;
-    if(!manual && !targets.length)return {target:null};
+    const manual=aim.x||aim.y;
+    const targets=game.autoCandidates(p,manual?{ideal:profile.max,max:profile.max}:profile,game.attackTarget);
+    if(!manual && !targets.length)return {target:null,reach:profile.max,arc,lance,burst,motion,sequence};
     let angle=manual?Math.atan2(aim.y,aim.x):angleTo(p,targets[0]);
     if(manual && bag.compass && !bag.prism){
       const guided=targets.find(e=>angleDiff(angle,angleTo(p,e))<.6*Temper.value(game,'compass')/100);
       if(guided)angle=angleTo(p,guided);
     }
 
-    const target=targets.find(e=>Paths.inSwing(p,angle,e,reach))||null;
-    return {target,angle,reach,arc,lance,burst,motion,sequence};
+    const target=targets.find(e=>Paths.inSwing(p,angle,e,profile.max))||null;
+    return {target,angle,reach:profile.max,arc,lance,burst,motion,sequence};
   }
   function fire(game,aim,prepared=plan(game,aim)){
     const {angle,reach,arc,lance,burst,motion}=prepared,p=game.player;
@@ -132,7 +142,9 @@ const ThornToolbox = (() => {
     if(Math.abs(Math.cos(angle))>.05)p.face=Math.sign(Math.cos(angle));
     p.volley++;p.shoot=game.attackInterval;
     const power=game.attackPower*(1+Temper.value(game,'split')/100*(p.shots-1))*(lance?1+Temper.value(game,'lens')/100:1);
-    sweep(game,{angle,reach,arc,power,burst,motion,fx:Attack.style(game.inventory,{lance,burst}),attack:Attack.volley(true,prepared.sequence,reach)});
+    const attack=Attack.volley(true,prepared.sequence,reach);
+    attack.range=game.attackRange(game.basicRangeKey(prepared.sequence),reach);
+    sweep(game,{angle,reach,arc,power,burst,motion,fx:Attack.style(game.inventory,{lance,burst}),attack});
     game.event('swing');
   }
   function update(game,dt,paused) {
@@ -142,6 +154,6 @@ const ThornToolbox = (() => {
     game.followSwings=game.followSwings.filter(s=>s.wait>1e-8);
     for(const move of due)sweep(game,move,move.kind);
   }
-  return {descriptions,compassDescription,pairDescriptions,plan,fire,update};
+  return {descriptions,compassDescription,pairDescriptions,reachFor,plan,fire,update};
 })();
 if(typeof module!=='undefined')module.exports=ThornToolbox;

@@ -86,7 +86,7 @@ test('perfume replays each position two seconds later, lasts eight seconds and c
 
 test('a newly equipped perfume casts and fires from the pre-cast trail on variable frames', () => {
   const game = arena('perfumer');
-  target(game, 440);
+  target(game, 230, 200);
   const startX = game.player.x, startY = game.player.y;
   // The two-second lookback falls between 31 ms simulation frames.
   for (let i = 0; i < 77; i++) game.step(.031, {x: i < 34 ? -1 : 0});
@@ -125,7 +125,7 @@ test('perfume waits for its scaled attack interval and caps its fastest cadence 
   for (const [interval, expected] of [[.46, .92], [.30, .60], [.05, .35]]) {
     const game = arena('perfumer', 'perfume');
     game.player.interval = interval;
-    target(game, 440);
+    target(game, 320);
     assert.ok(game.dash());
     const image = game.images[0];
     advance(game, expected - .01);
@@ -143,7 +143,7 @@ test('perfume preserves the forged damage coefficient and halves split bonus dam
   for (const rank of [0, 1, 2, 3]) {
     const game = arena('perfumer', 'perfume', 'split');
     game.smithRanks.perfume = rank;
-    target(game, 440);
+    target(game, 320);
     assert.ok(game.dash());
     advance(game, .92);
     const bolts = game.bolts.filter(bolt => bolt.attack.clone);
@@ -155,7 +155,7 @@ test('perfume preserves the forged damage coefficient and halves split bonus dam
 
 test('an active perfume double uses current attack speed when scheduling its next attack', () => {
   const game = arena('perfumer', 'perfume');
-  target(game, 440);
+  target(game, 320);
   assert.ok(game.dash());
   const image = game.images[0];
   advance(game, .90);
@@ -231,7 +231,7 @@ test('perfume starts its reduced cooldown after both early defense and natural e
 
 test('a defended hit keeps fired perfume projectiles alive but interrupts its continuous siphon', () => {
   const game = arena('perfumer', 'perfume');
-  const enemy = target(game, 400);
+  const enemy = target(game, 320);
   assert.ok(game.dash());
   advance(game, .92);
   const bolt = game.bolts.find(b => b.attack.clone);

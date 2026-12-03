@@ -1,6 +1,7 @@
 'use strict';
 const ThornAttackExpansion=(()=>{
   const {formatMeters}=typeof module==='undefined'?ThornDungeon:require('./dungeon.js');
+  const Ranges=typeof module==='undefined'?ThornRanges:require('./attack-ranges.js');
   const pinReleaseDistance=10;
   const tau=2*Math.PI;
   const rules={};
@@ -54,13 +55,12 @@ const ThornAttackExpansion=(()=>{
     const pair=s.cast.recipe;
     return !!pair&&(pair.a===other||pair.b===other);
   }
-  function candidates(g,s,halfAngle=.65){
-    return g.enemies.filter(e=>g.canBasicAttack(e)&&distance(s,e)<=s.reach+e.r&&
-      (!s.cast.melee||g.reaches(e))&&g.clearPath(s,e,1)&&Math.abs(delta(angleTo(s,e),s.angle))<=halfAngle)
+  function candidates(g,s,targetable,halfAngle=.65){
+    return g.enemies.filter(e=>targetable(g,s,s,e)&&distance(s,e)<=s.reach+e.r&&g.clearPath(s,e,1)&&Math.abs(delta(angleTo(s,e),s.angle))<=halfAngle)
       .sort((a,b)=>distance(s,a)-distance(s,b)||a.id-b.id);
   }
-  function landing(g,s,overshoot=0){
-    const target=candidates(g,s,.35)[0],length=Math.min(s.reach,target?distance(s,target)+overshoot:Infinity);
+  function landing(g,s,targetable,overshoot=0){
+    const target=candidates(g,s,targetable,.35)[0],length=Math.min(s.reach,target?distance(s,target)+overshoot:Infinity);
     const step=3,n=Math.ceil(length/step);
     let pos={x:s.x,y:s.y};
     // Land on the near side of cover, including the four room borders.
@@ -79,13 +79,13 @@ const ThornAttackExpansion=(()=>{
     }
     return distance(old,e);
   }
-  function init(g,s){
+  function init(g,s,targetable){
     if(!rules[s.weapon])return;
     s.sign=s.cast.seq%2?1:-1;
     const mem=s.cast.memory;
     switch(s.weapon){
       case 'atk02':case 'atk08':case 'atk16':
-        s.center=landing(g,s);s.followPlayer=false;
+        s.center=landing(g,s,targetable);s.followPlayer=false;
         if(s.weapon==='atk02')s.tape=fused(s,'atk07');
         if(s.weapon==='atk08'){
           s.duration=rules.atk08.duration;
@@ -105,14 +105,14 @@ const ThornAttackExpansion=(()=>{
       case 'atk04':
         s.beads=0;break;
       case 'atk05': {
-        const d=distance(s,landing(g,s)),a=unit(s.angle);
+        const d=distance(s,landing(g,s,targetable)),a=unit(s.angle);
         s.pivot=at(s,d*a.x,d*a.y);s.followPlayer=false;break;
       }
-      case 'atk07':s.tip=landing(g,s,s.reach*.17);s.followPlayer=false;break;
+      case 'atk07':s.tip=landing(g,s,targetable,s.reach*.17);s.followPlayer=false;break;
       case 'atk12':s.pendulum=fused(s,'atk05');s.followPlayer=false;break;
       case 'atk13':
         if(s.cast.soil===undefined){s.cast.soil=!!mem.soil;mem.soil=false}
-        if(s.cast.soil){s.center=landing(g,s);s.followPlayer=false}
+        if(s.cast.soil){s.center=landing(g,s,targetable);s.followPlayer=false}
         break;
       case 'atk14':
         s.maxHits=2;s.power*=.84;break;
@@ -120,17 +120,16 @@ const ThornAttackExpansion=(()=>{
         s.jump=0;s.jumpOrigin={x:s.x,y:s.y};s.jumpAngle=s.angle;s.followPlayer=false;
         s.jumpLength=s.reach/3;break;
       case 'atk17':{
-        s.pivotEnemy=candidates(g,s,.39)[0];s.followPlayer=false;
+        s.pivotEnemy=candidates(g,s,targetable,.39)[0];s.followPlayer=false;
         if(!s.pivotEnemy)break;
         const p=s.pivotEnemy;
-        const other=g.enemies.filter(e=>e!==p&&g.canBasicAttack(e)&&distance(e,p)<(s.cast.melee?26:66)&&
-          (!s.cast.melee||g.reaches(e)&&distance(g.player,e)<=s.cast.reach+e.r)&&g.clearPath(p,e,1))
+        const other=g.enemies.filter(e=>e!==p&&targetable(g,s,p,e)&&distance(e,p)<(s.cast.melee?26:66)&&g.clearPath(p,e,1))
           .sort((a,b)=>distance(p,a)-distance(p,b))[0];
         if(other){s.radius=distance(p,other);s.bearing=angleTo(p,other)}
         break;
       }
       case 'atk19':{
-        const flank=g.enemies.filter(e=>ordinary(e)&&g.canBasicAttack(e)&&distance(s,e)<(s.cast.melee?25:39)&&
+        const flank=g.enemies.filter(e=>ordinary(e)&&targetable(g,s,s,e)&&distance(s,e)<(s.cast.melee?25:39)&&
           Math.abs(delta(angleTo(s,e),s.angle))>Math.PI*.34&&g.clearPath(s,e,1)).sort((a,b)=>distance(a,s)-distance(b,s))[0];
         if(flank){s.open=true;s.angle=angleTo(s,flank);s.reach=Math.min(s.reach,51);s.power*=.81}
         break;
@@ -162,7 +161,7 @@ const ThornAttackExpansion=(()=>{
   function modifier(g,s,e){
     switch(s.weapon){
       case 'atk02':
-        if(s.tape)return .74+s.cast.partnerRatio*clamp(distance(s.cast.owner,s.center)/s.reach,0,1)*s.scale;
+        if(s.tape)return .74+s.cast.partnerRatio*clamp(distance(s.cast.owner,s.center)/s.originalReach,0,1)*s.scale;
         return distance(e,s.center)<7?1+.4*s.scale:1;
       case 'atk03':{
         const seal=s.cast.memory.seal;
@@ -170,7 +169,7 @@ const ThornAttackExpansion=(()=>{
       }
       case 'atk04':return s.beads===1?1:.45*s.scale;
       case 'atk05':return .76+.54*Math.cos(Math.PI*(clamp(s.age/s.duration,0,1)-.5))*s.scale;
-      case 'atk07':return .69+.62*clamp(distance(s.cast.origin,e)/s.reach,0,1)*s.scale;
+      case 'atk07':return .69+.62*clamp(distance(s.cast.origin,e)/s.originalReach,0,1)*s.scale;
       case 'atk09':return s.loaded?1+.35*s.scale:1;
       case 'atk12':return s.pendulum?.68+s.cast.partnerRatio*s.scale*Math.max(0,Math.sin(Math.PI*s.age/s.duration)):1;
       case 'atk13':return s.cast.soil?1+.22*s.scale:1;
@@ -212,7 +211,7 @@ const ThornAttackExpansion=(()=>{
       case 'atk11':pushIntoCover(g,s,e,s.angle,18,s.cast.mainScale);break;
       case 'atk14':
         if(!s.hook)s.hook=e;
-        else if(s.hook!==e&&g.canBasicAttack(s.hook)&&g.canBasicAttack(e)&&g.clearPath(e,s.hook,2)){
+        else if(s.hook!==e&&g.canBasicAttack(s.hook)&&g.canBasicAttack(e)&&g.hasTargetSight(e,s.hook)&&g.clearPath(e,s.hook,2)){
           const first=s.hook,a=angleTo(e,first),inward=Math.min(14*s.scale,distance(e,first)*.35);
           moveBody(g,e,a,inward);moveBody(g,first,a+Math.PI,inward);
         }
@@ -234,7 +233,7 @@ const ThornAttackExpansion=(()=>{
   }
   function stamp(g,s,p,r,hit,api){
     for(const e of g.enemies){
-      if(!s.hit.has(e.id)&&api.reachable(g,s,e)&&distance(e,p)<=r+e.r&&g.clearPath(p,e,1))api.impact(g,s,e,hit);
+      if(!s.hit.has(e.id)&&api.targetable(g,s,p,e)&&distance(e,p)<=r+e.r&&g.clearPath(p,e,1))api.impact(g,s,e,hit);
     }
   }
   function trace(g,s,a,b,api,life=.08){api.mark(g,s,line(a,b),false,life)}
@@ -271,7 +270,7 @@ const ThornAttackExpansion=(()=>{
       }
       if(s.waxMarks?.size){
         for(const e of g.enemies){
-          if(!s.waxMarks.has(e.id)||!api.reachable(g,s,e)||distance(p,e)>r*.45||!g.clearPath(p,e,1))continue;
+          if(!s.waxMarks.has(e.id)||!api.targetable(g,s,p,e)||distance(p,e)>r*.45||!g.clearPath(p,e,1))continue;
           s.waxMarks.delete(e.id);
           drawRing(g,s,api,e,5,6,.14);
           hit(g,e,s.cast.power*.55*s.cast.partnerRatio*s.scale,s.cast.attack,'pattern');
@@ -316,7 +315,7 @@ const ThornAttackExpansion=(()=>{
   }
   function siphon(g,s,dt,hit,api){
     const e=s.latched,owner=s.cast.owner;
-    if(!api.reachable(g,s,e)){s.finished=true;return}
+    if(!api.targetable(g,s,owner,e)){s.finished=true;return}
     s.latchAge+=dt;
     const interrupted=s.cast.attack.clone?owner.until<=g.clock:g.player.dashTime>0||g.repair;
     if(interrupted||distance(owner,e)>s.reach+e.r||!g.clearPath(owner,e,1)){s.finished=true;return}
@@ -333,7 +332,7 @@ const ThornAttackExpansion=(()=>{
   }
   function tickLatch(g,s,dt,hit,api){
     const e=s.latched;
-    if(!api.reachable(g,s,e)){s.finished=true;return}
+    if(!api.validRecipient(g,s,e)){s.finished=true;return}
     s.latchAge+=dt;
     if(s.weapon==='atk10'){
       const dx=e.x-s.foot.x,dy=e.y-s.foot.y,v=unit(s.angle);
@@ -373,7 +372,7 @@ const ThornAttackExpansion=(()=>{
     const start=s.previousTip||s,dx=tip.x-start.x,dy=tip.y-start.y;
     s.previousTip=tip;
     const i=g.hostile.findIndex(b=>{
-      if(b.rail||b.life<=0)return false;
+      if(b.rail||b.life<=0||!Ranges.inRange(s.cast.melee?g.player:s.rangeOrigin,b,s.cast.range.max)||!g.hasTargetSight(start,b))return false;
       const u=clamp(((b.x-start.x)*dx+(b.y-start.y)*dy)/(dx*dx+dy*dy||1),0,1);
       return Math.hypot(b.x-start.x-u*dx,b.y-start.y-u*dy)<s.width+3&&g.clearPath(start,b,1);
     });
@@ -394,7 +393,7 @@ const ThornAttackExpansion=(()=>{
     s.loaded=false;s.previousTip=ground;
     s.jumpOrigin=ground;s.jump++;
     if(s.jump===2){
-      const targets=g.enemies.filter(e=>g.canBasicAttack(e)&&distance(e,ground)<=d+e.r&&
+      const targets=g.enemies.filter(e=>api.targetable(g,s,ground,e)&&distance(e,ground)<=d+e.r&&
         Math.abs(delta(angleTo(ground,e),s.angle))<.85&&g.clearPath(ground,e,1))
         .sort((a,b)=>b.hp-a.hp||distance(a,ground)-distance(b,ground));
       if(targets.length){s.jumpAngle=angleTo(ground,targets[0]);s.jumpLength=Math.min(d,distance(ground,targets[0]))}
@@ -403,7 +402,7 @@ const ThornAttackExpansion=(()=>{
   }
   function compass(g,s,phase,dt,hit,api){
     const anchor=s.pivotEnemy;
-    if(!anchor||!api.reachable(g,s,anchor)||!g.clearPath(s,anchor,1)){s.finished=true;return}
+    if(!anchor||!api.targetable(g,s,s,anchor)||!g.clearPath(s,anchor,1)){s.finished=true;return}
     const p={x:anchor.x,y:anchor.y};
     if(!s.anchored){
       s.anchored=true;api.impact(g,s,anchor,hit);
@@ -427,7 +426,7 @@ const ThornAttackExpansion=(()=>{
       case 'atk04':{
         while(s.beads<3&&s.age+1e-8>=s.beads*.16){
           s.beads++;
-          const e=candidates(g,s,.74).find(e=>!s.hit.has(e.id)&&api.reachable(g,s,e));
+          const e=candidates(g,s,api.targetable,.74).find(e=>!s.hit.has(e.id));
           if(e){trace(g,s,s.cast.owner,e,api,.10);showHead(g,s,e,api,.10);api.impact(g,s,e,hit)}
         }
         if(s.beads===3)s.finished=true;return true;

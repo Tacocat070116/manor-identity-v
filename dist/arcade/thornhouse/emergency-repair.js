@@ -96,11 +96,13 @@ const ThornRepair=(()=>{
   function allies(g,dt){
     g.repairAllies=g.repairAllies.filter(a=>a.until>g.clock+1e-9);
     for(const a of g.repairAllies){
-      const e=g.enemies.filter(e=>e.hp>0&&!e.shield).sort((x,y)=>gap(a,x)-gap(a,y))[0];
+      const range=g.attackRange('repairAlly');
+      const e=g.autoCandidates(a,range,a.target)[0];
+      a.target=e;
       if(!e)continue;
       const d=gap(a,e);
       if(d>45){const stride=Math.min(d-45,80*dt);g.move(a,(e.x-a.x)*stride/d,(e.y-a.y)*stride/d,6)}
-      if(g.clock>=a.next&&d<100&&g.clearPath(a,e,1)){
+      if(g.clock>=a.next&&g.clearPath(a,e,1)){
         a.next=g.clock+.75;g.heroEffect('ally',a,e,.18);g.damage(e,1,false,0,'repairAlly');
       }
     }

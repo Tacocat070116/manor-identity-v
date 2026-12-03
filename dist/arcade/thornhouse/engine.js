@@ -6,6 +6,8 @@ const ThornGame=(()=>{
   const Grafts=typeof module==='undefined'?ThornGrafts:require('./grafts.js');
   const Attack=typeof module==='undefined'?ThornAttacks:require('./attacks.js');
   const Field=typeof module==='undefined'?ThornFieldRelics:require('./field-relics.js');
+  const Ranges=typeof module==='undefined'?ThornRanges:require('./attack-ranges.js');
+  const Paths=typeof module==='undefined'?ThornPaths:require('./attack-paths.js');
   const Tactics=typeof module==='undefined'?ThornTactics:require('./tactics.js');
   const Market=typeof module==='undefined'?ThornMarket:require('./market.js');
   const Survivors=typeof module==='undefined'?ThornSurvivors:require('./survivors.js');
@@ -280,6 +282,26 @@ const ThornGame=(()=>{
       const x=cap(body.x+dx,19,W-19),y=cap(body.y+dy,26,H-22);
       if(!this.beds.some(b=>overlaps(x,body.y,r,b)))body.x=x;
       if(!this.beds.some(b=>overlaps(body.x,y,r,b)))body.y=y;
+    }
+    attackRange(lead='seed',meleeReach=null){return Ranges.profile(lead,meleeReach)}
+    basicRangeKey(sequence,bag=this.inventory){
+      const slots=bag===this.inventory?this.fieldSlots:Field.keys(bag);
+      if(slots.length)return Field.formFor({fieldSlots:slots}).lead;
+      if(bag.crescent)return 'crescent';
+      if(bag.lens&&sequence%3===0)return 'lens';
+      // Non-lance lens volleys keep the normal seed reach.
+      for(const id of ['split','moon','mirror','prism','coil','echo','ember','bloom','feather','thorn'])
+        if(bag[id])return id;
+      return 'seed';
+    }
+    hasTargetSight(origin,enemy){
+      const ray={x:origin.x,y:origin.y,tx:enemy.x,ty:enemy.y};
+      return !this.beds.some(b=>!Number.isFinite(b.hp)&&Paths.box(ray,b));
+    }
+    autoCandidates(origin,profile,previous=null){
+      const candidates=this.enemies.filter(e=>this.canBasicAttack(e)
+        &&Ranges.inRange(origin,e,e===previous?profile.max:profile.ideal)&&this.hasTargetSight(origin,e));
+      return candidates.sort((a,b)=>distance(origin,a)-distance(origin,b)||a.id-b.id);
     }
     clearPath(a,b,r){return clearLine(a,b,this.beds,r)}
     reaches(point,ignore=null){return clearLine(this.player,point,ignore?this.beds.filter(b=>b!==ignore):this.beds,2)}

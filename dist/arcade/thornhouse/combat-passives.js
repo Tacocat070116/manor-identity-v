@@ -139,7 +139,7 @@ const ThornPassives=(()=>{
     if(stat==='castWard'){g.castWard=.25;g.castWardUntil=g.clock+best;return}
     const power=g.attackPower*best/100;
     for(const enemy of [...g.enemies]){
-      if(enemy===origin||enemy.hp<=0||enemy.shield||Math.hypot(enemy.x-origin.x,enemy.y-origin.y)>range+enemy.r||!g.clearPath(origin,enemy,1))continue;
+      if(enemy===origin||enemy.hp<=0||enemy.shield||Math.hypot(enemy.x-origin.x,enemy.y-origin.y)>range+enemy.r||!g.hasTargetSight(origin,enemy)||!g.clearPath(origin,enemy,1))continue;
       if(stat==='snare'){if(enemy.type==='mob')enemy.snaredUntil=g.clock+best}
       else g.damage(enemy,power,false,0,'relicPulse');
     }

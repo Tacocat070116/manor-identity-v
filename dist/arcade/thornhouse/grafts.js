@@ -6,6 +6,7 @@ const ThornGrafts=(()=>{
   const Toolbox=typeof module==='undefined'?ThornToolbox:require('./toolbox.js');
   const Field=typeof module==='undefined'?ThornFieldRelics:require('./field-relics.js');
   const Paths=typeof module==='undefined'?ThornPaths:require('./attack-paths.js');
+  const Ranges=typeof module==='undefined'?ThornRanges:require('./attack-ranges.js');
   const {formatMeters}=typeof module==='undefined'?ThornDungeon:require('./dungeon.js');
   const homingReach=190;
   function compassDescription(bag,rank){
@@ -13,7 +14,7 @@ const ThornGrafts=(()=>{
     if(bag.toolbox)return Toolbox.compassDescription(factor,bag.prism);
     const shot=bag.prism?'처음 맞힌 적 뒤에서 갈라진 수정 파편은':'날아가는 씨앗은';
     const turn=(bag.prism?5:3.6)*factor;
-    return '이동 속도 +5%. '+shot+' '+formatMeters(homingReach*factor)+' 안의 적을 향해 초당 최대 '+Number(turn.toFixed(3))+'라디안까지 휘어집니다.';
+    return '이동 속도 +5%. '+shot+' '+formatMeters(homingReach*factor)+' 안의 적을 향해 초당 최대 '+Number(turn.toFixed(3))+'라디안까지 휘어집니다. 추적할 수 있는 적은 남은 비행 거리와 발사 지점 기준 최대 사거리 안에 있어야 합니다.';
   }
   const newRelics={
     toolbox:{name:'공구함...?',description:'다 부숴버려요! 모든 기본 공격이 정면 70도로 공구함을 휘두르는 근접 공격이 됩니다. 적중하면 2초간 이동 속도가 3%씩 오릅니다(최대 3중첩). 적중 시 체력 ¼칸을 회복하고, 체력이 가득 차 있으면 2초간 피해 ½칸을 막는 보호막을 얻습니다. 일반 공격과 긴급 수리는 회복·보호막 재사용 시간 1.5초를 공유하며, 보호막은 중첩되거나 연장되지 않습니다. 데하가 긴급 수리로 바뀝니다. 긴급 수리의 기본 쿨타임은 스킬 종료 후 20초입니다. 무적 상태로 적 뒤로 빠르게 이동해 기본 8회 공격합니다. 한 번 타격할 때마다 공격력의 114%만큼 피해를 줍니다. 공격 횟수는 사용 시점의 공격 속도에 비례해 최대 16회까지 늘어납니다. 표적으로 삼을 수 있는 적이 1기 이상이면 사용할 수 있습니다. 최근 두 번의 공격에서 맞히지 않은 적 중 가장 가까운 적을 우선 공격합니다. 다른 표적이 없어 최근 두 번 안에 맞힌 적을 다시 공격하면 접목 가위의 추가 피해를 포함한 타격 피해가 70%로 줄어듭니다. 공격할 수 있는 적이 없으면 즉시 종료됩니다. 긴급 수리로 처치한 적은 4초간 아군이 되어 적을 공격한 뒤 사라집니다.'},
@@ -50,15 +51,11 @@ const ThornGrafts=(()=>{
   }
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   const angleTo=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x);
-  function nearest(g,point,range=Infinity,hit=null){
-    let best=null,min=range;
-    for(const e of g.enemies){if(!g.canBasicAttack(e)||hit?.has(e.id))continue;const d=distance(point,e);if(d<min){best=e;min=d}}
-    return best;
-  }
+  function castCanReach(attack,e){return Ranges.inRange(attack.origin,e,attack.range.max)}
   function arc(g,source,except,power,attack,checkCover=false){
     let target=null,range=78*(checkCover?Temper.value(g,'mirror')/100:1);
     for(const other of g.enemies){
-      if(other===except||!g.canBasicAttack(other)||attack.arcs.has(other.id))continue;
+      if(other===except||!g.canBasicAttack(other)||attack.arcs.has(other.id)||!castCanReach(attack,other)||!g.hasTargetSight(source,other))continue;
       const gap=distance(source,other);
       if(gap<range&&(!checkCover||g.clearPath(source,other,1))){target=other;range=gap}
     }
@@ -74,23 +71,21 @@ const ThornGrafts=(()=>{
   function targetPlan(g,aim){
     if(g.inventory.toolbox){
       const plan=Toolbox.plan(g,aim);
-      if(g.inventory.atk06&&plan.angle!==undefined){
-        plan.target=Field.siphonTarget(g,g.player,plan.angle,plan.reach);
-        if(!plan.target)plan.angle=undefined;
-      }
+      if(g.fieldSlots.length)Object.assign(plan,Field.plan(g,aim,undefined,g.player,plan));
       return plan;
     }
     if(g.fieldSlots.length)return Field.plan(g,aim);
-    if(!aim.x&&!aim.y)return {target:nearest(g,g.player)};
+    const profile=g.attackRange(g.basicRangeKey(g.player.volley+1));
+    if(!aim.x&&!aim.y)return {target:g.autoCandidates(g.player,profile,g.attackTarget)[0]||null};
     const len=Math.hypot(aim.x,aim.y),dx=aim.x/len,dy=aim.y/len,p=g.player;
     let best=Infinity,target=null;
-    for(const e of g.enemies){
-      if(!g.canBasicAttack(e))continue;
+    const candidates=g.autoCandidates(p,{ideal:profile.max,max:profile.max});
+    for(const e of candidates){
       const x=e.x-p.x,y=e.y-p.y,along=x*dx+y*dy;
-      if(along>=0&&along<best&&Math.abs(x*dy-y*dx)<=e.r+3&&g.reaches(e)){target=e;best=along}
+      if(along>=0&&along<best&&Math.abs(x*dy-y*dx)<=e.r+3){target=e;best=along}
     }
     // Manually aimed homing shots still select a nearby enemy on launch.
-    if(g.inventory.compass&&!g.inventory.prism)target=nearest(g,p,homingReach*Temper.value(g,'compass')/100)||target;
+    if(g.inventory.compass&&!g.inventory.prism)target=candidates.find(e=>distance(p,e)<homingReach*Temper.value(g,'compass')/100)||target;
     return {target};
   }
   function aimAndFire(g,aim,paused){
@@ -124,7 +119,7 @@ const ThornGrafts=(()=>{
       if(plan.angle===undefined||(!aim.x&&!aim.y&&!plan.target))return;
       const p=g.player,melee=!!g.inventory.toolbox;
       const attack=Attack.volley(melee,p.volley+1,plan.reach);
-      if(!Field.cast(g,p,plan.angle,false,attack,Attack.hit,plan.target))return;
+      if(!Field.cast(g,p,plan.angle,false,attack,Attack.hit,plan.target,!aim.x&&!aim.y))return;
       if(Math.abs(Math.cos(plan.angle))>.05)p.face=Math.sign(Math.cos(plan.angle));
       p.shoot=g.attackInterval;p.volley++;g.event(melee?'swing':'shot');return;
     }
@@ -138,10 +133,12 @@ const ThornGrafts=(()=>{
     g.event('shot');
   }
   function cloneFire(g,image){
-    const target=g.inventory.atk06?Field.siphonTarget(g,image):nearest(g,image);
+    const fieldPlan=g.fieldSlots.length?Field.plan(g,{x:0,y:0},undefined,image):null;
+    const target=fieldPlan?fieldPlan.target:g.autoCandidates(image,g.attackRange(g.basicRangeKey(image.volley+1)),image.attackTarget)[0];
+    image.attackTarget=target||null;
     if(!target)return;
-    const angle=angleTo(image,target);
-    if(g.fieldSlots.length&&!Field.cast(g,image,angle,true,Attack.volley(false,image.volley+1),Attack.hit,target))return;
+    const angle=fieldPlan?fieldPlan.angle:angleTo(image,target);
+    if(g.fieldSlots.length&&!Field.cast(g,image,angle,true,Attack.volley(false,image.volley+1),Attack.hit,target,true))return;
     image.face=Math.cos(angle)<0?-1:1;image.volley++;image.lastShot=g.clock;image.sprayAngle=angle;
     if(!g.fieldSlots.length)discharge(g,image,angle,false,true,g.attackPower*Temper.value(g,'perfume')/100);
   }
@@ -150,6 +147,7 @@ const ThornGrafts=(()=>{
     const lance=bag.lens&&seq%3===0;
     const count=p.shots,attack=Attack.volley(false,seq);
     attack.clone=clone;attack.origin={x:origin.x,y:origin.y};attack.scale=k;
+    attack.range=g.attackRange(g.basicRangeKey(seq));
     // Split retains its shape. Only the bonus damage from the relic is scaled.
     const budget=base*(1+k*Temper.value(g,'split')/100*(count-1));
     for(let i=0;i<count;i++){
@@ -179,7 +177,7 @@ const ThornGrafts=(()=>{
       if(bag.coil&&!bag.mirror)arc(g,e,e,b.power*Temper.value(g,'coil')/100*(b.attack.scale||1),b.attack);
       if(b.burst){
         const radius=37;
-        const nearby=g.enemies.filter(other=>other!==e&&g.canBasicAttack(other)&&distance(e,other)<radius);
+        const nearby=g.enemies.filter(other=>other!==e&&g.canBasicAttack(other)&&distance(e,other)<radius&&castCanReach(b.attack,other)&&g.hasTargetSight(e,other));
         nearby.sort((a,c)=>distance(e,a)-distance(e,c));
         for(const other of nearby.slice(0,3)){
           if(Attack.hit(g,other,b.power*Temper.value(g,'echo')/100*(b.attack.scale||1),b.attack,'echo')>0){
@@ -190,12 +188,26 @@ const ThornGrafts=(()=>{
       }
     }
   }
-  function turnBack(g,b){b.returning=true;const crescent=Temper.value(g,'crescent')/100*(b.attack.scale||1);if(b.bookReturn&&b.bookCrescent)b.naturalReturnPower=b.power*crescent;b.power*=b.bookReturn?b.bookReturn+(b.bookCrescent?crescent:0):crescent;b.hit.clear();b.life=2;b.travel=0}
+  function turnBack(g,b){b.returning=true;const crescent=Temper.value(g,'crescent')/100*(b.attack.scale||1);if(b.bookReturn&&b.bookCrescent)b.naturalReturnPower=b.power*crescent;b.power*=b.bookReturn?b.bookReturn+(b.bookCrescent?crescent:0):crescent;b.hit.clear();b.life=2;b.travel=0;b.remaining=b.attack.range.max}
   function steer(b,a){
     const current=Math.atan2(b.vy,b.vx),diff=Math.atan2(Math.sin(a-current),Math.cos(a-current));
     return {current,diff};
   }
   function setAngle(b,a){b.vx=Math.cos(a)*b.speed;b.vy=Math.sin(a)*b.speed}
+  function guideTarget(g,b,reach=Infinity){
+    const limit=Math.min(reach,b.remaining),profile={ideal:limit,max:limit};
+    return g.autoCandidates(b,profile).find(e=>!b.hit.has(e.id)&&castCanReach(b.attack,e)&&distance(b,e)<reach);
+  }
+  // Clip the moving tip as well as the hit test. A reflected or guided path spends the
+  // same travel budget, and a returning leaf stays inside its original casting area.
+  function flightLength(b,requested){
+    const dx=b.x-b.attack.origin.x,dy=b.y-b.attack.origin.y,max=b.attack.range.max;
+    const inside=max*max-dx*dx-dy*dy;
+    if(inside < -1e-7)return 0;
+    const along=(dx*b.vx+dy*b.vy)/b.speed;
+    const toEdge=Math.sqrt(along*along+Math.max(0,inside))-along;
+    return Math.min(requested,b.remaining,toEdge);
+  }
   // Earliest contact on one simulation step. A near-tangent hit can lie between both frame positions.
   function circleEntry(line,cx,cy,r){
     const x=cx-line.x,y=cy-line.y,c=x*x+y*y-r*r;
@@ -231,36 +243,39 @@ const ThornGrafts=(()=>{
     return first;
   }
   function updateBolt(g,b,dt){
+    dt=Math.min(dt,b.life);
     const p=b.attack.clone?b.attack.origin:g.player;b.age+=dt;b.life-=dt;
+    b.remaining??=b.attack.range.max;
     if(b.orbit>0){
       b.orbit-=dt;const a=b.orbitStart+(1-b.orbit/.78)*Math.PI*2;
       const x=p.x+Math.cos(a)*27,y=p.y+Math.sin(a)*27;
       // Keep the orbit on the player's side of nearby cover.
-      const blocked=x<15||x>465||y<22||y>283||!g.clearPath(p,{x,y},2);
+      const blocked=x<15||x>465||y<22||y>283||!g.hasTargetSight(p,{x,y})||!g.clearPath(p,{x,y},2);
       b.x=blocked?p.x:x;b.y=blocked?p.y:y;
-      if(!blocked)for(const e of g.enemies)if(g.canBasicAttack(e)&&!b.hit.has(e.id)&&distance(b,e)<e.r+4){b.hit.add(e.id);Attack.hit(g,e,b.power*Temper.value(g,'moon')/100*(b.attack.scale||1),b.attack,'moon')}
+      if(!blocked)for(const e of g.enemies)if(g.canBasicAttack(e)&&!b.hit.has(e.id)&&castCanReach(b.attack,e)&&g.hasTargetSight(b,e)&&distance(b,e)<e.r+4){b.hit.add(e.id);Attack.hit(g,e,b.power*Temper.value(g,'moon')/100*(b.attack.scale||1),b.attack,'moon')}
       if(b.orbit>0)return;
-      const target=!b.manual&&nearest(g,b);setAngle(b,target?angleTo(b,target):b.heading);b.hit.clear();
+      const target=!b.manual&&guideTarget(g,b);setAngle(b,target?angleTo(b,target):b.heading);b.hit.clear();
     }
     if(b.leaf&&!b.returning&&b.travel>=.56)turnBack(g,b);
     if(b.returning){
       if(distance(p,b)<9&&b.travel>.06){b.life=0;return}
       setAngle(b,angleTo(b,p));
     }else if(b.follow){
-      const target=nearest(g,b,homingReach*Temper.value(g,'compass')/100,b.hit);if(target){const {current,diff}=steer(b,angleTo(b,target)),limit=(b.small?5:3.6)*Temper.value(g,'compass')/100*(b.attack.scale||1)*dt;setAngle(b,current+Math.max(-limit,Math.min(limit,diff)))}
+      const target=guideTarget(g,b,homingReach*Temper.value(g,'compass')/100);if(target){const {current,diff}=steer(b,angleTo(b,target)),limit=(b.small?5:3.6)*Temper.value(g,'compass')/100*(b.attack.scale||1)*dt;setAngle(b,current+Math.max(-limit,Math.min(limit,diff)))}
     }
     if(b.curve&&!b.returning){
       const delta=b.curve*(b.travel<.20?1:-1)*dt;
       setAngle(b,Math.atan2(b.vy,b.vx)+delta);
     }
-    const x=b.x,y=b.y,dx=b.vx*dt,dy=b.vy*dt;
+    const requested=b.speed*dt,length=flightLength(b,requested),step=length/b.speed;
+    const x=b.x,y=b.y,dx=b.vx*step,dy=b.vy*step;
     const line={x,y,tx:x+dx,ty:y+dy},barrier=boltBarrier(g,line);
     const hits=[];
     b.travel+=dt;
     for(const e of g.enemies){
-      if(!g.canBasicAttack(e)||b.hit.has(e.id))continue;
+      if(!g.canBasicAttack(e)||b.hit.has(e.id)||!castCanReach(b.attack,e)||!Ranges.inRange(line,e,b.remaining))continue;
       const u=circleEntry(line,e.x,e.y,e.r+(b.lance?5:3));
-      if(u!==null&&(!barrier||u<barrier.u)&&g.clearPath(line,e,1))hits.push({e,u});
+      if(u!==null&&(!barrier||u<barrier.u)&&g.hasTargetSight(line,e)&&g.clearPath(line,e,1))hits.push({e,u});
     }
     hits.sort((a,z)=>a.u-z.u||distance(line,a.e)-distance(line,z.e)||a.e.id-z.e.id);
     for(const {e,u} of hits){
@@ -273,7 +288,14 @@ const ThornGrafts=(()=>{
       if(b.pierce>0){b.pierce--;continue}
       b.life=0;return;
     }
-    if(!barrier){b.x=line.tx;b.y=line.ty;return}
+    b.remaining-=length*(barrier?.u??1);
+    if(!barrier){
+      b.x=line.tx;b.y=line.ty;
+      if(length+1e-8<requested||b.remaining<=1e-8){
+        if(b.leaf&&!b.returning)turnBack(g,b);else b.life=0;
+      }
+      return;
+    }
     if(barrier.prop)g.breakProp(barrier.prop,b.power);
     // Stop just outside the surface, so a reflected bolt can leave it on the next step.
     const safe=Math.max(0,barrier.u-.01/(Math.hypot(dx,dy)||1));

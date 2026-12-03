@@ -54,7 +54,7 @@ const ThornSurvivors=(()=>{
     if(g.character==='perfumer')recordPerfumeMovement(g,g.clock-perfumeDelay,g.clock,g.player.x,g.player.y);
     if(g.perfumeUntil&&g.clock+1e-8>=g.perfumeUntil){finishPerfume(g,g.perfumeUntil);return}
     for(const image of g.images){
-      image.floor=g.floor;image.room=g.roomId;placeImage(g,image);
+      image.floor=g.floor;image.room=g.roomId;image.attackTarget=null;placeImage(g,image);
     }
   }
   function tick(g,_dt,fire){

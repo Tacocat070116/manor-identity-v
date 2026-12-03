@@ -43,7 +43,7 @@ const ThornEquipment=(()=>{
     g.player.volley=0;
     // A perfume image keeps its independent firing clock and uses the new weapon on its next cast.
     for(const image of g.images){
-      image.volley=0;
+      image.volley=0;image.attackTarget=null;
       delete image.lastShot;
     }
   }
