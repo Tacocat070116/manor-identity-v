@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
+import {loadThornhouse, buyTestEngraving} from './scripts/thornhouse-test-engine.mjs';
 
 const {Run, relics, roster, equipment, grafts, smith, market, books, trinkets, engravings} = loadThornhouse(`({
   Run: ThornGame.Run, relics: ThornGame.RELICS, roster: ThornSurvivors.roster,
@@ -16,6 +16,7 @@ function start(character = 'gardener') {
 }
 
 function take(game, id) {
+  if (engravings.catalog[id]) return assert.ok(buyTestEngraving(game, smith, id), id);
   game.phase = 'reward';
   game.offers = [id];
   assert.ok(game.choose(id), id);

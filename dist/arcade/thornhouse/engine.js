@@ -580,12 +580,10 @@ const ThornGame=(()=>{
     }
     get exclusiveOffer(){
       const base=Survivors.roster[this.character].exclusive;
-      return this.inventory[base]?Engravings.byBase[base]:base;
+      return this.inventory[base]?undefined:base;
     }
-    get exclusivePercent(){return Engravings.catalog[this.exclusiveOffer]?Engravings.slotPercent:characterPercent}
     canChoose(key){
-      const engraving=Engravings.catalog[key];
-      if(engraving)return !this.engraving&&key===this.exclusiveOffer;
+      if(Object.hasOwn(Engravings.catalog,key))return false;
       if(Object.hasOwn(Books.catalog,key))return Books.canTake(this,key);
       if(Object.hasOwn(Trinkets.catalog,key))return true;
       if(characterRelics.has(key)&&Survivors.roster[this.character].exclusive!==key)return false;
@@ -593,7 +591,7 @@ const ThornGame=(()=>{
       if((key==='shears'&&(this.inventory.perfume||this.inventory.brokenMask||this.inventory.honorSword))||(replacesDash(key)&&this.inventory.shears))return false;
       return Object.hasOwn(RELICS,key)&&key!=='seed'&&(this.inventory[key]||0)<RELICS[key].limit;
     }
-    drawRelics({exclude=[],count=3,exclusiveChance=Math.min(1,count*this.exclusivePercent/relicPercent)}={}){
+    drawRelics({exclude=[],count=3,exclusiveChance=Math.min(1,count*characterPercent/relicPercent)}={}){
       if(count<=0)return [];
       const eligible=Object.keys(RELICS).filter(id=>!exclude.includes(id)&&this.canChoose(id));
       const exclusive=this.exclusiveOffer;
@@ -621,7 +619,7 @@ const ThornGame=(()=>{
       });
       // A character relic can occupy only one slot, even if several slots roll relics.
       const noRelic=single?(1-bookChance)*commonJunk**count+bookChance*commonJunk**(count-1):nonRelicChance**count;
-      const exclusiveChance=count?Math.min(1,count*this.exclusivePercent/100/(1-noRelic)):0;
+      const exclusiveChance=count?Math.min(1,count*characterPercent/100/(1-noRelic)):0;
       const relics=this.drawRelics({exclude,count:slots.filter(k=>k==='relic').length,exclusiveChance});
       const books=shuffled(bookPool,this.rng);
       const items=shuffled(Object.keys(Trinkets.catalog).filter(id=>!exclude.includes(id)),this.rng);
@@ -644,14 +642,6 @@ const ThornGame=(()=>{
       let combos=[];
       if(Object.hasOwn(Books.catalog,key)){
         if(!Books.equip(this,key,confirmation))return false;
-      }else if(Engravings.catalog[key]){
-        if(confirmation?.replace)return false;
-        this.engraving=key;
-        const hearts=Engravings.catalog[key].extraHearts;
-        if(hearts){
-          this.player.max+=hearts;this.player.hp+=Engravings.catalog[key].healHearts;
-          Survivors.resetWillRecovery(this);
-        }
       }else if(Object.hasOwn(Trinkets.catalog,key)){
         if(confirmation?.replace)return false;
         this.trinkets[key]=(this.trinkets[key]||0)+1;
@@ -794,10 +784,12 @@ const ThornGame=(()=>{
         const rushing=e.charge>0||e.slide>0||e.cast?.motion||(e.wind>0&&e.action==='hop');
         this.enemyStep(e,dt);
         if(this.rush)Mercenary.movingTarget(this,e,x,y);
-        if(e.court&&(rushing||e.cast?.motion)&&Math.hypot(e.x-x,e.y-y)>.1){
+        const travel=Math.hypot(e.x-x,e.y-y);
+        if(e.court&&(rushing||e.cast?.motion)&&travel>.1){
           if(!e.courtWake||this.clock-e.courtWake.at>.085)e.courtWake={x,y,at:this.clock};
         }
-        if(Math.hypot(e.x-x,e.y-y)>.01)e.heading=Math.atan2(e.y-y,e.x-x);
+        e.stepping=travel>.01;
+        if(e.stepping){e.heading=Math.atan2(e.y-y,e.x-x);e.strideTravel=(e.strideTravel||0)+travel}
         else if(e.wind>0)e.heading=e.angle;
         if(this.phase!=='play')return;
       }

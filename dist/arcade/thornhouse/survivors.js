@@ -22,7 +22,7 @@ const ThornSurvivors=(()=>{
     g.character='gardener';g.images=[];g.perfumeTrail=[];g.emotion=null;g.perfumeUntil=0;g.willRecoveryAt=Infinity;
   }
   const willInterval=7,perfumeDuration=8,perfumeDelay=2;
-  const perfumeInterval=g=>Engravings.active(g,'perfume')?.period??Math.max(.35,g.attackInterval*2);
+  const perfumeInterval=g=>Math.min(Engravings.active(g,'perfume')?.period??Infinity,Math.max(.35,g.attackInterval*2));
   function resetWillRecovery(g){g.willRecoveryAt=g.clock+willInterval}
   function reflectWill(g,wound,taken){
     const engraving=Engravings.active(g,'hood');
@@ -105,7 +105,7 @@ const ThornSurvivors=(()=>{
   }
   function cast(g){
     const p=g.player;
-    g.perfumeUntil=g.clock+(Engravings.active(g,'perfume')?10:perfumeDuration);
+    g.perfumeUntil=g.clock+(Engravings.active(g,'perfume')?.duration??perfumeDuration);
     g.images=[{x:p.x,y:p.y,face:p.face,floor:g.floor,room:g.roomId,until:g.perfumeUntil,next:g.clock+perfumeInterval(g),volley:0}];
     placeImage(g,g.images[0]);
     g.event('perfume');

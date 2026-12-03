@@ -6,6 +6,7 @@ const ThornSmith=(()=>{
   const Survival=typeof module==='undefined'?ThornSurvivalTempering:require('./survival-tempering.js');
   const catalog=()=>typeof module==='undefined'?ThornGame.RELICS:require('./engine.js').RELICS;
   const Engravings=typeof module==='undefined'?ThornEngravings:require('./engravings.js');
+  const Survivors=typeof module==='undefined'?ThornSurvivors:require('./survivors.js');
   const authors=[Core,Field,Utility,Survival];
   const prices={relic:[36,58,84],stat:[14,24,38]};
   const statSpecs={
@@ -41,6 +42,25 @@ const ThornSmith=(()=>{
     const ids=kind==='stat'?Object.keys(statSpecs):kind==='relic'?Object.keys(g.inventory):[];
     return ids.map(id=>quote(g,kind,id)).filter(Boolean);
   }
+  function engravingOffer(g){
+    const base=Survivors.roster[g.character].exclusive,id=Engravings.byBase[base];
+    if(!id)return null;
+    const entry=Engravings.catalog[id],rank=Core.rank(g,base),cost=Engravings.cost;
+    const blocked=g.engraving?'각인 완료':!g.inventory[base]?'전용 유물 필요':g.coins<cost?'코인 부족':'';
+    return {id,base,cost,rank,name:entry.name,description:Engravings.description(entry,rank),blocked};
+  }
+  function engrave(g,id){
+    if(g.phase!=='smith'||!near(g))return false;
+    const offer=engravingOffer(g);
+    if(!offer||offer.id!==id||offer.blocked)return false;
+    g.coins-=offer.cost;g.engraving=id;
+    const entry=Engravings.catalog[id];
+    if(entry.extraHearts){
+      g.player.max+=entry.extraHearts;g.player.hp=Math.min(g.player.max,g.player.hp+entry.healHearts);
+      Survivors.resetWillRecovery(g);
+    }
+    return true;
+  }
   function potion(g){
     const {hp,max}=g.player;
     return {name:'생명 회복 물약',cost:20,before:hp,after:Math.min(max,hp+1)};
@@ -63,6 +83,6 @@ const ThornSmith=(()=>{
     else if(id==='health'){g.player.max+=1;g.player.hp+=1}
     return true;
   }
-  return {init,factor,near,options,buy,potion,buyPotion};
+  return {init,factor,near,options,buy,engravingOffer,engrave,potion,buyPotion};
 })();
 if(typeof module!=='undefined')module.exports=ThornSmith;

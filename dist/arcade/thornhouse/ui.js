@@ -127,17 +127,12 @@
    }
    parent.append(panel);
  }
- function engravingText(){
-   const engraving=engravings.catalog.immortalHood;
-   const percent=engraving.temperBase+engraving.temperStep*ThornCoreTempering.rank(game,'hood');
-   return engraving.description.replace(engraving.temperBase+'%',percent+'%');
- }
  function syncInventory(){
    const bag={relic:game.inventory,item:{...game.trinkets,...(game.book?{[game.book.id]:game.book.rank}:{})},food:game.foods,pendant:game.pendants}[category];
    filter.hidden=category!=='relic';
    const root=$('items'),ids=Object.keys(bag).filter(id=>bag[id]>0&&(filter.hidden||filter.value==='all'||RELICS[id].category===filter.value));root.replaceChildren();
    if(!ids.includes(selected))selected=ids[0];
-   for(const tab of document.querySelectorAll('.bag-tabs button'))tab.setAttribute('aria-pressed',String(tab.dataset.bag===category));
+   for(const tab of document.querySelectorAll('.bag-tabs [data-bag]'))tab.setAttribute('aria-pressed',String(tab.dataset.bag===category));
    $('item-count').textContent=category==='relic'||category==='item'?ids.reduce((n,id)=>n+bag[id],0)+'개':market.count(game,category)+' / '+market.limits[category]+'개';
    if(!ids.length){const empty=document.createElement('p');empty.className='bag-empty';empty.textContent=category==='relic'?'아직 이 분류에서 획득한 유물이 없습니다.':category==='item'?'아직 획득한 잡동사니나 마법책이 없습니다.':category==='food'?'아직 먹은 음식이 없습니다.':'아직 획득한 팬던트가 없습니다.';root.append(empty);return}
    for(const id of ids){
@@ -166,9 +161,9 @@
    if(fusion){
      const label=document.createElement('p');label.className='combo-note';label.textContent=fusionLabel(fusion);
      info.append(label);desc.textContent=ThornGrafts.describeCombo(game.inventory,fusion);
-   }else desc.textContent=category==='relic'?(engraving?.description??relicDescription(selected)):ThornBooks.catalog[selected]?ThornBooks.description(selected,game.book.rank,game.inventory.toolbox):items[selected].description;
+   }else desc.textContent=category==='relic'?(engraving?engravings.description(engraving,ThornCoreTempering.rank(game,selected)):relicDescription(selected)):ThornBooks.catalog[selected]?ThornBooks.description(selected,game.book.rank,game.inventory.toolbox):items[selected].description;
    if(selected==='honorSword')knightText(desc,ThornKnight.sections[0][1]);
-   if(selected==='hood')braceText(desc,engraving?engravingText():ThornMercenary.summary);
+   if(selected==='hood')braceText(desc,engraving?engravings.description(engraving,ThornCoreTempering.rank(game,selected)):ThornMercenary.summary);
    info.append(desc);if(selected==='hood')braceDetails(info,!!engraving);
    if(selected==='honorSword')swordDetails(info);
    if(category==='relic'&&game.smithRanks?.[selected]){
@@ -181,7 +176,7 @@
    root.append(info);
 
  }
- for(const tab of document.querySelectorAll('.bag-tabs button'))tab.onclick=()=>{category=tab.dataset.bag;syncInventory()};
+ for(const tab of document.querySelectorAll('.bag-tabs [data-bag]'))tab.onclick=()=>{category=tab.dataset.bag;syncInventory()};
  function syncHearts(){
    const p=game.player,h=$('hearts'),will=!!game.inventory.hood;
    const pending=game.wounds.reduce((sum,w)=>sum+w.amount,0);
@@ -449,11 +444,11 @@
    let chosen=options.some(entry=>entry.id===previous&&!entry.disabled)?previous:null;
    const cards=[];
    for(const entry of options){
-     const b=document.createElement('button');b.type='button';b.className=entry.engraved?'reward-btn engraved':'reward-btn';b.disabled=!!entry.disabled;
+     const b=document.createElement('button');b.type='button';b.className='reward-btn';b.disabled=!!entry.disabled;
      b.setAttribute('aria-pressed',String(chosen===entry.id));const img=document.createElement('img');img.src=ThornScene.artUrl(entry.image);img.alt='';
      const copy=document.createElement('div'),name=document.createElement('strong'),text=document.createElement('small');
-     name.textContent=entry.name;text.textContent=entry.description;if(entry.id==='hood'||entry.id==='immortalHood')braceText(text,entry.id==='hood'?ThornMercenary.summary:engravingText());if(entry.id==='honorSword')knightText(text,ThornKnight.sections[0][1]);
-     if(entry.category){const label=document.createElement('small');label.className='relic-class';label.textContent=entry.engraved?'각인 · 캐릭터 전용':bagLabels[entry.category]||labels[entry.category];copy.append(label)}
+     name.textContent=entry.name;text.textContent=entry.description;if(entry.id==='hood')braceText(text,ThornMercenary.summary);if(entry.id==='honorSword')knightText(text,ThornKnight.sections[0][1]);
+     if(entry.category){const label=document.createElement('small');label.className='relic-class';label.textContent=bagLabels[entry.category]||labels[entry.category];copy.append(label)}
      copy.append(name,text);
      if(entry.note){const line=document.createElement('small');line.className='combo-note';line.textContent=entry.note;copy.append(line)}
      b.append(img,copy);inner.append(b);cards.push(b);
@@ -471,10 +466,6 @@
  function rewardCard(id){
    const item=items[id];
    const card={id,image:artKey(id),category:item.category,name:item.name,description:item.description};
-   if(engravings.catalog[id]){
-     card.engraved=true;card.note=items[item.base].name+'의 각인 · 기존 강화 계승';
-     return card;
-   }
    if(ThornBooks.catalog[id]){
      const {mode,rank}=ThornBooks.plan(game,id);
      card.description=ThornBooks.description(id,rank,game.inventory.toolbox);
@@ -498,7 +489,7 @@
      if(game.phase==='reward')rewards();
      return;
    }
-   unlockAudio();category=ThornTrinkets.catalog[id]||ThornBooks.catalog[id]?'item':'relic';selected=engravings.catalog[id]?.base??id;
+   unlockAudio();category=ThornTrinkets.catalog[id]||ThornBooks.catalog[id]?'item':'relic';selected=id;
    if(category==='relic'&&filter.value!=='all')filter.value=RELICS[id].category;
    closeDialog();events();
  }
@@ -578,7 +569,7 @@
    });
    buy.dataset.action=action;buy.disabled=!!blocked;
    buy.dataset.label=name+' '+(blocked||action);buy.setAttribute('aria-label',buy.dataset.label);
-   row.append(icon,copy,end);list.append(row);
+   row.append(icon,copy,end);list.append(row);return row;
  }
  function shop(){
    if(game.phase!=='shop')return;
@@ -601,12 +592,22 @@
    openDialog('smith','대장장이');
    const list=tradeShelf('보유 코인','map-anvil');
    const tabs=document.createElement('div');tabs.className='bag-tabs smith-tabs';tabs.setAttribute('role','group');tabs.setAttribute('aria-label','거래 분류');
-   for(const [id,label] of [['relic','유물'],['stat','기본 능력치'],['potion','회복 물약']]){
+   for(const [id,label] of [['relic','유물'],['engraving','각인'],['stat','기본 능력치'],['potion','회복 물약']]){
      const tab=button(tabs,label,false,()=>{if(id!==kind)smith(id)});
      tab.setAttribute('aria-pressed',String(id===kind));
    }
    inner.append(tabs,list);
-   if(kind==='potion'){
+   if(kind==='engraving'){
+     const q=ThornSmith.engravingOffer(game);
+     if(!q)list.textContent='명예의 검에는 각인이 없습니다.';
+     else tradeRow(list,{engraved:true,name:q.name,image:q.id,effect:q.description,
+       change:items[q.base].name+' +'+q.rank+' · 강화 단계 계승',cost:q.cost,blocked:q.blocked,action:'각인',
+       onBuy:()=>{
+         const bought=ThornSmith.engrave(game,q.id);
+         if(bought){unlockAudio();tone(440,850,.23);syncHUD();syncInventory();fastHUD()}
+         smith(kind,bought?q.name+' 각인 완료':'각인 조건을 다시 확인해 주세요.');
+       }}).classList.add('forge-offer');
+   }else if(kind==='potion'){
      const q=ThornSmith.potion(game);
      tradeRow(list,{name:q.name,image:'smithPotion',effect:'구매 즉시 체력을 최대 1칸 회복합니다.',
        change:'체력 '+smithValue(q.before,'')+' → '+smithValue(q.after,'칸'),cost:q.cost,
@@ -662,7 +663,7 @@
    if(modal.open)return;
    openDialog('guide','게임 안내','씨앗과 유물로 마지막 층의 수문장을 쓰러뜨리세요.');
    const list=document.createElement('ul');list.className='guide-list';
-   for(const line of ['열린 문으로 걸어가세요. 이미 다녀온 방의 입구에는 밝은 민트색 발자국이 빛납니다.','공격은 유물에 따라 색과 모양이 달라집니다. 적의 주황빛 가시탄과 갈라지는 바닥을 피하세요. 왕관이 새겨진 문 너머에는 수문장이 있습니다.','가까이 다가가 공구로 화분과 상자, 가시뿌리를 부수세요. 숨겨진 조각과 유물은 다가가면 줍습니다. 돌무더기는 엄폐물로 쓸 수 있어요.','적을 처치하거나 장애물을 부수면 코인이 나올 수 있어요. 금빛 항아리 옆에서 구매(E)를 눌러 음식과 팬던트를 구매하세요.','탐험 중 대장장이를 만나면 가까이에서 구매(E)를 누르세요. 코인으로 유물과 기본 능력치를 강화하거나, 20코인에 회복 물약을 사서 체력 한 칸을 채울 수 있어요.', '유물 조각을 모으거나 종자고를 발견하면 보상을 고릅니다. 기본 보상 후보는 잡동사니 64%, 수상한 마법책 9%, 유물 27% 확률로 등장합니다. 마법책은 한 번에 한 종류만 장착합니다. 같은 책은 3권까지 모아 효과를 강화할 수 있어요. 다른 책을 고르고 교체를 확인하면 기존 책을 모두 내려놓고 새 책 1권으로 시작합니다. 전용 유물을 얻을 수 있다면 전체 후보의 7%는 현재 캐릭터의 전용 유물입니다. 전용 유물을 보유하면 이후 일반 보상 슬롯당 '+engravings.slotPercent+'% 확률로 같은 유물의 금빛 각인이 등장합니다. 각인은 탐사당 한 번 획득할 수 있고 기존 강화 단계를 계승합니다. 잡동사니는 모을 때마다 이번 탐사의 능력치를 조금씩 높여요. 회복 아이템은 체력이 가득 차면 남겨 두었다가 돌아와도 돼요.','공격·유틸·생존 유물은 각각 50종입니다. 합성되는 두 유물을 모으면 두 유물의 작동 방식이 하나로 바뀝니다. 첫 공격 유물은 기본 씨앗을 대신합니다. 장착 중인 공격 유물과 짝을 이루면 한 무기로 합쳐지고, 다른 공격 유물을 장착하려면 기존 유물을 버릴지 다시 확인해야 합니다. 전용 유물은 해당 생존자에게만 등장합니다.','레벨마다 기본 공격력이 0.05 오릅니다. 20레벨까지는 특성 포인트를 1 얻고 적의 최대 체력이 1레벨 기준으로 6%씩 늘어납니다. 이후에는 빨간 경험치 게이지를 채울 때마다 초과 레벨과 공격력이 계속 오릅니다.','왼쪽 위 미니맵은 현재 방과 연결된 길을 보여줘요. 눌러 펼치면 클리어한 방으로 돌아갈 수 있어요. 갈림길은 다른 길과 다시 만나기도 해요. 한 층에서 보스방을 제외한 '+ThornDungeon.NORMAL_ROOM_LIMIT+'번째 방을 지나면 바로 옆에 수문장 방이 있습니다. 수문장을 쓰러뜨리고 계단에 서면 다음 층으로 내려갈 수 있습니다. 내려가기 전까지는 돌아다닐 수 있어요.','PC는 WASD로 이동하고 방향키로 조준합니다. E는 상호작용, Space는 데하·긴급 수리·결사 돌파·제동 강타·향수·감정 방출·승부·대결투, Esc는 일시 정지입니다. 휴대폰에서는 이동 패드와 기술 버튼을 사용합니다. 장애물 곁에서는 제거, 상점·대장장이 곁에서는 구매가 표시됩니다.']){
+   for(const line of ['열린 문으로 걸어가세요. 이미 다녀온 방의 입구에는 밝은 민트색 발자국이 빛납니다.','공격은 유물에 따라 색과 모양이 달라집니다. 적의 주황빛 가시탄과 갈라지는 바닥을 피하세요. 왕관이 새겨진 문 너머에는 수문장이 있습니다.','가까이 다가가 공구로 화분과 나무 상자, 통, 마른 가지를 부수세요. 숨겨진 조각과 유물은 다가가면 줍습니다. 바닥에 고정된 석재와 철골 받침대은 엄폐물로 쓸 수 있어요.','적을 처치하거나 장애물을 부수면 코인이 나올 수 있어요. 금빛 항아리 옆에서 구매(E)를 눌러 음식과 팬던트를 구매하세요.','탐험 중 대장장이를 만나면 가까이에서 구매(E)를 누르세요. 코인으로 유물과 기본 능력치를 강화하거나, 20코인에 회복 물약을 사서 체력 한 칸을 채울 수 있어요. 각인이 있는 전용 유물을 보유했다면 '+engravings.cost+'코인으로 탐사당 한 번 각인할 수 있어요. 기존 강화 단계는 이어집니다.', '유물 조각을 모으거나 종자고를 발견하면 보상을 고릅니다. 기본 보상 후보는 잡동사니 64%, 수상한 마법책 9%, 유물 27% 확률로 등장합니다. 마법책은 한 번에 한 종류만 장착합니다. 같은 책은 3권까지 모아 효과를 강화할 수 있어요. 다른 책을 고르고 교체를 확인하면 기존 책을 모두 내려놓고 새 책 1권으로 시작합니다. 전용 유물을 얻을 수 있다면 전체 후보의 7%는 현재 캐릭터의 전용 유물입니다. 잡동사니는 모을 때마다 이번 탐사의 능력치를 조금씩 높여요. 회복 아이템은 체력이 가득 차면 남겨 두었다가 돌아와도 돼요.','공격·유틸·생존 유물은 각각 50종입니다. 합성되는 두 유물을 모으면 두 유물의 작동 방식이 하나로 바뀝니다. 첫 공격 유물은 기본 씨앗을 대신합니다. 장착 중인 공격 유물과 짝을 이루면 한 무기로 합쳐지고, 다른 공격 유물을 장착하려면 기존 유물을 버릴지 다시 확인해야 합니다. 전용 유물은 해당 생존자에게만 등장합니다.','레벨마다 기본 공격력이 0.05 오릅니다. 20레벨까지는 특성 포인트를 1 얻고 적의 최대 체력이 1레벨 기준으로 6%씩 늘어납니다. 이후에는 빨간 경험치 게이지를 채울 때마다 초과 레벨과 공격력이 계속 오릅니다.','왼쪽 위 미니맵은 현재 방과 연결된 길을 보여줘요. 눌러 펼치면 클리어한 방으로 돌아갈 수 있어요. 갈림길은 다른 길과 다시 만나기도 해요. 한 층에서 보스방을 제외한 '+ThornDungeon.NORMAL_ROOM_LIMIT+'번째 방을 지나면 바로 옆에 수문장 방이 있습니다. 수문장을 쓰러뜨리고 계단에 서면 다음 층으로 내려갈 수 있습니다. 내려가기 전까지는 돌아다닐 수 있어요.','PC는 WASD로 이동하고 방향키로 조준합니다. E는 상호작용, Space는 데하·긴급 수리·결사 돌파·제동 강타·향수·감정 방출·승부·대결투, Esc는 일시 정지입니다. 휴대폰에서는 이동 패드와 기술 버튼을 사용합니다. 장애물 곁에서는 제거, 상점·대장장이 곁에서는 구매가 표시됩니다.']){
      const li=document.createElement('li');li.textContent=line;list.append(li)
    }inner.append(list);if(game.character==='knight')swordDetails(inner);if(game.character==='mercenary')braceDetails(inner,!!engravings.active(game,'hood'));button(actions(),'확인',true,()=>{closeDialog();if(game.phase==='play')$('status').textContent='탐사 중'});giveFocus();
  }
@@ -717,10 +718,8 @@
      if(e.type==='execute')notify('포크 처형 · 공격 속도 상승',1.2);
      if(e.type==='chosen'){
        syncInventory();syncHUD();
-       const engraved=!!engravings.catalog[e.key];
-       tone(440,engraved?1040:720,engraved ? .38 : .19);
-       if(engraved)notify('각인 완성 · '+items[e.key].name,3.8,true);
-       else notify(e.combos?.length?'조합 완성 · '+e.combos.map(c=>c.name).join(', '):items[e.key].name+' 획득')}
+       tone(440,720,.19);
+       notify(e.combos?.length?'조합 완성 · '+e.combos.map(c=>c.name).join(', '):items[e.key].name+' 획득')}
      if(e.type==='xp'){
        if(e.levels||e.overflow){syncHUD();tone(440,760,.19);notify(e.overflow?'초과 레벨 +'+game.overflowLevel+' · 공격력 상승':'레벨 '+game.level+' · 공격력 상승 · 특성 +'+e.levels,2.7)}
        else syncGrowth();

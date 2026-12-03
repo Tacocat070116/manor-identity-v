@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
+import {loadThornhouse, buyTestEngraving} from './scripts/thornhouse-test-engine.mjs';
 
-const {Run, Books, Smith} = loadThornhouse(`({
-  Run: ThornGame.Run, Books: ThornBooks, Smith: ThornSmith
+const {Run, Books, Smith, engravings} = loadThornhouse(`({
+  Run: ThornGame.Run, Books: ThornBooks, Smith: ThornSmith, engravings: ThornEngravings
 })`);
 
 function near(actual, expected, tolerance = 1e-7) {
@@ -11,6 +11,7 @@ function near(actual, expected, tolerance = 1e-7) {
 }
 
 function take(game, id) {
+  if (engravings.catalog[id]) return assert.ok(buyTestEngraving(game, Smith, id), id);
   game.phase = 'reward';
   game.offers = [id];
   assert.ok(game.choose(id), `could not equip ${id}`);
@@ -495,14 +496,14 @@ test('engraved reflection uses the actual settled remainder and original living 
     const after=a.hp;if(branch==='dead')a.hp=0;
     if(branch==='room'){g.enter(Object.values(g.room.doors)[0]);g.enemies=[];const decoy=target(g,300);decoy.id=a.id}
     tickFor(g,3);
-    if(branch==='alive')near(after-a.hp,6);
-    if(branch==='overkill'){near(after-a.hp,3);assert.equal(g.phase,'lost')}
+    if(branch==='alive')near(after-a.hp,1);
+    if(branch==='overkill'){near(after-a.hp,.5);assert.equal(g.phase,'lost')}
     if(branch==='dead')near(a.hp,0);if(branch==='room'){near(a.hp,after);near(g.enemies[0].hp,1000)}
     near(other.hp,1000);
   }
 });
 
-test('eternal perfume preserves ten seconds, fixed 0.75-second attacks and its forged damage', () => {
+test('eternal perfume fires for nine seconds, respects haste and applies inherited damage ranks', () => {
   for (const [rank, attackInterval] of [[0, .05], [1, .46], [3, 1]]) {
     const game = arena('perfumer', 'perfume', 'eternalPerfume');
     game.smithRanks.perfume = rank;
@@ -510,17 +511,17 @@ test('eternal perfume preserves ten seconds, fixed 0.75-second attacks and its f
     target(game, 440);
     assert.ok(game.dash());
     const image = game.images[0];
-    near(game.perfumeUntil - game.clock, 10);
-    advance(game, .74);
+    near(game.perfumeUntil - game.clock, 9);
+    const interval = Math.min(.85, Math.max(.35, attackInterval * 2));
+    advance(game, interval - .01);
     assert.equal(image.volley, 0);
     advance(game, .01);
     assert.equal(image.volley, 1);
     const bolt = game.bolts.find(shot => shot.attack.clone);
     assert.ok(bolt);
-    near(bolt.power, game.attackPower * (4.5 + .36 * rank));
-    advance(game, 9);
-    assert.equal(image.volley, 13);
-    advance(game, .25);
+    near(bolt.power, game.attackPower * (.95 + .075 * rank));
+    advance(game, 9 - interval);
+    assert.equal(image.volley, Math.floor(9 / interval));
     assert.equal(game.images.length, 0);
     near(game.player.dashCD, 10);
   }
@@ -561,14 +562,14 @@ test('immortal hood quotes percentage upgrades and heals from bonus attack in an
     assert.equal(quote.unit, '%');
     assert.match(quote.label, /추가 공격력/);
     assert.doesNotMatch(quote.label, /전투 중/);
-    near(quote.before, 40 + rank * 4);
+    near(quote.before, 8 + rank);
     game.player.power = 4;
     game.player.hp = 5;
     game.room.clear = true;
     advance(game, 6.99);
     near(game.player.hp, 5);
     advance(game, .01);
-    near(game.player.hp, 5 + 2 * (.4 + rank * .04));
+    near(game.player.hp, 5 + 2 * (.08 + rank * .01));
   }
 });
 
@@ -587,7 +588,7 @@ test('immortal hood keeps its recovery streak across rooms', () => {
   advance(game, .99);
   near(game.player.hp, 4);
   advance(game, .01);
-  near(game.player.hp, 4.8);
+  near(game.player.hp, 4.16);
 });
 
 test('immortal hood does not replace zero bonus attack with base hood fixed healing', () => {

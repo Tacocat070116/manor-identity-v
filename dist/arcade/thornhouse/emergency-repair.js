@@ -16,7 +16,7 @@ const ThornRepair=(()=>{
     const heading=e.heading??Math.atan2(g.player.y-e.y,g.player.x-e.x);
     return !!landing(g,e,heading);
   }
-  function minimumTargets(g){return Engravings.active(g,'toolbox')?.minimumTargets??1}
+  function minimumTargets(){return 1}
   function enoughTargets(g){
     const minimum=minimumTargets(g);let count=0;
     for(const e of g.enemies)if(canTarget(g,e)&&++count===minimum)return true;
@@ -79,7 +79,7 @@ const ThornRepair=(()=>{
       const angle=Math.atan2(e.y-p.y,e.x-p.x);
       p.dx=Math.cos(angle);p.dy=Math.sin(angle);p.face=p.dx<0?-1:1;
       const shearsBonus=g.inventory.shears?temper.value(g,'shears'):0;
-      const repeatScale=f.repeated&&!Engravings.active(g,'toolbox') ? .7 : 1;
+      const repeatScale=f.repeated?(Engravings.active(g,'toolbox')?.repeatScale??.7):1;
       const power=(g.attackPower*temper.value(g,'toolbox')/100+shearsBonus)*repeatScale;
       const dealt=g.damage(e,power,true,0,'repair');
       if(g.inventory.shears)for(const prop of [...g.beds]){

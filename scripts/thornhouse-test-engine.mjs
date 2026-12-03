@@ -15,3 +15,17 @@ export function loadThornhouse(expression) {
   }
   return vm.runInContext(expression, context);
 }
+
+// Visit a funded forge, then return to the encounter being exercised by the caller.
+export function buyTestEngraving(game, smith, id) {
+  const {clear, smith: station} = game.room, coins = game.coins;
+  game.room.clear = true;
+  game.room.smith = {x:game.player.x, y:game.player.y};
+  game.phase = 'smith';
+  game.coins = 100;
+  const purchased = smith.engrave(game, id);
+  Object.assign(game.room, {clear, smith:station});
+  game.phase = 'play';
+  game.coins = coins;
+  return purchased;
+}

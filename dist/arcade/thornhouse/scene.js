@@ -128,12 +128,30 @@ const ThornScene=(()=>{
     c.save();c.translate(x,y);c.scale(size/16,size/16);
     path(c,marks[k],'#582a36',true);path(c,marks[k],ThornBossEffects.style(id).light);c.restore();
   }
-  function creature(c,e,x,y,red=false){
+  function creature(c,e,x,y,red=false,flap=0,step=0){
     const ordinary=e.type==='mob',sheet=imageFor(ordinary?'menagerie':'champions',red);
     if(!sheet.width||sheet.complete===false)return;
     const cell=ordinary?32:48,cols=ordinary?9:3,i=e.profile.index;
     const size=ordinary?27:royalSizes[e.type];
-    c.drawImage(sheet,(i%cols)*cell,Math.floor(i/cols)*cell,cell,cell,Math.round(x-size/2),Math.round(y-size/2),size,size);
+    const sx=i%cols*cell,sy=Math.floor(i/cols)*cell,left=Math.round(x-size/2),top=Math.round(y-size/2);
+    if(flap){
+      // Keep each wing attached at its inner edge while the outer feathers rise and fold.
+      const edge=cell/4,span=Math.round(size/4);
+      for(const side of [-1,1]){
+        const wingX=side<0?left:left+size-span;
+        c.save();c.translate(side<0?wingX+span:wingX,top);
+        c.transform(1,side*flap/span,0,1,0,0);
+        c.drawImage(sheet,sx+(side<0?0:cell-edge),sy,edge,cell,side<0?-span:0,0,span,size);c.restore();
+      }
+      c.drawImage(sheet,sx+edge,sy,cell-edge*2,cell,left+span,top,size-span*2,size);
+    }else if(step){
+      const hip=Math.floor(cell*.69),upper=Math.round(size*hip/cell),half=Math.floor(size/2);
+      c.drawImage(sheet,sx,sy,cell,hip,left,top,size,upper);
+      for(const side of [0,1]){
+        const lift=side===(step>0?0:1)?Math.abs(step):0;
+        c.drawImage(sheet,sx+side*cell/2,sy+hip,cell/2,cell-hip,left+side*half,top+upper,side?size-half:half,size-upper-lift);
+      }
+    }else c.drawImage(sheet,sx,sy,cell,cell,left,top,size,size);
   }
   function guardian(c,e,floor,y,red){
     const sheet=imageFor('guardian-regalia',red),size=royalSizes.boss;
@@ -282,6 +300,12 @@ const ThornScene=(()=>{
         rect(c,x+1,y+1,33,16,color);rect(c,x+2,y+1,31,1,'#55515a');rect(c,x+1,y+2,1,14,'#4e4c54');
         if(r()>.82){const lx=x+3+r()*14;path(c,[[lx,y+1],[lx+3,y+5],[lx+2,y+8],[lx+6,y+11]],'#383a43')}
         for(let n=0;n<5;n++)rect(c,x+3+r()*26,y+3+r()*11,1+Math.floor(r()*3),1,r()>.5?'#4d4c53':'#404149');
+        if((row+Math.floor(x/34)*3+room.seed)%11===0){
+          const inset=['#807778','#668480','#84696c'][game.floor];
+          rect(c,x+4,y+4,5,1,inset);rect(c,x+4,y+5,1,3,inset);
+          rect(c,x+25,y+12,5,1,inset);rect(c,x+29,y+9,1,3,inset);
+          rect(c,x+7,y+6,2,1,'#a89e9c38');
+        }
         if(grain()<.28){
           const sx=x+5+Math.floor(grain()*23);
           rect(c,sx,y+14,4,1,'#20243130');rect(c,sx+3,y+13,2,1,'#c4b5bd17');
@@ -326,6 +350,9 @@ const ThornScene=(()=>{
       rect(c,x+1,2,34,12,'#454452');rect(c,x+2,3,32,1,'#706675');
       rect(c,x+2,13,32,1,'#34353f');rect(c,x+2,H-12,32,7,'#41414c');
       rect(c,x+2,H-12,31,1,'#6a626c');
+      const trim=['#817574','#698080','#856c70'][game.floor];
+      rect(c,x+4,5,25,1,'#575663');rect(c,x+4,6,2,4,trim);rect(c,x+26,6,2,4,trim);
+      rect(c,x+4,H-10,25,1,'#343842');rect(c,x+3,H-8,3,1,trim);
     }
     for(const x of [53,143,315,405]){
       rect(c,x,2,23,16,'#262935');path(c,[[x+2,17],[x+2,8],[x+11,1],[x+20,8],[x+20,17]],'#8a7b8e');
@@ -357,42 +384,104 @@ const ThornScene=(()=>{
     }
     return canvas;
   }
-  function drawProp(c,b){
-    const x=Math.round(b.x),y=Math.round(b.y),w=b.w,h=b.h,rand=seeded(b.seed);
-    if(b.kind==='stone'){
-      path(c,[[x,y+5],[x+5,y-3],[x+w-8,y-4],[x+w,y+3],[x+w-2,y+h],[x+3,y+h]],'#68616a',true);
-      path(c,[[x+3,y+6],[x+7,y],[x+w-10,y-2],[x+w-4,y+4],[x+w-11,y+7]],'#8d8388',true);
-      path(c,[[x+2,y+h-3],[x+12,y+h-3],[x+15,y+7],[x+22,y+5]],'#494751');
-      rect(c,x+7,y+1,6,1,'#a29798');rect(c,x+6,y+2,2,1,'#979095');
-      rect(c,x+w-10,y+9,4,1,'#5d5762');rect(c,x+w-7,y+8,2,1,'#817981');
-      rect(c,x+5,y+h-2,5,1,'#5c5661');
-    }else if(b.kind==='crate'){
-      rect(c,x,y-3,w,h+3,'#685451');rect(c,x+2,y-2,w-4,h-2,'#9a7963');
-      for(let i=3;i<w-2;i+=5)rect(c,x+i,y,1,h-3,'#6e5854');
-      path(c,[[x+2,y+h-3],[x+w-3,y]],'#c29e7f');path(c,[[x+2,y+h-2],[x+w-3,y+1]],'#b38e75');
-      rect(c,x,y-3,w,3,'#c1a284');rect(c,x,y+h-4,w,3,'#82645b');
-      for(const px of [x+2,x+w-4]){
-        rect(c,px,y-2,2,1,'#776763');rect(c,px,y-2,1,1,'#a0998b');
-        rect(c,px,y+h-3,1,1,'#544a4d');
+  function masonry(c,w,h,iron){
+    // A broad, socketed plinth meets the floor at the collision boundary.
+    rect(c,0,h-6,w,6,'#353b43');rect(c,1,h-6,w-2,2,'#899093');
+    rect(c,2,h-3,w-4,2,'#5b646a');
+    if(iron){
+      rect(c,3,0,w-6,h-6,'#414c55');rect(c,5,1,w-10,h-9,'#667580');
+      rect(c,7,2,w-14,2,'#89979d');rect(c,8,5,w-16,h-12,'#44505a');
+      path(c,[[7,4],[w-9,h-8],[w-6,h-8],[9,4]],'#829097',true);
+      path(c,[[w-8,4],[8,h-8]],'#667780');
+      for(const bx of [2,w-8]){
+        rect(c,bx,-3,6,h-4,'#39434c');rect(c,bx+1,-3,2,h-5,'#92a0a3');
+        rect(c,bx,-3,6,2,'#a8b3b2');rect(c,bx+1,h-9,3,2,'#adb6b4');
       }
-      rect(c,x+6,y+4,1,4,'#b08a70');rect(c,x+7,y+7,1,2,'#866858');
-      rect(c,x+w-8,y+h-8,1,3,'#ad876c');
-      if(b.content==='relic'){rect(c,x+w/2-2,y+6,4,4,'#e8cc91');rect(c,x+w/2-1,y+5,2,6,'#f4dba3')}
-    }else if(b.kind==='pot'){
-      path(c,[[x,y],[x+w,y],[x+w-3,y+h-2],[x+w-6,y+h],[x+4,y+h],[x+2,y+7]],'#a66f64',true);
-      rect(c,x-1,y-2,w+2,4,'#d69e83');rect(c,x+2,y-2,w-4,1,'#745953');rect(c,x+4,y+4,2,5,'#cb9180');
-      leaf(c,x+9,y-2,rand,true);
-      rect(c,x,y-1,4,1,'#e0b099');rect(c,x+w-5,y+2,4,1,'#885e58');
-      rect(c,x+w-5,y+5,2,4,'#94665d');rect(c,x+w-6,y+9,2,3,'#94665d');
-      rect(c,x+5,y+h-2,w-11,1,'#ba8272');
     }else{
-      rect(c,x,y+1,w,h-1,'#534c4e');
-      for(let i=0;i<20;i++){const xx=x+rand()*(w-5),yy=y+3+rand()*(h-5);
-        path(c,[[xx,yy+2],[xx+3,yy-3],[xx+7,yy-1]],'#998677');leaf(c,xx+2,yy+1,rand);
-        if(i%5===0){rect(c,xx+2,yy-2,2,1,'#b09a87');rect(c,xx+4,yy-1,2,1,'#8b9681')}
-      }
+      rect(c,2,0,w-4,h-6,'#555d65');rect(c,4,1,w-8,5,'#747e84');
+      rect(c,4,8,w-8,h-15,'#687078');rect(c,2,6,w-4,2,'#404850');rect(c,w/2,1,2,5,'#4b525a');
+      rect(c,10,8,2,h-15,'#4b525a');rect(c,w-3,1,2,h-7,'#404952');
+      rect(c,0,-4,w,4,'#747f86');rect(c,2,-5,w-4,2,'#a5adae');
     }
-    if(b.hp<b.max){path(c,[[x+w*.5,y],[x+w*.38,y+5],[x+w*.57,y+9],[x+w*.42,y+h]],'#392f37');rect(c,x+3,y+h-2,4,2,'#d4ad89')}
+    for(const bx of [0,w-6]){
+      rect(c,bx,h-6,6,6,'#414c54');rect(c,bx+1,h-7,4,2,'#87949a');
+      rect(c,bx+1,h-3,3,2,'#303a42');rect(c,bx+1,h-3,2,1,'#adb2ad');
+    }
+  }
+  function woodenProp(c,w,h,v){
+    if(v===1){
+      const shape=[[3,0],[w-4,0],[w-1,4],[w-1,h-5],[w-4,h-1],[3,h-1],[0,h-5],[0,4]];
+      path(c,shape,'#654a3c',true);rect(c,3,2,w-6,h-5,'#aa794c');
+      for(let i=5;i<w-3;i+=5){rect(c,i,3,1,h-6,'#75523e');rect(c,i+1,5,1,h-10,'#c2915b')}
+      for(const y of [4,h-6]){rect(c,0,y,w,3,'#705d49');rect(c,1,y,w-2,1,'#b9a27b')}
+      rect(c,4,-3,w-8,5,'#b5875d');rect(c,6,-4,w-12,1,'#d6ab78');
+      rect(c,6,-2,w-12,1,'#825d46');rect(c,4,1,w-8,1,'#dab181');
+      rect(c,4,h-1,w-8,1,'#8a6348');
+    }else{
+      rect(c,0,0,w,h,'#684b3e');rect(c,2,2,w-4,h-4,'#a67650');
+      if(v===0){
+        for(let i=5;i<w-2;i+=5){rect(c,i,2,1,h-4,'#76513c');rect(c,i+1,4,1,5,'#c79463')}
+        path(c,[[2,h-4],[w-4,2],[w-2,4],[4,h-2]],'#d1a270',true);
+      }else{
+        for(let i=3;i<h-3;i+=6){rect(c,2,i,w-4,3,'#4d4038');rect(c,3,i+3,w-6,1,'#c99664')}
+        rect(c,3,0,3,h,'#b58757');rect(c,w-6,0,3,h,'#b58757');
+      }
+      rect(c,0,-2,w,4,'#cd9e6c');rect(c,2,-1,w-4,1,'#e0b682');rect(c,0,h-3,w,3,'#91664b');
+      for(const x of [2,w-4]){rect(c,x,0,1,1,'#71564a');rect(c,x,h-2,1,1,'#553e36')}
+    }
+  }
+  function pottery(c,w,h,v,rand){
+    const middle=Math.floor(w/2);
+    if(v===1){
+      path(c,[[5,0],[w-6,0],[w-6,3],[w-1,6],[w-1,h-4],[w-5,h-1],[4,h-1],[0,h-5],[0,7],[5,3]],'#ab714f',true);
+      rect(c,4,-2,w-8,3,'#d49a70');rect(c,6,-2,w-12,1,'#654b45');
+      rect(c,3,7,2,4,'#efb58c');rect(c,w-5,h-7,2,4,'#8e584c');
+      rect(c,3,h-3,w-6,1,'#dc9b72');
+    }else{
+      path(c,[[0,0],[w-1,0],[w-3,h-4],[w-5,h-1],[4,h-1],[2,h-5]],v===0?'#b6755f':'#be8869',true);
+      rect(c,0,-2,w,4,'#dc9c79');rect(c,1,-2,w-2,2,'#5d4643');rect(c,2,1,w-4,1,'#edb495');
+      rect(c,3,4,2,5,'#e5a080');rect(c,w-5,5,2,h-9,'#975f52');
+      rect(c,4,h-2,w-8,2,'#955e51');
+      if(v===0)leaf(c,middle,0,rand,true);
+      else{rect(c,2,5,w-4,2,'#e5baa0');rect(c,6,-2,3,2,'#b47961')}
+    }
+    path(c,[[middle+2,3],[middle,6],[middle+2,8],[middle+1,10]],'#81544b');
+  }
+  function brushwood(c,w,h,v){
+    if(v===0){
+      // Three sawn logs, with warm end grain showing at the near edge.
+      for(const [x,y] of [[1,h*.58],[w*.22,h*.68],[w*.12,h*.31]]){
+        const len=w*.64;
+        path(c,[[x,y],[x+len,y-5],[x+len+3,y-3],[x+len+3,y+2],[x+4,y+6],[x,y+4]],'#7c5946',true);
+        path(c,[[x+3,y+1],[x+len,y-3]],'#bc8e62');
+        rect(c,x+1,y+1,6,5,'#c29769');rect(c,x+2,y+2,3,2,'#8a694f');
+      }
+    }else{
+      for(let i=0;i<5;i++){
+        const x=2+i*(w-7)/5,foot=h-3-i%2;
+        path(c,[[x,foot],[x+4,h*.5],[x+2,h*.25],[x+4,i%2*3]],'#85624c');
+        path(c,[[x+1,foot],[x+5,h*.5],[x+8,h*.3]],'#c19465');
+        path(c,[[x+4,h*.5],[x+1,h*.36],[x-1,h*.34]],'#a48160');
+        rect(c,x+3,i%2*3,2,2,'#ddbb87');
+      }
+      path(c,[[1,h-5],[w*.48,h-8],[w-3,h-6],[w-5,h-2],[w*.42,h-4],[0,h-2]],'#9e7957',true);
+      for(const x of [w*.29,w*.68])rect(c,x,h-7,2,5,'#c5b48b');
+    }
+  }
+  function drawProp(c,b){
+    const {w,h}=b,variant=b.seed%3;
+    c.save();c.translate(Math.round(b.x),Math.round(b.y));
+    if(b.kind==='stone')masonry(c,w,h,b.seed%2===1);
+    else if(b.kind==='crate'){
+      woodenProp(c,w,h,variant);
+      if(b.content==='relic'){rect(c,w/2-2,6,4,4,'#e8cc91');rect(c,w/2-1,5,2,6,'#f4dba3')}
+    }else if(b.kind==='pot')pottery(c,w,h,variant,seeded(b.seed));
+    else brushwood(c,w,h,b.seed%2);
+    if(b.hp<b.max){
+      path(c,[[w*.54,2],[w*.41,h*.36],[w*.56,h*.54],[w*.45,h-1]],'#443632');
+      rect(c,w*.45+2,h-3,3,1,'#d8ae81');
+    }
+    c.restore();
   }
   function stairs(c,t){
     rect(c,221,136,38,29,'#89787d');rect(c,223,138,34,25,'#221f2a');
@@ -914,18 +1003,39 @@ const ThornScene=(()=>{
     else creature(c,e,e.x,y,false);
     c.restore();
   }
-  function enemyBody(c,e,game,t){
+  function enemyBody(c,e,game,t,still){
+    const gait=e.profile?.gait,wing=gait==='fly',phase=t*6+e.offset;
+    const stride=e.stepping?Math.sin((e.strideTravel||0)*.36+e.offset):0;
+    let bob=0,lean=0,squash=0,flap=0,step=0;
+    if(!still){
+      if(wing){flap=Math.round(Math.sin(phase*2)*3);bob=Math.round(Math.sin(phase)*2)-1}
+      else if(e.stepping){
+        if(gait==='skate'||gait==='flank')lean=stride*.065;
+        else if(gait==='perch')squash=stride*.045;
+        else step=Math.round(stride*2);
+        bob=-Math.round(Math.abs(stride));
+      }else squash=Math.sin(phase*.48)*.035;
+      if(e.wind>0||e.cast&&!e.cast.motion){
+        squash=-.075;lean=-Math.cos(e.angle||0)*.055;
+      }else if(e.charge>0||e.slide>0||e.cast?.motion){
+        lean=Math.cos(e.heading??e.angle??0)*.105;squash=.035;
+      }
+      if(e.flash>.08){squash=-.09;lean=-Math.cos(e.heading??0)*.06}
+    }
+    c.save();
     if(e.age<.6)c.globalAlpha=.5+e.age*.7;
-    const floating=e.profile?.gait==='fly',bob=Math.sin(t*(floating?7:4)+e.offset)*(floating?2.3:1);
+    // Only deform the painted body. Tells, bars, shields and contact shadows use world coordinates.
+    const pivotX=Math.round(e.x),pivotY=Math.round(e.y+e.r*.6);
+    c.translate(pivotX,pivotY+bob);c.transform(1-squash*.45,0,-lean,1+squash,0,0);c.translate(-pivotX,-pivotY);
     const drawEnemy=red=>{
-      if(e.court?.index>=0)courtBody(c,e,e.y-4+bob,t,red);
-      else if(e.profile&&e.type!=='bud')creature(c,e,e.x,e.y-4+bob,red);
-      else if(e.type==='boss')guardian(c,e,game.floor,e.y-4+bob,red);
-      else sprite(c,'root-bud',e.x,e.y-4+bob,25,undefined,false,red);
+      if(e.court?.index>=0)courtBody(c,e,e.y-4,t,red);
+      else if(e.profile&&e.type!=='bud')creature(c,e,e.x,e.y-4,red,flap,step);
+      else if(e.type==='boss')guardian(c,e,game.floor,e.y-4,red);
+      else sprite(c,'root-bud',e.x,e.y-4,25,undefined,false,red);
     };
     drawEnemy(false);
     if(e.flash>0){c.globalAlpha=.82*e.flash/.19;drawEnemy(true)}
-    c.globalAlpha=1;
+    c.restore();
     if(e.burn)burnMark(c,e,t);
     if(e.forkScale)ThornWeaponHeads.draw(c,'field41',e.x+e.r*.65,e.y-4,-2.35,t,.75);
     if(e.shield){c.save();c.strokeStyle='#dcc2a3';c.setLineDash([3,3]);c.beginPath();c.arc(e.x,e.y-3,royalSizes.boss*.44,0,Math.PI*2);c.stroke();c.restore()}
@@ -1040,7 +1150,7 @@ const ThornScene=(()=>{
         c.beginPath();c.ellipse(a.x,a.y+6,a.body.r+2,3,0,0,Math.PI*2);c.stroke();c.restore();
         world.push({air:a.body.profile?.gait==='fly',foot:a.y+a.body.r,draw:()=>repairedAlly(c,a,game,t)});
       }
-      for(const e of game.enemies)world.push({air:e.profile?.gait==='fly',foot:e.y+e.r,draw:()=>enemyBody(c,e,game,t)});
+      for(const e of game.enemies)world.push({air:e.profile?.gait==='fly',foot:e.y+e.r,draw:()=>enemyBody(c,e,game,t,still)});
       const doubles=game.images.filter(image=>image.floor===game.floor&&image.room===game.roomId);
       for(const image of doubles){
         c.save();c.globalAlpha=.78;c.strokeStyle='#d7b8fc';c.beginPath();c.ellipse(image.x,image.y+7,10,3,0,0,Math.PI*2);c.stroke();c.restore();
