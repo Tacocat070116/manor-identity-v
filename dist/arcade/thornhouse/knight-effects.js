@@ -23,18 +23,52 @@ const ThornKnightEffects=(()=>{
     }
     rose(c,x,y,Math.max(2,r*.18));
   }
-  function perimeter(i){
-    const d=(i*557)%1440;
+  function perimeter(d){
     if(d<452)return [14+d,27+4*Math.sin(d*.12)];
     if(d<720)return [465+3*Math.sin(d*.1),23+d-452];
     if(d<1172)return [466-(d-720),281+3*Math.sin(d*.13)];
     return [15+3*Math.sin(d*.12),287-(d-1172)];
   }
+  const openingRoses=[105,605,1205].map(perimeter);
+  const rosesPerDuel=9;
+  // Opposite edges get the same nine sprigs in the same order and at the same sizes.
+  const duelRoses=Array.from({length:ThornKnight.capacity},(_,duel)=>
+    Array.from({length:rosesPerDuel},(_,i)=>perimeter((48+(i*4%rosesPerDuel)*160+duel*720)%1440)));
+  function sprig(c,position,i,growth,late,turn=0){
+    if(growth<=0)return;
+    const [x,y]=position;
+    c.save();c.translate(x,y);c.rotate(i*2.3+turn);c.scale(growth,growth);
+    c.fillStyle='#788580';c.beginPath();c.ellipse(3.1,1,3.4,1.15,-.45,0,tau);c.fill();
+    c.fillStyle='#95a096';c.beginPath();c.ellipse(-2.7,1.5,2.6,1.1,.56,0,tau);c.fill();
+    rose(c,0,0,2.1+i%3*.65+late*.8,growth*(.58+late*.42));c.restore();
+  }
+  function driftingPetals(c,elapsed,fade,still){
+    // Stagger the wind paths at opening; use hall time so pausing also pauses the petals.
+    const t=still?0:elapsed,count=still?6:12;
+    c.save();
+    for(let i=0;i<count;i++){
+      const u=(.08+i*.618034+t/(13+i%5))%1;
+      const sway=t*(.72+i%3*.13)+i*2.4;
+      const x=Math.round(-9+u*498+Math.sin(sway)*5);
+      const y=Math.round(16+i*83%200+u*48+Math.sin(sway*.9+i)*7);
+      const edge=clamp(Math.max((104-x)/68,(x-376)/68,(84-y)/52,(y-214)/52));
+      c.globalAlpha=fade*(.35+.38*edge)*clamp(Math.min(u,1-u)*16);
+      const curl=Math.sin(sway+i),lean=curl<0?-1:1;
+      c.fillStyle=i%3===0?'#f2a5bf':'#e8a4bf';
+      if(Math.abs(curl)<.26){
+        c.fillRect(x,y,2,3);c.fillRect(x+lean,y+2,2,1);
+      }else{
+        c.fillRect(x,y,3,3);c.fillRect(x+lean,y-1,2,1);c.fillRect(x+lean,y+2,3,1);
+        c.fillStyle='#ffd2dc';c.fillRect(x+1,y,2,1);
+      }
+    }
+    c.restore();
+  }
   function hall(c,g,still){
     const h=g.hall||g.hallAfter;if(!h||g.room!==h.room)return;
     const closing=!g.hall,age=g.clock-h.start,fade=closing?clamp(1-age/.85):clamp(age/.52);
     if(!fade)return;
-    const spent=h.spent,t=still?0:g.clock,late=closing?1:clamp((age-5.9)/1.1);
+    const pledges=h.pledges,elapsed=closing?ThornKnight.duration+age:age,late=clamp((elapsed-5.9)/1.1);
     c.save();c.globalAlpha=fade;
     const wash=c.createLinearGradient(0,0,0,300);wash.addColorStop(0,'#66668066');wash.addColorStop(.48,'#78647916');wash.addColorStop(1,'#634e6480');
     c.fillStyle=wash;c.fillRect(0,0,480,300);
@@ -64,36 +98,34 @@ const ThornKnightEffects=(()=>{
         line(c,pts,'#847886');
       }
     }
-    const flowers=Math.min(96,3+spent*6);
-    for(let i=0;i<flowers;i++){
-      const [x,y]=perimeter(i),growth=!closing&&i>=flowers-6?clamp((g.clock-h.lastPledge)*3+.22):1;
-      c.save();c.translate(x,y);c.rotate(i*2.3);c.fillStyle='#827e85';c.beginPath();
-      c.ellipse(3,1,3.4,1.15,-.45,0,tau);c.fill();c.restore();
-      const radius=(2.1+(i%3)*.65+late*.8)*growth;
-      rose(c,x,y,radius,.5+late*.5);
-      if(spent&&i%4===0)rose(c,x+4,y+2,radius*.68,.6);
+    for(let i=0;i<openingRoses.length;i++)sprig(c,openingRoses[i],i,1,late);
+    for(let duel=0;duel<pledges.length;duel++){
+      const since=g.clock-pledges[duel].at;
+      for(let i=0;i<rosesPerDuel;i++){
+        const growth=still?1:clamp((since-i*.021)/.36);
+        sprig(c,duelRoses[duel][i],i,growth,late,duel*Math.PI);
+      }
     }
-    if(spent){
-      const u=clamp((age-5.9)/1.1);
+    if(pledges.length){
       for(const x of [18,462])for(const y of [26,279]){
-        const halo=c.createRadialGradient(x,y,0,x,y,17+3*Math.min(5,spent));
-        halo.addColorStop(0,'rgba(255,201,221,'+(.16+.14*u)+')');halo.addColorStop(1,'rgba(245,171,199,0)');
+        const halo=c.createRadialGradient(x,y,0,x,y,17+3*pledges.length);
+        halo.addColorStop(0,'rgba(255,201,221,'+(.16+.14*late)+')');halo.addColorStop(1,'rgba(245,171,199,0)');
         c.fillStyle=halo;c.fillRect(x-34,y-34,68,68);
       }
     }
     c.globalAlpha=fade*.52;
-    crest(c,h.origin.x,h.origin.y+5,15,spent?'#f5bed0':silver);
+    crest(c,h.origin.x,h.origin.y+5,15,pledges.length?'#f5bed0':silver);
     if(!closing&&age<.72){
       c.globalAlpha=(1-age/.72)*.48;c.strokeStyle=silver;c.beginPath();c.ellipse(h.origin.x,h.origin.y,5+age*750,2+age*450,0,0,tau);c.stroke();
     }
-    c.globalAlpha=fade*.62;
-    for(let i=0;i<Math.min(60,6+spent*4);i++){
-      const x=20+(i*71)%442,y=(i*43+218-(t*(6+i%4))%218)%218;
-      if(x<78||x>399||y<52){c.fillStyle=i%3?pink:pearl;c.fillRect(x+Math.sin(t+i)*3,y,1+i%2,1)}
-    }
-    if(!closing&&g.clock-h.lastPledge<.4){
-      const u=clamp((g.clock-h.lastPledge)/.38),[x,y]=perimeter(flowers-1);
-      c.globalAlpha=1-u;line(c,[[g.player.x,g.player.y-6],[g.player.x+(x-g.player.x)*u,g.player.y+(y-g.player.y)*u]],pink);
+    driftingPetals(c,elapsed,fade,still);
+    if(!closing&&!still){
+      for(let duel=0;duel<pledges.length;duel++){
+        const {at,origin}=pledges[duel],u=clamp((g.clock-at)/.38);
+        if(u>=1)continue;
+        const [x,y]=duelRoses[duel][0],oy=origin.y-6;
+        c.globalAlpha=fade*(1-u);line(c,[[origin.x,oy],[origin.x+(x-origin.x)*u,oy+(y-oy)*u]],pink);
+      }
     }
     c.restore();
   }

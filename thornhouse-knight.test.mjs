@@ -55,6 +55,16 @@ test('attack twice, attack/guard in either order, or guard twice share the same 
     until(g,7);near(e.hp,300-pending);near(p.hp,7);
   }
 });
+test('only accepted duels start a separate bloom, including back-to-back presses',()=>{
+  const g=game();g.dash();assert.equal(g.dash(),false);near(g.hall.pledges.length,0);
+  spawn(g,300);g.dash();g.step(.03,{x:1});g.dash();
+  const [first,second]=g.hall.pledges;
+  near(first.at,0);near(second.at,.03);assert.ok(second.origin.x>first.origin.x);
+  assert.equal(g.dash(),false);until(g,7);
+  near(g.hallAfter.pledges.length,2);assert.equal(g.hallAfter.pledges[0],first);
+  const k=game(),foe=spawn(k,300);k.dash();k.hurt('contact',foe);k.dash();
+  near(k.hall.pledges.length,1);until(k,7);near(k.hallAfter.pledges.length,1);
+});
 test('honor defense follows invulnerability, wards, buckler and mitigation; one heart only blocks up to one',()=>{
   const g=game(),p=g.player,e=spawn(g,100);g.dash();
   p.invul=.25;g.hurt('contact',e);near(left(g),2);

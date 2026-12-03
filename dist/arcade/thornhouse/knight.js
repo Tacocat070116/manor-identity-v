@@ -28,7 +28,7 @@ const ThornKnight=(()=>{
     if(p.hp<=0)return false;
     if(!h){
       if(g.clock+1e-8<(g.duelReadyAt||0)||p.dashCD>0)return false;
-      g.hall={room:g.room,start:g.clock,end:g.clock+duration,origin:{x:p.x,y:p.y},records:new Map(),series:[],hearts:capacity,spent:0,guardAt:-Infinity,nextChord:g.clock+1.3,lastPledge:-Infinity};
+      g.hall={room:g.room,start:g.clock,end:g.clock+duration,origin:{x:p.x,y:p.y},records:new Map(),series:[],hearts:capacity,pledges:[],guardAt:-Infinity,nextChord:g.clock+1.3};
       g.hallAfter=null;g.event('hallOpen');return true;
     }
     if(!activeHere(g))return false;
@@ -38,10 +38,11 @@ const ThornKnight=(()=>{
     let row=h.records.get(enemy);
     if(!row){row={enemy,duels:0,damage:0,roses:0,hitAt:-Infinity,stage:-1};h.records.set(enemy,row)}
     if(g.attackTarget===enemy)g.attackTarget=null;
-    const slot=--h.hearts;row.duels++;h.spent++;h.lastPledge=g.clock;
+    const slot=--h.hearts,origin={x:p.x,y:p.y};
+    row.duels++;h.pledges.push({at:g.clock,origin});
     // Fit even a last-instant press inside the same seven-second hall.
     const spacing=Math.min(.115,(h.end-g.clock)/beats);
-    h.series.push({row,start:g.clock,spacing,next:0,hits:[],origin:{x:p.x,y:p.y}});
+    h.series.push({row,start:g.clock,spacing,next:0,hits:[],origin});
     g.event('hallPledge',{slot});return true;
   }
   function finish(g,h){
@@ -56,7 +57,7 @@ const ThornKnight=(()=>{
     }
     g.duelReadyAt=h.end+cooldown;
     g.player.dashCD=Math.max(0,g.duelReadyAt-g.clock);
-    g.hallAfter={room:h.room,start:h.end,spent:h.spent,origin:h.origin,marks,unused:h.hearts};
+    g.hallAfter={room:h.room,start:h.end,pledges:h.pledges,origin:h.origin,marks,unused:h.hearts};
     g.hall=null;g.gainXP(settlement.xp);g.event('hallClose',{hit:marks.length>0});
   }
   function tick(g){
