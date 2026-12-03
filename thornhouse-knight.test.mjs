@@ -69,12 +69,12 @@ test('honor defense follows invulnerability, wards, buckler and mitigation; one 
   const g=game(),p=g.player,e=spawn(g,100);g.dash();
   p.invul=.25;g.hurt('contact',e);near(left(g),2);
   p.invul=0;p.ward=.5;p.wardUntil=2;g.hurt('contact',e,.25);near(left(g),2);near(p.hp,4);
-  p.invul=0;g.pendants.pendant05=1;g.hurt('contact',e,2);near(left(g),2);
+  p.invul=0;g.room.clear=false;g.pendants.pendant05=1;g.hurt('contact',e,.5);near(left(g),2);
   g.inventory.survival18=1;p.invul=0;p.ward=.5;p.wardUntil=2;g.hurt('contact',e,.75);
-  near(left(g),1);near(p.hp,4);assert.ok(p.invul>0);assert.ok(!g.survivalState?.arena?.thread);
+  near(left(g),1);near(p.hp,4);assert.ok(p.invul>0);assert.equal(g.passiveHitUntil,0);
   g.hurt('contact',e);near(left(g),1);
   p.invul=0;g.hurt('contact',e,2.5);near(left(g),0);near(p.hp,2.5);
-  assert.ok(g.survivalState.arena.thread);assert.equal(p.hitTone,'health');
+  near(g.passiveHitUntil,g.clock+4);assert.equal(p.hitTone,'health');
   const k=game(),v=spawn(k,110);k.dash();k.hurt('contact',v,2);near(left(k),1);near(k.player.hp,3);
 });
 test('normal movement and basic attacks continue during a duel; recorded hits do not trigger spellbooks or extra hits',()=>{
@@ -132,7 +132,7 @@ test('a boss defeat cannot despawn a living marked add before the hall settles',
 });
 test('actual healing and max-HP items leave hearts unchanged',()=>{
   const g=game();spawn(g,90);g.player.hp=.5;g.dash();g.dash();
-  g.phase='reward';g.offers=['vial'];assert.ok(g.choose('vial'));near(g.player.max,5);near(g.player.hp,1.5);near(left(g),1);
+  g.phase='reward';g.offers=['vial'];assert.ok(g.choose('vial'));near(g.player.max,4.5);near(g.player.hp,1);near(left(g),1);
   g.room.drops.push({kind:'heart',x:g.player.x,y:g.player.y});g.collect();assert.ok(g.player.hp>1.5);near(left(g),1);
 });
 test('late input fits all six attacks and reaches the same single settlement',()=>{
@@ -195,4 +195,21 @@ test('guards consume only the two hearts and the late bonus duel still finishes 
   near(left(g),0);near(g.player.hp,3);assert.ok(g.hall.bonusDuel);
   until(g,6.99);assert.ok(g.dash());assert.equal(g.dash(),false);until(g,7);
   near(strikes(g),7);near(main.hp,800-recorded(800,2,7));near(other.hp,80-recorded(80,2,1));near(g.player.dashCD,20);
+});
+
+test('hall and engraving use the same scaled clock; cuts and a newly learned rank persist',()=>{
+  for(const engraved of [false,true]){
+    const g=game();spawn(g,2000);
+    if(engraved)assert.ok(buyTestEngraving(g,Smith,'roseSword'));
+    g.phase='reward';g.offers=['amber'];assert.ok(g.choose('amber'));g.smithRanks.amber=2;
+    g.talents.breath=1;g.trinkets.junk05=2;g.foods.food08=1;g.pendants.pendant07=1;
+    const expected=20*.89/1.07/(1+.045+.05+.06);
+    near(g.skillCooldown,expected);assert.ok(g.dash());until(g,6.99);near(g.player.dashCD,0);
+    until(g,7);near(g.player.dashCD,expected);
+    g.points=1;assert.ok(g.learn('breath'));near(g.player.dashCD,expected*1.07/1.14);
+    g.room.clear=false;g.complete();const remaining=expected*1.07/1.14-1;
+    near(g.player.dashCD,remaining);
+    until(g,7+remaining-.01);assert.equal(g.dash(),false);
+    until(g,7+remaining);assert.ok(g.dash());near(g.player.dashCD,0);
+  }
 });

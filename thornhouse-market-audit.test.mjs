@@ -76,3 +76,21 @@ test('changing the attack relic preserves planted ink and same-target underlines
   advance(mark, 18);
   assert.ok(Math.abs(mark.enemies[0].hp - 42.8) < 1e-8);
 });
+
+test('food and pendant swaps validate the old item and price, charge once, and can be bought again',()=>{
+  const {Run,Market}=loadThornhouse('({Run:ThornGame.Run,Market:ThornMarket})');
+  const g=new Run(22);g.start('knight');g.coins=200;g.room.clear=true;
+  const ids=['food01','food04','food06','food07','pendant05','pendant07'];
+  g.room.jar={x:g.player.x,y:g.player.y,stock:[...ids]};
+  function buy(id,old){g.phase='shop';return Market.purchase(g,id,old)}
+  g.player.max=7;g.player.hp=3;for(const id of ids.slice(0,3))assert.ok(buy(id));
+  assert.equal(g.player.max,7.5);assert.equal(g.player.hp,3);const balance=g.coins;
+  assert.equal(buy('food07'),false);assert.equal(buy('food07','pendant05'),false);assert.equal(g.coins,balance);
+  assert.ok(buy('food07','food01'));assert.equal(g.player.max,7);assert.equal(g.player.hp,3);
+  assert.equal(Market.purchase(g,'food07','food04'),false);assert.equal(g.coins,balance-5);
+  assert.ok(buy('food01','food07'));assert.equal(g.player.max,7.5);assert.equal(g.player.hp,3);
+  assert.ok(buy('pendant05'));assert.ok(buy('pendant07','pendant05'));
+  assert.equal(g.pendants.pendant05,undefined);assert.equal(Market.count(g,'pendant'),1);
+  g.coins=0;assert.equal(buy('pendant05','pendant07'),false);assert.equal(g.pendants.pendant07,1);
+  assert.ok(g.room.jar.stock.includes('pendant05'));
+});

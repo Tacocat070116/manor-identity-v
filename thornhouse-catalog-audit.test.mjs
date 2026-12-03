@@ -41,7 +41,7 @@ test('every inventory entry has its own visible name, effect and usable artwork'
       assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [26, 26], id);
     }
   }
-  assert.equal(ids.size, 194);
+  assert.equal(ids.size, 190);
 });
 
 test('each obtainable relic reaches its pickup limit and all three quoted smith upgrades', () => {
@@ -137,3 +137,58 @@ test('each jar item is purchased through the displayed offer and deducted exactl
     assert.equal(market.purchase(game, id), false, id);
   }
 });
+
+const {passives,utility,survival}=loadThornhouse('({passives:ThornPassives,utility:ThornUtility,survival:ThornSurvival})');
+const checks={
+  '공격력':'attack','일반 공격 속도':'haste','이동 속도':'move','진행 중인 기술 대기시간 감소 속도':'recharge',
+  '일반 적 이동 속도 감소':'slow','적 피격 후 무적 시간':'invul','보스급 적에게 주는 피해':'boss',
+  '체력 40% 이하인 적에게 주는 피해':'finish','체력 80% 이상인 적에게 주는 피해':'opener'
+};
+for(const group of [utility,survival])for(const [id,item] of Object.entries(group.relics)){
+  test(item.name+' changes the advertised combat result at base and maximum forge rank',()=>{
+    for(const rank of [0,3]){
+      const g=start();g.phase='play';g.beds=[];g.room.clear=false;g.enemies=[];g.inventory={[id]:1};g.smithRanks[id]=rank;
+      const p=g.player;Object.assign(p,{hp:1.5,max:4,invul:0,x:200,y:120,moving:true,shoot:1000});
+      const e=g.spawn('mob',216,120,{hp:100});e.hp=e.max=1000;e.xp=0;
+      const spec=group.specs[id],amount=Number((spec.base+rank*spec.step).toFixed(3));
+      const tip=passives.liveDescription(id,rank);
+      assert.ok(tip.includes(String(amount)),tip);
+      g.clock=10;g.battleStart=0;g.lastHealthLoss=0;
+      const opening=tip.startsWith('전투 시작 후');if(opening)g.battleStart=9;
+      if(tip.startsWith('체력이 75% 이상'))p.hp=3;
+      if(tip.startsWith('기술 대기시간 중'))p.dashCD=1;
+      if(tip.startsWith('제자리'))p.moving=false;
+      if(tip.startsWith('적 처치 후'))g.passiveKillUntil=14;
+      if(tip.startsWith('기술 발동 후'))g.passiveCastUntil=14;
+      if(tip.startsWith('적에게 체력을 잃은 뒤'))g.passiveHitUntil=14;
+      if(tip.startsWith('살아 있는 적이 모두'))e.x=p.x+100;
+      if(tip.startsWith('살아 있는 적이 3기')){g.spawn('bud',220,100);g.spawn('bud',210,105)}
+      if(tip.startsWith('보스급 적이 살아'))e.type='mini';
+      const key=checks[spec.label],near=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,id+' '+a+' != '+b);
+      if(key){near(passives.stat(g,key),amount);continue}
+      switch(spec.label){
+        case '경감 재사용 시간':{
+          const kind=tip.startsWith('적 투사체')?'projectile':tip.startsWith('바닥')?'hazard':'contact';
+          near(passives.mitigate(g,kind,1),.75);near(passives.mitigate(g,kind,1),1);near(g.guardReady[id],g.clock+amount);break;
+        }
+        case '회복 주기':{
+          const hp=p.hp;passives.tick(g,amount-.01);near(p.hp,hp);passives.tick(g,.011);near(p.hp,hp+.25);break;
+        }
+        case '회복에 필요한 방': case '코인 지급에 필요한 방': case '회복에 필요한 처치':{
+          const event=spec.label.endsWith('처치')?'kill':'clear',coins=spec.label.startsWith('코인');
+          const hp=p.hp;for(let i=1;i<amount;i++)passives.award(g,event);near(p.hp,hp);near(g.coins,0);
+          passives.award(g,event);near(g.coins,coins?3:0);near(p.hp,hp+(coins?0:event==='clear'?.5:.25));break;
+        }
+        case '처치 시 단축': case '클리어 시 단축':
+          p.dashCD=10;passives.award(g,spec.label.startsWith('처치')?'kill':'clear');near(p.dashCD,10-amount);break;
+        case '기술 충격 피해':passives.cast(g);near(1000-e.hp,2*amount/100);break;
+        case '처치 폭발 피해':passives.award(g,'kill',{x:210,y:120});near(1000-e.hp,2*amount/100);break;
+        case '방어 반격 피해':passives.healthLost(g);near(1000-e.hp,2*amount/100);break;
+        case '보호막 지속시간':passives.cast(g);near(g.castWardUntil,g.clock+amount);near(passives.absorb(g,1),.75);break;
+        case '감속 지속시간':passives.cast(g);near(e.snaredUntil,g.clock+amount);near(g.enemySpeed(e,100),73.5);break;
+        case '부활 후 무적':p.hp=0;g.checkDefeat();near(p.hp,1);near(p.invul,amount);break;
+        default:assert.fail('Missing runtime verification for '+spec.label);
+      }
+    }
+  });
+}

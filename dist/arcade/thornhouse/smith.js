@@ -2,8 +2,8 @@
 const ThornSmith=(()=>{
   const Field=typeof module==='undefined'?ThornFieldTempering:require('./field-tempering.js');
   const Core=typeof module==='undefined'?ThornCoreTempering:require('./core-tempering.js');
-  const Utility=typeof module==='undefined'?ThornUtilityTempering:require('./utility-tempering.js');
-  const Survival=typeof module==='undefined'?ThornSurvivalTempering:require('./survival-tempering.js');
+  const Utility=typeof module==='undefined'?ThornUtility:require('./utility-relics.js');
+  const Survival=typeof module==='undefined'?ThornSurvival:require('./survival-relics.js');
   const catalog=()=>typeof module==='undefined'?ThornGame.RELICS:require('./engine.js').RELICS;
   const Engravings=typeof module==='undefined'?ThornEngravings:require('./engravings.js');
   const Survivors=typeof module==='undefined'?ThornSurvivors:require('./survivors.js');
@@ -54,11 +54,6 @@ const ThornSmith=(()=>{
     const offer=engravingOffer(g);
     if(!offer||offer.id!==id||offer.blocked)return false;
     g.coins-=offer.cost;g.engraving=id;
-    const entry=Engravings.catalog[id];
-    if(entry.extraHearts){
-      g.player.max+=entry.extraHearts;g.player.hp=Math.min(g.player.max,g.player.hp+entry.healHearts);
-      Survivors.resetWillRecovery(g);
-    }
     return true;
   }
   function potion(g){
@@ -77,11 +72,12 @@ const ThornSmith=(()=>{
     if(g.phase!=='smith'||!near(g))return false;
     const offer=quote(g,kind,id);
     if(!offer||offer.rank!==expectedRank||offer.rank>=offer.maxRank||g.coins<offer.cost)return false;
+    const before=g.cooldownFactor;
     const ranks=kind==='stat'?g.smithStats:g.smithRanks;
     ranks[id]=offer.rank+1;g.coins-=offer.cost;
     if(kind==='relic')Core.applied(g,id);
     else if(id==='health'){g.player.max+=1;g.player.hp+=1}
-    return true;
+    g.adjustKnightCooldown(before);return true;
   }
   return {init,factor,near,options,buy,engravingOffer,engrave,potion,buyPotion};
 })();

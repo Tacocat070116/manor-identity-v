@@ -1,7 +1,5 @@
 'use strict';
 const ThornSurvivors=(()=>{
-  const Temper=typeof module==='undefined'?ThornCoreTempering:require('./core-tempering.js');
-  const Engravings=typeof module==='undefined'?ThornEngravings:require('./engravings.js');
   const roster={
     gardener:{name:'정원사',exclusive:'toolbox'},
     perfumer:{name:'조향사',exclusive:'perfume'},
@@ -19,28 +17,10 @@ const ThornSurvivors=(()=>{
     hood:{name:'녹색 두건',description:[Mercenary.summary,...Mercenary.sections().map(([title,body])=>title+' · '+body)].join('\n'),limit:1}
   };
   function init(g){
-    g.character='gardener';g.images=[];g.perfumeTrail=[];g.emotion=null;g.perfumeUntil=0;g.willRecoveryAt=Infinity;
+    g.character='gardener';g.images=[];g.perfumeTrail=[];g.emotion=null;g.perfumeUntil=0;
   }
-  const willInterval=7,perfumeDuration=8,perfumeDelay=2;
-  const perfumeInterval=g=>Math.min(Engravings.active(g,'perfume')?.period??Infinity,Math.max(.35,g.attackInterval*2));
-  function resetWillRecovery(g){g.willRecoveryAt=g.clock+willInterval}
-  function reflectWill(g,source,taken){
-    const engraving=Engravings.active(g,'hood');
-    if(!engraving||!source)return;
-    const enemy=g.enemies.includes(source)?source:g.enemies.find(e=>e.id===source.owner);
-    if(enemy?.hp>0&&g.damage(enemy,taken*engraving.reflectPercent/100,false,0,'willReflect')>0)
-      g.heroEffect('will',g.player,enemy,.52);
-  }
-  function healWillIfDue(g){
-    if(!Engravings.active(g,'hood')||g.phase!=='play')return;
-    if(g.clock+1e-8<g.willRecoveryAt)return;
-    // A missed or full-health tick never banks a later burst of healing.
-    g.willRecoveryAt=g.clock+willInterval;
-    const p=g.player;
-    const amount=g.bonusAttackPower*Temper.value(g,'hood')/100;
-    const heal=Math.min(p.max-p.hp,amount);
-    if(p.hp>0&&heal>0){p.hp+=heal;g.burst(p.x,p.y,'#b5f5c9',6);g.heroEffect('willHeal',p,p,.6);g.event('willHeal')}
-  }
+  const perfumeDuration=8,perfumeDelay=2;
+  const perfumeInterval=g=>Math.max(.35,g.attackInterval*2);
   function recordPerfumeMovement(g,start,end,fromX,fromY){
     // Separate segments also replay instant relocations without sliding across walls.
     if(end>start)g.perfumeTrail.push({start,end,fromX,fromY,x:g.player.x,y:g.player.y});
@@ -105,11 +85,11 @@ const ThornSurvivors=(()=>{
   }
   function cast(g){
     const p=g.player;
-    g.perfumeUntil=g.clock+(Engravings.active(g,'perfume')?.duration??perfumeDuration);
+    g.perfumeUntil=g.clock+perfumeDuration;
     g.images=[{x:p.x,y:p.y,face:p.face,floor:g.floor,room:g.roomId,until:g.perfumeUntil,next:g.clock+perfumeInterval(g),volley:0}];
     placeImage(g,g.images[0]);
     g.event('perfume');
   }
-  return {roster,exclusives,sorrowDamageBonus,init,enter,recordPerfumeMovement,resetWillRecovery,reflectWill,healWillIfDue,releaseEmotion,expireEmotion,tick,cast,blockPerfume};
+  return {roster,exclusives,sorrowDamageBonus,init,enter,recordPerfumeMovement,releaseEmotion,expireEmotion,tick,cast,blockPerfume};
 })();
 if(typeof module!=='undefined')module.exports=ThornSurvivors;

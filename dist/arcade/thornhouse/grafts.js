@@ -8,7 +8,7 @@ const ThornGrafts=(()=>{
   const Paths=typeof module==='undefined'?ThornPaths:require('./attack-paths.js');
   const newRelics={
     toolbox:{name:'공구함...?',description:'다 부숴버려요! 모든 기본 공격이 정면 70도로 공구함을 휘두르는 근접 공격이 됩니다. 적중하면 2초간 이동 속도가 3%씩 오릅니다(최대 3중첩). 적중 시 체력 ¼칸을 회복하고, 체력이 가득 차 있으면 2초간 피해 ½칸을 막는 보호막을 얻습니다. 일반 공격과 긴급 수리는 회복·보호막 재사용 시간 1.5초를 공유하며, 보호막은 중첩되거나 연장되지 않습니다. 데하가 긴급 수리로 바뀝니다. 긴급 수리의 기본 쿨타임은 스킬 종료 후 20초입니다. 무적 상태로 적 뒤로 빠르게 이동해 기본 8회 공격합니다. 한 번 타격할 때마다 공격력의 114%만큼 피해를 줍니다. 공격 횟수는 사용 시점의 공격 속도에 비례해 최대 16회까지 늘어납니다. 표적으로 삼을 수 있는 적이 1기 이상이면 사용할 수 있습니다. 최근 두 번의 공격에서 맞히지 않은 적 중 가장 가까운 적을 우선 공격합니다. 다른 표적이 없어 최근 두 번 안에 맞힌 적을 다시 공격하면 접목 가위의 추가 피해를 포함한 타격 피해가 70%로 줄어듭니다. 공격할 수 있는 적이 없으면 즉시 종료됩니다. 긴급 수리로 처치한 적은 4초간 아군이 되어 적을 공격한 뒤 사라집니다.'},
-    compass:{name:'길잡이 꽃술',description:'날아가는 씨앗이 가까운 적을 향해 휘어집니다.'},
+    compass:{name:'길잡이 꽃술',description:'이동 속도 +5%. 날아가는 씨앗은 190px 안의 적에게 초당 최대 3.6라디안으로 휘어집니다.'},
     mirror:{name:'거울잎',description:'씨앗이 벽이나 장애물에 두 번까지 튕깁니다.'},
     prism:{name:'갈라진 수정',description:'씨앗이 처음 맞힌 적 뒤로 수정 파편 세 개를 퍼뜨립니다.'},
     ember:{name:'잿불 꽃씨',description:'공격마다 처음 맞힌 적 한 기를 3초간 불태웁니다. 기본 화상 피해는 3초간 공격력의 120%이며, 같은 적이 타는 동안 1.5초마다 20%씩 강해집니다(최대 60%). 다시 맞히면 지속시간이 갱신됩니다. 둘 이상이 불타면 화상 피해가 25% 줄어듭니다.'},
@@ -25,11 +25,9 @@ const ThornGrafts=(()=>{
   ].map(([a,b,name,description])=>({a,b,name,description}));
   const talents={
     stride:{name:'발놀림',effect:'이동 속도',unit:'%',step:4},
-    focus:{name:'집중',effect:'사격 속도',unit:'%',step:5},
+    focus:{name:'집중',effect:'공격 속도',unit:'%',step:5.5},
     aim:{name:'정밀 타격',effect:'공격 피해',unit:'%',step:6},
-    breath:{name:'호흡 조절',effect:'데하 재사용 속도',unit:'%',step:7},
-    grip:{name:'공구 숙련',effect:'공구 피해',unit:'',step:1},
-    gather:{name:'손 뻗기',effect:'아이템 획득 거리',unit:'px',step:4}
+    breath:{name:'호흡 조절',effect:'데하 재사용 속도',unit:'%',step:7}
   };
   const Utility=typeof module==='undefined'?ThornUtility:require('./utility-relics.js');
   const Survival=typeof module==='undefined'?ThornSurvival:require('./survival-relics.js');

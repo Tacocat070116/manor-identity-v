@@ -1089,7 +1089,6 @@ const ThornScene=(()=>{
       ThornMercenaryEffects.floor(c,game,still);
       ThornKnightEffects.hall(c,game,still);
       emotionStage(c,game,t);
-      ThornSurvival.draw(c,game);
       for(const e of game.enemies)enemyFloor(c,e,game,t,still);
       const shield=game.enemies.find(e=>e.shield);
       if(shield)for(const bud of game.enemies.filter(e=>e.type==='bud')){

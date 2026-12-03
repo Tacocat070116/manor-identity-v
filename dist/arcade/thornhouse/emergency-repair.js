@@ -1,7 +1,6 @@
 'use strict';
 const ThornRepair=(()=>{
   const temper=typeof module==='undefined'?ThornCoreTempering:require('./core-tempering.js');
-  const Engravings=typeof module==='undefined'?ThornEngravings:require('./engravings.js');
   const interval=.12, travel=.075, baseStrikes=8, maxStrikes=16;
   const gap=(a,b)=>Math.hypot(b.x-a.x,b.y-a.y);
   function landing(g,e,heading){
@@ -79,13 +78,10 @@ const ThornRepair=(()=>{
       const angle=Math.atan2(e.y-p.y,e.x-p.x);
       p.dx=Math.cos(angle);p.dy=Math.sin(angle);p.face=p.dx<0?-1:1;
       const shearsBonus=g.inventory.shears?temper.value(g,'shears'):0;
-      const repeatScale=f.repeated?(Engravings.active(g,'toolbox')?.repeatScale??.7):1;
+      const repeatScale=f.repeated?.7:1;
       const power=(g.attackPower*temper.value(g,'toolbox')/100+shearsBonus)*repeatScale;
       const dealt=g.damage(e,power,true,0,'repair');
-      if(g.inventory.shears)for(const prop of [...g.beds]){
-        const x=Math.max(prop.x,Math.min(p.x,prop.x+prop.w)),y=Math.max(prop.y,Math.min(p.y,prop.y+prop.h));
-        if(Math.hypot(x-p.x,y-p.y)<=15)g.breakProp(prop,8);
-      }
+      if(g.inventory.shears&&dealt>0)g.shearsUntil=g.clock+3;
       if(dealt>0){
         hit=e.id;
         if(e.hp<=0)g.repairAllies.push({body:e,x:e.x,y:e.y,until:g.clock+4,next:g.clock+.25});

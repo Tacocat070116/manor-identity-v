@@ -9,6 +9,7 @@ const ThornGame=(()=>{
   const Tactics=typeof module==='undefined'?ThornTactics:require('./tactics.js');
   const Market=typeof module==='undefined'?ThornMarket:require('./market.js');
   const Survivors=typeof module==='undefined'?ThornSurvivors:require('./survivors.js');
+  const Passives=typeof module==='undefined'?ThornPassives:require('./combat-passives.js');
   const Utility=typeof module==='undefined'?ThornUtility:require('./utility-relics.js');
   const Survival=typeof module==='undefined'?ThornSurvival:require('./survival-relics.js');
   const Smith=typeof module==='undefined'?ThornSmith:require('./smith.js');
@@ -27,13 +28,13 @@ const ThornGame=(()=>{
     split:{name:'쌍떡잎',description:'씨앗을 한 발 더 쏩니다. 피해가 나뉘어 모든 씨앗을 맞히면 기본 사격보다 유물 하나당 34% 더 강합니다.',limit:2},
     thorn:{name:'붉은 가시',description:'씨앗 한 발의 공격력이 1 증가합니다.',limit:3},
     feather:{name:'밤나방의 날개',description:'씨앗을 쏘는 간격이 15% 짧아집니다.',limit:3},
-    vial:{name:'새벽 이슬',description:'최대 체력이 1칸 늘고 체력을 1칸 회복합니다.',limit:3},
+    vial:{name:'새벽 이슬',description:'최대 체력 +½칸, 획득 즉시 체력 ½칸을 회복합니다. 전투 방 클리어 시 체력이 절반 이하면 ¼칸 회복합니다. 클리어 회복은 보유 개수와 무관하게 한 번입니다.',limit:3},
     bloom:{name:'회귀화',description:'씨앗이 적을 한 번 더 관통합니다.',limit:2},
-    amber:{name:'호박빛 꽃가루',description:'데하 대기시간이 18% 짧아집니다.',limit:3},
-    shears:{name:'접목 가위',description:'데하로 스친 장애물을 부수고, 동작이 끝날 때 스쳤던 적에게 피해를 줍니다.',limit:1},
+    amber:{name:'호박빛 꽃가루',description:'한 개당 기술 대기시간이 9%씩 곱연산으로 줄고, 기술 사용 후 4초간 한 개당 이동 속도 +3%를 얻습니다.',limit:3},
+    shears:{name:'접목 가위',description:'정원사 전용 조합. 데하 종료 시 스친 적에게 공격력 100% + 1 피해를 줍니다. 이 타격이나 긴급 수리가 적에게 피해를 주면 3초간 일반 공격 속도 +10%를 얻습니다.',limit:1},
     echo:{name:'봉선화 꼬투리',description:'네 번째 사격이 적에게 맞으면 가까운 적 셋까지 명중 피해의 55%를 받습니다.',limit:1}
   };
-  const relicPercent=27,characterPercent=7,bookPercent=9;
+  const relicPercent=27,bookPercent=9;
   const nonRelicChance=(100-relicPercent)/100,junkChance=(100-relicPercent-bookPercent)/100;
   const categoryLabels={attack:'공격',utility:'유틸',survival:'생존',character:'캐릭터 유물',equipment:'기본 장비'};
   const characterRelics=new Set(Object.values(Survivors.roster).map(hero=>hero.exclusive));
@@ -44,7 +45,7 @@ const ThornGame=(()=>{
     else if(['amber','shears','compass'].includes(id))relic.category='utility';
     else if(!relic.category)relic.category='attack';
   }
-  const scaledEnemyHP=(base,level)=>base*(100+6*(Math.max(1,Math.min(level,20))-1))/100;
+  const scaledEnemyHP=(base,level)=>base*(100+5*(Math.max(1,Math.min(level,20))-1))/100;
   const cap=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   const unit=(x,y)=>{const n=Math.hypot(x,y);return n?{x:x/n,y:y/n}:{x:0,y:0}};
@@ -98,7 +99,7 @@ const ThornGame=(()=>{
       this.player={x:240,y:150,hp:4,max:4,power:BASE_ATTACK,interval:this.baseAttackInterval,shots:1,pierce:0,cooldown:5,invul:0,dashCD:0,dashTime:0,dx:0,dy:1,face:1,shoot:0,moving:false,toolCD:0,toolTime:0,volley:0,toolboxStacks:0,toolboxUntil:0,toolboxReady:0,ward:0,wardUntil:0};
       this.level=1;this.overflowLevel=0;this.xp=0;this.points=0;this.talents={};this.fightsWon=0;
       this.fieldSlots=[];this.bellReady=0;this.forkHasteUntil=0;this.forkHaste=0;this.inventory={seed:1};this.engraving=null;this.trinkets={};this.book=null;this.phase='title';this.clock=0;this.elapsed=0;this.kills=0;this.events=[];this.offers=[];this.enemySerial=0;this.repairAllies=[];this.repair=null;
-      Market.init(this);Smith.init(this);Survivors.init(this);Mercenary.init(this);this.makeFloor();this.resetArena();
+      Passives.init(this);Market.init(this);Smith.init(this);Survivors.init(this);Mercenary.init(this);this.makeFloor();this.resetArena();
     }
     makeFloor(){
       const map=newFloor(this.floorSeeds[this.floor],this.floor);
@@ -111,32 +112,36 @@ const ThornGame=(()=>{
     resetArena(){this.bossClearPending=false;this.courtImpacts=[];Repair.finish(this);this.bookQueue=[];this.bookMarkTarget=null;this.heroEffects=[];this.waterStream=null;this.fieldMemory=new WeakMap();this.attackTarget=null;this.velocity={x:0,y:0};this.patternStrokes=[];this.patternMarks=[];this.enemies=[];this.defeatMarks=[];this.bolts=[];this.swings=[];this.followSwings=[];this.traces=[];this.hostile=[];this.particles=[];this.hazards=[];this.beds=[];this.nav=null;this.navKey='';this.wave=0;this.nextWave=0;this.waveDelay=0;this.stairArmed=false;this.nextAttackCue=0}
     get room(){return this.rooms[this.roomId]}
     get theme(){return FLOORS[this.floor]}
-    get shardCost(){return Utility.craftCost(this,9+this.crafted*3)}
+    get shardCost(){return 9+this.crafted*3}
     get xpGoal(){return 14+(this.level+this.overflowLevel-1)*10}
     get attackPower(){
-      const foodBonus=.10*(this.foods.food04||0)+(this.pendants.pendant08?.04*Market.count(this,'food'):0);
+      const foodBonus=.05*(this.foods.food04||0)+(this.pendants.pendant08?.02*Market.count(this,'food'):0)
+        +(this.player.hp<=this.player.max/2?.08*(this.foods.food09||0):0);
       const levelPower=.05*(this.level+this.overflowLevel-1);
-      return (this.player.power+levelPower+CoreTemper.rank(this,'thorn')*.20)*Smith.factor(this,'attack')*(1+.06*(this.talents.aim||0))*(1+foodBonus)*(1+Trinkets.bonus(this,'attack'));
+      return (this.player.power+levelPower+CoreTemper.rank(this,'thorn')*.20)*Smith.factor(this,'attack')*(1+.06*(this.talents.aim||0))*(1+foodBonus)*(1+Trinkets.bonus(this,'attack'))*(1+Passives.stat(this,'attack')/100);
     }
     get bonusAttackPower(){return Math.max(0,this.attackPower-BASE_ATTACK)}
     get baseAttackInterval(){return .46}
     get attackInterval(){
-      const normal=this.player.interval*CoreTemper.intervalFactor(this,'feather')/Smith.factor(this,'haste')/(1+Trinkets.bonus(this,'haste'))/(1+.05*(this.talents.focus||0)+.08*(this.foods.food06||0));
+      const normal=this.player.interval*CoreTemper.intervalFactor(this,'feather')/Smith.factor(this,'haste')/(1+Trinkets.bonus(this,'haste'))/(1+Grafts.talents.focus.step/100*(this.talents.focus||0)+.06*(this.foods.food06||0))
+        /(1+Passives.stat(this,'haste')/100+(this.clock<this.shearsUntil?.10:0)+(this.pendants.pendant01?.04:0)+(this.pendants.pendant06&&this.clock<this.passiveCastUntil?.08:0));
       return this.clock<this.forkHasteUntil?normal/(1+this.forkHaste):normal;
     }
     get roomEmotion(){return this.emotion?.room===this.room?this.emotion.kind:null}
     moveRate(enemy){return (this.roomEmotion==='sorrow'?.94:1)*(1-.05*(enemy.forkScale||0))*(enemy.bookFrostUntil>this.clock?1-enemy.bookSlow:1)}
-    enemySpeed(enemy,base){return base*1.05*this.moveRate(enemy)}
+    enemySpeed(enemy,base){return base*1.05*this.moveRate(enemy)*(enemy.type==='mob'?1-Math.min(.30,Math.max(enemy.snaredUntil>this.clock?.30:0,Passives.stat(this,'slow')/100+(this.pendants.pendant04?.10:0))):1)}
     get cooldownFactor(){
-      return this.player.cooldown/5*CoreTemper.intervalFactor(this,'amber')/(1+.07*(this.talents.breath||0))/(1+Trinkets.bonus(this,'abilityHaste'));
+      return this.player.cooldown/5*CoreTemper.intervalFactor(this,'amber')/(1+.07*(this.talents.breath||0))/(1+Trinkets.bonus(this,'abilityHaste')+.05*(this.foods.food08||0)+(this.pendants.pendant07?.06:0));
     }
     get skillCooldown(){
-      if(this.inventory.honorSword)return Knight.cooldown;
-      if(this.inventory.hood)return (Engravings.active(this,'hood')?CoreTemper.specs.hood.base:CoreTemper.value(this,'hood'))*this.cooldownFactor;
+      if(this.inventory.honorSword)return Knight.cooldown*this.cooldownFactor;
+      if(this.inventory.hood)return CoreTemper.value(this,'hood')*this.cooldownFactor;
       const skillScale=this.inventory.brokenMask?CoreTemper.value(this,'brokenMask')/5:this.inventory.toolbox?4:this.inventory.perfume?2:1;
       return 5*skillScale*this.cooldownFactor;
     }
-    get toolIntervalFactor(){return 1-.12*(this.foods.food08||0)}
+    adjustKnightCooldown(previousFactor){
+      if(this.inventory.honorSword&&this.player.dashCD>0)this.player.dashCD*=this.cooldownFactor/previousFactor;
+    }
     gainXP(amount){
       if(!Number.isFinite(amount)||amount<=0)return;
       this.xp+=amount;
@@ -146,30 +151,24 @@ const ThornGame=(()=>{
         if(this.level<20){this.level++;this.points++}
         else this.overflowLevel++;
       }
-      if(this.level!==before){
-        for(const e of this.enemies){
-          if(e.hp<=0)continue;
-          const max=scaledEnemyHP(e.baseMax,this.level),ratio=max/e.max;
-          e.hp=Math.min(max,e.hp*ratio);e.barHp=Math.min(max,e.barHp*ratio);e.max=max;
-        }
-      }
       this.event('xp',{levels:this.level-before,overflow:this.overflowLevel-priorOverflow});
     }
     learn(key){
       if(this.phase!=='play'||this.points<=0||!Object.hasOwn(Grafts.talents,key))return false;
-      this.talents[key]=(this.talents[key]||0)+1;this.points--;return true;
+      const before=this.cooldownFactor;
+      this.talents[key]=(this.talents[key]||0)+1;this.points--;this.adjustKnightCooldown(before);return true;
     }
     heroEffect(kind,from,to=from,duration=.45){
       const fx={kind,x:from.x,y:from.y,tx:to.x,ty:to.y,start:this.clock,duration};
       this.heroEffects.push(fx);return fx;
     }
     event(type,data={}){
-      if(['enter','clear','guardian','utility'].includes(type))this.updateTrail();
-      this.events.push({type,...data});Utility.event(this,type,data)}
+      if(['enter','clear','guardian'].includes(type))this.updateTrail();
+      this.events.push({type,...data})}
     start(character='gardener'){if(this.phase==='title'&&Object.hasOwn(Survivors.roster,character)){this.character=character;this.phase='play';this.enter(this.roomId);this.draft(true)}}
     enter(id,from){
       Mercenary.clear(this);
-      this.resetArena();this.roomId=id;const room=this.room,p=this.player;
+      this.resetArena();this.roomId=id;this.battleLevel=this.level;Passives.enter(this);const room=this.room,p=this.player;
       if(this.branchPlan&&this.floorRoomCount===NORMAL_ROOM_LIMIT-2&&!room.countedForGuardian&&this.branchPlan.exits[id]&&!isBossRoom(room)){
         finishBranch(this.branchPlan,room);this.branchPlan=null;
       }
@@ -227,7 +226,7 @@ const ThornGame=(()=>{
     }
     descend(){
       if(this.phase!=='stairs'||this.floor>=FLOORS.length-1)return false;
-      this.floor++;if(this.pendants.pendant03)this.player.hp=Math.min(this.player.max,this.player.hp+2);this.makeFloor();this.phase='play';this.event('descend');this.enter(this.roomId);return true;
+      this.floor++;this.makeFloor();this.phase='play';this.event('descend');this.enter(this.roomId);return true;
     }
     stay(){if(this.phase==='stairs'){this.phase='play';this.stairArmed=false;return true}return false}
     spawn(type,x,y,profile=null){
@@ -235,10 +234,10 @@ const ThornGame=(()=>{
       if(type==='bud')profile=Foes.bud;
       const scale=(early?1:1.22)+floor*.55;
       const baseMax=type==='boss'?[84,173,340][floor]*1.75:type==='mob'?Math.ceil(profile.hp*scale):type==='bud'?15:profile.hp;
-      const hp=scaledEnemyHP(baseMax,this.level);
+      const hp=scaledEnemyHP(baseMax,this.room.clear?this.level:(this.battleLevel??this.level));
       const xp=type==='boss'?[45,80,128][floor]:type==='mid'?35+floor*14:type==='mini'?23+floor*10:type==='bud'?4:3+floor*2+Number(profile.hp>=8);
       this.enemies.push({id:++this.enemySerial,type,profile,xp,x,y,hp,baseMax,max:hp,r:type==='boss'?21:type==='mid'?18:type==='mini'?16:7,age:0,
-        fire:(this.pendants.pendant04?1.1:0)+(early?1.45:.72)+this.rng()*(early?1.1:1.35),wind:0,charge:0,echo:0,angle:0,barHp:hp,
+        fire:(early?1.45:.72)+this.rng()*(early?1.1:1.35),wind:0,charge:0,echo:0,angle:0,barHp:hp,
         side:this.rng()<.5?-1:1,action:null,flash:0,summoned:0,offset:this.rng()*6.28});
       return this.enemies.at(-1);
     }
@@ -262,16 +261,16 @@ const ThornGame=(()=>{
         if(this.airRaid||p.dashCD>0)return false;
         const siphon=Field.activeSiphon(this,p);
         if(siphon)siphon.finished=true;
-        Mercenary.start(this);Market.ability(this);Survival.ability(this);return true;
+        Mercenary.start(this);Passives.cast(this);return true;
       }
       if(this.phase==='play'&&this.inventory.honorSword){
         const opening=!this.hall,used=Knight.use(this);
-        if(opening&&used){Market.ability(this);Survival.ability(this)}
+        if(opening&&used){Passives.cast(this)}
         return used;
       }
       if(this.phase!=='play'||p.dashCD>0||this.perfumeUntil||this.emotion||this.repair)return false;
       if(this.inventory.toolbox&&!Repair.start(this))return false;
-      Market.ability(this);Survival.ability(this);
+      Passives.cast(this);
       if(this.inventory.toolbox)return true;
       if(this.inventory.brokenMask){Survivors.releaseEmotion(this);return true}
       if(this.inventory.perfume){this.heroEffect('perfume',p,p,.95);Survivors.cast(this);return true}
@@ -307,7 +306,7 @@ const ThornGame=(()=>{
       prop.hp-=damage;this.room.revision++;const x=prop.x+prop.w/2,y=prop.y+prop.h/2;
       this.burst(x,y,prop.kind==='root'?'#a7b691':'#d0a681',prop.hp<=0?10:3);
       if(prop.hp>0)return;
-      this.beds.splice(this.beds.indexOf(prop),1);this.broken++;Survival.broken(this,x,y);
+      this.beds.splice(this.beds.indexOf(prop),1);this.broken++;
       Market.breakLoot(this,x,y);
       if(prop.content)this.room.drops.push({kind:prop.content,x,y});
       this.event('break',{prop});
@@ -322,16 +321,15 @@ const ThornGame=(()=>{
         const d=Math.hypot(p.x-x,p.y-y);
         if(Number.isFinite(prop.hp)&&prop.hp>0&&d<=31&&d<min&&clearLine(p,{x,y},this.beds.filter(b=>b!==prop),1)){min=d;best=prop}
       }
-      return best?{kind:'obstacle',prop:best}:Utility.remoteTool(this);
+      return best?{kind:'obstacle',prop:best}:null;
     }
     tool(){
       const p=this.player;if(this.phase!=='play'||this.repair||p.dashTime>0||p.toolCD>0)return false;
       const context=this.toolContext(),kind=context?.kind;
       if(kind==='smith'||kind==='shop'){this.phase=kind;this.event(kind);return true}
       const best=context?.prop;
-      if(Utility.tool(this,best,context))return true;
-      p.toolCD=.32*this.toolIntervalFactor;p.toolTime=.18;p.toolAngle=best?Math.atan2(best.y+best.h/2-p.y,best.x+best.w/2-p.x):Math.atan2(p.dy,p.dx);
-      if(best){this.breakProp(best,3+(this.talents.grip||0)+(this.foods.food05||0)+(this.pendants.pendant02?2:0))}else this.event('toolMiss');
+        p.toolCD=.32;p.toolTime=.18;p.toolAngle=best?Math.atan2(best.y+best.h/2-p.y,best.x+best.w/2-p.x):Math.atan2(p.dy,p.dx);
+      if(best){this.breakProp(best,3)}else this.event('toolMiss');
       return !!best;
     }
     hazardTouches(h,p,pad=4){
@@ -345,16 +343,17 @@ const ThornGame=(()=>{
         if(source.at+1e-8<this.selfBlastReady)return;
         this.selfBlastReady=source.at+.6;kind='hazard';
       }
-      if(this.repair||p.invul>0||Survival.block(this,kind,source))return;
+      if(this.repair||p.invul>0)return;
       const angle=incomingAngle(p,kind,source);
       const absorbed=p.wardUntil>this.clock?p.ward:0;
       let loss=Math.max(0,amount-absorbed);
-      if(loss>0&&this.pendants.pendant05&&!this.room.bucklerUsed){this.room.bucklerUsed=true;loss=0}
-      if(loss>0)loss=Survival.mitigate(this,kind,source,loss,self);
+      if(loss>0&&this.pendants.pendant05&&!this.room.clear&&!this.room.bucklerUsed){this.room.bucklerUsed=true;loss=Math.max(0,loss-.5)}
+      if(loss>0)loss=Passives.absorb(this,loss);
+      if(loss>0)loss=Passives.mitigate(this,kind,loss);
       if(loss>0&&Survivors.blockPerfume(this))loss=0;
       const guarded=Knight.guard(this,loss);
       loss-=guarded;
-      if(!self)p.invul=.85+.15*(this.foods.food03||0)+(this.pendants.pendant09?.65:0);
+      if(!self)p.invul=.85+.12*(this.foods.food03||0)+(this.pendants.pendant09?.22:0)+Passives.stat(this,'invul');
       p.hitAngle=angle;p.hurtFlash=guarded&&loss===0?0:.48;
       p.ward=0;p.wardUntil=0;
       const taken=Math.min(p.hp,loss);
@@ -363,19 +362,15 @@ const ThornGame=(()=>{
       this.event('hurt',{honorGuarded:guarded>0&&loss===0});
       if(taken>0){
         if(this.inventory.hood)this.combatHealAt=this.clock+Mercenary.recovery;
-        if(Engravings.active(this,'hood')){
-          Survivors.resetWillRecovery(this);
-          if(!self)Survivors.reflectWill(this,source,taken);
-        }
-        if(self)Survival.selfLoss(this);
-        else Survival.afterHurt(this,kind,source,taken);
+        this.lastHealthLoss=this.clock;
+        if(!self)Passives.healthLost(this);
       }
       this.checkDefeat();
     }
     checkDefeat(){
-      if(this.player.hp>0||Survival.rescue(this))return false;
+      if(this.player.hp>0||Passives.rescue(this))return false;
       Mercenary.clear(this);
-      this.hall=null;this.hallAfter=null;this.duelReadyAt=0;this.victoryAfterHall=false;
+      this.hall=null;this.hallAfter=null;this.victoryAfterHall=false;
       this.phase='lost';this.event('end');return true;
     }
     isDuelTarget(enemy){
@@ -384,24 +379,25 @@ const ThornGame=(()=>{
     canBasicAttack(enemy){
       return enemy.hp>0&&!enemy.shield&&!this.isDuelTarget(enemy);
     }
+    targetFactor(e){
+      let bonus=0;
+      if(Market.champion(e))bonus+=Trinkets.bonus(this,'bossDamage')+Passives.stat(this,'boss')/100
+        +.08*(this.foods.food10||0)+(this.pendants.pendant10?.12:0)+(this.pendants.pendant04?.04:0);
+      if(e.hp<=e.max*.4)bonus+=Trinkets.bonus(this,'finish')+Passives.stat(this,'finish')/100+.09*(this.foods.food05||0)+(this.pendants.pendant02?.08:0);
+      if(e.hp>=e.max*.8)bonus+=Passives.stat(this,'opener')/100+(this.pendants.pendant02?.15:0);
+      return 1+bonus;
+    }
     damage(e,n,meleeHit=false,pinScale=0,source){
       if(e.hp<=0||e.shield||n<=0)return 0;
-      if(source!=='willReflect'){
-        if(Market.champion(e)){
-          n*=1+Trinkets.bonus(this,'bossDamage');
-          if(this.pendants.pendant10)n*=1.15;
-        }
-        n*=1+.10*(e.forkScale||0);
-      }
+      n*=this.targetFactor(e)*(1+.10*(e.forkScale||0));
       const zone=this.roomEmotion;
-      const mask=zone&&Engravings.active(this,'brokenMask');
-      if(zone==='sorrow')n*=1+(mask?.sorrowBonus??Survivors.sorrowDamageBonus)/100;
+      if(zone==='sorrow')n*=1+Survivors.sorrowDamageBonus/100;
       if(zone!=='joy')return this.applyEnemyDamage(e,n,meleeHit,pinScale,source);
 
       // Freeze the recipients before this hit can summon buds or remove a boss shield.
       const targets=this.enemies.filter(target=>target.hp>0&&!target.shield);
       if(!targets.includes(e))return 0;
-      const share=n*((mask?.joyPercent??100)/100)/targets.length,settlement={xp:0};
+      const share=n/targets.length,settlement={xp:0};
       const dealt=this.applyEnemyDamage(e,share,meleeHit,pinScale,source,settlement);
       for(const target of targets){
         if(target!==e)this.applyEnemyDamage(target,share,false,0,'joyShare',settlement);
@@ -421,7 +417,7 @@ const ThornGame=(()=>{
         const landed=Math.max(0,before-Math.max(threshold,e.hp));
         if(landed>0){e.forkDamage=(e.forkDamage||0)+landed*pinScale*Field.forkRecordScale(this,pinScale);e.forkScale=Math.max(e.forkScale||0,pinScale)}
       }
-      const executed=!preserve&&source!=='honorDuel'&&source!=='willReflect'&&source!=='joyShare'&&e.hp>0&&e.hp<(e.forkDamage||0)-1e-8;
+      const executed=!preserve&&source!=='honorDuel'&&source!=='joyShare'&&e.hp>0&&e.hp<(e.forkDamage||0)-1e-8;
       if(executed)e.hp=0;
       if(e.type==='boss'&&this.floor===2&&e.summoned<2){
         const threshold=Math.ceil(e.max*(2-e.summoned)/3);
@@ -462,7 +458,7 @@ const ThornGame=(()=>{
         }
         Court.interrupt(this,e);
         this.defeatMarks.push({x:e.x,y:e.y-4,life:.19,big:e.r>9,design:e.court});
-        this.kills++;Survival.killed(this,e);this.event('kill',{enemy:e});
+        this.kills++;Passives.award(this,'kill',e);this.event('kill',{enemy:e});
         const xp=e.xp+Market.kill(this,e);
         if(settlement)settlement.xp+=xp;else this.gainXP(xp);
         this.burst(e.x,e.y,'#ff535f',8);
@@ -560,16 +556,15 @@ const ThornGame=(()=>{
     }
     collect(){
       const p=this.player,drops=this.room.drops;
-      const range=(14+4*(this.talents.gather||0)+12*(this.foods.food09||0))*(1+Trinkets.bonus(this,'pickupRange'));
+      const range=14;
       for(let i=drops.length-1;i>=0;i--){
         const drop=drops[i];if(distance(drop,p)>range)continue;
         if((drop.kind==='heart'||drop.kind==='well')&&p.hp===p.max){
-          if(Survival.bankHeart(this,drop))drops.splice(i,1);
           continue;
         }
         drops.splice(i,1);
         if(drop.kind==='coin'){Market.collectCoin(this);continue}
-        if(drop.kind==='heart'||drop.kind==='well'){p.hp=Math.min(p.max,p.hp+(drop.kind==='well'?2:1)+.5*(this.foods.food02||0));this.event('heal')}
+        if(drop.kind==='heart'||drop.kind==='well'){p.hp=Math.min(p.max,p.hp+(drop.kind==='well'?2:1));this.event('heal')}
         else if(drop.kind==='shard'){
           this.shards++;this.event('shard');
           if(this.shards>=this.shardCost){this.shards-=this.shardCost;this.crafted++;this.draft();return}
@@ -583,19 +578,18 @@ const ThornGame=(()=>{
     canChoose(key){
       if(Object.hasOwn(Engravings.catalog,key))return false;
       if(Object.hasOwn(Books.catalog,key))return Books.canTake(this,key);
-      if(Object.hasOwn(Trinkets.catalog,key))return true;
+      if(Object.hasOwn(Trinkets.catalog,key))return (this.trinkets[key]||0)<Trinkets.catalog[key].limit;
       const exclusive=Survivors.roster[this.character].exclusive;
       if(characterRelics.has(key)&&exclusive!==key)return false;
       // Emergency Repair still uses the shears during its charge.
-      if(exclusive!=='toolbox'&&((key==='shears'&&this.inventory[exclusive])||(key===exclusive&&this.inventory.shears)))return false;
+      if(key==='shears'&&exclusive!=='toolbox')return false;
       return Object.hasOwn(RELICS,key)&&key!=='seed'&&(this.inventory[key]||0)<RELICS[key].limit;
     }
-    drawRelics({exclude=[],count=3,exclusiveChance=Math.min(1,count*characterPercent/relicPercent)}={}){
+    drawRelics({exclude=[],count=3}={}){
       if(count<=0)return [];
       const eligible=Object.keys(RELICS).filter(id=>!exclude.includes(id)&&this.canChoose(id));
       const exclusive=this.exclusiveOffer;
-      // Pick at most one exclusive without changing its per-slot odds on a normal draft.
-      const includeExclusive=eligible.includes(exclusive)&&this.rng()<exclusiveChance;
+      const includeExclusive=eligible.includes(exclusive);
       const ordinary=shuffled(eligible.filter(id=>RELICS[id].category!=='character'),this.rng);
       const result=ordinary.slice(0,includeExclusive?count-1:count);
       if(includeExclusive)result.push(exclusive);
@@ -616,16 +610,14 @@ const ThornGame=(()=>{
         if(roll<nonRelicChance)return bookPool.length?'book':'junk';
         return 'relic';
       });
-      // A character relic can occupy only one slot, even if several slots roll relics.
-      const noRelic=single?(1-bookChance)*commonJunk**count+bookChance*commonJunk**(count-1):nonRelicChance**count;
-      const exclusiveChance=count?Math.min(1,count*characterPercent/100/(1-noRelic)):0;
-      const relics=this.drawRelics({exclude,count:slots.filter(k=>k==='relic').length,exclusiveChance});
+      // Reserve the first available relic slot for the current character.
+      const relics=this.drawRelics({exclude,count:slots.filter(k=>k==='relic').length});
       const books=shuffled(bookPool,this.rng);
-      const items=shuffled(Object.keys(Trinkets.catalog).filter(id=>!exclude.includes(id)),this.rng);
-      const previousItems=reuseItems?exclude.filter(id=>Object.hasOwn(Trinkets.catalog,id)):[];
+      const items=shuffled(Object.keys(Trinkets.catalog).filter(id=>this.canChoose(id)&&!exclude.includes(id)),this.rng);
+      const previousItems=reuseItems?exclude.filter(id=>Object.hasOwn(Trinkets.catalog,id)&&this.canChoose(id)):[];
       const offers=[];
       for(const kind of slots){
-        const id=(kind==='relic'?relics.pop():kind==='book'?books.pop():null)??items.pop()??previousItems.pop();
+        const id=(kind==='relic'?relics.pop():kind==='book'?books.pop():null)??items.pop()??previousItems.pop()??this.drawRelics({exclude:[...exclude,...offers,...relics],count:1})[0];
         if(id)offers.push(id);
       }
       return offers;
@@ -638,6 +630,7 @@ const ThornGame=(()=>{
     }
     choose(key,confirmation){
       if(this.phase!=='reward'||!this.offers.includes(key)||!this.canChoose(key))return false;
+      const before=this.cooldownFactor;
       let combos=[];
       if(Object.hasOwn(Books.catalog,key)){
         if(!Books.equip(this,key,confirmation))return false;
@@ -659,9 +652,10 @@ const ThornGame=(()=>{
         if(key==='toolbox'){this.bookQueue=[];this.swings=[];this.patternStrokes=[];this.patternMarks=[];this.bolts=[];this.traces=[];this.followSwings=[];p.shoot=0}
         if(key==='split')p.shots++;if(key==='thorn')p.power++;if(key==='feather')p.interval*=.85;
         if(key==='hood'){p.max+=2;p.hp=Math.min(p.max,p.hp+2)}
-        if(key==='vial'){p.max++;p.hp=Math.min(p.max,p.hp+1)}if(key==='bloom')p.pierce++;if(key==='amber')p.cooldown*=.82;
+        if(key==='vial'){p.max+=.5;p.hp=Math.min(p.max,p.hp+.5)}if(key==='bloom')p.pierce++;if(key==='amber')p.cooldown*=.91;
         if(this.inventory[key]===1)combos=Grafts.potential(this.inventory,key);
       }
+      this.adjustKnightCooldown(before);
       this.player.invul=Math.max(.45,this.player.invul);
       this.phase='play';this.offers=[];this.event('chosen',{key,combos});this.opening=false;
       return true;
@@ -682,7 +676,9 @@ const ThornGame=(()=>{
       return false;
     }
     complete(){
-      if(this.pendants.pendant07)this.player.dashCD=Math.max(0,this.player.dashCD-2.5);
+      if(this.room.clear)return;
+      if(this.inventory.vial&&this.player.hp>0&&this.player.hp<=this.player.max/2)this.player.hp=Math.min(this.player.max,this.player.hp+.25);
+      Market.cleared(this);Passives.award(this,'clear');
       this.room.clear=true;this.countClearedRoom(this.room);this.hostile=[];this.hazards=[];this.bolts=[];this.followSwings=[];
       if(this.room.type==='boss'){
         this.guardians++;
@@ -701,34 +697,27 @@ const ThornGame=(()=>{
     }
     get movementSpeed(){
       const p=this.player;
-      return 87*(this.emotion?.kind==='joy'?1.06:1)*Smith.factor(this,'movement')*(1+Trinkets.bonus(this,'movement'))*Utility.speed(this)*(1+.06*(this.foods.food07||0))*(this.hareUntil>this.clock?1.25:1)*(1+.03*(p.toolboxUntil>this.clock?p.toolboxStacks:0))*(1+.04*(this.talents.stride||0));
-    }
-    clipShears(dx,dy){
-      const p=this.player;
-      for(const b of [...this.beds]){
-        if(overlaps(p.x+dx*9,p.y+dy*9,12,b))this.breakProp(b,8);
-      }
+      return 87*(this.emotion?.kind==='joy'?1.06:1)*Smith.factor(this,'movement')*(1+Trinkets.bonus(this,'movement'))*(1+Passives.stat(this,'move')/100+(this.inventory.compass?.05:0)+(this.clock<this.passiveCastUntil?.03*(this.inventory.amber||0):0)+.05*(this.foods.food07||0)+(this.pendants.pendant08?.02*Market.count(this,'food'):0)+(this.pendants.pendant09&&p.hp<=p.max/2?.08:0)+(this.pendants.pendant06&&this.clock<this.passiveCastUntil?.16:0))*(1+.03*(p.toolboxUntil>this.clock?p.toolboxStacks:0))*(1+.04*(this.talents.stride||0));
     }
     finishShears(targets){
       const p=this.player,attack=Attack.volley(false,p.volley,39);
       const power=this.attackPower+CoreTemper.value(this,'shears');
-      for(const e of targets)Attack.hit(this,e,power,attack,'shears');
+      for(const e of targets)if(Attack.hit(this,e,power,attack,'shears')>0)this.shearsUntil=this.clock+3;
     }
     step(dt,input={}){
       if(this.phase!=='play')return;
       dt=cap(dt,0,.033);
       this.clock+=dt;this.elapsed+=dt;
       const p=this.player,startX=p.x,startY=p.y,v=unit(input.x||0,input.y||0);
-      p.dashCD=Math.max(0,p.dashCD-dt);if(p.dashCD<1e-8)p.dashCD=0;
+      p.dashCD=Math.max(0,p.dashCD-dt*(1+Passives.stat(this,'recharge')/100));if(p.dashCD<1e-8)p.dashCD=0;
       if(this.inventory.honorSword){
         Knight.tick(this);
-        if(this.duelReadyAt)p.dashCD=Math.max(0,this.duelReadyAt-this.clock);
         if(this.victoryAfterHall&&!this.hall&&!this.hallAfter){
           this.victoryAfterHall=false;this.phase='won';this.event('end');return;
         }
       }
       Survivors.expireEmotion(this);
-      Market.update(this,dt);Survivors.tick(this,dt,Grafts.cloneFire);if(this.phase!=='play')return;
+      Survivors.tick(this,dt,Grafts.cloneFire);if(this.phase!=='play')return;
       if(p.ward&&p.wardUntil<=this.clock+1e-8){p.ward=0;this.event('leech')}
       p.toolCD=Math.max(0,p.toolCD-dt);p.toolTime=Math.max(0,p.toolTime-dt);
       p.invul=Math.max(0,p.invul-dt);p.hurtFlash=Math.max(0,(p.hurtFlash||0)-dt);p.shoot-=dt;
@@ -741,7 +730,6 @@ const ThornGame=(()=>{
         const travel=Math.min(dt,p.dashTime)*278*.70;
         p.dashTime=Math.max(0,p.dashTime-dt);
         if(p.dashTime<1e-8)p.dashTime=0;
-        if(this.inventory.shears)this.clipShears(p.dx,p.dy);
         this.move(p,p.dx*travel,p.dy*travel,6);
         if(this.inventory.shears){
           for(const e of this.enemies){
@@ -759,7 +747,6 @@ const ThornGame=(()=>{
       }
       if(this.character==='perfumer')Survivors.recordPerfumeMovement(this,this.clock-dt,this.clock,startX,startY);
       this.velocity={x:dt?cap((p.x-startX)/dt,-100,100):0,y:dt?cap((p.y-startY)/dt,-100,100):0};
-      Utility.tick(this,dt);Survival.tick(this,dt);
       if(this.phase!=='play'||(!repairing&&!signaling&&this.checkDoors(v)))return;
       if(this.inventory.hood){
         Mercenary.tick(this);
@@ -781,7 +768,6 @@ const ThornGame=(()=>{
         else if(e.wind>0)e.heading=e.angle;
         if(this.phase!=='play')return;
       }
-      Survival.constrainLink(this);
       Repair.allies(this,dt);this.heroEffects=this.heroEffects.filter(f=>this.clock<f.start+f.duration);
       for(const h of this.hazards){
         if(h.delay>0){h.delay-=dt;continue}
@@ -800,13 +786,13 @@ const ThornGame=(()=>{
         if(design&&!bolt.courtFired){
           bolt.courtFired=true;this.courtImpact(design,bolt.x,bolt.y,'launch');
         }
-        if(!Survival.projectile(this,bolt,dt))Foes.projectile(this,bolt,dt,overlaps);
+        Foes.projectile(this,bolt,dt,overlaps);
         if(design&&(bolt.life<=0||bolt.bounces<bounces))this.courtImpact(design,bolt.x,bolt.y,'impact');
       }
       if(this.phase!=='play')return;
-      // Resolve hits before either damage-free recovery timer.
+      // Resolve damage before combat healing.
       if(this.inventory.hood)Mercenary.recover(this,dt);
-      Survivors.healWillIfDue(this);
+      Passives.tick(this,dt);
       this.hostile=this.hostile.filter(b=>b.life>0);
       const deadBoss=this.enemies.some(e=>e.type==='boss'&&e.hp<=0);
       this.enemies=this.enemies.filter(e=>e.hp>0);

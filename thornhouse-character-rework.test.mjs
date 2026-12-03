@@ -195,7 +195,7 @@ test('perfume consumes its double only when an attack would remove health', () =
   assert.equal(game.images.length, 1, 'ordinary invulnerability must preserve the double');
 
   game.pendants.pendant05 = 1;
-  damagePlayer(game, 'contact', enemy);
+  game.player.invul=0;game.hurt('contact',enemy,.5);
   near(game.player.hp, hp);
   assert.equal(game.images.length, 1, 'the first-hit buckler must resolve before the double');
 
@@ -214,7 +214,7 @@ test('perfume starts its reduced cooldown after both early defense and natural e
     game.smithRanks.amber = 3;
     game.talents.breath = 2;
     const enemy = target(game);
-    const cooldown = 10 * .775 / 1.14;
+    const cooldown = 10 * .88 / 1.14;
     near(game.skillCooldown, cooldown);
     assert.ok(game.dash());
     advance(game, early ? .5 : 8);
@@ -299,13 +299,16 @@ function recordHits(game) {
   return hits;
 }
 
-test('relic drafts exclude dash-only shears with the green hood in either acquisition order', () => {
-  for (const [owned, other] of [['hood', 'shears'], ['shears', 'hood']]) {
-    const g = arena('mercenary', owned);
-    assert.equal(g.canChoose(other), false);
-    assert.ok(!g.drawRelics({count:200, exclusiveChance:1}).includes(other));
+test('dash-only shears never block a current or future exclusive',()=>{
+  for(const hero of ['mercenary','perfumer','mime','knight']){
+    const g=arena(hero),id=g.exclusiveOffer;
+    assert.equal(g.canChoose('shears'),false);
+    g.inventory.shears=1;
+    const choices=g.drawRelics({count:20});
+    assert.ok(choices.includes(id));assert.ok(!choices.includes('shears'));
+    take(g,id);
   }
-  assert.ok(arena('gardener', 'toolbox').canChoose('shears'));
+  assert.ok(arena('gardener','toolbox').canChoose('shears'));
 });
 
 test('green hood grants hearts once and normal forge ranks shorten only the end cooldown', () => {
@@ -326,9 +329,8 @@ test('green hood grants hearts once and normal forge ranks shorten only the end 
     near(p.max, max+2); near(p.hp, 2.25);
   }
   take(g, 'amber'); g.talents.breath = 2;
-  near(g.skillCooldown, 18.5 * .82 / 1.14);
-  take(g, 'immortalHood'); near(p.max, max+4); near(p.hp, 3.25);
-  near(g.skillCooldown, 20 * .82 / 1.14);
+  near(g.skillCooldown, 18.5 * .91 / 1.14);
+  assert.equal(g.canChoose('immortalHood'),false);
 });
 
 test('one call lands 9 aimed and 18 random bombs on fixed simulation deadlines, even across missed render frames', () => {
@@ -337,13 +339,13 @@ test('one call lands 9 aimed and 18 random bombs on fixed simulation deadlines, 
   const hits = recordHits(g);
   g.pendants.pendant06 = 1;
   assert.ok(g.dash()); const raid = g.airRaid;
-  near(g.hareUntil, 2.5);
+  near(g.passiveCastUntil,4);
   advance(g,.55,{x:-1});
   const fireAt = raid.bombs[0].at, clock = g.clock;
   for(const phase of ['paused','reward','shop','smith']) {
     g.phase = phase; g.step(2); near(g.clock, clock); near(raid.bombs[0].at,fireAt);
   }
-  g.phase = 'play'; assert.equal(g.dash(), false); near(g.hareUntil,2.5);
+  g.phase = 'play'; assert.equal(g.dash(), false); near(g.passiveCastUntil,4);
   near(g.player.dashTime,0); near(raid.x,240); near(g.player.x,raid.x);
   // Render stalls can cross many event deadlines in a single scheduler update.
   for (const time of [.69,.7,1.51,2.82,4.77,6,7.699,7.7]) {
@@ -455,16 +457,16 @@ test('a delayed update keeps the burn cadence when a shell refreshes it just bef
 });
 
 test('shield, existing invulnerability and self-hit interval are independent of enemy hits and no-hit healing',()=>{
-  const g=merc('immortalHood','survival18'), p=g.player, enemy=target(g,420,250);
+  const g=merc('survival07'), p=g.player, enemy=target(g,420,250);
   p.hp=3;p.power=90;p.max=120;g.rng=()=>.5;g.dash();
-  advance(g,.68); const healAt=g.combatHealAt,engravedAt=g.willRecoveryAt;
+  advance(g,.68); const healAt=g.combatHealAt;
   p.ward=.5;p.wardUntil=10;advance(g,.02);
   near(p.ward,0);near(p.hp,3);near(p.invul,0);
-  near(g.combatHealAt,healAt);near(g.willRecoveryAt,engravedAt);
+  near(g.combatHealAt,healAt);
   advance(g,.80);near(p.hp,3);advance(g,.01);
-  near(p.hp,2.75);near(p.invul,0);near(enemy.hp,1000);assert.ok(!g.survivalState.arena.thread);
-  near(g.combatHealAt-g.clock,4.5,.011);near(g.willRecoveryAt-g.clock,7,.011);
-  g.hurt('contact',enemy);near(p.hp,1.75);near(enemy.hp,998);assert.ok(p.invul>0);assert.ok(g.survivalState.arena.thread);
+  near(p.hp,2.75);near(p.invul,0);near(enemy.hp,1000);assert.equal(g.passiveHitUntil,0);
+  near(g.combatHealAt-g.clock,4.5,.011);
+  g.hurt('contact',enemy);near(p.hp,1.75);near(enemy.hp,1000);assert.ok(p.invul>0);near(g.passiveHitUntil,g.clock+4);
   const until=p.invul;advance(g,.62);near(p.invul,until-.62);near(p.hp,1.75);
 });
 
@@ -475,13 +477,9 @@ test('a blast blocked by existing invulnerability consumes only the shared blast
   advance(g,.21);near(p.hp,p.max-.25);near(p.invul,0);
 });
 
-test('engraved reflection reaches only a living original attacker and uses only the actual lost health',()=>{
-  const g=merc('immortalHood'),a=target(g,300),b=target(g,360),p=g.player;
-  g.hurt('projectile',{owner:a.id},.25);near(a.hp,999.5);near(b.hp,1000);
-  a.hp=0;p.invul=0;g.hurt('projectile',{owner:a.id},.25);near(b.hp,1000);
-  g.enter(Object.values(g.room.doors)[0]);g.enemies=[];const fresh=target(g,350);
-  p.invul=0;g.hurt('hazard',{owner:b.id},.25);near(fresh.hp,1000);
-  p.hp=.25;p.invul=0;g.hurt('contact',fresh,1);near(fresh.hp,999.5);assert.equal(g.phase,'lost');
+test('the base hood never reflects an enemy hit or acquires removed engraving bonuses',()=>{
+  const g=merc(),e=target(g);g.player.power=50;g.hurt('projectile',{owner:e.id},.25);
+  near(e.hp,1000);near(g.player.hp,g.player.max-.25);assert.equal(Smith.engravingOffer(g),null);
 });
 
 test('all bombs share a fixed quarter-heart hit every 0.6 seconds; standing outside avoids it',()=>{
@@ -599,101 +597,4 @@ test('the final boss and player both take the same explosion before the victory 
     assert.equal(g.airRaid,null);assert.equal(g.airFlashes.length,0);assert.equal(g.airBurns.size,0);
     g.step(.033);assert.equal(impacts(g).length,1);
   }
-});
-
-test('eternal perfume fires for nine seconds, respects haste and applies inherited damage ranks', () => {
-  for (const [rank, attackInterval] of [[0, .05], [1, .46], [3, 1]]) {
-    const game = arena('perfumer', 'perfume', 'eternalPerfume');
-    game.smithRanks.perfume = rank;
-    game.player.interval = attackInterval;
-    target(game, 440);
-    assert.ok(game.dash());
-    const image = game.images[0];
-    near(game.perfumeUntil - game.clock, 9);
-    const interval = Math.min(.85, Math.max(.35, attackInterval * 2));
-    advance(game, interval - .01);
-    assert.equal(image.volley, 0);
-    advance(game, .01);
-    assert.equal(image.volley, 1);
-    const bolt = game.bolts.find(shot => shot.attack.clone);
-    assert.ok(bolt);
-    near(bolt.power, game.attackPower * (.95 + .075 * rank));
-    advance(game, 9 - interval);
-    assert.equal(image.volley, Math.floor(9 / interval));
-    assert.equal(game.images.length, 0);
-    near(game.player.dashCD, 10);
-  }
-});
-
-test('eternal perfume shares the two-second trail and the cooldown after one-hit defense', () => {
-  const game = arena('perfumer', 'perfume', 'eternalPerfume', 'amber');
-  const enemy = target(game, 430);
-  assert.ok(game.dash());
-  const image = game.images[0], start = image.x, hp = game.player.hp;
-  advance(game, .6, {x: 1});
-  near(image.x, start);
-  const end = game.player.x;
-  advance(game, 2);
-  near(image.x, end);
-  const until = game.perfumeUntil;
-  game.enter(Object.values(game.room.doors)[0]);
-  assert.equal(game.images.length, 1);
-  assert.equal(game.images[0], image);
-  assert.equal(image.room, game.roomId);
-  near(game.perfumeUntil, until);
-  damagePlayer(game, 'contact', enemy);
-  near(game.player.hp, hp);
-  assert.equal(game.images.length, 0);
-  near(game.player.dashCD, 8.2);
-});
-
-test('immortal hood quotes percentage upgrades and heals from bonus attack in an empty room', () => {
-  for (const rank of [0, 1, 2, 3]) {
-    const game = arena('mercenary', 'hood');
-    game.smithRanks.hood = rank;
-    const baseQuote = Smith.options(game, 'relic').find(row => row.id === 'hood');
-    assert.equal(baseQuote.unit, '초');
-    near(baseQuote.before, 20 - rank * .5);
-    take(game, 'immortalHood');
-    const quote = Smith.options(game, 'relic').find(row => row.id === 'hood');
-    near(game.skillCooldown, 20);
-    assert.equal(quote.unit, '%');
-    assert.match(quote.label, /추가 공격력/);
-    assert.doesNotMatch(quote.label, /전투 중/);
-    near(quote.before, 8 + rank);
-    game.player.power = 4;
-    game.player.hp = 5;
-    game.room.clear = true;
-    advance(game, 6.99);
-    near(game.player.hp, 5);
-    advance(game, .01);
-    near(game.player.hp, 5 + 2 * (.08 + rank * .01));
-  }
-});
-
-test('immortal hood keeps its recovery streak across rooms', () => {
-  const game = arena('mercenary', 'hood', 'immortalHood');
-  const enemy = target(game);
-  game.player.power = 4;
-  game.player.hp = 5;
-  damagePlayer(game, 'contact', enemy);
-  advance(game, 6);
-  game.enter(Object.values(game.room.doors)[0]);
-  game.beds = [];
-  game.enemies = [];
-  game.room.clear = true;
-  game.room.drops = [];
-  advance(game, .99);
-  near(game.player.hp, 4.25);
-  advance(game, .01);
-  near(game.player.hp, 4.41);
-});
-
-test('immortal hood does not replace zero bonus attack with base hood fixed healing', () => {
-  const game = arena('mercenary', 'hood', 'immortalHood');
-  near(game.bonusAttackPower, 0);
-  game.player.hp = 5;
-  game.room.clear = true;
-  advance(game, 14);
-  near(game.player.hp, 5);
 });
