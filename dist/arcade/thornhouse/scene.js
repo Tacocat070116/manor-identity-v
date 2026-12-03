@@ -878,7 +878,7 @@ const ThornScene=(()=>{
       }
       for(const a of game.repairAllies||[])repairedAlly(c,a,game,t);
       characterRelicEffects(c,game,t);
-      ThornKnightEffects.action(c,game,!!reducedMotion?.matches,survivor);
+      ThornKnightEffects.focus(c,game,!!reducedMotion?.matches);
       const weaponHeads=ThornRelicEffects.trails(c,game);
       // Original bosses also emit through the ordinary enemy attack system.
       const boss=game.enemies.find(enemy=>enemy.court);
@@ -923,6 +923,7 @@ const ThornScene=(()=>{
         if(e.shield){c.save();c.strokeStyle='#dcc2a3';c.setLineDash([3,3]);c.beginPath();c.arc(e.x,e.y-3,royalSizes.boss*.44,0,Math.PI*2);c.stroke();c.restore()}
 
       }
+      ThornKnightEffects.action(c,game,!!reducedMotion?.matches,survivor);
       ThornRelicEffects.tips(c,weaponHeads,t);
       for(const mark of game.defeatMarks){
         hitMark(c,mark.x,mark.y,mark.life,mark.big);

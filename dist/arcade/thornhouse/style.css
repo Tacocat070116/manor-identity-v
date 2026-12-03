@@ -166,10 +166,12 @@ dialog:is([data-kind=shop],[data-kind=smith]) .modal-actions{flex-shrink:0}
 .hearts.honor-hearts img:not(.off){animation:honorPulse 1.8s ease-in-out infinite}
 .hearts img[data-pledged]{animation:honorCost .23s ease-out!important}
 .hearts img[data-returned]{animation:honorReturn .8s ease-out}
-.dash-btn.honor-duel{position:relative;color:#fff0ec;border-color:#e4becf;background:#55364c;padding-bottom:11px}
-.dash-btn.honor-duel::before{content:"";position:absolute;inset:-3px;border-radius:50%;padding:2px;pointer-events:none;background:conic-gradient(#ffe8ee var(--hall-left),#705366 0);mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor}
-.dash-btn.honor-duel::after{content:"♥ 1";position:absolute;bottom:4px;left:0;right:0;font-size:9px;line-height:11px;color:#ffcfdf}
-.dash-btn.honor-duel[aria-disabled=true]{filter:saturate(.5) brightness(.76)}
+.honor-duel,.honor-timer{--duel-angle:0deg;--duel-ring:conic-gradient(from 0deg,#583146 0 var(--duel-angle),#fff5fc var(--duel-angle),#ffa8db calc(var(--duel-angle) + 8deg),#ff59a7 calc(var(--duel-angle) + 22deg),#ff75b9 1turn)}
+.dash-btn.honor-duel{position:relative;border-radius:13px;color:#fff3f8;background:#553149;border-color:#a8597d;padding-bottom:11px;box-shadow:0 0 6px #ff58a76b}
+.dash-btn.honor-duel::before{content:"";position:absolute;inset:-2px;border-radius:inherit;padding:3px;pointer-events:none;background:var(--duel-ring);-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude}
+.dash-btn.honor-duel::after{content:"♥ 1";position:absolute;bottom:4px;left:0;right:0;font-size:9px;line-height:11px;color:#ffd4e6}
+.dash-btn.honor-duel[aria-disabled=true]{color:#d1aebd;background:#372637;box-shadow:none}
+.honor-timer .ready-dot{width:13px;height:13px;border-radius:50%;background:radial-gradient(circle,#29202b 0 40%,transparent 44%),var(--duel-ring)}
 .dash-btn.honor-denied::after{animation:honorCost .26s ease-out}
 .boss-tag b.honor-recorded{position:relative}.boss-tag b.honor-recorded::after{content:"";position:absolute;right:0;top:0;bottom:0;width:var(--recorded);background:repeating-linear-gradient(115deg,#ffd8e9 0 2px,#d48aa8 2px 4px)}
 @keyframes honorPulse{50%{filter:brightness(1.15) drop-shadow(0 0 1px #f3adcb)}}

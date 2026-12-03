@@ -94,9 +94,9 @@
  }
  function knightText(el,text){
    el.classList.add('honor-description');el.replaceChildren();
-   for(const part of text.split(/(명예의 검|풍요의 전당|명예로운 심장|대결투|승부|7초|20초|1칸|6회|6연격|적 현재 체력의 3%|0 이하)/g)){
+   for(const part of text.split(/(명예의 검|풍요의 전당|명예로운 심장|대결투|승부|7초|20초|1칸|6회|6연격|적 현재 체력의 3%|기사 공격력의 140%|0 이하)/g)){
      if(!part)continue;
-     const node=document.createElement(/^(명예의 검|풍요의 전당|명예로운 심장|대결투|승부|7초|20초|1칸|6회|6연격|적 현재 체력의 3%|0 이하)$/.test(part)?'b':'span');
+     const node=document.createElement(/^(명예의 검|풍요의 전당|명예로운 심장|대결투|승부|7초|20초|1칸|6회|6연격|적 현재 체력의 3%|기사 공격력의 140%|0 이하)$/.test(part)?'b':'span');
      node.textContent=part;el.append(node);
    }
  }
@@ -252,10 +252,13 @@
    const status=game.hall?'전당 '+remaining.toFixed(1)+'초':game.repair?game.repair.beat+' / '+game.repair.strikeLimit:needsTargets?'표적 없음':cd;
    if($('dash-text').textContent!==status)$('dash-text').textContent=status;
    if($('dash').textContent!==caption)$('dash').textContent=caption;
-   const dashButton=$('dash'),hall=game.hall;
+   const dashButton=$('dash'),skillStatus=$('skill-name').parentElement,hall=game.hall;
+   skillStatus.classList.toggle('honor-timer',!!hall);
    dashButton.classList.toggle('honor-duel',!!hall);
    if(hall){
-     dashButton.style.setProperty('--hall-left',Math.max(0,remaining/ThornKnight.duration)*360+'deg');
+     const angle=(360*(1-Math.min(1,remaining/ThornKnight.duration))).toFixed(2)+'deg';
+     dashButton.style.setProperty('--duel-angle',angle);
+     skillStatus.style.setProperty('--duel-angle',angle);
      const unavailable=game.player.hp<=1||hall.room!==game.room||!ThornKnight.target(game);
      dashButton.setAttribute('aria-disabled',String(unavailable));dashButton.setAttribute('aria-label','대결투 · 심장 1칸');
    }else{
@@ -362,7 +365,7 @@
    document.body.classList.toggle('playing',active);
    $('field-map').hidden=!active;$('zone').hidden=!active;$('growth').hidden=!active;$('title-screen').hidden=active;$('world').hidden=!active;$('touch-controls').hidden=!active;
    $('battle-hud').hidden=!active;$('pause').hidden=!active;$('status').textContent=active?'탐사 중':'탐사 대기';
-   if(!active){$('utility-hint').hidden=true;$('boss-hud').hidden=true;$('notice').hidden=true;$('dash-text').textContent='준비';$('dash').textContent='데하';$('dash').disabled=false}
+   if(!active){$('dash').classList.remove('honor-duel');$('skill-name').parentElement.classList.remove('honor-timer');$('utility-hint').hidden=true;$('boss-hud').hidden=true;$('notice').hidden=true;$('dash-text').textContent='준비';$('dash').textContent='데하';$('dash').disabled=false}
  }
  function begin(character){
    closeDialog();unlockAudio();screen(true);game.start(character);stage.focus({preventScroll:true});

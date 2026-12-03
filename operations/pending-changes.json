@@ -925,6 +925,15 @@
         "생존자와 적, 보스의 바닥 그림자 위에 공격 예고와 스킬 이펙트가 표시되도록 수정"
       ],
       "announcement": "pending"
+    },
+    {
+      "date": "2026-12-03",
+      "scope": "thornhouse-knight-duel-visibility-and-damage",
+      "summary": [
+        "대결투가 적중할 때마다 적 현재 체력의 3%와 기사 공격력의 140%를 합산해 기록하도록 조정",
+        "대결투 표적과 6연격의 검흔·잔영·장미 만개 연출을 강화하고 스킬 버튼에 시계방향으로 흐르는 분홍빛 남은 시간 표시 적용"
+      ],
+      "announcement": "pending"
     }
   ]
 }

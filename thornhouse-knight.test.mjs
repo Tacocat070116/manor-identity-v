@@ -22,12 +22,12 @@ test('seven seconds of free movement, unchanged HP on opening, no automatic pled
   until(g,7);assert.equal(g.hall,null);near(p.dashCD,20);until(g,26.999);assert.equal(g.dash(),false);
   until(g,27);assert.ok(g.dash());
 });
-test('one press costs exactly one heart; six samples use current HP of the enemy selected by highest maximum HP',()=>{
+test('one press costs exactly one heart; each hit samples current enemy HP and current effective attack against the highest-maximum-HP target',()=>{
   const g=game(),a=spawn(g,60,200),b=spawn(g,98,100);g.dash();g.dash();near(g.player.hp,3);
-  until(g,.115);assert.equal(strikes(g),1);near(a.hp,60);near(g.hall.records.get(a).damage,1.8);
-  g.damage(a,20);near(a.hp,40);const x=g.player.x;g.step(.025,{x:1});assert.ok(g.player.x>x);
-  until(g,.72);assert.equal(strikes(g),6);near(g.hall.records.get(a).damage,7.8);near(a.hp,40);near(b.hp,98);
-  until(g,7);near(a.hp,32.2);near(b.hp,98);near(g.player.hp,3);K.tick(g);near(a.hp,32.2);
+  until(g,.115);assert.equal(strikes(g),1);near(a.hp,60);near(g.hall.records.get(a).damage,4.6);
+  g.damage(a,20);near(a.hp,40);g.player.power=3;g.talents.aim=1;near(g.attackPower,3.18);const x=g.player.x;g.step(.025,{x:1});assert.ok(g.player.x>x);
+  until(g,.72);assert.equal(strikes(g),6);near(g.hall.records.get(a).damage,32.86);near(a.hp,40);near(b.hp,98);
+  until(g,7);near(a.hp,7.14);near(b.hp,98);near(g.player.hp,3);K.tick(g);near(a.hp,7.14);
 });
 test('settlement handles multiple targets, repeated pledges, early kills and unrecoverable incoming hits',()=>{
   const g=game(),p=g.player;p.hp=p.max=8;
@@ -35,7 +35,7 @@ test('settlement handles multiple targets, repeated pledges, early kills and unr
   g.dash();g.dash();until(g,.8);g.damage(a,100);until(g,.85);assert.ok(!g.enemies.includes(a));
   g.dash();until(g,1.6);g.damage(b,87);c.max=230;g.dash();until(g,2.4);
   g.hurt('contact',c);near(p.hp,3);near(b.hp,13);near(c.hp,100);until(g,7);
-  near(p.hp,6);near(c.hp,82);near(b.hp,0);assert.equal(g.hallAfter.refund,3);assert.equal(g.kills,2);
+  near(p.hp,6);near(c.hp,65.2);near(b.hp,0);assert.equal(g.hallAfter.refund,3);assert.equal(g.kills,2);
   K.tick(g);near(p.hp,6);
 });
 test('no charge for invalid casts; fractional life and lethal incoming damage stay real',()=>{
@@ -51,7 +51,7 @@ test('mid-combo death cancels remaining hits without charging another heart or s
 });
 test('a late press fits all six hits inside the hall, including its final simulation frame',()=>{
   const g=game(),a=spawn(g,100);g.dash();until(g,6.99);g.dash();assert.ok(g.hall);until(g,7);
-  assert.equal(strikes(g),6);near(a.hp,82);near(g.player.hp,3);near(g.player.dashCD,20);
+  assert.equal(strikes(g),6);near(a.hp,65.2);near(g.player.hp,3);near(g.player.dashCD,20);
 });
 test('cleared rooms preserve pledged hearts through travel, with no spillover to a new enemy',()=>{
   const g=game(),a=spawn(g,50);g.dash();g.dash();g.damage(a,100);until(g,.2);
@@ -60,7 +60,7 @@ test('cleared rooms preserve pledged hearts through travel, with no spillover to
 });
 test('settlement respects existing boss shields and does not trigger fork execution or hit effects',()=>{
   const g=game(),a=spawn(g,100);g.dash();g.dash();until(g,.8);a.forkDamage=500;a.bellBurr={until:99};
-  g.clock=7;K.tick(g);near(a.hp,82);assert.equal(g.kills,0);
+  g.clock=7;K.tick(g);near(a.hp,65.2);assert.equal(g.kills,0);
   const k=game(),b=spawn(k,100);k.dash();k.dash();until(k,.8);b.shield=true;until(k,7);near(b.hp,100);near(k.player.hp,3);
 });
 test('final-room victory persists through settlement and automatic heart return',()=>{
