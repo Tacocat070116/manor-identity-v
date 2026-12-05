@@ -35,8 +35,8 @@ const ThornMidScores=(()=>{
       ['반사 도약',a=>{
         const tx=clamp(a.px,65,415),ty=clamp(a.py,55,242);
         const reflected=Math.abs(480-2*tx)<74?tx+78*a.turn:480-tx;
-        a.glide(tx,ty,.83,.44);a.disc(tx,ty,24,1.27,.22);
-        a.glide(reflected,ty,1.72,.46);a.disc(reflected,ty,24,2.18,.22);
+        const hop=a.glide(tx,ty,.83,.44);a.disc(tx,ty,24,1.27,.22,hop);
+        const rebound=a.glide(reflected,ty,1.72,.46);a.disc(reflected,ty,24,2.18,.22,rebound);
         a.stroke(tx,ty,reflected,ty,11,2.79,.24);
       }],
       ['겹친 반사광',a=>{
@@ -169,7 +169,7 @@ const ThornMidScores=(()=>{
         let prev=null;
         for(let i=0;i<3;i++){
           const p=polar(cx,cy,59,-pi/2+i*a.turn*tau/3);
-          a.glide(...p,.83+i*.56,.34);a.disc(...p,16,1.17+i*.56,.23);
+          const step=a.glide(...p,.83+i*.56,.34);a.disc(...p,16,1.17+i*.56,.23,step);
           if(prev)a.stroke(...prev,...p,7,2.67,.24);
           prev=p;
         }
@@ -201,15 +201,18 @@ const ThornMidScores=(()=>{
         let switchX=clamp(a.px,79,401);
         if(Math.abs(switchX-a.x)<71)switchX=clamp(a.x+(a.x<240?90:-90),62,418);
         const endY=trackY<150?250:50;
-        a.stroke(a.x,a.y,switchX,trackY,14,.79,.35);a.glide(switchX,trackY,.79,.40);
-        a.stroke(switchX,trackY,switchX,endY,15,1.55,.45);a.glide(switchX,endY,1.55,.48);
+        const first=a.glide(switchX,trackY,.79,.40);
+        a.stroke(a.x,a.y,switchX,trackY,14,.79,.35,first);
+        const turn=a.glide(switchX,endY,1.55,.48);
+        a.stroke(switchX,trackY,switchX,endY,15,1.55,.45,turn);
         for(const side of [-1,1])a.shot(switchX,endY,side>0?0:pi,125,2.10,{life:.9,radius:5});
       }],
       ['완충기 반동',a=>{
         const stopX=a.turn>0?429:51,stopY=clamp(a.py,58,242),back=stopX-118*a.turn;
-        a.glide(stopX,stopY,.84,.69);
-        a.disc(stopX,stopY,32,1.53,.25);
-        a.stroke(stopX,stopY,back,stopY,17,1.95,.28);a.glide(back,stopY,1.95,.31);
+        const first=a.glide(stopX,stopY,.84,.69);
+        a.disc(stopX,stopY,32,1.53,.25,first);
+        const rebound=a.glide(back,stopY,1.95,.31);
+        a.stroke(stopX,stopY,back,stopY,17,1.95,.28,rebound);
         a.shot(back,stopY,a.turn>0?pi:0,165,2.37,{life:1.25,radius:7});
       }],
       ['건널목 신호',a=>{
@@ -228,7 +231,7 @@ const ThornMidScores=(()=>{
         const lureX=x+47*a.turn;
         a.ring(lureX,y,30,7,.90,.31);
         a.disc(x,y,13,1.19,.29);
-        a.glide(lureX,y,1.54,.58);a.disc(lureX,y,27,2.12,.31);
+        const hop=a.glide(lureX,y,1.54,.58);a.disc(lureX,y,27,2.12,.31,hop);
         a.arc(lureX,y,51,a.aim,pi*1.4,10,2.48,.32);
       }],
       ['부레 기포',a=>{
@@ -304,7 +307,8 @@ const ThornMidScores=(()=>{
         }
         const [rawX,rawY]=polar(x,y,146,aim);
         const tx=insideX(rawX),ty=insideY(rawY);
-        a.stroke(x,y,tx,ty,14,1.93,.31);a.glide(tx,ty,1.93,.40);
+        const rush=a.glide(tx,ty,1.93,.40);
+        a.stroke(x,y,tx,ty,14,1.93,.31,rush);
       }]
     ]}
   ];

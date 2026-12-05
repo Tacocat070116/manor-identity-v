@@ -74,10 +74,10 @@ const ThornCourt=(()=>{
       g.hazards.push({shape,...geo,design:e.court,owner:e.id,wait:lead,delay:hit-lead,live,lead});
       cast.end=Math.max(cast.end,hit+live);
     }
-    api.disc=(x,y,r,at,live=.22)=>area('disc',{x,y,r},at,live);
-    api.stroke=(x,y,x2,y2,width,at,live=.22)=>area('stroke',{x,y,x2,y2,width},at,live);
+    api.disc=(x,y,r,at,live=.22,glide)=>area('disc',{x,y,r,glide},at,live);
+    api.stroke=(x,y,x2,y2,width,at,live=.22,glide)=>area('stroke',{x,y,x2,y2,width,glide},at,live);
     api.arc=(x,y,orbit,angle,span,width,at,live=.22)=>area('arc',{x,y,orbit,angle,span,width},at,live);
-    api.ring=(x,y,orbit,width,at,live=.22)=>area('ring',{x,y,orbit,width},at,live);
+    api.ring=(x,y,orbit,width,at,live=.22,glide)=>area('ring',{x,y,orbit,width,glide},at,live);
     api.shot=(x,y,angle,speed,at,options={})=>{
       const when=at*tempo;
       cast.events.push({kind:'shot',x:clamp(x,16,464),y:clamp(y,23,282),angle,speed,when,options});
@@ -85,8 +85,10 @@ const ThornCourt=(()=>{
     };
     api.glide=(x,y,at,duration)=>{
       const when=at*tempo;
-      cast.events.push({kind:'glide',x:clamp(x,19,461),y:clamp(y,26,278),when,duration});
+      const glide={kind:'glide',sourceX:e.x,x:clamp(x,19,461),y:clamp(y,26,278),when,duration};
+      cast.events.push(glide);
       cast.end=Math.max(cast.end,when+duration);
+      return glide;
     };
     move[1](api);
     cast.events.sort((a,b)=>a.when-b.when);
@@ -95,7 +97,8 @@ const ThornCourt=(()=>{
   function launch(g,e,v){
     if(v.kind==='glide'){
       const time=v.duration;
-      e.cast.motion={vx:(v.x-e.x)/time,vy:(v.y-e.y)/time,left:time};return;
+      v.sourceX=e.x;
+      e.cast.motion={glide:v,vx:(v.x-e.x)/time,vy:(v.y-e.y)/time,left:time};return;
     }
     const opts=v.options,speed=v.speed*(1+.055*g.floor);
     g.hostile.push({x:v.x,y:v.y,vx:Math.cos(v.angle)*speed,vy:Math.sin(v.angle)*speed,
@@ -109,7 +112,8 @@ const ThornCourt=(()=>{
       const elapsed=Math.min(motion.left,dt),t=elapsed*g.moveRate(e);
       // Split rapid glides so even the fastest lunge respects solid pots and walls.
       const steps=Math.max(1,Math.ceil(Math.hypot(motion.vx,motion.vy)*t/5));
-      for(let i=0;i<steps;i++)g.move(e,motion.vx*t/steps,motion.vy*t/steps,e.r);
+      for(let i=0;i<steps;i++)if(g.moveRush(e,motion.vx*t/steps,motion.vy*t/steps))break;
+      motion.glide.sourceX=e.x;
       motion.left-=elapsed;if(motion.left<=0)cast.motion=null;
     }
     if(cast.time>=cast.end){

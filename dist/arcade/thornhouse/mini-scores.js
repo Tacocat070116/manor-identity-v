@@ -11,8 +11,8 @@ const ThornMiniScores = (() => {
   function inside(point, margin = 12) {
     return [clamp(point[0], 20 + margin, 460 - margin), clamp(point[1], 27 + margin, 277 - margin)];
   }
-  function line(a, p, q, width, at, live = .22) {
-    a.stroke(p[0], p[1], q[0], q[1], width, at, live);
+  function line(a, p, q, width, at, live = .22, glide) {
+    a.stroke(p[0], p[1], q[0], q[1], width, at, live, glide);
   }
   function nearestAnchor(a, margin) {
     return inside([a.px, a.py], margin);
@@ -71,8 +71,8 @@ const ThornMiniScores = (() => {
           const out = inside(offset(...pin, a.aim, 22, 36 * a.turn));
           a.glide(...out, .80, .48);
           const eye = inside(offset(...pin, a.aim, -24, -28 * a.turn));
-          line(a, out, eye, 9, 1.55);
-          a.glide(...eye, 1.55, .42);
+          const returning = a.glide(...eye, 1.55, .42);
+          line(a, out, eye, 9, 1.55, .22, returning);
         }]
       ]
     },
@@ -114,8 +114,8 @@ const ThornMiniScores = (() => {
         ['눈금 재기', a => {
           const start = [a.x, a.y], stop = inside(offset(a.px, a.py, a.aim, 29));
           a.disc(...stop, 15, .84);
-          line(a, start, stop, 8, 1.28);
-          a.glide(...stop, 1.28, .40);
+          const rush = a.glide(...stop, 1.28, .40);
+          line(a, start, stop, 8, 1.28, .22, rush);
         }],
         ['걸쇠 세 칸', a => {
           const p = nearestAnchor(a, 50);
@@ -192,8 +192,8 @@ const ThornMiniScores = (() => {
           const middle = nearestAnchor(a, 54);
           for (const [forward, side, at] of [[-34,-30,.80],[2,28,1.32],[38,-18,1.87]]) {
             const landing = inside(offset(...middle, a.aim, forward, side * a.turn));
-            a.glide(...landing, at, .32);
-            a.disc(...landing, 15, at + .32);
+            const hop = a.glide(...landing, at, .32);
+            a.disc(...landing, 15, at + .32, .22, hop);
           }
         }],
         ['십자 재단', a => {
@@ -261,8 +261,8 @@ const ThornMiniScores = (() => {
             a.shot(a.x, a.y, a.aim + spread, 77, .83, {curve: -.24 * a.turn, life: 1.45, radius: 5});
           }
           const back = inside(offset(a.x, a.y, a.aim, -65, 28 * a.turn));
-          a.glide(...back, .88, .46);
-          a.disc(...back, 17, 1.45, .36);
+          const recoil = a.glide(...back, .88, .46);
+          a.disc(...back, 17, 1.45, .36, recoil);
         }]
       ]
     },
