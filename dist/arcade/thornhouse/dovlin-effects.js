@@ -109,26 +109,69 @@ const ThornDovlinEffects=(()=>{
     const canvas=document.createElement('canvas'),w=canvas.width=ThornGame.W,h=canvas.height=ThornGame.H;
     const c=canvas.getContext('2d'),tint=drinks[mode].glass;
     const wash=c.createLinearGradient(0,0,0,h);
-    for(const [stop,alpha] of [[0,'5e'],[.18,'19'],[.43,'06'],[.62,'05'],[.83,'13'],[1,'4d']])
+    for(const [stop,alpha] of [[0,'5e'],[.15,'19'],[.32,'00'],[.68,'00'],[.86,'13'],[1,'4d']])
       wash.addColorStop(stop,tint+alpha);
     c.fillStyle=wash;c.fillRect(0,0,w,h);
     const sideWash=c.createLinearGradient(0,0,w,0);
-    for(const [stop,alpha] of [[0,'2d'],[.2,'00'],[.8,'00'],[1,'2d']])
+    for(const [stop,alpha] of [[0,'2d'],[.16,'00'],[.84,'00'],[1,'2d']])
       sideWash.addColorStop(stop,tint+alpha);
     c.fillStyle=sideWash;c.fillRect(0,0,w,h);
+    const radius=112;
     for(const x of [0,w])for(const y of [0,h]){
-      const halo=c.createRadialGradient(x,y,0,x,y,132);
+      const halo=c.createRadialGradient(x,y,0,x,y,radius);
       halo.addColorStop(0,tint+'56');halo.addColorStop(.45,tint+'22');halo.addColorStop(1,tint+'00');
-      c.fillStyle=halo;c.fillRect(x-132,y-132,264,264);
+      c.fillStyle=halo;c.fillRect(x-radius,y-radius,radius*2,radius*2);
     }
     c.save();c.translate(w/2,10);bottleSeal(c,mode);c.restore();
     glassLayers.set(mode,canvas);return canvas;
   }
-  function atmosphere(c,g){
+  // These pockets follow the outer frame, with a gap around the bottle seal.
+  const rimPockets=[[.16,.074],[.60,.075],[.965,.25],[.948,.62],[.83,.978],
+    [.43,.98],[.19,.98],[.042,.76],[.055,.42],[.037,.18],[.84,.074]];
+  function rimParticles(c,mode,time,weight){
+    if(weight<=0)return;
+    const tint=drinks[mode],spark=mode==='shock',bubble=mode==='blast';
+    const opacity=c.globalAlpha*weight;
+    c.save();
+    for(let i=0;i<rimPockets.length;i++){
+      const [u,v]=rimPockets[i],side=i%2?1:-1;
+      const period=(spark ? 2.6 : bubble ? 4.1 : 3.5)+(i%4)*.28;
+      const cycle=time/period+i*.618;
+      const age=(cycle%1)/(spark ? .30 : .80);
+      if(age>=1)continue;
+      const seed=i*2.37+Math.floor(cycle)*1.73;
+      const x=u*ThornGame.W+Math.sin(seed)*5,y=v*ThornGame.H+Math.cos(seed)*3;
+      c.globalAlpha=opacity*Math.sin(age*Math.PI)*(spark ? .69 : .61);
+      if(spark){
+        // A brief branching discharge, small enough to read as a glint on the glass.
+        const sx=Math.round(x+side*age*4),sy=Math.round(y-2*age);
+        path(c,[[sx-4*side,sy+2],[sx-side,sy-1],[sx+side,sy],[sx+4*side,sy-3]],tint.glass);
+        c.fillStyle=tint.light;c.fillRect(sx,sy-1,2,1);
+        if(i%3!==0)c.fillRect(sx-2*side,sy-3,1,2);
+      }else if(bubble){
+        const bx=x+Math.sin(seed+age*5)*2.3,by=y-age*(12+i%4*2);
+        const r=1.4+age*.9+(i%3)*.34;
+        ring(c,bx,by,r,tint.glass);
+        ring(c,bx,by,r,tint.light,Math.PI*1.12,Math.PI*1.55);
+        if(i%3===0)ring(c,bx+4,by+4+age*3,1.1,tint.glass);
+      }else{
+        const ex=Math.round(x+side*age*5+Math.sin(seed+age*5)*2),ey=Math.round(y-age*(10+i%4*3));
+        c.fillStyle=tint.glass;c.fillRect(ex,ey,2,2);c.fillRect(ex-side,ey+2,1,1);
+        c.fillStyle=tint.light;c.fillRect(ex,ey,1,1);
+        if(i%3===1){c.fillStyle='#df8355';c.fillRect(ex-2*side,ey+5,1,1)}
+      }
+    }
+    c.restore();
+  }
+  function atmosphere(c,g,still){
     const {mode,swapEnd}=g.dovlin,current=glassLayer(mode);
-    if(!swapEnd){c.drawImage(current,0,0);return}
+    if(!swapEnd){
+      c.drawImage(current,0,0);
+      if(!still)rimParticles(c,mode,g.clock,1);
+      return;
+    }
     const u=clamp(1-(swapEnd-g.clock)/ThornDovlin.swapTime),fade=u*u*(3-2*u);
-    const modes=ThornDovlin.modes,next=glassLayer(modes[(modes.indexOf(mode)+1)%modes.length]);
+    const modes=ThornDovlin.modes,nextMode=modes[(modes.indexOf(mode)+1)%modes.length],next=glassLayer(nextMode);
     if(!fadeLayer){
       const canvas=document.createElement('canvas');
       canvas.width=current.width;canvas.height=current.height;fadeLayer=canvas.getContext('2d');
@@ -139,11 +182,15 @@ const ThornDovlinEffects=(()=>{
     fadeLayer.globalAlpha=1-fade;fadeLayer.drawImage(current,0,0);
     fadeLayer.globalCompositeOperation='lighter';fadeLayer.globalAlpha=fade;fadeLayer.drawImage(next,0,0);
     fadeLayer.restore();c.drawImage(fadeLayer.canvas,0,0);
+    if(!still){
+      rimParticles(c,mode,g.clock,1-fade);
+      rimParticles(c,nextMode,g.clock,fade);
+    }
   }
   function floor(c,g,still){
     if(!g.inventory.dovlin)return;
     const s=g.dovlin,t=g.clock;c.save();
-    atmosphere(c,g);
+    atmosphere(c,g,still);
     for(const b of s.bottles){
       if(b.landed){
         if(b.mode!=='blast')continue;
