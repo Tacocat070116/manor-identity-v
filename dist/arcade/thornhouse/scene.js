@@ -542,18 +542,18 @@ const ThornScene=(()=>{
     if(elite)for(let i=1;i<4;i++)rect(c,x+w*i/4,y,1,h,'#582c2b');
     ThornDovlinEffects.status(c,game,e,w/2,y);
   }
-  function hitMark(c,x,y,remaining,big){
+  function hitMark(c,x,y,remaining,big,mimeInk=null){
     const progress=1-Math.min(1,remaining/.19),radius=(big?12:7)+progress*6;
     c.save();c.globalAlpha=Math.min(1,remaining*10);
     if(progress<.52){
       const span=(big?9:6)*(1-progress*.65);
-      path(c,[[x-span-2,y+span],[x-1,y-1],[x+span,y-span-2],[x+1,y+1]],'#812f42',true);
-      path(c,[[x-span,y+span],[x,y-1],[x+span,y-span],[x+1,y+1]],'#ffe5cd',true);
+      path(c,[[x-span-2,y+span],[x-1,y-1],[x+span,y-span-2],[x+1,y+1]],mimeInk?'#383838':'#812f42',true);
+      path(c,[[x-span,y+span],[x,y-1],[x+span,y-span],[x+1,y+1]],mimeInk||'#ffe5cd',true);
     }
     for(const [dx,dy] of [[-.8,-.6],[.85,-.48],[.62,.78]]){
       const sx=x+dx*radius,sy=y+dy*radius;
-      path(c,[[sx,sy],[sx+dx*7,sy+dy*7],[sx+dx*2-dy*1.7,sy+dy*2+dx*1.7]],'#ff695c',true);
-      rect(c,sx,sy,2,1,'#fff0d8');
+      path(c,[[sx,sy],[sx+dx*7,sy+dy*7],[sx+dx*2-dy*1.7,sy+dy*2+dx*1.7]],mimeInk||'#ff695c',true);
+      rect(c,sx,sy,2,1,mimeInk?'#fff':'#fff0d8');
     }c.restore();
   }
   const reducedMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -949,87 +949,13 @@ const ThornScene=(()=>{
   }
   function mimeStatue(c,b){
     const {w,h}=b,x=w/2;
-    rect(c,0,h-5,w,5,'#555465');rect(c,1,h-6,w-2,3,'#cfccc6');
-    path(c,[[2,h-7],[4,h-12],[x-3,h-15],[x+3,h-15],[w-4,h-12],[w-2,h-7]],'#a29fa5',true);
-    path(c,[[3,h-8],[5,h-12],[x-2,h-14],[x,h-9]],'#e4dfd2',true);
-    path(c,[[x-5,h-19],[x-3,h-23],[x+3,h-23],[x+5,h-20],[x+4,h-14],[x,h-12],[x-4,h-15]],'#e7e0d3',true);
-    rect(c,x-3,h-19,2,1,'#716d79');rect(c,x+1,h-19,2,1,'#716d79');
-    path(c,[[x+1,h-23],[x-1,h-20],[x+1,h-17],[x-1,h-14]],'#736f7c');
-    path(c,[[x+3,h-13],[x+1,h-10],[x+4,h-8],[x+2,h-6]],'#625e6e');
-  }
-  function plasterWall(c,w){
-    for(const [top,bottom] of [[14,w.gap-ThornMime.gapHalf],[w.gap+ThornMime.gapHalf,H-12]]){
-      if(bottom<=top)continue;
-      const x=Math.round(w.x);
-      rect(c,x-4,top,8,bottom-top,'#575669');rect(c,x-3,top,5,bottom-top,'#ccc8bf');rect(c,x-3,top,1,bottom-top,'#f1e7d5');
-      for(let y=top+9;y+3<bottom;y+=16){rect(c,x-2,y,5,1,'#938d96');rect(c,x,y+1,1,3,'#aaa4aa')}
-      for(const y of [top,bottom-2])rect(c,x-5,y,10,2,'#e4daca');
-    }
-  }
-  function mimeHands(c,g,still){
-    const z=g.emotion,p=g.player;if(!z)return;
-    const age=g.clock-z.start,prep=Math.min(1,age/(z.ready-z.start)),joy=z.kind==='joy';
-    const t=still?0:g.clock-z.ready;
-    c.save();c.translate(Math.round(p.x),Math.round(p.y)-6);
-    if(joy){
-      const spin=prep>=1,turn=spin?t*10:0,side=spin?Math.cos(turn):p.face;
-      const x=spin?side*11:p.face*(prep*11-6),y=spin?-11+Math.sin(turn)*3:-3-prep*9;
-      c.translate(x,y);c.rotate(spin ? .23*Math.sin(turn) : p.face*(1-prep)*1.5);
-      const spread=spin?1:Math.max(.15,(prep-.5)*2);
-      path(c,[[0,4],[0,-8]],'#c3a071');path(c,[[0,4],[-1,6],[-3,5]],'#e3c88d');
-      c.save();c.scale(spread,1);
-      for(let i=0;i<4;i++){
-        const left=-15+7.5*i,right=left+7.5;
-        path(c,[[0,-16],[left*.8,-12],[left,-7],[left+3.75,-9],[right,-7],[right*.8,-12]],i%2?'#dab768':'#935654',true);
-        path(c,[[0,-16],[left*.8,-12],[left,-7]],'#f1d6a0');
-      }
-      rect(c,-1,-18,2,2,'#fff0bf');c.restore();
-    }else{
-      const side=z.wall?Math.sign(z.wall.x-p.x)||p.face:p.face;
-      c.scale(side,1);
-      const reach=z.wall?8+(still?0:Math.sin(t*4)*1.5):2+prep*5;
-      for(const [x,y] of [[reach,-6],[reach+2,-1]]){
-        rect(c,x-4,y+1,5,2,'#464053');rect(c,x,y,4,3,'#f3ede2');rect(c,x+2,y-2,2,4,'#d9d1c9');
-      }
-    }
-    c.restore();
-  }
-  function emotionStage(c,g,time){
-    const kind=g.roomEmotion;
-    if(!kind)return;
-    const joy=kind==='joy',t=reducedMotion?.matches?0:time;
-    const light=joy?'#ffdf99':'#adcaf0';
-    c.save();
-    // Footlights stay on the perimeter, beneath enemy tells and projectiles.
-    c.fillStyle=joy?'#efd4990f':'#899fc21b';c.fillRect(12,21,W-24,H-34);
-    for(let i=0;i<6;i++){
-      const x=34+i*(W-68)/5,drift=Math.sin(t*.75+i)*5;
-      path(c,[[x-3,22],[x+3,22],[x+26+drift,66],[x-16+drift,66]],joy?'#ffe3a01a':'#c5d8ff12',true);
-      rect(c,x-2,21,5,2,light);
-      const y=joy?H-20-(t*9+i*7)%19:32+(t*10+i*7)%19;
-      if(joy)path(c,[[x-3,y-1],[x,y+1],[x+3,y-1]],light);
-      else path(c,[[x+2,y],[x,y+4]],light);
-    }
-    for(const side of [-1,1]){
-      c.save();c.translate(side<0?11:W-11,18);c.scale(-side,1);
-      path(c,[[0,0],[48,0],[31,10],[15,16],[9,37],[2,54],[0,50]],joy?'#764253bb':'#494b67bb',true);
-      path(c,[[3,47],[8,17],[23,7],[32,2]],joy?'#c28a78':'#878aa1');
-      path(c,[[8,19],[16,14]],light);c.restore();
-    }
-    const z=g.emotion;
-    if(z.wall)plasterWall(c,z.wall);
-    if(joy&&g.clock>=z.ready){
-      const angle=t*4,hit=Math.max(0,1-(g.clock-(z.lastHit??-1))/.16);
-      c.save();c.translate(g.player.x,g.player.y);
-      for(let i=0;i<3;i++){
-        const a=angle+i*Math.PI*2/3;
-        c.strokeStyle=hit>.1?'#ffe4a2b8':'#e7c98975';
-        c.beginPath();c.ellipse(0,0,34,24,0,a,a+.94);c.stroke();
-        c.strokeStyle='#d9cb9a42';c.beginPath();c.ellipse(0,0,60+i*12,37+i*6,0,-a,-a+.52);c.stroke();
-      }
-      c.restore();
-    }
-    c.restore();
+    rect(c,0,h-5,w,5,'#434343');rect(c,1,h-6,w-2,3,'#c8c8c8');
+    path(c,[[2,h-7],[4,h-12],[x-3,h-15],[x+3,h-15],[w-4,h-12],[w-2,h-7]],'#8c8c8c',true);
+    path(c,[[3,h-8],[5,h-12],[x-2,h-14],[x,h-9]],'#dbdbdb',true);
+    path(c,[[x-5,h-19],[x-3,h-23],[x+3,h-23],[x+5,h-20],[x+4,h-14],[x,h-12],[x-4,h-15]],'#eeeeee',true);
+    rect(c,x-3,h-19,2,1,'#4e4e4e');rect(c,x+1,h-19,2,1,'#4e4e4e');
+    path(c,[[x+1,h-23],[x-1,h-20],[x+1,h-17],[x-1,h-14]],'#565656');
+    path(c,[[x+3,h-13],[x+1,h-10],[x+4,h-8],[x+2,h-6]],'#515151');
   }
   function characterRelicEffects(c,g,t){
     const calm=reducedMotion?.matches;
@@ -1052,14 +978,6 @@ const ThornScene=(()=>{
         }
         c.strokeStyle='#e9c788';c.beginPath();c.arc(0,0,r-2,0,Math.PI*2);c.stroke();
         for(let i=0;i<3;i++){c.rotate(Math.PI*2/3);path(c,[[r-7,-3],[r-4,0],[r-7,3]],'#fff1cf')}
-      }else if(fx.kind==='joy'||fx.kind==='sorrow'){
-        const joy=fx.kind==='joy',light=joy?'#ffdda0':'#b9d5ff';
-        c.translate(0,-14-u*7);
-        path(c,[[-8,-7],[0,-5],[8,-7],[7,1],[4,6],[0,8],[-5,5],[-7,1]],'#3e394c',true);
-        path(c,[[-8,-7],[0,-5],[8,-7],[7,1],[4,6],[0,8],[-5,5],[-7,1],[-8,-7]],light);
-        rect(c,-5,-3,3,1,light);rect(c,3,-3,3,1,light);
-        path(c,[[-3,joy?1:4],[0,joy?4:1],[3,joy?1:4]],light);
-        for(const side of [-1,1])path(c,[[side*11,0],[side*(14+u*6),-5],[side*(13+u*9),-8]],light);
       }else if(fx.kind==='perfumeGuard'){
         c.translate(0,-4);
         const spread=calm?2:u*7;
@@ -1147,12 +1065,12 @@ const ThornScene=(()=>{
       else sprite(c,'root-bud',e.x,e.y-4,25,undefined,false,red);
     };
     drawEnemy(false);
-    if(e.flash>0){c.globalAlpha=.82*e.flash/.19;drawEnemy(true)}
+    if(e.flash>0&&!e.mimeInk){c.globalAlpha=.82*e.flash/.19;drawEnemy(true)}
     c.restore();
     if(e.mimeStunUntil>game.clock){
       for(let i=0;i<3;i++){
         const a=(still?0:t*5)+i*Math.PI*2/3;
-        rect(c,e.x+Math.cos(a)*7,e.y-e.r-8+Math.sin(a)*2,2,2,'#ffe7ad');
+        rect(c,e.x+Math.cos(a)*7,e.y-e.r-8+Math.sin(a)*2,2,2,'#f3f3f3');
       }
     }
     if(e.burn)burnMark(c,e,t);
@@ -1179,7 +1097,7 @@ const ThornScene=(()=>{
     if(e.cast)ThornBossEffects.cast(c,e,still);
     else if(e.wind>0||e.aftershot||e.echo>0||(royal&&e.repeat>0))tell(c,e,game.floor);
     if(e.flash>0){
-      hitMark(c,e.x,e.y-4,e.flash,royal);
+      hitMark(c,e.x,e.y-4,e.flash,royal,e.mimeInk);
       if(e.court)emblem(c,e.court,e.x+e.r*.8,e.y-e.r*.55,18,game.clock);
       else if(royal)royalImpact(c,e.x,e.y-4,e.flash,royalSizes[e.type],game.floor);
     }
@@ -1188,11 +1106,10 @@ const ThornScene=(()=>{
     const p=game.player,t=game.clock;
     if(p.invul>0&&!still&&p.hurtFlash<=0&&Math.floor(t*13)%2)c.globalAlpha=.58;
     const action=ThornDovlinEffects.pose(game,still);
-    const spin=ThornMime.active(game,'joy')&&!still;
-    const face=spin?(Math.cos((t-game.emotion.ready)*10)<0?-1:1):p.face;
-    if(spin)pose=Math.floor(t*12)%8;
+    const face=p.face;
     const signaling=ThornMercenary.signalRemaining(game)>0;
-    if(signaling)ThornMercenaryEffects.signalPose(c,game,pose,false,survivor,still);
+    if(game.emotion)ThornMimeEffects.perform(c,game,still);
+    else if(signaling)ThornMercenaryEffects.signalPose(c,game,pose,false,survivor,still);
     else{
       c.save();
       if(game.inventory.toyShotgun)ThornShotgunEffects.brace(c,game,p,still);
@@ -1207,15 +1124,14 @@ const ThornScene=(()=>{
     if(p.ward>0){
       c.save();c.strokeStyle='#b8dcff';c.lineWidth=1.4;c.beginPath();c.ellipse(p.x,p.y-3,13,15,0,0,Math.PI*2);c.stroke();c.restore();
     }
-    if(p.hurtFlash>.32&&!still&&p.hitTone==='health'){
+    if(!game.emotion&&p.hurtFlash>.32&&!still&&p.hitTone==='health'){
       c.globalAlpha=.63*(p.hurtFlash-.32)/.16;
       if(signaling)ThornMercenaryEffects.signalPose(c,game,pose,true,survivor,still);
       else survivor(c,game.character,p.x,p.y-4,pose,face,true,action);
       c.globalAlpha=1;
     }
-    if(game.emotion)mimeHands(c,game,still);
     if(game.dovlin?.swapEnd)ThornDovlinEffects.mix(c,game,still);
-    if(game.inventory.toyShotgun&&!signaling)ThornShotgunEffects.held(c,game,p,still);
+    if(game.inventory.toyShotgun&&!game.emotion&&!signaling)ThornShotgunEffects.held(c,game,p,still);
     if(p.toolTime>0){
       c.save();c.translate(Math.round(p.x),Math.round(p.y));c.rotate(p.toolAngle+.6-p.toolTime*6);
       path(c,[[9,6],[17,0],[21,-8]],'#ead4ac');path(c,[[9,6],[20,4],[25,-2]],'#c4d1bb');c.restore();
@@ -1240,7 +1156,7 @@ const ThornScene=(()=>{
       ThornDovlinEffects.floor(c,game,still);
       ThornMercenaryEffects.floor(c,game,still);
       ThornKnightEffects.hall(c,game,still);
-      emotionStage(c,game,t);
+      if(game.roomEmotion)ThornMimeEffects.stage(c,game,still);
       for(const e of game.enemies)enemyFloor(c,e,game,t,still);
       const shield=game.enemies.find(e=>e.shield);
       if(shield)for(const bud of game.enemies.filter(e=>e.type==='bud')){
@@ -1303,7 +1219,7 @@ const ThornScene=(()=>{
       ThornKnightEffects.action(c,game,still,survivor);
       ThornRelicEffects.tips(c,weaponHeads,t);
       for(const mark of game.defeatMarks){
-        hitMark(c,mark.x,mark.y,mark.life,mark.big);
+        hitMark(c,mark.x,mark.y,mark.life,mark.big,mark.mimeInk);
         if(mark.design)emblem(c,mark.design,mark.x,mark.y,26,t);
         else if(mark.big)royalImpact(c,mark.x,mark.y,mark.life,72,game.floor);
       }

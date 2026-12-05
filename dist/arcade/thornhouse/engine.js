@@ -136,6 +136,7 @@ const ThornGame=(()=>{
         /(1+Passives.stat(this,'haste')/100+(this.clock<this.shearsUntil?.10:0)+(this.pendants.pendant01?.04:0)+(this.pendants.pendant06&&this.clock<this.passiveCastUntil?.08:0));
       return this.clock<this.forkHasteUntil?normal/(1+this.forkHaste):normal;
     }
+    get preparingMime(){return !!this.emotion&&this.clock+1e-8<this.emotion.ready}
     get roomEmotion(){return this.emotion?.room===this.room?this.emotion.kind:null}
     moveRate(enemy){return (1-.05*(enemy.forkScale||0))*(enemy.bookFrostUntil>this.clock?1-enemy.bookSlow:1)}
     enemySpeed(enemy,base){return base*1.05*this.moveRate(enemy)*(enemy.type==='mob'?1-Math.min(.30,Math.max(enemy.snaredUntil>this.clock?.30:0,Passives.stat(this,'slow')/100+(this.pendants.pendant04?.10:0))):1)}
@@ -164,7 +165,7 @@ const ThornGame=(()=>{
       this.event('xp',{levels:this.level-before,overflow:this.overflowLevel-priorOverflow});
     }
     learn(key){
-      if(this.reloading||this.swapping||this.phase!=='play'||this.points<=0||!Object.hasOwn(Grafts.talents,key))return false;
+      if(this.preparingMime||this.reloading||this.swapping||this.phase!=='play'||this.points<=0||!Object.hasOwn(Grafts.talents,key))return false;
       const before=this.cooldownFactor;
       this.talents[key]=(this.talents[key]||0)+1;this.points--;this.adjustKnightCooldown(before);return true;
     }
@@ -227,7 +228,7 @@ const ThornGame=(()=>{
     }
     clearedRooms(){return this.rooms.filter(room=>room.visited&&room.clear)}
     travelTo(room){
-      if(this.reloading||this.swapping||this.phase!=='play'||!this.room.clear||!room||room===this.room||
+      if(this.preparingMime||this.reloading||this.swapping||this.phase!=='play'||!this.room.clear||!room||room===this.room||
          this.rooms[room.id]!==room||!room.visited||!room.clear)return false;
       const doors=Object.keys(room.doors);
       const side=doors.find(d=>room.crossed[d])??doors[0];
@@ -266,7 +267,7 @@ const ThornGame=(()=>{
       }
     }
     dash(){
-      if(this.reloading)return false;
+      if(this.preparingMime||this.reloading)return false;
       const p=this.player;
       if(this.phase==='play'&&this.inventory.dovlin){
         if(!Dovlin.swap(this))return false;
@@ -287,7 +288,11 @@ const ThornGame=(()=>{
       if(this.inventory.toolbox&&!Repair.start(this))return false;
       Passives.cast(this);
       if(this.inventory.toolbox)return true;
-      if(this.inventory.brokenMask){Mime.start(this);return true}
+      if(this.inventory.brokenMask){
+        Grafts.aimAndFire(this,{x:0,y:0},true);
+        p.moving=false;p.toolTime=0;
+        Mime.start(this);return true;
+      }
       if(this.inventory.perfume){this.heroEffect('perfume',p,p,.95);Survivors.cast(this);return true}
       Field.stopWater(this);p.dashCD=this.skillCooldown;p.dashTime=.20;p.invul=Math.max(p.invul,.26);p.dashHits=new Set();p.toolTime=0;this.swings=[];this.event('dash');return true;
     }
@@ -361,7 +366,7 @@ const ThornGame=(()=>{
       return best?{kind:'obstacle',prop:best}:null;
     }
     tool(){
-      const p=this.player;if(this.phase!=='play'||this.reloading||this.swapping||this.repair||p.dashTime>0||p.toolCD>0)return false;
+      const p=this.player;if(this.preparingMime||this.phase!=='play'||this.reloading||this.swapping||this.repair||p.dashTime>0||p.toolCD>0)return false;
       const context=this.toolContext(),kind=context?.kind;
       if(kind==='smith'||kind==='shop'){this.phase=kind;this.event(kind);return true}
       const best=context?.prop;
@@ -473,7 +478,8 @@ const ThornGame=(()=>{
           p.toolboxReady=this.clock+1.5;this.event('leech');
         }
       }
-      e.flash=.19;this.burst(e.x,e.y,source==='honorDuel'?'#ffc3d4':source==='umbrella'?'#f4df99':'#fa6b65',3);
+      const mimeInk=source==='umbrella'?'#ffffff':source==='plaster'?'#bcbcbc':null;
+      e.mimeInk=mimeInk;e.flash=.19;this.burst(e.x,e.y,source==='honorDuel'?'#ffc3d4':(mimeInk||'#fa6b65'),3);
       if(e.hp<=0){
         if(executed){
           const prev=this.attackInterval;
@@ -483,11 +489,11 @@ const ThornGame=(()=>{
           this.burst(e.x,e.y,'#cae9ff',7);this.event('execute');
         }
         Court.interrupt(this,e);
-        this.defeatMarks.push({x:e.x,y:e.y-4,life:.19,big:e.r>9,design:e.court});
+        this.defeatMarks.push({x:e.x,y:e.y-4,life:.19,big:e.r>9,design:e.court,mimeInk});
         this.kills++;Passives.award(this,'kill',e);this.event('kill',{enemy:e});
         const xp=e.xp+Market.kill(this,e);
         if(settlement)settlement.xp+=xp;else this.gainXP(xp);
-        this.burst(e.x,e.y,'#ff535f',8);
+        this.burst(e.x,e.y,mimeInk||'#ff535f',8);
         if(e.type==='bud'&&!this.enemies.some(other=>other.type==='bud'&&other.hp>0)){
           const boss=this.enemies.find(other=>other.type==='boss');
           if(boss){boss.shield=false;boss.fire=Math.max(boss.fire,.65);this.event('unshield')}
@@ -581,6 +587,7 @@ const ThornGame=(()=>{
       if(distance(e,p)<e.r+6)this.hurt('contact',e);
     }
     collect(){
+      if(this.preparingMime)return;
       const p=this.player,drops=this.room.drops;
       const range=14;
       for(let i=drops.length-1;i>=0;i--){
@@ -689,7 +696,7 @@ const ThornGame=(()=>{
       return true;
     }
     checkDoors(v){
-      if(!this.room.clear)return false;
+      if(this.preparingMime||!this.room.clear)return false;
       const p=this.player,gates=[p.y<=27&&Math.abs(p.x-240)<18&&v.y<0,p.x>=460&&Math.abs(p.y-150)<21&&v.x>0,p.y>=277&&Math.abs(p.x-240)<18&&v.y>0,p.x<=20&&Math.abs(p.y-150)<21&&v.x<0];
       const d=gates.findIndex((open,i)=>open&&this.room.doors[i]!==undefined);
       if(d>=0){
@@ -750,12 +757,14 @@ const ThornGame=(()=>{
       p.invul=Math.max(0,p.invul-dt);p.hurtFlash=Math.max(0,(p.hurtFlash||0)-dt);p.shoot-=dt;
       const swapEnd=this.dovlin.swapEnd;
       Dovlin.finishSwap(this);
-      if(!this.swapping&&!this.repair&&(v.x||v.y)&&p.dashTime<=0&&!Mercenary.signalRemaining(this)){p.dx=v.x;p.dy=v.y;if(v.x)p.face=Math.sign(v.x)}
-      if(input.dash)this.dash();if(input.tool)this.tool();if(this.phase!=='play')return;
+      const mimeInput=input.dash&&this.inventory.brokenMask;
+      if(mimeInput)this.dash();
+      if(!this.preparingMime&&!this.swapping&&!this.repair&&(v.x||v.y)&&p.dashTime<=0&&!Mercenary.signalRemaining(this)){p.dx=v.x;p.dy=v.y;if(v.x)p.face=Math.sign(v.x)}
+      if(input.dash&&!mimeInput)this.dash();if(input.tool)this.tool();if(this.phase!=='play')return;
       const signaling=Mercenary.signalRemaining(this)>0;
       const z=this.emotion,sorrow=z?.kind==='sorrow';
-      const fixed=sorrow&&this.clock+1e-8>=z.ready&&this.clock-dt<z.until;
-      p.moving=!fixed&&!this.swapping&&!signaling&&!!(v.x||v.y);
+      const fixed=sorrow&&this.clock-dt<z.until;
+      p.moving=!fixed&&!this.preparingMime&&!this.swapping&&!signaling&&!!(v.x||v.y);
       const repairing=!!this.repair,dashing=p.dashTime>0||repairing;
       if(repairing){p.moving=true;Repair.step(this,dt)}else if(dashing){
         const travel=Math.min(dt,p.dashTime)*278*.70;
@@ -772,9 +781,9 @@ const ThornGame=(()=>{
           }
         }
       }else if(!signaling&&!this.swapping){
-        const moveTime=Math.max(0,dt-Math.max(Mercenary.signalRemaining(this,this.clock-dt),swapEnd-(this.clock-dt)));
+        const moveTime=Math.max(0,dt-Math.max(Mercenary.signalRemaining(this,this.clock-dt),swapEnd-(this.clock-dt),(z?.ready??0)-(this.clock-dt)));
         let distance=this.movementSpeed*moveTime;
-        if(fixed)distance=this.movementSpeed*Math.max(0,Math.min(moveTime,z.ready-(this.clock-dt)));
+        if(fixed)distance=this.movementSpeed*Math.max(0,this.clock-z.until);
         if(z?.kind==='joy'){
           const spinTime=Math.max(0,Math.min(this.clock,z.until)-Math.max(this.clock-moveTime,z.ready));
           const normal=this.movementSpeed/(Mime.active(this,'joy')?1.09:1);
@@ -791,7 +800,7 @@ const ThornGame=(()=>{
         if(this.phase!=='play')return;
       }
       const aim={x:input.ax||0,y:input.ay||0};
-      const pauseAttacks=dashing||signaling||this.swapping;
+      const pauseAttacks=dashing||signaling||this.swapping||this.preparingMime;
       Grafts.aimAndFire(this,aim,pauseAttacks);
       for(const e of this.enemies){
         const x=e.x,y=e.y;

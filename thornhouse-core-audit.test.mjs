@@ -305,12 +305,13 @@ test('the mime controls the wall from a fixed point; its opening passes small en
   advanceMime(g,.74);assert.equal(g.emotion.wall,undefined);
   advanceMime(g,.01);near(g.emotion.wall.x,p.x-14);near(g.emotion.wall.gap,p.y);
   const start=p.x,startY=p.y,damage=g.attackPower*1.1+5/g.attackInterval;
-  advanceMime(g,.4,{x:1,y:1});
+  advanceMime(g,2.2,{x:1,y:1});
+  near(g.emotion.wall.x,start-14+17*2.2);
   near(p.x,start);near(p.y,startY);assert.ok(pushed.x>210);near(through.x,191);near(through.hp,100);
   near(100-pushed.hp,damage);assert.ok(pushed.mimeStunUntil>g.clock+1);
   assert.equal(g.beds.length,5);assert.equal(g.room.drops.filter(d=>d.kind==='coin').length,0);
   advanceMime(g,.32,{x:-1});advanceMime(g,.32,{x:1});near(100-pushed.hp,damage);
-  advanceMime(g,8.21);assert.equal(g.emotion,null);assert.equal(g.beds,original);assert.equal(original[0].hp,3);
+  advanceMime(g,6.41);assert.equal(g.emotion,null);assert.equal(g.beds,original);assert.equal(original[0].hp,3);
 });
 test('plaster stun suspends enemy actions for 1.25 seconds and the wall stops crossing outside its hole',()=>{
   const g=performer(.9);g.dash();advanceMime(g,.75);
@@ -322,4 +323,58 @@ test('plaster stun suspends enemy actions for 1.25 seconds and the wall stops cr
   const old=w.x-20;const Mime=loadThornhouse('ThornMime');
   e.r=4;e.x=w.x+4;Mime.blockCrossing(g,e,old);near(e.x,w.x-7);
   e.y=w.gap;e.x=w.x+4;Mime.blockCrossing(g,e,old);near(e.x,w.x+4);
+});
+
+test('both mime preparations stop player actions for exactly 0.75 seconds while the room stays live',()=>{
+  for(const roll of [.2,.9]){
+    const g=performer(roll),p=g.player,x=p.x,y=p.y;
+    g.enemyStep=()=>{};g.points=1;p.face=-1;p.shoot=0;
+    const enemy=g.spawn('bud',x+24,y);
+    enemy.hp=enemy.max=1000;
+    const other=g.rooms.find(r=>r!==g.room);other.visited=other.clear=g.room.clear=true;
+    const before=p.volley,coins=g.coins;
+    g.room.drops.push({kind:'coin',x,y});
+    g.step(.01,{dash:true,tool:true,x:1,ax:1});
+    assert.ok(g.preparingMime);assert.equal(p.face,-1);near(p.toolTime,0);
+    assert.equal(g.dash(),false);assert.equal(g.learn('aim'),false);assert.equal(g.travelTo(other),false);
+    Grafts.fire(g,{x:1,y:0});near(p.volley,before);g.collect();near(g.coins,coins);
+    advanceMime(g,.35,{x:1});advanceMime(g,.39,{x:1,ax:1,tool:true});
+    near(p.x,x);near(p.y,y);near(p.volley,before);near(p.shoot,-.75);near(p.toolTime,0);near(g.coins,coins);
+    const hp=p.hp;g.hurt('contact',enemy);near(p.hp,hp-1);
+    advanceMime(g,.01,{x:1,ax:1});
+    assert.equal(g.preparingMime,false);near(p.x,x);assert.ok(p.volley>before);assert.ok(g.coins>coins);
+    advanceMime(g,.02,{x:1,ax:1});assert.ok(roll<.5?p.x>x:p.x===x);
+  }
+});
+test('wall motion and scrape feedback follow actual clamped travel including rest and room boundaries',()=>{
+  const g=performer(.9);g.dash();advanceMime(g,.75);
+  const w=g.emotion.wall,x=w.x;
+  advanceMime(g,1,{x:4});near(w.x,x+17);near(w.velocity,17);near(w.travel,17);
+  advanceMime(g,.5,{x:-.5});near(w.x,x+12.75);near(w.velocity,-8.5);near(w.travel,21.25);
+  advanceMime(g,.2);near(w.velocity,0);near(w.travel,21.25);
+  w.x=464;advanceMime(g,.1,{x:1});near(w.velocity,0);near(w.travel,21.25);
+});
+test('emotion preparation disengages a held water stream or straw even when aim stays held',()=>{
+  for(const weapon of ['field01','atk06']){
+    const g=runWith('mime','brokenMask',weapon),p=g.player;
+    g.enemyStep=()=>{};g.rng=()=>.2;
+    const enemy=g.spawn('bud',p.x+29,p.y);enemy.hp=enemy.max=1000;
+    advanceMime(g,.24,{ax:1});
+    assert.ok(weapon==='field01'?g.waterStream:g.patternStrokes.some(s=>s.latched===enemy));
+    assert.ok(g.dash());const hp=enemy.hp,volley=p.volley;
+    advanceMime(g,.74,{ax:1});
+    near(enemy.hp,hp);near(p.volley,volley);assert.equal(g.waterStream,null);
+    assert.ok(!g.patternStrokes.some(s=>s.latched===enemy));
+  }
+});
+test('holding a door direction during the mime windup cannot leave the room',()=>{
+  for(const roll of [.2,.9]){
+    const g=performer(roll),d=Number(Object.keys(g.room.doors)[0]);
+    const [x,y,dx,dy]=[[240,26,0,-1],[461,150,1,0],[240,278,0,1],[19,150,-1,0]][d];
+    Object.assign(g.player,{x,y});g.room.clear=true;
+    const room=g.room;g.dash();
+    advanceMime(g,.74,{x:dx,y:dy});
+    assert.equal(g.room,room);near(g.player.x,x);near(g.player.y,y);
+    advanceMime(g,.02,{x:dx,y:dy});assert.equal(g.room===room,roll>.5);
+  }
 });

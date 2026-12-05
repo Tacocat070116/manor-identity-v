@@ -127,7 +127,7 @@ const ThornGrafts=(()=>{
     Books.cast(g,angle,g.bolts.slice(offset),plan.reach);
   }
   function fireWeapon(g,aim,plan){
-    if(g.player.dashTime>0||g.repair||g.reloading||Dovlin.swapping(g))return;
+    if(g.preparingMime||g.player.dashTime>0||g.repair||g.reloading||Dovlin.swapping(g))return;
     if(g.inventory.dovlin){
       if(g.player.shoot>0||(!aim.x&&!aim.y&&!plan.target))return;
       const angle=aim.x||aim.y?Math.atan2(aim.y,aim.x):angleTo(g.player,plan.target);

@@ -259,7 +259,7 @@
    if(game.phase!=='play'||(modal.open&&dialogKind!=='talents'))return;
    openDialog('talents',roster[game.character].name+'의 특성',(game.level===20?'특성 레벨 20 MAX · 초과 레벨 '+game.overflowLevel:'레벨 '+game.level)+' · 경험치 '+game.xp+' / '+game.xpGoal+' · 남은 포인트 '+game.points);
    for(const [key,talent] of Object.entries(ThornGrafts.talents)){
-     const rank=game.talents[key]||0,b=document.createElement('button');b.className='talent-choice';b.disabled=!game.points||game.reloading||game.swapping;
+     const rank=game.talents[key]||0,b=document.createElement('button');b.className='talent-choice';b.disabled=!game.points||game.preparingMime||game.reloading||game.swapping;
      const name=document.createElement('strong'),effect=document.createElement('small');
      name.textContent=talent.name+' · '+rank+'단계';
      effect.textContent=(game.inventory.toolbox&&key==='focus'?'공격 속도':key==='breath'?abilityName(game.inventory)+' 재사용 속도':talent.effect)+' +'+(talent.step*rank)+talent.unit+' → +'+(talent.step*(rank+1))+talent.unit;
@@ -298,7 +298,7 @@
    const kind=game.toolContext()?.kind,trade=kind==='smith'||kind==='shop';
    const toolName=trade?'구매':kind==='obstacle'?'제거':'';
    toolButton.hidden=!toolName;
-   const locked=game.swapping||game.reloading||game.phase!=='play'||!!game.repair||game.player.dashTime>0||game.player.toolCD>0;
+   const locked=game.preparingMime||game.swapping||game.reloading||game.phase!=='play'||!!game.repair||game.player.dashTime>0||game.player.toolCD>0;
    toolButton.disabled=locked||!toolName;
    if(toolName&&$('tool-caption').textContent!==toolName){
      $('tool-caption').textContent=toolName;
@@ -313,8 +313,8 @@
    const effectUntil=game.emotion?.until||game.perfumeUntil;
    const cooling=!hall&&!effectUntil&&!game.repair&&p.dashCD>0;
    const needsTargets=game.inventory.toolbox&&!game.repair&&!cooling&&!ThornRepair.enoughTargets(game);
-   const caption=game.swapping?'교체 중':game.reloading?'장전 중':game.airRaid?'공습 중':hall?(hall.engraving?'대결투 ×'+(hall.hearts+Number(hall.bonusDuel)):'대결투'):game.repair?'수리 중':game.emotion?(game.emotion.kind==='joy'?'우산 묘기':'마임 공연'):game.perfumeUntil?'잔향 보호':abilityName(game.inventory);
-   const remaining=game.swapping?game.dovlin.swapEnd-game.clock:game.reloading?ThornShotgun.remaining(game):game.airRaid?game.airRaid.end-game.clock:hall?hall.end-game.clock:effectUntil?effectUntil-game.clock:p.dashCD;
+   const caption=game.preparingMime?(game.emotion.kind==='joy'?'우산 준비':'장갑 착용'):game.swapping?'교체 중':game.reloading?'장전 중':game.airRaid?'공습 중':hall?(hall.engraving?'대결투 ×'+(hall.hearts+Number(hall.bonusDuel)):'대결투'):game.repair?'수리 중':game.emotion?(game.emotion.kind==='joy'?'우산 묘기':'마임 공연'):game.perfumeUntil?'잔향 보호':abilityName(game.inventory);
+   const remaining=game.preparingMime?game.emotion.ready-game.clock:game.swapping?game.dovlin.swapEnd-game.clock:game.reloading?ThornShotgun.remaining(game):game.airRaid?game.airRaid.end-game.clock:hall?hall.end-game.clock:effectUntil?effectUntil-game.clock:p.dashCD;
    const status=remaining>0?(Math.ceil(remaining*10-1e-8)/10).toFixed(1)+'초':game.repair?game.repair.beat+' / '+game.repair.strikeLimit:needsTargets?'표적 없음':game.inventory.dovlin?ThornDovlin.names[game.dovlin.mode]:'';
    if($('dash-caption').textContent!==caption)$('dash-caption').textContent=caption;
    const readout=$('dash-readout');
