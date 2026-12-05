@@ -136,7 +136,7 @@ const ThornGrafts=(()=>{
     if(g.inventory.toyShotgun){
       if(!aim.x&&!aim.y&&!plan.target)return;
       const p=g.player,angle=plan.angle??(aim.x||aim.y?Math.atan2(aim.y,aim.x):angleTo(p,plan.target));
-      if(!fireScatter(g,p,angle,false,plan.reach,plan.target))return;
+      if(!fireScatter(g,p,angle,false,plan.reach))return;
       if(Math.abs(Math.cos(angle))>.05)p.face=Math.sign(Math.cos(angle));
       p.volley++;g.event('scatter');return;
     }
@@ -157,13 +157,13 @@ const ThornGrafts=(()=>{
     discharge(g,p,a,manual,false,g.attackPower);
     g.event('shot');
   }
-  function fireScatter(g,owner,angle,clone,reach,target){
+  function fireScatter(g,owner,angle,clone,reach){
     if(!Shotgun.ready(g,owner))return false;
     const melee=!clone&&!!g.inventory.toolbox;
     const attack=Attack.volley(melee,owner.volley+1,reach);
     attack.clone=clone;attack.scale=clone?.5:1;attack.origin={x:owner.x,y:owner.y};attack.bookHeading=angle;
     attack.range=g.attackRange(Shotgun.id,melee?reach:null);
-    Shotgun.blast(g,owner,angle,attack,g.attackPower*(clone?Temper.value(g,'perfume')/100:1),shot,target);
+    Shotgun.blast(g,owner,angle,attack,g.attackPower*(clone?Temper.value(g,'perfume')/100:1),shot);
     return true;
   }
   function cloneFire(g,image){
@@ -173,7 +173,7 @@ const ThornGrafts=(()=>{
     if(!target)return;
     const angle=fieldPlan?fieldPlan.angle:angleTo(image,target);
     if(g.fieldSlots.length&&!Field.cast(g,image,angle,true,Attack.volley(false,image.volley+1),Attack.hit,target,true))return;
-    if(g.inventory.toyShotgun&&!fireScatter(g,image,angle,true,undefined,target))return;
+    if(g.inventory.toyShotgun&&!fireScatter(g,image,angle,true))return;
     image.face=Math.cos(angle)<0?-1:1;image.volley++;image.lastShot=g.clock;image.sprayAngle=angle;
     if(!g.fieldSlots.length&&!g.inventory.toyShotgun)discharge(g,image,angle,false,true,g.attackPower*Temper.value(g,'perfume')/100);
   }
@@ -292,13 +292,14 @@ const ThornGrafts=(()=>{
     }
     const requested=b.speed*dt,length=flightLength(b,requested),step=length/b.speed;
     const x=b.x,y=b.y,dx=b.vx*step,dy=b.vy*step;
-    const scale=b.fx===Shotgun.id?Shotgun.pelletScale:1;
+    const scatter=b.fx===Shotgun.id,scale=scatter?Shotgun.pelletScale:1;
+    const contactRadius=b.lance?5:3*scale;
     const line={x,y,tx:x+dx,ty:y+dy},barrier=boltBarrier(g,line,2*scale);
     const hits=[];
     b.travel+=dt;
     for(const e of g.enemies){
-      if(!g.canBasicAttack(e)||b.hit.has(e.id)||!castCanReach(b.bounds,e)||!Ranges.inRange(line,e,b.remaining))continue;
-      const u=Paths.circleEntry(line,e.x,e.y,e.r+(b.lance?5:3*scale));
+      if(!g.canBasicAttack(e)||b.hit.has(e.id)||!castCanReach(b.bounds,e)||!Ranges.inRange(line,e,b.remaining+(scatter?contactRadius:0)))continue;
+      const u=Paths.circleEntry(line,e.x,e.y,e.r+contactRadius);
       if(u!==null&&(!barrier||u<barrier.u)&&g.hasTargetSight(line,e)&&g.clearPath(line,e,1))hits.push({e,u});
     }
     hits.sort((a,z)=>a.u-z.u||distance(line,a.e)-distance(line,z.e)||a.e.id-z.e.id);

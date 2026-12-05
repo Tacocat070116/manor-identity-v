@@ -26,7 +26,7 @@ test('4 independent pellets share one volley and one book trigger; overlapping c
   assert.equal(g.bolts.length,4);assert.equal(g.player.volley,1);
   const [a,b,c,d]=g.bolts;
   for(const pellet of g.bolts){near(pellet.speed,364);near(pellet.power,2.6);assert.equal(pellet.attack,a.attack)}
-  for(const diff of [b.heading-a.heading,c.heading-b.heading,d.heading-c.heading])near(diff*180/Math.PI,13.25);
+  for(const diff of [b.heading-a.heading,c.heading-b.heading,d.heading-c.heading])near(diff*180/Math.PI,11.25);
   near(a.heading,-d.heading);Grafts.update(g,.18,overlaps);
   near(50-e.hp,10.4);assert.equal(g.bookMarkCount,1);
 });
@@ -43,16 +43,44 @@ test('3m acquisition, retained lock and projectile endpoint share a hard cap; co
     assert.equal(Grafts.targetPlan(g,{x:0,y:0}).target,null);fire(g);Grafts.update(g,.5,overlaps);assert.equal(e.hp,100);
   }
 });
-test('an aimed stationary target on the 3m boundary takes real pellet damage at coarse and fine frame rates',()=>{
-  for(const frame of [1/120,.033,.5])for(const toolbox of [false,true])for(const manual of [false,true]){
+test('the fan stays centered on the selected aim on successive volleys at maximum range',()=>{
+  const bearing=.36;
+  for(const toolbox of [false,true])for(const manualOffset of [null,0,.019]){
     const g=arena();if(toolbox)take(g,'toolbox');
-    const angle=.36,dx=Math.cos(angle),dy=Math.sin(angle),radius=4;
-    const e=g.spawn('bud',g.player.x+(3*tile+radius)*dx,g.player.y+(3*tile+radius)*dy);
-    Object.assign(e,{hp:100,max:100,r:radius});
-    Grafts.aimAndFire(g,manual?{x:dx,y:dy}:{x:0,y:0},false);
+    const distance=3*tile+4;
+    const enemy=g.spawn('bud',g.player.x+distance*Math.cos(bearing),g.player.y+distance*Math.sin(bearing));
+    Object.assign(enemy,{hp:100,max:100,r:4});
+    for(const [color,degrees] of [['',11.25],['red',11.25],['yellow',4.73],['blue',11.25]]){
+      Shotgun.setMagazine(g,color);
+      const angle=bearing+(manualOffset??0);
+      const input=manualOffset===null?{x:0,y:0}:{x:Math.cos(angle),y:Math.sin(angle)};
+      Grafts.aimAndFire(g,input,false);
+      assert.equal(g.attackTarget,enemy);near(g.player.lastScatter.angle,angle);
+      assert.equal(g.bolts.length,4);
+      g.bolts.forEach((bolt,i)=>near(bolt.heading,angle+(i-1.5)*degrees*Math.PI/180));
+      g.bolts=[];g.clock+=2;
+    }
+  }
+});
+test('a pellet aimed directly at the 3m edge hits on fine or coarse updates; a narrow target between pellets can be missed',()=>{
+  for(const frame of [1/120,.033,.5])for(const aligned of [false,true]){
+    const g=arena(),distance=3*tile+4,bearing=.36;
+    const e=g.spawn('bud',g.player.x+distance*Math.cos(bearing),g.player.y+distance*Math.sin(bearing));
+    Object.assign(e,{hp:100,max:100,r:4});
+    const angle=bearing+(aligned?5.625*Math.PI/180:0);
+    Grafts.aimAndFire(g,{x:Math.cos(angle),y:Math.sin(angle)},false);
     assert.equal(g.bolts.length,4);
     for(let elapsed=0;elapsed<.6;elapsed+=frame)Grafts.update(g,frame,overlaps);
-    near(100-e.hp,g.attackPower*1.3);
+    near(100-e.hp,aligned?g.attackPower*1.3:0);
+  }
+});
+test('both inner yellow pellets graze a target at the true range limit regardless of frame rate',()=>{
+  for(const frame of [1/120,.033,.5]){
+    const g=arena();Shotgun.setMagazine(g,'yellow');
+    const e=g.spawn('bud',g.player.x+3*tile+8,g.player.y);
+    Object.assign(e,{hp:100,max:100,r:8});Grafts.aimAndFire(g,{x:0,y:0},false);
+    for(let elapsed=0;elapsed<.6;elapsed+=frame)Grafts.update(g,frame,overlaps);
+    near(100-e.hp,2*g.attackPower*1.3);
   }
 });
 test('fixed firing clock ignores speed bonuses, locks actions while reloading, and advances only in play',()=>{
@@ -78,7 +106,7 @@ test('15-coin color swaps replace the prior effect, reject duplicates and insuff
   g.phase='play';fire(g);const y=g.bolts.slice(-4);near((y[1].heading-y[0].heading)*180/Math.PI,4.73);
   assert.equal(g.player.shellsUsed,3);g.clock=7;forge(g);assert.ok(Smith.buyMagazine(g,'blue'));assert.equal(g.coins,0);
   assert.equal(Smith.buyMagazine(g,'red'),false);g.phase='play';fire(g);
-  const b=g.bolts.slice(-4);near((b[1].heading-b[0].heading)*180/Math.PI,13.25);
+  const b=g.bolts.slice(-4);near((b[1].heading-b[0].heading)*180/Math.PI,11.25);
   assert.equal(g.player.shellsUsed,4);assert.equal(g.reloading,false);
   g.clock+=1/.75;fire(g);near(g.player.reloadUntil-g.clock,1.43);assert.equal(g.reloading,true);
   take(g,'thorn',['toyShotgun']);assert.equal(g.reloading,false);assert.equal(g.shotgunColor,undefined);
