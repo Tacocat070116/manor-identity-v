@@ -115,14 +115,14 @@ const ThornMimeEffects=(()=>{
   }
   function inflow(c,p,t){
     c.save();c.translate(p.x,p.y);
-    for(let i=0;i<12;i++){
+    for(let i=0;i<7;i++){
       const f=(t*.49+i*.618034)%1,angle=i*2.4+f*1.55,r=100-70*f;
       const points=[];
       for(let j=0;j<7;j++){
         const a=angle-j*.064,dist=r+j*1.35;
         points.push([Math.cos(a)*dist,Math.sin(a)*dist*.68]);
       }
-      c.globalAlpha=Math.sin(f*Math.PI)*.42;
+      c.globalAlpha=Math.sin(f*Math.PI)*.27;
       line(c,points,i%4?'#f4f4f4':'#555',i%3?.85:1.4);
       if(i%2===0){
         const [x,y]=points[0];oval(c,x,y,2.1,1.1,'#eee');
@@ -182,15 +182,14 @@ const ThornMimeEffects=(()=>{
     }
     return keys[keys.length-1].slice(1);
   }
-  // Wrist positions, umbrella rotation, canopy opening, torso lean.
+  // The right hand retrieves the closed umbrella, then winds it across the hip.
   const drawUmbrella=[
-    [0, -4,1, 5,0,-2.68,0,0],
-    [.21,-7,-4, 5,1,-2.70,0,-1.8],
-    [.38,-9,-6, 5,-1,-2.19,0,-2.5],
-    [.58,-7,-15, 6,-4,-1.22,.01,-1.2],
-    [.77,0,-18, 8,-7,-.26,.08,1.1],
-    [.91,5,-17, 9,-8,.13,1.04,1.8],
-    [1,5,-15, 8,-9,.08,1,1.1]
+    [0, -4,1, 5,0,-2.74,0],
+    [.22,-7,-3, 5,1,-2.70,-1.5],
+    [.43,-8,-8, 6,-2,-1.90,-2.1],
+    [.63,-5,-9, 6,-5,-.84,-1.1],
+    [.82,2,-7, 4,-5,.71,1.8],
+    [1,8,-5,-4,-4,1.54,1]
   ];
   const fitGloves=[
     [0, -5,1, 5,0,0],
@@ -239,100 +238,109 @@ const ThornMimeEffects=(()=>{
     if(open){c.fillRect(0,-4,1,2);c.fillRect(2,-3,1,3)}
     c.restore();
   }
-  function umbrella(c,x,y,angle,open){
-    c.save();c.translate(x,y);c.rotate(angle);
-    line(c,[[0,-20],[0,2],[-1,3],[-3,2]],'#292929',2.4);
-    line(c,[[0,-20],[0,1],[-1,2],[-2,2]],'#d2d2d2',1);
-    const w=2+13*open,hem=-5-open*7;
-    for(let i=0;i<6;i++){
-      const a=(i-3)/3,b=(i-2)/3,mid=(a+b)/2;
-      const edge=q=>hem+Math.abs(q)*1.6;
-      shape(c,[[0,-22],[a*w*.70,-20+3*Math.abs(a)],[a*w,edge(a)],[mid*w,edge(mid)-1.15],[b*w,edge(b)],[b*w*.70,-20+3*Math.abs(b)]],['#343434','#eee','#8a8a8a','#f8f8f8','#464646','#c0c0c0'][i]);
-      line(c,[[0,-22],[a*w*.7,-20+3*Math.abs(a)],[a*w,edge(a)]],'#252525',.7);
-    }
-    c.fillStyle='#1a1a1a';c.fillRect(-.7,-24,1.4,2);
+  // The shaft, hooked grip, tied fabric, button strap and ferrule stay folded
+  // in the draw, the turn and the follow-through. Project both endpoints together.
+  function furledUmbrella(c,grip,tip){
+    const dx=tip[0]-grip[0],dy=tip[1]-grip[1];
+    c.save();c.translate(...grip);c.rotate(Math.atan2(dy,dx));c.scale(Math.hypot(dx,dy)/25,1);
+    const handle=[[-5,-4],[-6.7,-3.2],[-7,-1.4],[-6,0],[-4,.8],[-2,0],[6,0]];
+    line(c,handle,'#272727',2.6);line(c,handle,'#e3e3e3',1.1);
+    shape(c,[[3,-1],[4.5,-3.9],[6.5,-2.7],[8,-3.4],[20,-1.3],[24,-.6],[24,.65],[8,2.8],[6,2],[4,2.5]],'#1e1e1e');
+    shape(c,[[5.5,-2.3],[8,-.6],[22,-.2],[9,.8],[5,1.8]],'#c4c4c4');
+    line(c,[[8,-2],[14,-1.4],[23,-.3]],'#f4f4f4',.85);
+    line(c,[[8,1.8],[17,.55],[21,.35]],'#727272',.85);
+    line(c,[[12,-1.8],[12.7,1.6]],'#474747',2.1);
+    line(c,[[12.3,-1.9],[12.6,-.7]],'#e4e4e4',1);
+    line(c,[[12.7,1.6],[11,3.2],[8.5,3.8]],'#434343',1);
+    line(c,[[12.7,1.6],[10.5,2.9]],'#d8d8d8',.7);
+    line(c,[[22,0],[25,0]],'#c6c6c6',1.1);
     c.restore();
   }
-  function funnel(c,t,scale,still){
-    // Project a helix onto a tapered, tilted cone. Draw only its near half over
-    // the shaded core, so each ribbon visibly passes behind the next coil.
-    const phase=still?1.2:t*12.8;
-    c.save();c.scale(scale,scale);
-    const radius=h=>3+29*Math.pow(h,.77)+2.4*Math.sin(h*Math.PI);
-    const center=h=>6*h*h+Math.sin(phase*.52-h*5.4)*(1+2.7*h);
-    const tilt=-.12+.052*Math.sin(phase*.48);
-    c.transform(1,tilt,0,1,0,0);
-    const point=(h,a)=>[center(h)+Math.sin(a)*radius(h),3-52*h+Math.cos(a)*radius(h)*.22];
-    oval(c,0,5,16,3.2,'#22222264');
-    const skin=c.createLinearGradient(-30,0,32,4);
-    for(const [u,color] of [[0,'#646464'],[.15,'#bdbdbd'],[.39,'#fcfcfc'],[.60,'#e6e6e6'],[.88,'#b3b3b3'],[1,'#727272']])skin.addColorStop(u,color);
-    const hull=[];
-    for(const side of [-1,1])for(let j=0;j<=24;j++){
-      const h=side<0?j/24:1-j/24;
-      hull.push([center(h)+side*(radius(h)+Math.sin(phase-h*21)*1.15),3-52*h]);
+  function drawClosedUmbrella(c,art,pose,u){
+    const [x,y,offX,offY,angle,lean]=sample(drawUmbrella,u);
+    const shift=bodyShift(lean,Math.sin(u*Math.PI)*.8);
+    const at=wrist(armCuts[0],shift,x,y),grip=[at.x,at.y];
+    const tip=[at.x+25*Math.sin(angle),at.y-25*Math.cos(angle)];
+    if(u<.56)furledUmbrella(c,grip,tip);
+    nativeBody(c,art,pose,shift);
+    sleeve(c,art,armCuts[1],wrist(armCuts[1],shift,offX,offY));
+    if(u>=.56)furledUmbrella(c,grip,tip);
+    sleeve(c,art,armCuts[0],at);
+  }
+  // Floor-plane rotation with a tilted striking plane: at the far side the
+  // tip passes behind the shoulders, and at the near side it sweeps past the knees.
+  function orbit(a,r){
+    return [r*Math.cos(a),-5+r*(.55*Math.sin(a)-.12*Math.cos(a))];
+  }
+  function crescent(c,a,r,span,thickness,front,color){
+    // Split at each depth crossing so even a long stroke can pass behind the body.
+    let outer=[],inner=[],previousFront=Math.sin(a-span)>=0;
+    function flush(){if(outer.length>1)shape(c,outer.concat(inner.reverse()),color);outer=[];inner=[]}
+    for(let i=0;i<=20;i++){
+      const u=i/20,angle=a-span+u*span;
+      const onFront=Math.sin(angle)>=0;
+      if(i&&onFront!==previousFront){
+        const cut=Math.round(angle/Math.PI)*Math.PI;
+        const edge=orbit(cut,r),base=orbit(cut,r-thickness*Math.sin(Math.PI*u)*(.4+.6*u));
+        if(outer.length){outer.push(edge);inner.push(base);flush()}
+        if(onFront===front){outer.push(edge);inner.push(base)}
+      }
+      if(onFront===front){
+        outer.push(orbit(angle,r));inner.push(orbit(angle,r-thickness*Math.sin(Math.PI*u)*(.4+.6*u)));
+      }
+      previousFront=onFront;
     }
-    shape(c,hull,skin);
-    const steps=94,twist=2.15*tau;
-    for(let ribbon=0;ribbon<4;ribbon++){
-      const bandPhase=phase+ribbon*Math.PI/2;
-      let section=[];
-      function flush(){
-        if(section.length>1){
-          const top=section.map(([h,a])=>point(Math.min(1,h+.023+.05*h),a));
-          const bottom=section.map(([h,a])=>point(h,a)).reverse();
-          shape(c,[...top,...bottom],['#fcfcfc','#959595','#f3f3f3','#c5c5c5'][ribbon]);
-          if(ribbon===0)line(c,top,'#fff',1.2);
+    flush();
+  }
+  function spinStrike(c,g,art,turnArt,still){
+    const z=g.emotion,t=Math.max(0,g.clock-z.ready),left=z.until-g.clock;
+    const rate=2.05+.038*((z.count||7)-7);
+    const beat=t*(z.count||7)/(z.until-z.ready);
+    // Build momentum into the first pass, ease off over the final quarter second.
+    const brake=Math.max(0,.27-left);
+    const turns=rate*(t-.08*(1-Math.exp(-t/.08))-1.45*brake*brake);
+    const a=still?.30:.18+tau*turns+.13*Math.sin(tau*beat);
+    const contact=still?0:clamp(1-(g.clock-(z.lastContact??-1))/.13);
+    const reach=33-4*(1-ease(left/.25)),grip=orbit(a,8),tip=orbit(a,reach);
+    const opposite=orbit(a+2.48,6.6),body=a+.45,w=2.8*Math.sin(body),h=1.25*Math.cos(body);
+    function spinArm(index,x,y,end){
+      const dx=end[0]-x,dy=end[1]-y;
+      sleeve(c,art,armCuts[index],{sx:x,sy:y,angle:Math.atan2(-dx,dy),reach:Math.hypot(dx,dy)});
+    }
+    const fore=Math.sin(a)>=0,offFore=Math.sin(a+2.48)>=0;
+    const lean=-1.45*Math.cos(body);
+    function pass(front){
+      if(!still){
+        const power=ease(left/.20),span=(1.95+.62*contact)*power;
+        if(span>.03){
+          crescent(c,a-.04,reach,span,5.2+2.6*contact,front,'#f4f4f4c2');
+          crescent(c,a-.22,reach-3,span*.74,1.65,front,'#828282a1');
+          crescent(c,a-.41,reach+1.6,span*.53,1.35,front,'#ffffffdd');
         }
-        section=[];
       }
-      for(let j=0;j<=steps;j++){
-        const h=j/steps,a=bandPhase-h*twist;
-        if(Math.cos(a)>-.08)section.push([h,a]);else if(section.length)flush();
+      if(offFore===front)spinArm(1,lean+w,-5.7-h,opposite);
+      if(fore===front){
+        furledUmbrella(c,grip,tip);
+        spinArm(0,lean-w,-5.7+h,grip);
       }
-      flush();
     }
-    // Thin detached sheets of wind peel off the shoulder and rejoin the cone.
-    for(let i=0;i<5;i++){
-      const f=(t*.67+i*.618)%1,h=.19+f*.72,a=phase*.8+i*2.6,r=radius(h);
-      c.beginPath();c.ellipse(center(h),3-52*h,r+4,r*.25,-.07,a,a+1.65);
-      c.strokeStyle=i%2?'#fafafacc':'#abababa8';c.lineWidth=.7+f;c.stroke();
-    }
-    const cx=center(1);
-    oval(c,cx,-49,32,7.8,'#e5e5e5');
-    oval(c,cx+1,-50,25.6,5.35,'#9e9e9e');
-    oval(c,cx+2,-49.4,19.3,3.2,'#ccc');
-    oval(c,cx+1,-49.3,11.7,1.55,'#6c6c6c');
-    for(let i=0;i<7;i++){
-      const h=.13+.8*((i*.61803+t*(still?0:.53))%1);
-      const a=phase+i*2.4,p=point(h,a),r=radius(h);
-      c.strokeStyle=i%2?'#ffffffc9':'#dfdfdfb0';c.lineWidth=i%3?.9:1.6;
-      c.beginPath();c.ellipse(center(h),p[1]-Math.cos(a)*r*.22,r+4,r*.21,-.09,a,a+.97);c.stroke();
-    }
-    c.restore();
+    pass(false);
+    if(turnArt?.complete&&turnArt.width===16*32){
+      const frame=((Math.round(a/tau*16)%16)+16)%16;
+      c.drawImage(turnArt,frame*32,0,32,32,-16,-21,32,32);
+    }else nativeBody(c,art,0,[0,0]);
+    pass(true);
   }
-  function perform(c,g,still,pose,art){
+  function perform(c,g,still,pose,art,turnArt){
     if(!art?.width||art.complete===false)return;
     const z=g.emotion,p=g.player,joy=z.kind==='joy';
     const u=clamp((g.clock-z.start)/(z.ready-z.start)),t=Math.max(0,g.clock-z.ready);
     c.save();c.translate(Math.round(p.x),Math.round(p.y));
     if(joy){
-      const spinning=u>=1;
-      const turn=!still&&spinning&&Math.cos(t*13)<0?-1:1;
-      c.scale((p.face||1)*turn,1);
-      const [x,y,offX,offY,angle,open,lean]=sample(drawUmbrella,u);
-      const bob=Math.sin(u*Math.PI)*1.2,shift=bodyShift(lean,bob);
-      const grip=wrist(armCuts[0],shift,x,y);
-      if(u<.58)umbrella(c,grip.x,grip.y,angle,open);
-      nativeBody(c,art,pose,shift);
-      sleeve(c,art,armCuts[1],wrist(armCuts[1],shift,offX,offY));
-      if(u>=.58)umbrella(c,grip.x,grip.y,angle,open);
-      sleeve(c,art,armCuts[0],grip);
-      // The wind is in room coordinates even when the performer turns.
+      c.scale(z.facing||1,1);
+      if(u<1)drawClosedUmbrella(c,art,pose,u);
+      else spinStrike(c,g,art,turnArt,still);
       c.restore();
-      if(spinning){
-        const swell=ease(t/.24)*ease((z.until-g.clock)/.28);
-        if(swell>0){c.save();c.translate(Math.round(p.x),Math.round(p.y));funnel(c,still?0:t,swell,still);c.restore()}
-      }
       return;
     }
     if(u<1||!z.wall){
