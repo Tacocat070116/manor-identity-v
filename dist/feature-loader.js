@@ -34,7 +34,7 @@ export function createFeatureLoader(definitions,loadStyle){
 
 export const loadFeature=createFeatureLoader({
  arcade:{load:async()=>{
-  const arcade=await import('./arcade-lobby.js?v=40b9a61c891d');
+  const arcade=await import('./arcade-lobby.js?v=f7d88f42341a');
   await arcade.preloadArcadeSprites();return arcade;
  },styles:['arcade','arcade-lobby']},
  statistics:{load:()=>import('./statistics.js?v=e6da15a317f4'),styles:[]},

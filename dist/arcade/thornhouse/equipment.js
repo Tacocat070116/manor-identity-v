@@ -12,6 +12,7 @@ const ThornEquipment=(()=>{
   }
 
   function weapon(g){
+    if(g.inventory.dovlin)return 'dovlin';
     const ids=attacks(g);
     if(!ids.length)return g.inventory.toolbox?'toolbox':'seed';
     const fusion=Grafts.active(g.inventory,ids[0]).find(r=>ids.includes(r.a)&&ids.includes(r.b));
@@ -20,6 +21,7 @@ const ThornEquipment=(()=>{
 
   function plan(g,key){
     const owned=attacks(g),relics=catalog();
+    if(key==='dovlin')return {mode:owned.length?'replace':'equip',retained:[],removed:owned};
     if(relics[key]?.category!=='attack')return {mode:'keep',retained:owned,removed:[]};
     const matches=Grafts.potential(g.inventory,key);
     const attackPair=matches.find(r=>owned.includes(r.a===key?r.b:r.a));

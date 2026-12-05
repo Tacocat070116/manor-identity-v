@@ -3,7 +3,7 @@ const ThornScene=(()=>{
   const {W,H,seeded}=ThornGame;
   const {TILE_WIDTH}=ThornDungeon;
   // An eight-pose running cycle advances with ground travel; idle poses use the game clock.
-  const gait={knight:{stride:51,idle:2.4},gardener:{stride:48,idle:2.3},perfumer:{stride:56,idle:2.8},mercenary:{stride:45,idle:2.1},mime:{stride:53,idle:2.6}};
+  const gait={bartender:{stride:48,idle:2.5},knight:{stride:51,idle:2.4},gardener:{stride:48,idle:2.3},perfumer:{stride:56,idle:2.8},mercenary:{stride:45,idle:2.1},mime:{stride:53,idle:2.6}};
   const poseCount=8,survivorCell=28;
   // Full-body frames extend upward from the existing ground contact point.
   const survivorCenterY=-1;
@@ -1145,6 +1145,7 @@ const ThornScene=(()=>{
       if(room.smith)merchantMarkings(c,room.smith,true);
       if(room.jar)merchantMarkings(c,room.jar,false);
       groundShadows(c,game);
+      ThornDovlinEffects.floor(c,game,still);
       ThornMercenaryEffects.floor(c,game,still);
       ThornKnightEffects.hall(c,game,still);
       emotionStage(c,game,t);
@@ -1194,6 +1195,7 @@ const ThornScene=(()=>{
       world.push({foot:p.y+8,draw:()=>playerBody(c,game,pose,still)});
       world.sort((a,b)=>Number(!!a.air)-Number(!!b.air)||a.foot-b.foot);
       for(const entry of world)entry.draw();
+      ThornDovlinEffects.air(c,game,still);
       ThornMercenaryEffects.flyover(c,game,still);
 
       characterRelicEffects(c,game,t);

@@ -69,6 +69,7 @@ const ThornGrafts=(()=>{
     return {x:p.x,y:p.y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,speed,power,life:2.8,age:0,travel:0,
       heading:a,hit:new Set(),pierce:0,reflections:0,...options};
   }
+  const Dovlin=typeof module==='undefined'?ThornDovlin:require('./dovlin.js');
   function targetPlan(g,aim){
     if(g.inventory.toolbox){
       const plan=Toolbox.plan(g,aim);
@@ -77,16 +78,16 @@ const ThornGrafts=(()=>{
     }
     if(g.fieldSlots.length)return Field.plan(g,aim);
     const profile=g.attackRange(g.basicRangeKey(g.player.volley+1));
-    if(!aim.x&&!aim.y)return {target:g.autoCandidates(g.player,profile,g.attackTarget)[0]||null};
+    if(!aim.x&&!aim.y)return {target:g.autoCandidates(g.player,profile,g.attackTarget,!!g.inventory.dovlin)[0]||null};
     const len=Math.hypot(aim.x,aim.y),dx=aim.x/len,dy=aim.y/len,p=g.player;
     let best=Infinity,target=null;
-    const candidates=g.autoCandidates(p,{ideal:profile.max,max:profile.max});
+    const candidates=g.autoCandidates(p,{ideal:profile.max,max:profile.max},null,!!g.inventory.dovlin);
     for(const e of candidates){
       const x=e.x-p.x,y=e.y-p.y,along=x*dx+y*dy;
       if(along>=0&&along<best&&Math.abs(x*dy-y*dx)<=e.r+3){target=e;best=along}
     }
     // Manually aimed homing shots still select a nearby enemy on launch.
-    if(g.inventory.compass&&!g.inventory.prism)target=candidates.find(e=>distance(p,e)<homingReach*Temper.value(g,'compass')/100)||target;
+    if(!g.inventory.dovlin&&g.inventory.compass&&!g.inventory.prism)target=candidates.find(e=>distance(p,e)<homingReach*Temper.value(g,'compass')/100)||target;
     return {target};
   }
   function aimAndFire(g,aim,paused){
@@ -126,7 +127,12 @@ const ThornGrafts=(()=>{
     Books.cast(g,angle,g.bolts.slice(offset),plan.reach);
   }
   function fireWeapon(g,aim,plan){
-    if(g.player.dashTime>0||g.repair||g.reloading)return;
+    if(g.player.dashTime>0||g.repair||g.reloading||Dovlin.swapping(g))return;
+    if(g.inventory.dovlin){
+      if(g.player.shoot>0||(!aim.x&&!aim.y&&!plan.target))return;
+      const angle=aim.x||aim.y?Math.atan2(aim.y,aim.x):angleTo(g.player,plan.target);
+      Dovlin.throwBottle(g,angle,plan.target);return;
+    }
     if(g.inventory.toyShotgun){
       if(!aim.x&&!aim.y&&!plan.target)return;
       const p=g.player,angle=plan.angle??(aim.x||aim.y?Math.atan2(aim.y,aim.x):angleTo(p,plan.target));

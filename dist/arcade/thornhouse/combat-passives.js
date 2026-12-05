@@ -20,7 +20,7 @@ const ThornPassives=(()=>{
     duel:['살아 있는 적이 1기일 때',g=>g.enemies.filter(e=>e.hp>0).length===1],
     close:[formatMeters(ranges.near)+' 안에 적이 있을 때',g=>g.enemies.some(e=>e.hp>0&&Math.hypot(e.x-g.player.x,e.y-g.player.y)<=ranges.near)],
     far:['살아 있는 적이 모두 '+formatMeters(ranges.near)+' 밖에 있을 때',g=>fighting(g)&&!conditions.close[1](g)],
-    ready:['기술 대기시간이 끝난 상태에서',g=>g.player.dashCD<=0&&!g.airRaid&&!g.hall&&!g.repair&&!g.emotion&&!g.perfumeUntil],
+    ready:['기술 대기시간이 끝난 상태에서',g=>g.player.dashCD<=0&&!g.swapping&&!g.airRaid&&!g.hall&&!g.repair&&!g.emotion&&!g.perfumeUntil],
     cooling:['기술 대기시간 중',g=>g.player.dashCD>0],
     projectile:['적 투사체에 맞으면',(_g,kind)=>kind==='projectile'],
     contact:['적 몸통에 맞으면',(_g,kind)=>kind==='contact'],
