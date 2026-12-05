@@ -22,12 +22,13 @@ function begin(character) {
   return game;
 }
 
-test('knight and mercenary get their own forge engraving and retired items never enter the catalog',()=>{
-  assert.deepEqual(Object.keys(engravings.catalog).sort(),['immortalHood','roseSword']);
+test('knight, mercenary and bartender get their own forge engraving and retired items never enter the catalog',()=>{
+  assert.deepEqual(Object.keys(engravings.catalog).sort(),['engravedDovlin','immortalHood','roseSword']);
   for(const hero of Object.keys(roster)){
     const g=begin(hero);
     if(hero==='knight')assert.equal(smith.engravingOffer(g).id,'roseSword');
     else if(hero==='mercenary')assert.equal(smith.engravingOffer(g).id,'immortalHood');
+    else if(hero==='bartender')assert.equal(smith.engravingOffer(g).id,'engravedDovlin');
     else assert.equal(smith.engravingOffer(g),null);
     for(const id of ['oracleMask','paradiseToolbox','eternalPerfume']){
       assert.equal(relics[id],undefined);assert.equal(g.canChoose(id),false);
