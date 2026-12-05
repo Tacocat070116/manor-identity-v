@@ -27,7 +27,7 @@
  let music=storage.get('music',sound?'on':'off')==='on',foreground=!document.hidden;
  function syncMusic(){
    const playing=game.phase==='play'||game.phase==='reward'||game.phase==='stairs'||game.phase==='shop'||game.phase==='smith';
-   score.sync(audio,music&&playing&&foreground&&!document.hidden&&!['pause','exit','guide','talents'].includes(dialogKind),ThornMusicBox.trackFor(game.floor,game.room));
+   score.sync(audio,music&&playing&&foreground&&!document.hidden&&!['pause','exit','guide','talents','codex'].includes(dialogKind),ThornMusicBox.trackFor(game.floor,game.room));
  }
  function unlockAudio(){
    if(!sound&&!music)return;
@@ -78,7 +78,7 @@
  function openDialog(kind,title,detail=''){
    clearInput();dialogKind=kind;modal.dataset.kind=kind;inner.replaceChildren();
    const h=document.createElement('h2');h.id='modal-title';h.textContent=title;
-   if(['reward','replace','talents','shop','smith'].includes(kind)){h.tabIndex=-1;h.autofocus=true}
+   if(['reward','replace','talents','shop','smith','codex'].includes(kind)){h.tabIndex=-1;h.autofocus=true}
    inner.append(h);
    if(detail){const p=document.createElement('p');p.textContent=detail;inner.append(p)}
    if(!modal.open)modal.showModal();syncMusic();
@@ -467,7 +467,9 @@
    }
    const row=actions();
    const confirm=button(row,confirmLabel,true,()=>{if(confirm.isConnected&&chosen!==null)onConfirm(chosen)});confirm.disabled=chosen===null;
-   if(cancel)button(row,'닫기',false,cancel);giveFocus();
+   if(cancel)button(row,'닫기',false,cancel);
+   if(dialogKind==='reward')button(row,'아이템 도감',false,()=>openCodex(()=>rewards(chosen)));
+   giveFocus();
  }
  function characters(){
    openDialog('characters','생존자를 고르세요','이번 탐사에서 사용할 캐릭터를 선택하세요.');
@@ -677,7 +679,7 @@
    if(game.phase!=='play'||modal.open&&dialogKind!=='pause')return;
    openDialog('pause','일시 정지','돌아가면 멈춘 자리에서 탐사를 이어갑니다.');$('status').textContent='일시 정지';
    const row=actions();button(row,'탐사 계속',true,resume);button(row,'탐사 종료',false,confirmExit);
-   button(row,'오르골 음량',false,musicSettings);giveFocus();
+   button(row,'아이템 도감',false,()=>openCodex(pause));button(row,'오르골 음량',false,musicSettings);giveFocus();
  }
  function confirmExit(){
    openDialog('exit','이번 탐사를 끝낼까요?','이번에 모은 소지품과 탐사 진행 상황은 사라집니다.');
@@ -685,6 +687,15 @@
  }
  function resume(){unlockAudio();closeDialog();$('status').textContent='탐사 중'}
  $('pause').onclick=pause;
+ function openCodex(returnTo){
+   const trigger=document.activeElement;
+   showThornCodex({game,inner,openDialog,giveFocus,done:()=>{
+     closeDialog();
+     if(returnTo)returnTo();
+     else if(game.phase!=='play'&&trigger?.isConnected)trigger.focus({preventScroll:true});
+   }});
+ }
+ $('item-codex').onclick=()=>{if(!modal.open)openCodex()};
  function guide(){
    if(modal.open)return;
    openDialog('guide','게임 안내','씨앗과 유물로 마지막 층의 수문장을 쓰러뜨리세요.');
@@ -803,6 +814,7 @@
  window.addEventListener('keyup',e=>keys.delete(e.code));
  modal.addEventListener('cancel',e=>{
    e.preventDefault();
+   if(dialogKind==='codex'){inner.querySelector('[data-codex-back]').click();return}
    if(dialogKind==='volume'){inner.querySelector('[data-close-volume]').click();return}
    if(dialogKind==='minimap'){closeDialog();return}
    if(['pause','exit'].includes(dialogKind))resume();
