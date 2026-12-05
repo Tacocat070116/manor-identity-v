@@ -41,12 +41,12 @@ const ThornDovlinEffects=(()=>{
     c.fillStyle=ink.light;c.fillRect(dx,dy,1,1);c.restore();
   }
   function flightX(b,u){
-    const start=b.attack.origin.x+6*b.face;
+    const start=b.origin.x+6*b.face;
     return start+(b.x-start)*u+(b.extra?7*b.face*Math.sin(Math.PI*u):0);
   }
   function flight(b,u){
     u=clamp(u);
-    const o=b.attack.origin,arc=Math.sin(Math.PI*u);
+    const o=b.origin,arc=Math.sin(Math.PI*u);
     return {x:flightX(b,u),
       y:o.y+(b.y-o.y)*u-10*(1-u)-(b.extra?23:33)*arc};
   }
@@ -204,7 +204,7 @@ const ThornDovlinEffects=(()=>{
         bottle(c,b.x,b.y-4,-.2,b.mode);
         for(let i=0;i<3;i++){const lift=(u+i/3)%1;ring(c,b.x+Math.sin(i*4+lift)*4,b.y-9-lift*8,1+lift,'#edc0ef')}
       }else{
-        const u=clamp((t-b.start)/(b.lands-b.start)),o=b.attack.origin;
+        const u=clamp((t-b.start)/(b.lands-b.start)),o=b.origin;
         c.fillStyle='#201a2766';c.fillRect(Math.round(flightX(b,u))-3,Math.round(o.y+(b.y-o.y)*u)+1,7,2);
       }
     }
