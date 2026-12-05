@@ -14,7 +14,7 @@ const state=g=>JSON.stringify([g.inventory,g.smithRanks,g.fieldSlots,g.engraving
 
 test('every selectable item has a situation, a complete summary and inventory details without changing the run',()=>{
   const g=new Run(73),before=state(g);
-  assert.equal(Object.keys(items).length,193);
+  assert.equal(Object.keys(items).length,194);
   for(const id of Object.keys(items)){
     const card=tips.reward(g,id);
     assert.ok(card.name&&card.role&&card.summary,id);

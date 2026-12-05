@@ -42,13 +42,13 @@ const ThornDovlinEffects=(()=>{
   }
   function flightX(b,u){
     const start=b.attack.origin.x+6*b.face;
-    return start+(b.x-start)*u;
+    return start+(b.x-start)*u+(b.extra?7*b.face*Math.sin(Math.PI*u):0);
   }
   function flight(b,u){
     u=clamp(u);
     const o=b.attack.origin,arc=Math.sin(Math.PI*u);
     return {x:flightX(b,u),
-      y:o.y+(b.y-o.y)*u-10*(1-u)-33*arc};
+      y:o.y+(b.y-o.y)*u-10*(1-u)-(b.extra?23:33)*arc};
   }
   function pose(g,still){
     if(!g.inventory.dovlin)return null;
@@ -194,7 +194,7 @@ const ThornDovlinEffects=(()=>{
     for(const b of s.bottles){
       if(b.landed){
         if(b.mode!=='blast')continue;
-        const u=clamp((t-b.lands)/(b.burst-b.lands)),r=ThornDovlin.blastRadius;
+        const u=clamp((t-b.lands)/(b.burst-b.lands)),r=ThornDovlin.blastRadius*b.rules.blastMeters;
         ring(c,b.x,b.y,r,'#dba3e57d');
         ring(c,b.x,b.y,r,'#ffe3f4',-Math.PI/2,-Math.PI/2+tau*u,1.6);
         for(let i=0;i<4;i++){

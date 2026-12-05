@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
-const {Run,Dovlin,Grafts,Equipment,Market,Foes,RELICS,m}=loadThornhouse('({Run:ThornGame.Run,Dovlin:ThornDovlin,Grafts:ThornGrafts,Equipment:ThornEquipment,Market:ThornMarket,Foes:ThornFoes,RELICS:ThornGame.RELICS,m:ThornDungeon.TILE_WIDTH})');
+import {loadThornhouse,buyTestEngraving} from './scripts/thornhouse-test-engine.mjs';
+const {Run,Dovlin,Grafts,Equipment,Market,Foes,Smith,RELICS,m}=loadThornhouse('({Run:ThornGame.Run,Dovlin:ThornDovlin,Grafts:ThornGrafts,Equipment:ThornEquipment,Market:ThornMarket,Smith:ThornSmith,Foes:ThornFoes,RELICS:ThornGame.RELICS,m:ThornDungeon.TILE_WIDTH})');
 const auto={x:0,y:0},right={x:1,y:0};
 const near=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-6,actual+' ≠ '+expected);
 function arena(equip=true){
@@ -242,5 +242,80 @@ test('vertical Dovlin throws keep the release hand after the bartender turns, an
     assert.equal(b.face,face);
     near(b.x,p.x);assert.ok((b.y-p.y)*direction>0);
     near(b.attack.origin.x,100);near(b.attack.origin.y,150);
+  }
+});
+
+function engravedArena(){
+  const g=arena();
+  assert.ok(buyTestEngraving(g,Smith,'engravedDovlin'));
+  return g;
+}
+test('engraving throws one random secondary on the same volley, at 110% flight speed with the original fuse',()=>{
+  const g=engravedArena(),plain=arena();
+  dummy(g);dummy(plain);
+  const original=launch(plain,'blast');
+  for(const [i,roll] of [0,.34,.999].entries()){
+    g.rng=()=>roll;launch(g,'blast');
+    const [main,extra]=g.dovlin.bottles;
+    near(main.lands-main.start,(original.lands-original.start)/1.1);
+    near(main.burst-main.lands,original.burst-original.lands);
+    near(extra.lands,main.lands);assert.equal(extra.mode,Dovlin.modes[i]);assert.equal(main.mode,'blast');
+    assert.equal(main.attack,extra.attack);near(extra.power,main.power*.30);
+    near(g.player.volley,i+1);near(g.player.shoot,1/1.8);
+    advance(g,g.clock+1.3);
+  }
+});
+test('both shock bottles split their own pool out to the seven-metre edge and stop on source death',()=>{
+  const g=engravedArena(),center=dummy(g),edge=dummy(g,160+7*m+4),out=dummy(g,160+7*m+4.01);
+  g.rng=()=>0;const b=launch(g,'shock');
+  advance(g,b.lands);near(200-center.hp,g.attackPower*.8*1.3);
+  assert.equal(g.dovlin.shocks.length,2);
+  advance(g,b.lands+.9);near(200-edge.hp,g.attackPower*(.30+.20)/2*1.3);near(out.hp,200);
+  near(200-center.hp,g.attackPower*(.8+.25)*1.3);
+  center.hp=0;const hp=edge.hp;advance(g,b.lands+3);near(edge.hp,hp);assert.equal(g.dovlin.shocks.length,0);
+});
+test('one engraved burn keeps full damage for three seconds after a main hit then uses 30% on the extended tail',()=>{
+  for(const frame of [.017,.14]){
+    const g=engravedArena(),e=dummy(g);g.rng=()=>.5;
+    const fireDamage=[];const damage=g.damage.bind(g);
+    g.damage=(enemy,amount,melee,pin,source)=>{
+      if(source==='dovlinFire')fireDamage.push(amount);
+      return damage(enemy,amount,melee,pin,source);
+    };
+    const sum=()=>fireDamage.reduce((a,b)=>a+b,0)/g.attackPower;
+    // First only the secondary is fire. The main upgrades it from 30% mid-tick.
+    const first=launch(g,'shock');advance(g,first.lands+.31,frame);
+    const main=launch(g,'fire');advance(g,main.lands,frame);
+    const start=first.lands,up=main.lands-start;
+    for(const t of [2,4,6,8]){
+      advance(g,start+t,frame);launch(g,'shock');
+    }
+    const integral=(from,to)=>{
+      let total=0;
+      for(let i=0;i<=10;i++){
+        const span=Math.max(0,Math.min(to,i===10?to:(i+1)*.7)-Math.max(from,i*.7));
+        total+=span*Math.min(4,1.2+i*.30);
+      }
+      return total;
+    };
+    const expected=t=>.30*integral(0,up)+integral(up,up+3)+.30*integral(up+3,t);
+    advance(g,start+8.25,frame);
+    near(sum(),expected(8.25));assert.equal(g.dovlin.heat.size,1);
+    const before=sum();advance(g,start+9.25,frame);
+    near(sum()-before,4*.30);
+    advance(g,start+12,frame);assert.equal(g.dovlin.heat.size,0);
+  }
+});
+test('engraved explosions share the enemy coin budget, roll 2–5 coins and cover 1.2 metres',()=>{
+  for(const [roll,amount] of [[0,2],[.26,3],[.5,4],[.999,5]]){
+    const g=engravedArena(),e=coinTarget(g,'boss'),edge=coinTarget(g,'mini',160+1.2*m+4);
+    const outside=coinTarget(g,'mob',160+1.2*m+4.01);g.rng=()=>.9;
+    let rolls=0;g.coinRoll=()=>++rolls%2?.259:roll;
+    const b=launch(g,'blast');advance(g,b.burst);
+    for(const hit of [e,edge]){near(200-hit.hp,g.attackPower*.9*1.3);near(hit.tipsyUntil,b.burst+2)}
+    near(e.dovlinCoinBudget.generated,2*amount);near(edge.dovlinCoinBudget.generated,Math.min(6,2*amount));
+    near(outside.hp,200);assert.equal(outside.dovlinCoinBudget,undefined);
+    g.coinRoll=()=>.26;const next=launch(g,'blast');advance(g,next.burst);
+    near(e.dovlinCoinBudget.generated,2*amount);
   }
 });

@@ -43,7 +43,7 @@ test('every inventory entry has its own visible name, effect and usable artwork'
     }
   }
   assert.ok(ids.has("immortalHood"));
-  assert.equal(ids.size, 193);
+  assert.equal(ids.size, 194);
 });
 
 test('world distances use one brick per metre across tooltips, fusions and forge ranks', () => {

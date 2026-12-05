@@ -90,14 +90,15 @@ const ThornCharacterTooltips=(()=>{
       '벽이나 밀린 적이 석고상에 닿으면 충돌한 적과 반경 0.75m에 공격력 110% + 초당 공격 횟수 ×5 피해·1.25초 기절(석고상당 1회). 종료 시 원래 지형 복구.'
     ].join('\n'),sections:[['감정 방출',original],...copy(Mime.sections)]};
   }
-  function dovlin(){
+  function dovlin(preview){
+    const rules=Dovlin.profile(preview);
     const caps=Dovlin.coinCaps;
     return {role:'군중전·강적 지속 공략',summary:[
-      '기존 공격 유물 교체·이후 공격 유물 보상 제외. 장애물 너머 투척, '+band(Ranges.profile('dovlin'))+'. 초당 '+Dovlin.rate+'회 고정(공속 미적용). '+Dovlin.modes.map(mode=>Dovlin.names[mode]).join('→')+' 교체 시 '+Dovlin.swapTime+'초간 행동 정지.',
-      Dovlin.names.shock+'(분산 적): 직격 공격력 80% + 3초 감전. 0.9초마다 총 30% + 5m 내 다른 적 1기당 10%p를 대상들과 균등 분배. 병별 중첩·중심 적 사망 시 종료.',
-      Dovlin.names.fire+'(지속 화력): 직격 0, '+Dovlin.burnDuration+'초 화상. 초당 공격력 120%에서 0.7초마다 +24%p, 최대 360%. 재명중 시 단계 유지·시간 갱신(중첩 불가), 술을 바꿔도 유지.',
-      Dovlin.names.blast+'(밀집·수급): 착지 0.35~0.65초 뒤 반경 '+metres(Dovlin.blastRadius)+'에 공격력 90%. 유효 폭발 피해마다 26%로 1~3코인. 적별 상한: 일반 '+caps.mob+'·봉오리 '+caps.bud+'·미니 '+caps.mini+'·중간 '+caps.mid+'·층/최종 보스 '+caps.boss+'개. 취기 2초는 표식만 부여.'
-    ].join('\n'),sections:[['수상한 도블린',Dovlin.summary],...copy(Dovlin.sections)]};
+      '기존 공격 유물 교체·이후 공격 유물 보상 제외. 장애물 너머 투척, '+band(Ranges.profile('dovlin'))+'. 초당 '+Dovlin.rate+'회 고정(공속 미적용). '+Dovlin.modes.map(mode=>Dovlin.names[mode]).join('→')+' 교체 시 '+Dovlin.swapTime+'초간 행동 정지.'+(rules.extraPercent?' 병 비행 속도 +10%. 매 공격에 무작위 병 1개 추가(해당 병 피해의 30%).':''),
+      Dovlin.names.shock+'(분산 적): 직격 공격력 80% + 3초 감전. 0.9초마다 총 30% + '+rules.shockMeters+'m 내 다른 적 1기당 '+rules.shockBonus+'%p를 대상들과 균등 분배. 병별 중첩·중심 적 사망 시 종료.',
+      Dovlin.names.fire+'(지속 화력): 직격 0, '+Dovlin.burnDuration+'초 화상. 초당 공격력 120%에서 0.7초마다 +'+rules.burnIncrease+'%p, 최대 '+rules.burnMax+'%. 재명중 시 단계 유지·시간 갱신(중첩 불가), 술을 바꿔도 유지.',
+      Dovlin.names.blast+'(밀집·수급): 착지 0.35~0.65초 뒤 반경 '+rules.blastMeters+'m에 공격력 90%. 유효 폭발 피해마다 26%로 '+rules.coinMin+'~'+rules.coinMax+'코인. 적별 상한: 일반 '+caps.mob+'·봉오리 '+caps.bud+'·미니 '+caps.mini+'·중간 '+caps.mid+'·층/최종 보스 '+caps.boss+'개. 취기 2초는 표식만 부여.'
+    ].join('\n'),sections:[['수상한 도블린',Dovlin.summary],...copy(Dovlin.details(rules))]};
   }
   function summarize(game,id,bag=game.inventory,ranks=game.smithRanks){
     const selected=Engravings.catalog[id],base=selected?.base||id;
@@ -109,7 +110,7 @@ const ThornCharacterTooltips=(()=>{
     else if(base==='hood')result=hood(preview);
     else if(base==='honorSword')result=sword(preview);
     else if(base==='brokenMask')result=mask(preview);
-    else result=dovlin();
+    else result=dovlin(preview);
     if(selected){
       result.sections.unshift(['각인 효과',Engravings.description(selected)]);
       result.sections.push(['각인 조건',Survivors.exclusives[base].name+' 보유 · 대장장이 '+Engravings.cost+'코인. 탐사당 한 번 각인하며 기존 강화 단계는 유지됩니다.']);
