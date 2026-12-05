@@ -960,6 +960,9 @@ const ThornScene=(()=>{
   function characterRelicEffects(c,g,t){
     const calm=reducedMotion?.matches;
     for(const fx of g.heroEffects||[]){
+      if(fx.kind==='plasterBreak'){
+        ThornMimeEffects.shatter(c,fx,t-fx.start,calm,mimeStatue);continue;
+      }
       const age=Math.min(1,(t-fx.start)/fx.duration),fade=Math.min(1,(1-age)*3);
       const u=calm?.45:age,spin=calm?0:u;
       c.save();c.globalAlpha=.85*fade;c.translate(fx.x,fx.y);

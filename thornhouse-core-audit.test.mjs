@@ -299,19 +299,23 @@ test('the mime controls the wall from a fixed point; its opening passes small en
   p.x=180;p.y=150;
   const original=g.beds=[{x:214,y:71,w:20,h:18,kind:'crate',hp:3,max:3,content:'coin',seed:3}];
   const make=(x,y)=>{const e=g.spawn('bud',x,y);e.hp=e.max=100;e.r=5;return e};
-  const pushed=make(193,80),through=make(191,150);g.enemyStep=()=>{};
+  const pushed=make(193,80),second=make(193,81),through=make(191,150);g.enemyStep=()=>{};
   assert.ok(g.dash());assert.equal(g.beds.length,6);
   assert.ok(g.beds.every(b=>b.kind==='statue'));assert.equal(original[0].kind,'crate');
   advanceMime(g,.74);assert.equal(g.emotion.wall,undefined);
   advanceMime(g,.01);near(g.emotion.wall.x,p.x-14);near(g.emotion.wall.gap,p.y);
   const start=p.x,startY=p.y,damage=g.attackPower*1.1+5/g.attackInterval;
-  advanceMime(g,2.2,{x:1,y:1});
-  near(g.emotion.wall.x,start-14+17*2.2);
+  advanceMime(g,.74,{x:1,y:1});
+  near(g.emotion.wall.x,start-14+51*.74);
   near(p.x,start);near(p.y,startY);assert.ok(pushed.x>210);near(through.x,191);near(through.hp,100);
-  near(100-pushed.hp,damage);assert.ok(pushed.mimeStunUntil>g.clock+1);
+  near(100-pushed.hp,damage);near(100-second.hp,damage);assert.ok(pushed.mimeStunUntil>g.clock+1);
+  const fragments=()=>g.heroEffects.filter(fx=>fx.kind==='plasterBreak');
+  assert.equal(fragments().length,1);
+  const [crash]=fragments();near(crash.x,224);near(crash.y,89);near(crash.width,20);near(crash.direction,1);
   assert.equal(g.beds.length,5);assert.equal(g.room.drops.filter(d=>d.kind==='coin').length,0);
   advanceMime(g,.32,{x:-1});advanceMime(g,.32,{x:1});near(100-pushed.hp,damage);
-  advanceMime(g,6.41);assert.equal(g.emotion,null);assert.equal(g.beds,original);assert.equal(original[0].hp,3);
+  assert.equal(fragments().length,1);assert.equal(fragments()[0],crash);
+  advanceMime(g,7.87);assert.equal(fragments().length,0);assert.equal(g.emotion,null);assert.equal(g.beds,original);assert.equal(original[0].hp,3);
 });
 test('plaster stun suspends enemy actions for 1.25 seconds and the wall stops crossing outside its hole',()=>{
   const g=performer(.9);g.dash();advanceMime(g,.75);
@@ -349,10 +353,10 @@ test('both mime preparations stop player actions for exactly 0.75 seconds while 
 test('wall motion and scrape feedback follow actual clamped travel including rest and room boundaries',()=>{
   const g=performer(.9);g.dash();advanceMime(g,.75);
   const w=g.emotion.wall,x=w.x;
-  advanceMime(g,1,{x:4});near(w.x,x+17);near(w.velocity,17);near(w.travel,17);
-  advanceMime(g,.5,{x:-.5});near(w.x,x+12.75);near(w.velocity,-8.5);near(w.travel,21.25);
-  advanceMime(g,.2);near(w.velocity,0);near(w.travel,21.25);
-  w.x=464;advanceMime(g,.1,{x:1});near(w.velocity,0);near(w.travel,21.25);
+  advanceMime(g,1,{x:4});near(w.x,x+51);near(w.velocity,51);near(w.travel,51);
+  advanceMime(g,.5,{x:-.5});near(w.x,x+38.25);near(w.velocity,-25.5);near(w.travel,63.75);
+  advanceMime(g,.2);near(w.velocity,0);near(w.travel,63.75);
+  w.x=464;advanceMime(g,.1,{x:1});near(w.velocity,0);near(w.travel,63.75);
 });
 test('emotion preparation disengages a held water stream or straw even when aim stays held',()=>{
   for(const weapon of ['field01','atk06']){

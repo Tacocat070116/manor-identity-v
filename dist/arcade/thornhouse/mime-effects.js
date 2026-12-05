@@ -135,34 +135,124 @@ const ThornMimeEffects=(()=>{
     }
     c.restore();
   }
+  const wallSkins=new WeakMap();
+  function plasterPanel(length){
+    const canvas=document.createElement('canvas');
+    canvas.width=23;canvas.height=Math.ceil(length);
+    const c=canvas.getContext('2d');c.translate(10,0);
+    const box=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
+    const face=c.createLinearGradient(-6,0,5,0);
+    for(const [at,color] of [[0,'#979797'],[.18,'#e8e8e8'],[.42,'#d7d7d7'],[.76,'#bcbcbc'],[1,'#999']])face.addColorStop(at,color);
+    box(-3,2,13,length-2,'#15151570');
+    box(-6,0,13,length,'#454545');box(-5,0,9,length,face);
+    box(4,1,3,length-2,'#828282');box(4,2,1,length-4,'#adadad');
+    box(-5,2,1,length-4,'#f0f0f0');
+    // Broad cast panels, raised mouldings and irregular hairline cracks in the chalk.
+    for(let y=5;y<length-5;y+=36){
+      const h=Math.min(34,length-y-4);if(h<7)continue;
+      box(-4,y,8,h,'#b0b0b0');box(-3,y+1,6,h-2,'#e4e4e4');
+      box(-2,y+2,5,h-4,'#c7c7c7');box(2,y+2,1,h-4,'#a7a7a7');
+      if(h>21){
+        const mid=y+h*.46;
+        shape(c,[[-3,mid],[0,mid-5],[3,mid],[0,mid+5]],'#9d9d9d');
+        shape(c,[[-3,mid],[0,mid-5],[0,mid+3]],'#ececec');
+        line(c,[[1,mid+7],[-1,mid+10],[0,mid+12],[-2,mid+14]],'#898989',.8);
+      }
+      box(-5,y+h,10,1,'#eee');box(-5,y+h+1,10,1,'#969696');
+    }
+    for(let i=0;i<length*.44;i++){
+      const x=-4+(i*7%9),y=3+(i*31%Math.max(1,Math.floor(length)-6));
+      box(x,y,i%4?1:2,1,i%3?'#f6f6f642':'#5f5f5f38');
+    }
+    for(const y of [0,length-4]){
+      box(-7,y,15,4,'#717171');box(-7,y,14,1,'#f3f3f3');
+      box(-6,y+1,12,1,'#dedede');box(-5,y+2,12,1,'#aaa');
+    }
+    return canvas;
+  }
   function wall(c,w,still){
-    const strength=still?0:Math.min(1,Math.abs(w.velocity)/(ThornDungeon.TILE_WIDTH*.5));
-    // Shake only the rendered surface. Collision and the gap track the true wall position.
-    const shiver=strength*Math.sin(w.travel*2.3)*.82;
-    for(const [top,bottom] of [[14,w.gap-ThornMime.gapHalf],[w.gap+ThornMime.gapHalf,height-12]]){
-      if(bottom<=top)continue;
-      c.save();c.translate(w.x+shiver,top);
-      const length=bottom-top;
-      const stone=c.createLinearGradient(-4,0,5,0);
-      for(const [u,color] of [[0,'#e2e2e2'],[.12,'#777'],[.3,'#444'],[.72,'#292929'],[.85,'#101010'],[1,'#787878']])stone.addColorStop(u,color);
-      c.fillStyle='#0006';c.fillRect(-2,1,9,length);
-      c.fillStyle=stone;c.fillRect(-4,0,8,length);
-      for(let y=4;y<length-6;y+=14){
-        line(c,[[-3,y+1],[-.5,y],[1,y+1],[3.5,y]],'#979797');
-        line(c,[[1,y+1],[-1,y+4],[.4,y+6]],'#171717');
-      }
-      for(const y of [0,length-2]){
-        c.fillStyle='#121212';c.fillRect(-5,y,10,3);c.fillStyle='#bfbfbf';c.fillRect(-5,y,9,1);
-      }
-      // Trailing chips scatter from different masonry joints at each grinding stroke.
+    let panels=wallSkins.get(w);
+    if(!panels){
+      panels=[[14,w.gap-ThornMime.gapHalf],[w.gap+ThornMime.gapHalf,height-12]]
+        .filter(([top,bottom])=>bottom>top).map(([top,bottom])=>({top,length:bottom-top,skin:plasterPanel(bottom-top)}));
+      wallSkins.set(w,panels);
+    }
+    const strength=still?0:clamp(Math.abs(w.velocity)/ThornMime.wallSpeed);
+    const shiver=strength*Math.sin(w.travel*.85)*.9;
+    for(const {top,length,skin} of panels){
+      c.save();c.translate(Math.round(w.x+shiver),top);c.drawImage(skin,-10,0);
       if(strength>0)for(let i=0;i<9;i++){
-        const f=(w.travel*.11+i*.61803)%1,y=3+(length-6)*((i*.382+.19)%1);
-        const x=-w.direction*(4+f*(7+i%5)),h=y+3*f*f-3*Math.sin(f*Math.PI);
+        const f=(w.travel*.055+i*.61803)%1,y=3+(length-6)*((i*.382+.19)%1);
+        const x=-w.direction*(5+f*(7+i%5)),h=y+3*f*f-3*Math.sin(f*Math.PI);
         c.globalAlpha=(1-f)*strength*.8;
-        oval(c,x,h,1+f*1.8,.8+f*.8,i%3?'#d4d4d4':'#454545');
+        oval(c,x,h,1+f*1.8,.8+f*.8,i%3?'#d4d4d4':'#777');
       }
       c.restore();
     }
+  }
+  const fragments=new WeakMap();
+  function splitBust(fx,paintStatue){
+    // Cut the same bust the player just saw, preserving the eyes, shoulder and plinth.
+    const w=fx.width,h=25,m=w/2;
+    const source=document.createElement('canvas');source.width=Math.ceil(w);source.height=h;
+    paintStatue(source.getContext('2d'),{w,h});
+    const crown=[[m+1,0],[m-1,6],[m+1,9],[m-1,12]];
+    const neck=[[0,12],[m-1,13],[m+2,12],[w,13]];
+    const belt=[[0,19],[m-2,20],[m+1,18],[w,19]];
+    const cuts=[
+      [[0,0],...crown,...neck.slice(0,2).reverse()],
+      [...crown,[m+2,12],[w,13],[w,0]],
+      [...neck.slice(0,2),[m+1,16],[m-2,20],belt[0]],
+      [...neck.slice(1),belt[3],belt[2],belt[1],[m+1,16]],
+      [belt[0],belt[1],[m+1,25],[0,25]],
+      [...belt.slice(1),[w,25],[m+1,25]]
+    ];
+    return cuts.map((points,i)=>{
+      const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
+      const x=Math.floor(Math.min(...xs)),y=Math.floor(Math.min(...ys));
+      const chip=document.createElement('canvas');
+      chip.width=Math.ceil(Math.max(...xs))-x;chip.height=Math.ceil(Math.max(...ys))-y;
+      const cc=chip.getContext('2d');cc.translate(-x,-y);path(cc,points);cc.closePath();cc.clip();cc.drawImage(source,0,0);
+      const cx=x+chip.width/2,cy=y+chip.height/2;
+      const outward=i%2?1:-1,speed=(38-4*Math.floor(i/2));
+      return {chip,x:cx-m,y:cy-h,ground:2+(i*3)%7,vx:outward*speed+fx.direction*24,
+        up:48-5*Math.floor(i/2)+(i%2)*6,spin:(outward+fx.direction*.25)*(4.6-i*.38)};
+    });
+  }
+  function shatter(c,fx,age,still,paintStatue){
+    let pieces=fragments.get(fx);
+    if(!pieces){pieces=splitBust(fx,paintStatue);fragments.set(fx,pieces)}
+    const t=still?.36:Math.max(0,age),fade=ease((fx.duration-age)/.25);
+    c.save();c.translate(fx.x,fx.y);c.globalAlpha*=fade;
+    if(!still&&t<.12){
+      c.save();c.globalAlpha*=1-t/.12;
+      for(let i=0;i<5;i++){
+        const a=i*tau/5+fx.direction*.24,dx=Math.cos(a),dy=Math.sin(a);
+        shape(c,[[dx*5,-12+dy*5],[dx*14-dy,-12+dy*14+dx],[dx*(18+5*i%7),-12+dy*19]],'#fafafa');
+      }
+      c.restore();
+    }
+    // The fragments leave in the direction of the collision, tumble and bounce once.
+    for(const p of pieces){
+      const fall=260,land=(p.up+Math.sqrt(p.up*p.up+2*fall*(p.ground-p.y)))/fall;
+      const flight=Math.min(t,land),after=Math.max(0,t-land),bounce=Math.min(after,.14);
+      const y=p.y-p.up*flight+.5*fall*flight*flight-15*bounce+108*bounce*bounce;
+      const x=p.x+p.vx*(flight-.35*flight*flight+.30*Math.min(after,.15));
+      c.save();c.translate(x,y);c.rotate(p.spin*(flight+Math.min(after,.14)*.45));
+      c.drawImage(p.chip,-p.chip.width/2,-p.chip.height/2);c.restore();
+    }
+    for(let i=0;i<12;i++){
+      const side=i%2?1:-1,flight=Math.min(t,.42),k=1+(i*7%8);
+      const x=fx.direction*flight*12+side*flight*(24+k*5),y=Math.min(4+i%5,-8-i%4-flight*(19+k*2)+135*flight*flight);
+      c.fillStyle=i%3?'#e3e3e3':'#999';c.fillRect(Math.round(x),Math.round(y),i%3?1.5:2.5,1.5);
+    }
+    if(!still&&t>.07){
+      c.globalAlpha*=.32*(1-clamp(t/.65));
+      for(let i=0;i<5;i++){
+        const s=i-2;oval(c,s*(2+t*13)+fx.direction*t*5,1+t*2-i%2,2+t*5,1.2+t*2,'#ddd');
+      }
+    }
+    c.restore();
   }
   function stage(c,g,still){
     const z=g.emotion,joy=z.kind==='joy',age=g.clock-z.start,t=still?0:age;
@@ -218,6 +308,9 @@ const ThornMimeEffects=(()=>{
     // Keep the native hips and stride beneath the posed upper body.
     const sx=art.width===28?0:(pose%8)*28,sy=art.width===28?0:Math.floor(pose/8)*28;
     c.drawImage(art,sx,sy+20,28,8,-14,1,28,8);
+    nativeUpperBody(c,art,left,top);
+  }
+  function nativeUpperBody(c,art,left,top){
     c.drawImage(art,0,0,28,13,left,top,28,13);
     c.drawImage(art,13,13,5,5,left+13,top+13,5,5);
     c.drawImage(art,12,18,7,2,left+12,top+18,7,2);
@@ -296,13 +389,33 @@ const ThornMimeEffects=(()=>{
     }
     flush();
   }
+  function turnCell(angle){return ((Math.round(angle/tau*16)%16)+16)%16*32}
+  function poseExposure(c,sheet,z,now,angle,medium,fast){
+    if(!medium)return;
+    // Integrate older directions from the same turn clock as the live sprite.
+    // Stretch the hat and loose shirt pixels most; leave the planted foot readable.
+    const samples=fast>0?3:1;
+    for(let i=samples;i>=1;i--){
+      const past=.18+tau*ThornMime.spinTurns(z,now-i*(.017+.003*fast));
+      const offset=(Math.cos(past)-Math.cos(angle))*3.8,depth=(Math.sin(past)-Math.sin(angle))*.75;
+      const cell=turnCell(past);
+      c.save();c.globalAlpha*=i===1?.58*medium:(i===2?.39:.21)*fast;
+      for(const [y,h,drag] of [[2,10,.88],[12,8,1.2],[20,8,.40]]){
+        const shift=offset*drag,extra=(2.5*medium+9*fast)*drag;
+        const x=-12+shift-(offset<0?extra:0);
+        c.drawImage(sheet,cell+4,y,24,h,x,y-21+depth*drag,24+extra,h);
+      }
+      c.restore();
+    }
+  }
   function spinStrike(c,g,art,turnArt,still){
     const z=g.emotion,left=z.until-g.clock,turns=ThornMime.spinTurns(z,g.clock);
     const a=still?.30:.18+tau*turns;
     // Sample the weapon's real travel over a short exposure. Faster turns leave
     // a longer, layered streak; the 1m outer tip stays on the same strike plane.
     const sweep=still?0:tau*(turns-ThornMime.spinTurns(z,g.clock-.035));
-    const haste=clamp(((z.count??7)-7)/18);
+    const turnsPerSecond=sweep/(tau*.035);
+    const medium=ease((turnsPerSecond-4.4)/1.1),fast=ease((turnsPerSecond-7.6)/1.5);
     const contact=still?0:clamp(1-(g.clock-(z.lastContact??-1))/.13);
     const reach=33-4*(1-ease(left/.25)),grip=orbit(a,8),tip=orbit(a,reach);
     const opposite=orbit(a+2.48,6.6),body=a+.45,w=2.8*Math.sin(body),h=1.25*Math.cos(body);
@@ -316,17 +429,23 @@ const ThornMimeEffects=(()=>{
       if(!still){
         const power=ease(left/.20),span=Math.min(3.35,1.05+sweep+.45*contact)*power;
         if(span>.03){
-          crescent(c,a-.04,reach,span,5.2+2.6*contact,front,'#f4f4f4c2');
-          crescent(c,a-.22,reach-3,span*.74,1.65,front,'#828282a1');
-          crescent(c,a-.41,reach+1.6,span*.53,1.35,front,'#ffffffdd');
-          if(haste>0){
-            c.save();c.globalAlpha*=haste*power;
-            // Faint folds in the umbrella's wake share the tip's depth and timing.
-            for(let i=1;i<=2;i++){
-              const past=a-sweep*i*.42;
-              if((Math.sin(past)>=0)!==front)continue;
-              const root=orbit(past,14+i*2),end=orbit(past,reach-.8*i);
-              shape(c,[root,orbit(past-.11,19+i*2),end],i===1?'#eeeeee63':'#bfbfbf40');
+          crescent(c,a-.04,reach,span,3.5+1.9*medium+3.1*fast+2*contact,front,'#f4f4f4ce');
+          crescent(c,a-.32,reach+1.1,span*.46,1.15,front,'#ffffffcd');
+          if(medium>0){
+            c.save();c.globalAlpha*=medium*power;
+            crescent(c,a-.24,reach-3.4,span*.82,2.1+1.8*fast,front,'#9999');
+            const past=a-sweep*.57;
+            if((Math.sin(past)>=0)===front){
+              c.save();c.globalAlpha*=.22+.12*fast;furledUmbrella(c,orbit(past,8),orbit(past,reach));c.restore();
+            }
+            c.restore();
+          }
+          if(fast>0){
+            c.save();c.globalAlpha*=fast*power;
+            crescent(c,a-.8,reach+.7,span*.82,1.9,front,'#fafafad9');
+            const past=a-sweep*.95;
+            if((Math.sin(past)>=0)===front){
+              shape(c,[orbit(past,10),orbit(past-.32,20),orbit(past-.15,reach-1),orbit(past+.06,24)],'#eee8');
             }
             c.restore();
           }
@@ -340,15 +459,54 @@ const ThornMimeEffects=(()=>{
     }
     pass(false);
     if(turnArt?.complete&&turnArt.width===16*32){
-      const frame=((Math.round(a/tau*16)%16)+16)%16;
-      c.drawImage(turnArt,frame*32,0,32,32,-16,-21,32,32);
+      poseExposure(c,turnArt,z,g.clock,a,medium,fast);
+      c.drawImage(turnArt,turnCell(a),0,32,32,-16,-21,32,32);
     }else nativeBody(c,art,0,[0,0]);
     pass(true);
+  }
+  function spriteJoint(c,art,src,from,to,width){
+    const dx=to[0]-from[0],dy=to[1]-from[1];
+    c.save();c.translate(...from);c.rotate(Math.atan2(-dx,dy));
+    c.drawImage(art,...src,-width/2,0,width,Math.hypot(dx,dy)+.75);c.restore();
+  }
+  function braceWall(c,w,still,art){
+    const effort=clamp(w.effort),drive=still?.65:(1-Math.cos(w.travel*.17))*.5;
+    const load=effort*(.65+.35*drive);
+    c.scale(w.direction,1);
+    const hip=[-.5-1.3*load,1+2.5*load],tilt=.08+.45*load;
+    for(const [i,boot] of [[0,[-3-6*effort,7]],[1,[3+2*effort,7]]]){
+      const joint=[hip[0]+(i?1.7:-1.3),hip[1]];
+      const knee=[i?3+3*load:-3-2.3*load,4.4+(i?-1:1)*load];
+      spriteJoint(c,art,[i?16:11,20,3,4],joint,knee,3.4);
+      spriteJoint(c,art,[i?16:11,23,3,3],knee,boot,2.7);
+      c.drawImage(art,i?16:11,25,i?5:4,2,boot[0]-1,boot[1]-.5,i?5:4,2);
+    }
+    // Rotate the original hat, face and shirt together about the dropped hips.
+    // Both palms stay on the same mime plane throughout each weight transfer.
+    const palmX=10.5+.6*effort;
+    function press(i){
+      const arm=armCuts[i],px=arm.shoulder,py=-6;
+      const shoulder=[hip[0]+px*Math.cos(tilt)-py*Math.sin(tilt),hip[1]+px*Math.sin(tilt)+py*Math.cos(tilt)];
+      const hand=[palmX,i?-4:-10];
+      const elbow=[shoulder[0]+(hand[0]-shoulder[0])*(.32+load*.24),shoulder[1]+2.7-load*2.1+(i?1:-.8)];
+      spriteJoint(c,art,[arm.x,13,arm.w,4],shoulder,elbow,arm.w);
+      spriteJoint(c,art,[arm.x,16,arm.w,3],elbow,[hand[0]-1.5,hand[1]],2.7);
+      c.save();c.translate(...hand);
+      c.fillStyle=i?'#b9b9b9':'#969696';c.fillRect(-2,0,3,2);
+      c.fillStyle=i?'#fff':'#e5e5e5';c.fillRect(-1,-2,2,3);c.fillRect(0,-4,1.5,4);
+      c.fillRect(-2,-1,1,2);c.restore();
+    }
+    press(0);c.save();c.translate(...hip);c.rotate(tilt);nativeUpperBody(c,art,-14,-19);c.restore();press(1);
+    if(load>.5){
+      c.save();c.globalAlpha*=load*.48;
+      for(const y of [-10,-4])line(c,[[palmX+2,y-3],[palmX+2,y+.5]],'#eee',.85);
+      c.restore();
+    }
   }
   function perform(c,g,still,pose,art,turnArt){
     if(!art?.width||art.complete===false)return;
     const z=g.emotion,p=g.player,joy=z.kind==='joy';
-    const u=clamp((g.clock-z.start)/(z.ready-z.start)),t=Math.max(0,g.clock-z.ready);
+    const u=clamp((g.clock-z.start)/(z.ready-z.start));
     c.save();c.translate(Math.round(p.x),Math.round(p.y));
     if(joy){
       c.scale(z.facing||1,1);
@@ -372,21 +530,8 @@ const ThornMimeEffects=(()=>{
         const f=.2+.65*tug;
         line(c,[[first.x+(second.x-first.x)*(1-f),first.y+(second.y-first.y)*(1-f)],[second.x,second.y]],'#fafafa',2);
       }
-    }else{
-      const w=z.wall,moving=Math.min(1,Math.abs(w.velocity)/(ThornDungeon.TILE_WIDTH*.5));
-      const side=Math.sign(w.x-p.x)||w.direction,pushing=side===w.direction;
-      const phase=still?1:w.travel*.42,drive=(1-Math.cos(phase))*.5;
-      const lean=.75+(pushing?1:-1)*moving*(1.15+drive*1.8),bob=moving*(1.4-drive);
-      c.scale(side,1);
-      const shift=bodyShift(lean,bob);
-      nativeBody(c,art,pose,shift);
-      for(const [i,y] of [[0,-11],[1,-5]]){
-        const lift=moving*Math.pow(Math.max(0,Math.sin(phase+i*2.7)),4);
-        const at=wrist(armCuts[i],shift,9+moving*(pushing?2:-1)-lift*3,y-lift*2);
-        sleeve(c,art,armCuts[i],at);glove(c,at,true);
-      }
-    }
+    }else braceWall(c,z.wall,still,art);
     c.restore();
   }
-  return {stage,perform};
+  return {stage,perform,shatter};
 })();

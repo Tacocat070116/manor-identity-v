@@ -2,13 +2,13 @@
 const ThornMime=(()=>{
   const {TILE_WIDTH:meter,shuffled}=typeof module==='undefined'?ThornDungeon:require('./dungeon.js');
   const Shotgun=typeof module==='undefined'?ThornShotgun:require('./toy-shotgun.js');
-  const warmup=.75,duration=10,wallHalf=3,gapHalf=18,wallSpeed=.5*meter,epsilon=1e-8;
+  const warmup=.75,duration=10,wallHalf=3,gapHalf=18,wallSpeed=1.5*meter,epsilon=1e-8;
   const dustLife=.27;
   const titles={joy:'찬사받는 피날레',sorrow:'혹평받는 피날레'};
   const summary='데하가 감정 방출로 바뀝니다. 첫 공연은 기쁨과 슬픔이 각각 50% 확률로 발동합니다. 이후에는 직전과 다른 감정이 나올 확률이 70%입니다. 두 공연 모두 처음 0.75초 동안 준비 동작만 수행합니다. 공연은 준비 시간을 포함해 10초간 지속되며, 종료 후 기본 쿨타임 25초가 시작됩니다.';
   const sections=[
     ['기쁨 · '+titles.joy,'0.75초간 등 뒤에서 접은 우산을 꺼낸 뒤 9.25초간 몸을 회전시키며 우산으로 주변 적을 후려칩니다. 회전 중 이동 속도가 9% 증가하고 적과의 몸통 충돌 피해를 무시합니다. 3m 안의 적을 초당 1m씩 끌어당기며, 반경 1m 안의 적에게 공격력의 160% 피해를 7회 줍니다. 공격 속도로 타수가 늘수록 더 빠르게 회전하며, 최대 25회 타격합니다.'],
-    ['슬픔 · '+titles.sorrow,'방의 장애물이 금 간 석고상으로 바뀌고 무작위 위치에 5개가 더 생깁니다. 0.75초간 장갑을 낀 뒤 바로 옆에 방의 세로 길이만 한 단단한 석고벽을 세웁니다. 그 자리에 선 채 좌우 입력으로 벽을 초당 최대 0.5m씩 밀며, 아티스트와 같은 높이에는 적이 통과할 수 있는 구멍이 있습니다.'],
+    ['슬픔 · '+titles.sorrow,'방의 장애물이 금 간 석고상으로 바뀌고 무작위 위치에 5개가 더 생깁니다. 0.75초간 장갑을 낀 뒤 바로 옆에 방의 세로 길이만 한 단단한 석고벽을 세웁니다. 그 자리에 선 채 좌우 입력으로 벽을 초당 최대 1.5m씩 밀며, 아티스트와 같은 높이에는 적이 통과할 수 있는 구멍이 있습니다.'],
     ['금 간 석고상','벽에 밀린 적이 석고상에 부딪히면 석고상이 깨집니다. 충돌한 적은 1.25초간 기절하고 공격력의 110% + 초당 공격 횟수의 5배만큼 피해를 받습니다. 공연이 끝나면 방의 원래 지형이 돌아옵니다.']
   ];
   const relic={name:'부서진 가면',limit:1,description:[summary,...sections.map(([k,v])=>k+' · '+v)].join('\n')};
@@ -113,7 +113,7 @@ const ThornMime=(()=>{
   function formWall(g,z){
     const p=g.player;
     const side=p.x<240?-1:p.x>240?1:p.face||1;
-    z.wall={x:clamp(p.x+side*14,16,464),gap:p.y,travel:0,direction:side,velocity:0};
+    z.wall={x:clamp(p.x+side*14,16,464),gap:p.y,travel:0,direction:side,velocity:0,effort:0};
   }
   function outsideGap(e,w){return Math.abs(e.y-w.gap)+e.r>gapHalf}
   function pushWall(g,z,dt,input){
@@ -121,6 +121,9 @@ const ThornMime=(()=>{
     w.x=clamp(prev+clamp(input,-1,1)*wallSpeed*dt,16,464);
     const dx=w.x-prev,dir=Math.sign(dx);
     w.velocity=dt>0?dx/dt:0;
+    const effort=Math.abs(w.velocity)/wallSpeed;
+    if(dir&&dir!==w.direction)w.effort*=.3;
+    w.effort+=(effort-w.effort)*(1-Math.exp(-dt/(dir?.075:.10)));
     if(!dir)return;
     w.direction=dir;w.travel+=Math.abs(dx);
     const broken=new Set(),victims=[];
@@ -146,7 +149,12 @@ const ThornMime=(()=>{
     }
     if(!broken.size)return;
     g.beds=g.beds.filter(b=>!broken.has(b));g.nav=null;g.room.revision++;
-    for(const b of broken)g.burst(b.x+b.w/2,b.y+b.h/2,'#cecece',7);
+    for(const b of broken){
+      const base={x:b.x+b.w/2,y:b.y+b.h};
+      const fx=g.heroEffect('plasterBreak',base,base,.94);
+      fx.width=b.w;fx.direction=dir;
+      g.burst(base.x,base.y-b.h/2,'#cecece',7);
+    }
     const attacksPerSecond=g.inventory.toyShotgun?Shotgun.rate(g):1/g.attackInterval;
     const damage=g.attackPower*1.1+5*attacksPerSecond;
     for(const e of victims){e.mimeStunUntil=g.clock+1.25;g.damage(e,damage,false,0,'plaster')}
@@ -163,6 +171,6 @@ const ThornMime=(()=>{
     else{if(!z.wall)formWall(g,z);pushWall(g,z,elapsed,x)}
     if(g.clock+epsilon>=z.until)finish(g,z.until);
   }
-  return {relic,summary,sections,titles,gapHalf,wallHalf,dustLife,spinTurns,active,start,finish,tick,blockCrossing};
+  return {relic,summary,sections,titles,gapHalf,wallHalf,wallSpeed,dustLife,spinTurns,active,start,finish,tick,blockCrossing};
 })();
 if(typeof module!=='undefined')module.exports=ThornMime;
