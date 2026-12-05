@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
 
-const {Run, Grafts, Attack, Repair, Smith, Foes} = loadThornhouse(
-  '({Run: ThornGame.Run, Grafts: ThornGrafts, Attack: ThornAttacks, Repair: ThornRepair, Smith: ThornSmith, Foes: ThornFoes})'
+const {Run, Grafts, Attack, Repair, Smith, Foes, Court} = loadThornhouse(
+  '({Run: ThornGame.Run, Grafts: ThornGrafts, Attack: ThornAttacks, Repair: ThornRepair, Smith: ThornSmith, Foes: ThornFoes, Court: ThornCourt})'
 );
 
 function runWith(character, ...items) {
@@ -306,7 +306,7 @@ test('the mime controls the wall from a fixed point; its opening passes small en
   advanceMime(g,.01);near(g.emotion.wall.x,p.x-14);near(g.emotion.wall.gap,p.y);
   const start=p.x,startY=p.y,damage=g.attackPower*1.1+5/g.attackInterval;
   advanceMime(g,.74,{x:1,y:1});
-  near(g.emotion.wall.x,start-14+51*.74);
+  near(g.emotion.wall.x,start-14+68*.74);
   near(p.x,start);near(p.y,startY);assert.ok(pushed.x>210);near(through.x,191);near(through.hp,100);
   near(100-pushed.hp,damage);near(100-second.hp,damage);assert.ok(pushed.mimeStunUntil>g.clock+1);
   const breaks=()=>g.heroEffects.filter(fx=>fx.kind==='plasterBreak');
@@ -328,7 +328,7 @@ test('a bare wall breaks statues from either direction and each burst hits up to
     const make=dy=>{const e=g.spawn('bud',x,y+dy);e.r=3;e.hp=e.max=100;return e};
     const edge=make(25.5+3),outside=make(25.5+3+.01);
     const damage=g.attackPower*1.1+5/g.attackInterval;
-    advanceMime(g,.75);advanceMime(g,.48,{x:dir});
+    advanceMime(g,.75);advanceMime(g,.36,{x:dir});
     assert.equal(g.beds.length,1);near(edge.hp,100);
     advanceMime(g,.02,{x:dir});assert.equal(g.beds.length,0);
     const [fx]=g.heroEffects.filter(f=>f.kind==='plasterBreak');
@@ -387,11 +387,114 @@ test('both mime preparations stop player actions for exactly 0.75 seconds while 
 test('wall motion and scrape feedback follow actual clamped travel including rest and room boundaries',()=>{
   const g=performer(.9);g.dash();advanceMime(g,.75);
   const w=g.emotion.wall,x=w.x;
-  advanceMime(g,1,{x:4});near(w.x,x+51);near(w.velocity,51);near(w.travel,51);
-  advanceMime(g,.5,{x:-.5});near(w.x,x+38.25);near(w.velocity,-25.5);near(w.travel,63.75);
-  advanceMime(g,.2);near(w.velocity,0);near(w.travel,63.75);
-  w.x=464;advanceMime(g,.1,{x:1});near(w.velocity,0);near(w.travel,63.75);
+  advanceMime(g,1,{x:4});near(w.x,x+68);near(w.velocity,68);near(w.travel,68);
+  advanceMime(g,.5,{x:-.5});near(w.x,x+51);near(w.velocity,-34);near(w.travel,85);
+  advanceMime(g,.2);near(w.velocity,0);near(w.travel,85);
+  w.x=464;advanceMime(g,.1,{x:1});near(w.velocity,0);near(w.travel,85);
 });
+function wallArena(playerX=180){
+  const game=performer(.9);
+  game.player.x=playerX;
+  assert.ok(game.dash());
+  advanceMime(game,.75);
+  game.beds=[];
+  return game;
+}
+
+test('the full wall intercepts fast hostile shots before damage, bounce or splitting',()=>{
+  for(const direction of [-1,1])for(const input of [-1,0,1]){
+    const game=wallArena(direction===1?180:300);
+    const p=game.player,w=game.emotion.wall,hp=p.hp;
+    const options=[{}, {rail:true}, {curve:.9}, {bounces:2}, {forkAfter:.005}, {radius:8}];
+    for(const [i,opts] of options.entries()){
+      game.hostile.push({x:p.x-direction*30,y:p.y+(i%2?0:40),vx:direction*1000,vy:0,life:3,...opts});
+    }
+    game.step(.03,{x:input});
+    assert.equal(game.hostile.length,0);near(p.hp,hp);near(p.invul,0);
+    // Shots already on the artist's side can still hit.
+    game.hostile.push({x:p.x+direction*10,y:p.y,vx:-direction*300,vy:0,life:3});
+    game.step(.03);
+    near(p.hp,hp-1);
+    assert.ok(Math.abs(w.x-p.x)>6);
+  }
+});
+
+test('wall travel intercepts a stationary shot without catching a shot moving alongside it',()=>{
+  const g=wallArena(),w=g.emotion.wall;
+  const stationary={x:w.x+6,y:w.gap-60,vx:0,vy:0,life:3};
+  const moving={...stationary,vx:68};
+  g.hostile.push(stationary,moving);
+  g.step(.03,{x:1});
+  assert.equal(g.hostile.length,1);assert.equal(g.hostile[0],moving);
+  near(moving.x-w.x,6);
+});
+
+test('rushes stop at either face, including the passage, before contact or a new trail hit',()=>{
+  for(const action of ['dash','hook','trail','charge','drift','recoil'])for(const dir of [-1,1])for(const input of [0,dir,-dir]){
+    const g=wallArena(dir===1?180:300),w=g.emotion.wall,hp=g.player.hp;
+    const e=action==='charge'?g.spawn('boss',w.x,w.gap):g.spawn('mob',w.x,w.gap,Foes.species[6]);
+    const angle=dir===1?0:Math.PI;
+    Object.assign(e,{age:2,action,angle,fire:10,side:1,chargeAge:0,trailTick:0,x:w.x-dir*(e.r+3+.1)});
+    if(action==='drift'||action==='recoil'){e.slide=.6;e.slideAngle=angle}
+    else{e.charge=.6;e.dashAngle=angle}
+    g.step(.033,{x:input});
+    assert.ok(dir*(w.x-e.x)>=e.r+3-1e-8,action);
+    near(e.charge,0);near(e.slide||0,0);near(hp,g.player.hp);
+    assert.equal(g.hazards.length,0);
+  }
+});
+
+test('a wall next to the artist prevents attack hitboxes reaching through before impact',()=>{
+  const g=wallArena(),w=g.emotion.wall,p=g.player;
+  w.x=p.x-.5;
+  const e=g.spawn('mob',w.x-12,w.gap,Foes.species[1]);
+  Object.assign(e,{action:'dash',charge:.6,dashAngle:0,chargeAge:0,age:2,fire:10});
+  const shot={x:w.x-6.2,y:p.y,vx:1,vy:0,life:2};
+  g.hostile.push(shot);
+  g.step(.001);
+  assert.ok(e.charge>0);assert.equal(g.hostile.length,1);
+  near(p.hp,p.max);near(p.invul,0);
+});
+
+test('blocked hops and boss charges cannot leave their landing or lane damage behind the wall',()=>{
+  const hopGame=wallArena(),w=hopGame.emotion.wall,p=hopGame.player;
+  const hopper=hopGame.spawn('mob',w.x-35,w.gap,Foes.species[0]);
+  hopper.age=2;Foes.warning(hopGame,hopper,'hop');
+  advanceMime(hopGame,hopper.wind+.03);
+  assert.ok(hopper.x<=w.x-hopper.r-3);
+  assert.equal(hopGame.hazards.length,0);near(p.hp,p.max);
+
+  for(const name of ['분기 선로','반사 도약']){
+    const g=wallArena(),wall=g.emotion.wall;
+    const boss=g.spawn('mid',wall.x-42,wall.gap,Foes.champions[3]);
+    const identity=Array.from({length:10},(_,i)=>Court.identity('mid',i,0)).find(c=>c.moves.some(([n])=>n===name));
+    assert.ok(identity);
+    boss.court=identity;boss.profile=identity.profile;boss.age=2;
+    Court.startCast(g,boss,identity.moves.find(([n])=>n===name));
+    const tied=g.hazards.find(h=>h.glide);
+    assert.ok(tied);
+    advanceMime(g,1.42);
+    assert.ok(tied.glide.blocked,name);assert.ok(boss.x<=wall.x-boss.r-3);
+    near(g.player.hp,g.player.max);
+    // Independent floor attacks still resolve behind the wall.
+    g.hazards.push({x:g.player.x,y:g.player.y,r:8,wait:0,live:.1});
+    g.step(.01);near(g.player.hp,g.player.max-1);
+  }
+});
+
+test('hostile shots can hit during preparation and after the wall expires',()=>{
+  const g=performer(.9),p=g.player;
+  g.dash();
+  function fireThrough(){
+    g.hostile.push({x:p.x+29,y:p.y,vx:-900,vy:0,life:2});
+    g.step(.032);
+  }
+  fireThrough();near(p.hp,p.max-1);
+  advanceMime(g,10);
+  assert.equal(g.emotion,null);
+  fireThrough();near(p.hp,p.max-2);
+});
+
 test('emotion preparation disengages a held water stream or straw even when aim stays held',()=>{
   for(const weapon of ['field01','atk06']){
     const g=runWith('mime','brokenMask',weapon),p=g.player;

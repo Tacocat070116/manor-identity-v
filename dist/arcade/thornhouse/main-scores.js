@@ -122,9 +122,9 @@ const ThornMainScores=(()=>{
         const tx=a.turn>0?356:124,ty=clamp(a.py,82,218),middle=240;
         a.glide(middle,ty,.78,.45);
         a.stroke(141,29,middle,ty,7,1.26,.25);
-        a.glide(tx,ty,1.55,.51);
+        const cross=a.glide(tx,ty,1.55,.51);
         a.stroke(338,29,tx,ty,8,2.09,.35);
-        a.stroke(middle,ty,tx,ty,10,2.12,.35);
+        a.stroke(middle,ty,tx,ty,10,2.12,.35,cross);
         if(a.angry){a.glide(tx,ty<150?215:85,2.69,.47);a.disc(tx,ty,24,2.72,.4)}
       }],
       ['매듭 바꿔치기',a=>{
@@ -192,10 +192,10 @@ const ThornMainScores=(()=>{
       ['잿불 끌기',a=>{
         const tx=clamp(a.px,71,409),ty=clamp(a.py,67,233);
         const theta=bearing(a.x,a.y,tx,ty);
-        a.glide(tx,ty,.93,.82);
+        const rush=a.glide(tx,ty,.93,.82);
         for(let i=0;i<=4;i++){
           const k=i/4,x=a.x+(tx-a.x)*k,y=a.y+(ty-a.y)*k;
-          a.disc(x,y,14,1.1+i*.25,.64);
+          a.disc(x,y,14,1.1+i*.25,.64,rush);
           if(a.angry&&i%2===0)a.shot(x,y,theta+(i===2?-1:1)*a.turn*pi/2,86,2.33+i*.16,{life:1.38});
         }
       }]
@@ -245,11 +245,11 @@ const ThornMainScores=(()=>{
         const x=clamp(a.px,113,367),y=clamp(a.py,88,212);
         const first=[x-59*a.turn,y-31],second=[x+48*a.turn,y+26];
         a.ring(...first,28,9,.84,.29);
-        a.glide(...first,1.08,.38);
-        a.disc(...first,15,1.48,.23);
-        a.glide(...second,1.81,.49);
-        a.ring(...second,36,11,2.30,.34);
-        if(a.angry){a.glide(x,y,2.86,.35);a.disc(x,y,19,3.24,.27)}
+        const hop=a.glide(...first,1.08,.38);
+        a.disc(...first,15,1.48,.23,hop);
+        const leap=a.glide(...second,1.81,.49);
+        a.ring(...second,36,11,2.30,.34,leap);
+        if(a.angry){const last=a.glide(x,y,2.86,.35);a.disc(x,y,19,3.24,.27,last)}
       }],
       ['차고 기우는 달',a=>{
         const cx=clamp(a.px,97,383),cy=clamp(a.py,95,205);
@@ -274,8 +274,8 @@ const ThornMainScores=(()=>{
         const crossing=clamp(a.px,110,370),railY=clamp(a.py,102,198);
         a.stroke(crossing-67,railY-40,crossing-14,railY-40,8,.94,1.21);
         a.stroke(crossing+14,railY+40,crossing+67,railY+40,8,.94,1.21);
-        a.stroke(28,railY,452,railY,22,1.72,.44);
-        a.glide(a.turn>0?407:73,railY,1.72,.75);
+        const rush=a.glide(a.turn>0?407:73,railY,1.72,.75);
+        a.stroke(28,railY,452,railY,22,1.72,.44,rush);
         if(a.angry)a.stroke(28,railY+(railY<150?29:-29),452,railY+(railY<150?29:-29),14,2.75,.34);
       }],
       ['끊어진 객차',a=>{

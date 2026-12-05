@@ -129,7 +129,7 @@ test('fixed weapons and the latest character mechanisms keep essential choice re
   assert.match(dovlin.summary,/일반 3.*봉오리 1.*미니 6.*중간 10.*보스 20개/);
   assert.match(dovlin.summary,/직격 0.*3초 화상/);
   const mask=tips.reward(g,'brokenMask');
-  assert.match(mask.summary,/1.5m\/초/);assert.match(mask.summary,/0.75m.*1.25초 기절/);
+  assert.match(mask.summary,/2m\/초/);assert.match(mask.summary,/투사체와 돌진은 통로에서도 차단/);assert.match(mask.summary,/0.75m.*1.25초 기절/);
   g.inventory={toolbox:1};
   const faucet=tips.reward(g,'field01');
   assert.match(faucet.summary,/정면.*75%/);

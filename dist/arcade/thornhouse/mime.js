@@ -2,15 +2,16 @@
 const ThornMime=(()=>{
   const {TILE_WIDTH:meter,shuffled}=typeof module==='undefined'?ThornDungeon:require('./dungeon.js');
   const {inRange}=typeof module==='undefined'?ThornRanges:require('./attack-ranges.js');
+  const Paths=typeof module==='undefined'?ThornPaths:require('./attack-paths.js');
   const Shotgun=typeof module==='undefined'?ThornShotgun:require('./toy-shotgun.js');
-  const warmup=.75,duration=10,wallHalf=3,gapHalf=18,wallSpeed=1.5*meter,epsilon=1e-8;
+  const warmup=.75,duration=10,wallHalf=3,gapHalf=18,wallSpeed=2*meter,epsilon=1e-8;
   const wallTop=14,wallBottom=288;
   const dustLife=.27,shardRadius=.75*meter;
   const titles={joy:'찬사받는 피날레',sorrow:'혹평받는 피날레'};
   const summary='데하가 감정 방출로 바뀝니다. 첫 공연은 기쁨과 슬픔이 각각 50% 확률로 발동합니다. 이후에는 직전과 다른 감정이 나올 확률이 70%입니다. 두 공연 모두 처음 0.75초 동안 준비 동작만 수행합니다. 공연은 준비 시간을 포함해 10초간 지속되며, 종료 후 기본 쿨타임 25초가 시작됩니다.';
   const sections=[
     ['기쁨 · '+titles.joy,'0.75초간 등 뒤에서 접은 우산을 꺼낸 뒤 9.25초간 몸을 회전시키며 우산으로 주변 적을 후려칩니다. 회전 중 이동 속도가 9% 증가하고 적과의 몸통 충돌 피해를 무시합니다. 3m 안의 적을 초당 1m씩 끌어당기며, 반경 1m 안의 적에게 공격력의 160% 피해를 7회 줍니다. 공격 속도로 타수가 늘수록 더 빠르게 회전하며, 최대 25회 타격합니다.'],
-    ['슬픔 · '+titles.sorrow,'방의 장애물이 금 간 석고상으로 바뀌고 무작위 위치에 5개가 더 생깁니다. 0.75초간 장갑을 낀 뒤 바로 옆에 방의 세로 길이만 한 단단한 석고벽을 세웁니다. 그 자리에 선 채 좌우 입력으로 벽을 초당 최대 1.5m씩 밀며, 아티스트와 같은 높이에는 적이 통과할 수 있는 구멍이 있습니다.'],
+    ['슬픔 · '+titles.sorrow,'방의 장애물이 금 간 석고상으로 바뀌고 무작위 위치에 5개가 더 생깁니다. 0.75초간 장갑을 낀 뒤 바로 옆에 방의 세로 길이만 한 단단한 석고벽을 세웁니다. 그 자리에 선 채 좌우 입력으로 벽을 초당 최대 '+wallSpeed/meter+'m씩 밉니다. 작은 적은 아티스트와 같은 높이의 통로로 걸어올 수 있습니다. 적의 투사체와 돌진은 통로를 포함해 벽 전체에서 막힙니다.'],
     ['금 간 석고상','석고벽이나 벽에 밀린 적이 닿으면 석고상이 깨집니다. 부딪힌 적과 석고상 중심 반경 0.75m 안의 적은 1.25초간 기절하고 공격력의 110% + 초당 공격 횟수의 5배만큼 피해를 받습니다. 같은 석고상에는 한 번만 피해를 받습니다. 공연이 끝나면 방의 원래 지형이 돌아옵니다.']
   ];
   const relic={name:'부서진 가면',limit:1,description:[summary,...sections.map(([k,v])=>k+' · '+v)].join('\n')};
@@ -115,15 +116,65 @@ const ThornMime=(()=>{
   function formWall(g,z){
     const p=g.player;
     const side=p.x<240?-1:p.x>240?1:p.face||1;
-    z.wall={x:clamp(p.x+side*14,16,464),gap:p.y,travel:0,direction:side,velocity:0,effort:0};
+    z.wall={x:clamp(p.x+side*14,16,464),gap:p.y,rushing:new Set(),travel:0,direction:side,velocity:0,effort:0};
   }
   function outsideGap(e,w){return Math.abs(e.y-w.gap)+e.r>gapHalf}
+  // Attacks meet the full-height wall, including the passage used by walking enemies.
+  function wallEntry(w,oldX,newX,r,fromWallX=w.x){
+    const start=oldX-fromWallX,end=newX-w.x,pad=wallHalf+r;
+    if(Math.abs(start)<=pad)return 0;
+    const side=Math.sign(start);
+    return side*end>pad?null:(start-side*pad)/(start-end);
+  }
+  function interceptProjectile(g,b,x,y){
+    const w=g.emotion?.wall;
+    if(!w)return false;
+    const fromWallX=w.inFlight?.has(b)?w.previousX:w.x;
+    const t=wallEntry(w,x,b.x,b.radius??2,fromWallX);
+    if(t===null)return false;
+    // A shot can reach the artist before a wall positioned behind them.
+    const player=g.player;
+    if((x-fromWallX)*(player.x-fromWallX)>0&&Math.hypot(b.x-player.x,b.y-player.y)<4+(b.radius??3.5)){
+      const body=Paths.circleEntry({x,y,tx:b.x,ty:b.y},player.x,player.y,4+(b.radius??3.5));
+      if(body!==null&&body<t){
+        const beforeWall=(body+t)/2;
+        b.x=x+(b.x-x)*beforeWall;b.y=y+(b.y-y)*beforeWall;
+        return false;
+      }
+    }
+    b.x=x+(b.x-x)*t;b.y=y+(b.y-y)*t;b.life=0;
+    return true;
+  }
+  function cancelRush(w,e){
+    e.charge=0;e.slide=0;
+    if(e.cast?.motion){
+      e.cast.motion.glide.blocked=true;
+      e.cast.motion=null;
+    }
+    w.rushing.add(e);
+  }
+  function stopRush(g,e,x,y){
+    const w=g.emotion?.wall;
+    if(!w)return false;
+    w.rushing.add(e);
+    const side=Math.sign(x-w.x)||Math.sign(x-e.x)||1;
+    const approach=(e.x-x)*side;
+    if(approach>0||(approach===0&&(e.y===y||Math.abs(x-w.x)>=wallHalf+e.r)))return false;
+    const t=wallEntry(w,x,e.x,e.r);
+    if(t===null)return false;
+    e.x=clamp(w.x+side*(wallHalf+e.r),16+e.r,464-e.r);
+    e.y=y+(e.y-y)*t;
+    cancelRush(w,e);
+    return true;
+  }
   function pushEnemies(g,w,prev,dir,broken,contacts){
     for(const e of g.enemies){
-      if(e.hp<=0||!outsideGap(e,w))continue;
+      const rushing=e.charge>0||e.slide>0||e.cast?.motion;
+      if(e.hp<=0||(!rushing&&!outsideGap(e,w)))continue;
       const pad=wallHalf+e.r;
       if(dir*(e.x-prev)<-epsilon||dir*(e.x-w.x)>pad)continue;
       const to=clamp(w.x+dir*pad,16+e.r,464-e.r);
+      if(rushing)cancelRush(w,e);
       if((to-e.x)*dir<=0)continue;
       // The swept enemy circle can hit only the first statue in its path.
       let first=null,best=Infinity;
@@ -145,6 +196,9 @@ const ThornMime=(()=>{
     const w=z.wall,prev=w.x;
     w.x=clamp(prev+clamp(input,-1,1)*wallSpeed*dt,16,464);
     const dx=w.x-prev,dir=Math.sign(dx);
+    w.previousX=prev;
+    w.inFlight=dir&&g.hostile.length?new Set(g.hostile):null;
+    w.rushing.clear();
     w.velocity=dt>0?dx/dt:0;
     const effort=Math.abs(w.velocity)/wallSpeed;
     if(dir&&dir!==w.direction)w.effort*=.3;
@@ -194,6 +248,6 @@ const ThornMime=(()=>{
     }
     if(g.clock+epsilon>=z.until)finish(g,z.until);
   }
-  return {relic,summary,sections,titles,gapHalf,wallHalf,wallTop,wallBottom,wallSpeed,dustLife,spinTurns,active,start,finish,tick,blockCrossing};
+  return {relic,summary,sections,titles,gapHalf,wallHalf,wallTop,wallBottom,wallSpeed,dustLife,spinTurns,active,start,finish,tick,blockCrossing,stopRush,interceptProjectile};
 })();
 if(typeof module!=='undefined')module.exports=ThornMime;

@@ -1,5 +1,6 @@
 'use strict';
 const ThornFoes=(()=>{
+  const Mime=typeof module==='undefined'?ThornMime:require('./mime.js');
   const Tactics=typeof module==='undefined'?ThornTactics:require('./tactics.js');
   // Each row owns its silhouette, movement, toughness, and three-action repertoire.
   // Enemy art uses row-major order in the 9 × 6 creature sheet.
@@ -66,7 +67,9 @@ const ThornFoes=(()=>{
       const count=e.action==='flare'?(elite?4:3):1;
       for(let i=0;i<count;i++){
         const x=clamp(center.x+(i?Math.cos(e.angle+i*2)*30:0),22,458),y=clamp(center.y+(i?Math.sin(e.angle+i*2)*30:0),29,275);
-        game.hazards.push({owner:e.id,x,y,r:elite?18:13,delay:i*.23,wait:e.wind+(e.action==='mine'?.45:0),live:e.action==='mine'?1.45:.29});
+        const hazard={owner:e.id,x,y,r:elite?18:13,delay:i*.23,wait:e.wind+(e.action==='mine'?.45:0),live:e.action==='mine'?1.45:.29};
+        if(e.action==='hop')e.landing=hazard;
+        game.hazards.push(hazard);
       }
     }
   }
@@ -82,7 +85,13 @@ const ThornFoes=(()=>{
       case 'hop':{
         // Move along the warned route, stopping at the first solid obstacle.
         const len=d(e,e.target)*game.moveRate(e),steps=Math.ceil(len/4);
-        for(let i=0;i<steps;i++)game.move(e,Math.cos(a)*len/steps,Math.sin(a)*len/steps,e.r);
+        for(let i=0;i<steps;i++){
+          if(game.moveRush(e,Math.cos(a)*len/steps,Math.sin(a)*len/steps)){
+            game.hazards=game.hazards.filter(h=>h!==e.landing);
+            break;
+          }
+        }
+        e.landing=null;
         break;
       }
       case 'mine':case 'mortar':case 'flare':break;
@@ -126,10 +135,10 @@ const ThornFoes=(()=>{
       e.charge-=dt;e.chargeAge+=dt;
       if(e.action==='hook')e.dashAngle+=e.side*2.7*dt;
       const old={x:e.x,y:e.y},speed=game.enemySpeed(e,(e.profile.rank==='mob'?166:e.type==='mid'?254:242)+game.floor*7);
-      game.move(e,Math.cos(e.dashAngle)*speed*dt,Math.sin(e.dashAngle)*speed*dt,e.r);
+      if(game.moveRush(e,Math.cos(e.dashAngle)*speed*dt,Math.sin(e.dashAngle)*speed*dt))return;
       if(d(old,e)<.1)e.charge=0;
       if(e.action==='trail'&&(e.trailTick-=dt)<=0){e.trailTick=.18;game.hazards.push({owner:e.id,x:e.x,y:e.y,r:9,wait:Tactics.windup(.42),live:.7})}
-    }else if(e.slide>0){e.slide-=dt;const travel=game.enemySpeed(e,88)*dt;game.move(e,Math.cos(e.slideAngle)*travel,Math.sin(e.slideAngle)*travel,e.r)}
+    }else if(e.slide>0){e.slide-=dt;const travel=game.enemySpeed(e,88)*dt;game.moveRush(e,Math.cos(e.slideAngle)*travel,Math.sin(e.slideAngle)*travel)}
     else if(e.aftershot){
       const follow=e.aftershot;
       if((follow.wait-=dt)<=0){
@@ -165,6 +174,8 @@ const ThornFoes=(()=>{
     const x=b.x,y=b.y;
     if(b.curve){const a=Math.atan2(b.vy,b.vx)+b.curve*dt,s=Math.hypot(b.vx,b.vy);b.vx=Math.cos(a)*s;b.vy=Math.sin(a)*s}
     b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
+    const w=game.emotion?.wall;
+    if(w&&Mime.interceptProjectile(game,b,x,y))return;
     if(b.forkAfter&&((b.forkAfter-=dt)<=0)){
       const a=Math.atan2(b.vy,b.vx),s=Math.hypot(b.vx,b.vy);
       for(const sign of [-1,1])bolt(game,b,a+sign*.28,s,{owner:b.owner});b.life=0;return;
@@ -177,7 +188,9 @@ const ThornFoes=(()=>{
         if(wallY||(prop&&!overlaps(b.x,y,b.radius??2,prop)))b.vy=-b.vy;
         b.x=x;b.y=y;b.bounces--;
       }else b.life=0;
-    }else if(d(b,game.player)<4+(b.radius??3.5)){game.hurt('projectile',b);b.life=0}
+    }else if(d(b,game.player)<4+(b.radius??3.5)&&(!w||(b.x-w.x)*(game.player.x-w.x)>0)){
+      game.hurt('projectile',b);b.life=0;
+    }
   }
   return {species,champions,bud,labels,rays,step,warning,release,projectile};
 })();

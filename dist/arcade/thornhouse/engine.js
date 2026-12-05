@@ -303,6 +303,11 @@ const ThornGame=(()=>{
       if(!this.beds.some(b=>overlaps(x,body.y,r,b)))body.x=x;
       if(!this.beds.some(b=>overlaps(body.x,y,r,b)))body.y=y;
     }
+    moveRush(e,dx,dy){
+      const x=e.x,y=e.y;
+      this.move(e,dx,dy,e.r);
+      return Mime.stopRush(this,e,x,y);
+    }
     attackRange(lead='seed',meleeReach=null){return Ranges.profile(lead,meleeReach)}
     basicRangeKey(sequence,bag=this.inventory){
       const slots=bag===this.inventory?this.fieldSlots:Field.keys(bag);
@@ -377,6 +382,10 @@ const ThornGame=(()=>{
       return !!best;
     }
     hazardTouches(h,p,pad=4){
+      if(h.glide){
+        const w=this.emotion?.wall;
+        if(h.glide.blocked||(w&&(h.glide.sourceX-w.x)*(p.x-w.x)<=0))return false;
+      }
       if(h.design)return Court.touches(h,p,pad);
       return h.shape==='lane'?overlaps(p.x,p.y,pad,h):distance(h,p)<h.r+pad;
     }
@@ -388,6 +397,8 @@ const ThornGame=(()=>{
         this.selfBlastReady=source.at+.6;kind='hazard';
       }
       if(this.repair||p.invul>0||(kind==='contact'&&Mime.active(this,'joy')))return;
+      const w=this.emotion?.wall;
+      if(kind==='contact'&&w?.rushing.has(source)&&(source.x-w.x)*(p.x-w.x)<=0)return;
       const angle=incomingAngle(p,kind,source);
       const absorbed=p.wardUntil>this.clock?p.ward:0;
       let loss=Math.max(0,amount-absorbed);
@@ -556,6 +567,7 @@ const ThornGame=(()=>{
         e.charge-=dt;const x=e.x,y=e.y;
         const travel=this.enemySpeed(e,260+this.floor*16)*dt;
         e.x=cap(x+Math.cos(e.angle)*travel,e.r+7,W-e.r-7);e.y=cap(y+Math.sin(e.angle)*travel,e.r+12,H-e.r-9);
+        if(Mime.stopRush(this,e,x,y))return;
         const hit=this.beds.find(b=>overlaps(e.x,e.y,e.r,b));
         if(hit){this.breakProp(hit,10);e.x=x;e.y=y;e.charge=0}
       }else if(e.echo>0){
