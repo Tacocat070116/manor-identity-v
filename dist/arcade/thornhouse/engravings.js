@@ -4,9 +4,9 @@ const ThornEngravings=(()=>{
   const cost=100;
   const catalog={
     engravedDovlin:{
-      base:'dovlin',name:'수상한 도블린 (각인)',speedBonus:10,extraPercent:30,extraDelay:.4,shockMeters:7,shockBonus:20,
-      burnIncrease:30,burnMax:400,blastMeters:1.2,coinMin:2,coinMax:5,
-      describe(){return `병 투사체 속도 +${this.speedBonus}%. 기본 병을 던지고 ${this.extraDelay}초 후에 무작위 병 1개를 더 던져 기본 병 피해의 ${this.extraPercent}%를 줍니다. 감전은 ${this.shockMeters}m 내 다른 적마다 +${this.shockBonus}%p, 화상은 0.7초마다 +${this.burnIncrease}%p씩 최대 ${this.burnMax}%까지 증가합니다. 폭발 반경은 ${this.blastMeters}m이며, 유효한 폭발 피해마다 26% 확률로 ${this.coinMin}~${this.coinMax}코인을 생성합니다.`}
+      base:'dovlin',name:'수상한 도블린 (각인)',speedBonus:10,extraPercent:30,extraDelay:.4,shockMeters:7,shockBonus:12,
+      burnIncrease:20,burnMax:300,blastMeters:1.2,coinMin:1,coinMax:3,
+      describe(){return `병 투사체 속도 +${this.speedBonus}%. 기본 병을 던지고 ${this.extraDelay}초 후에 무작위 병 1개를 더 던져 해당 병 피해의 ${this.extraPercent}%를 줍니다. 감전은 ${this.shockMeters}m 내 다른 적마다 +${this.shockBonus}%p, 화상은 0.7초마다 +${this.burnIncrease}%p씩 최대 ${this.burnMax}%까지 증가합니다. 폭발 반경은 ${this.blastMeters}m이며, 기본 황홀해의 코인 보상이 ${this.coinMin}~${this.coinMax}개로 늘어납니다. 추가 황홀해는 피해와 취기만 줍니다.`}
     },
     immortalHood:{
       base:'hood',name:'불멸자의 두건',recovery:4,bombardment:10,count:34,precision:21,burnPercent:7,

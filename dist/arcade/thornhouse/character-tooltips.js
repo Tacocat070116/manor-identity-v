@@ -92,12 +92,12 @@ const ThornCharacterTooltips=(()=>{
   }
   function dovlin(preview){
     const rules=Dovlin.profile(preview);
-    const caps=Dovlin.coinCaps;
-    return {role:'군중전·강적 지속 공략',summary:[
-      '기존 공격 유물 교체·이후 공격 유물 보상 제외. 장애물 너머 투척, '+band(Ranges.profile('dovlin'))+'. 초당 '+Dovlin.rate+'회 고정(공속 미적용). '+Dovlin.modes.map(mode=>Dovlin.names[mode]).join('→')+' 교체 시 '+Dovlin.swapTime+'초간 행동 정지.'+(rules.extraPercent?' 병 비행 속도 +10%. 기본 병 투척 '+rules.extraDelay+'초 후 무작위 병 1개 추가(해당 병 피해의 30%).':''),
-      Dovlin.names.shock+'(분산 적): 직격 공격력 80% + 3초 감전. 0.9초마다 총 30% + '+rules.shockMeters+'m 내 다른 적 1기당 '+rules.shockBonus+'%p를 대상들과 균등 분배. 병별 중첩·중심 적 사망 시 종료.',
-      Dovlin.names.fire+'(지속 화력): 직격 0, '+Dovlin.burnDuration+'초 화상. 초당 공격력 120%에서 0.7초마다 +'+rules.burnIncrease+'%p, 최대 '+rules.burnMax+'%. 재명중 시 단계 유지·시간 갱신(중첩 불가), 술을 바꿔도 유지.',
-      Dovlin.names.blast+'(밀집·수급): 착지 0.35~0.65초 뒤 반경 '+rules.blastMeters+'m에 공격력 90%. 유효 폭발 피해마다 26%로 '+rules.coinMin+'~'+rules.coinMax+'코인. 적별 상한: 일반 '+caps.mob+'·봉오리 '+caps.bud+'·미니 '+caps.mini+'·중간 '+caps.mid+'·층/최종 보스 '+caps.boss+'개. 취기 2초는 표식만 부여.'
+    const {damagePercent,coinChance,coinCaps:caps,roomCoinCaps:roomCaps}=Dovlin;
+    return {role:rules.extraPercent?'광역 공격·추가 투척':'엄폐 너머 공격·지속전',summary:[
+      '기존 공격 유물 교체·이후 공격 유물 보상 제외. 장애물 너머 투척, '+band(Ranges.profile('dovlin'))+'. 초당 '+Dovlin.rate+'회 고정(공속 미적용), 투척 무료. '+Dovlin.modes.map(mode=>Dovlin.names[mode]).join('→')+' 교체 시 '+Dovlin.swapTime+'초간 행동 정지.'+(rules.extraPercent?' 병 비행 속도 +10%. 기본 병 투척 '+rules.extraDelay+'초 후 무작위 병 1개 추가(해당 병 피해의 30%).':''),
+      Dovlin.names.shock+'(분산 적): 직격 공격력 '+damagePercent.direct+'% + 3초 감전. 0.9초마다 총 '+damagePercent.shock+'% + '+rules.shockMeters+'m 내 다른 적 1기당 '+rules.shockBonus+'%p를 대상들과 균등 분배. 병별 중첩·중심 적 사망 시 종료.',
+      Dovlin.names.fire+'(지속 화력): 직격 0, '+Dovlin.burnDuration+'초 화상. 초당 공격력 '+damagePercent.fire+'%에서 0.7초마다 +'+rules.burnIncrease+'%p, 최대 '+rules.burnMax+'%. 재명중 시 단계 유지·시간 갱신(중첩 불가), 술을 바꿔도 유지.',
+      Dovlin.names.blast+'(밀집·수급): 착지 0.35~0.65초 뒤 반경 '+rules.blastMeters+'m에 공격력 '+damagePercent.blast+'%. 기본 폭발로 피해를 준 적마다 '+coinChance+'%로 '+rules.coinMin+'~'+rules.coinMax+'코인. 적별 상한: 일반 '+caps.mob+'·봉오리 '+caps.bud+'·미니 '+caps.mini+'·중간 '+caps.mid+'·층/최종 보스 '+caps.boss+'개. 방 전체 한도: 일반·미니 '+roomCaps.normal+'·중간 '+roomCaps.mid+'·층/최종 보스 '+roomCaps.boss+'개. 취기 2초.'+(rules.extraPercent?' 추가 폭발은 피해와 취기만 부여.':'')
     ].join('\n'),sections:[['수상한 도블린',Dovlin.summary],...copy(Dovlin.details(rules))]};
   }
   function summarize(game,id,bag=game.inventory,ranks=game.smithRanks){
