@@ -52,7 +52,7 @@ const ThornSmith=(()=>{
     if(g.phase!=='smith'||!near(g))return false;
     const q=magazineOffer(g,color);
     if(!q||q.blocked)return false;
-    g.coins-=q.cost;g.shotgunColor=color;return true;
+    g.coins-=q.cost;Shotgun.setMagazine(g,color);return true;
   }
   function engravingOffer(g){
     const base=Survivors.roster[g.character].exclusive,id=Engravings.byBase[base];

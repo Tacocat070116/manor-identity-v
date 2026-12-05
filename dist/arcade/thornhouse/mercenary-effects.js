@@ -1,6 +1,6 @@
 'use strict';
 const ThornMercenaryEffects=(()=>{
-  const {W,H}=ThornGame,{lead,duration,radius,afterglow}=ThornMercenary;
+  const {W,H}=ThornGame,{lead,radius,afterglow}=ThornMercenary;
   const tau=Math.PI*2,clamp=n=>Math.max(0,Math.min(1,n));
   const wrap=(n,span)=>n-Math.floor(n/span)*span;
   function box(c,x,y,w,h,color){
@@ -37,7 +37,7 @@ const ThornMercenaryEffects=(()=>{
     const layers=[[],[]];
     for(const [layer,drops] of layers.entries()){
       // Pre-fill the sky. Each streak enters above the frame and follows its own path to the bottom.
-      for(let start=-3.5;start<duration;start+=(.2+1.6*random())/16){
+      for(let start=-3.5;start<raid.duration;start+=(.2+1.6*random())/16){
         const speed=(layer?157:118)*(.85+.35*random());
         const slope=.16+.16*random(),length=(layer?6:4)+3*random();
         const travel=H+length,x=random()*(W+travel*slope);
@@ -47,7 +47,7 @@ const ThornMercenaryEffects=(()=>{
     rainByRaid.set(raid,layers);return layers;
   }
   function weather(c,g,t,still){
-    c.globalAlpha=weatherOpacity(t);
+    c.globalAlpha=weatherOpacity(t,g.airRaid.duration);
     const time=still?0:t;
     // Wind-driven banks have wide, sparse silhouettes; never accumulate canvas particles.
     for(let i=0;i<8;i++){
@@ -67,12 +67,12 @@ const ThornMercenaryEffects=(()=>{
     }
   }
   function flyoverX(raid,age){
-    const pass=clamp((age-.18)/(duration-.4));
+    const pass=clamp((age-.18)/(raid.duration-.4));
     return raid.right+75-(raid.right-raid.left+150)*pass;
   }
   function corridor(c,raid,age,still){
     const {left,right,top,bottom}=raid,width=right-left,height=bottom-top;
-    const fade=clamp((duration-age)/.45);
+    const fade=clamp((raid.duration-age)/.45);
     c.globalAlpha=fade;
     const wash=c.createLinearGradient(0,top,0,bottom);
     wash.addColorStop(0,'#dc553e38');wash.addColorStop(.5,'#eb74281c');wash.addColorStop(1,'#f071433b');
@@ -85,20 +85,20 @@ const ThornMercenaryEffects=(()=>{
     if(!raid&&!g.airFlashes.length)return;
     c.save();
     if(raid){
-      const age=g.clock-raid.start;c.globalAlpha=weatherOpacity(age);
+      const age=g.clock-raid.start;c.globalAlpha=weatherOpacity(age,raid.duration);
       box(c,0,0,W,H,'#17253452');corridor(c,raid,age,still);
     }
     explosions(c,g);c.restore();
   }
-  function weatherOpacity(age){return clamp(Math.min(.28+age*2,(duration-age)*3+.08))}
+  function weatherOpacity(age,duration){return clamp(Math.min(.28+age*2,(duration-age)*3+.08))}
   function flyover(c,g,still){
     const raid=g.airRaid;if(!raid)return;
     const age=g.clock-raid.start;
     c.save();
     if(atlas.naturalWidth){
-      const x=flyoverX(raid,age),y=raid.y+5-10*clamp(age/duration);
+      const x=flyoverX(raid,age),y=raid.y+5-10*clamp(age/raid.duration);
       // Shade the terrain and bodies together. The overlay blend preserves emissive firelight.
-      c.globalCompositeOperation='overlay';c.globalAlpha=(still?.57:.65)*clamp((duration-age)/.45);
+      c.globalCompositeOperation='overlay';c.globalAlpha=(still?.57:.65)*clamp((raid.duration-age)/.45);
       c.drawImage(atlas,0,144,139,105,Math.round(x-69),Math.round(y-52),139,105);
       c.globalCompositeOperation='source-over';
     }

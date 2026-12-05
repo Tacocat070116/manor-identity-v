@@ -241,7 +241,7 @@ const ThornGrafts=(()=>{
     const toEdge=Math.sqrt(along*along+Math.max(0,inside))-along;
     return Math.min(requested,b.remaining,toEdge);
   }
-  function boltBarrier(g,line){
+  function boltBarrier(g,line,padding){
     const {x,y,tx,ty}=line,dx=tx-x,dy=ty-y;
     let first=null;
     function keep(u,horizontal,vertical,prop=null){
@@ -252,13 +252,13 @@ const ThornGrafts=(()=>{
     if(tx<15||tx>465)keep(((tx<15?15:465)-x)/dx,true,false);
     if(ty<22||ty>283)keep(((ty<22?22:283)-y)/dy,false,true);
     for(const prop of g.beds){
-      const contact=Paths.box(line,{x:prop.x-2,y:prop.y-2,w:prop.w+4,h:prop.h+4});
+      const contact=Paths.box(line,{x:prop.x-padding,y:prop.y-padding,w:prop.w+2*padding,h:prop.h+2*padding});
       if(!contact||first&&contact.u>first.u)continue;
       const hx=x+dx*contact.u,hy=y+dy*contact.u;
       const cornerX=Math.max(prop.x,Math.min(hx,prop.x+prop.w));
       const cornerY=Math.max(prop.y,Math.min(hy,prop.y+prop.h));
       if(hx!==cornerX&&hy!==cornerY){
-        const u=Paths.circleEntry(line,cornerX,cornerY,2);
+        const u=Paths.circleEntry(line,cornerX,cornerY,padding);
         if(u!==null){const side=Math.abs(x+dx*u-cornerX)>=Math.abs(y+dy*u-cornerY);keep(u,side,!side,prop)}
       }else keep(contact.u,contact.axis==='x',contact.axis==='y',prop);
     }
@@ -292,12 +292,13 @@ const ThornGrafts=(()=>{
     }
     const requested=b.speed*dt,length=flightLength(b,requested),step=length/b.speed;
     const x=b.x,y=b.y,dx=b.vx*step,dy=b.vy*step;
-    const line={x,y,tx:x+dx,ty:y+dy},barrier=boltBarrier(g,line);
+    const scale=b.fx===Shotgun.id?Shotgun.pelletScale:1;
+    const line={x,y,tx:x+dx,ty:y+dy},barrier=boltBarrier(g,line,2*scale);
     const hits=[];
     b.travel+=dt;
     for(const e of g.enemies){
       if(!g.canBasicAttack(e)||b.hit.has(e.id)||!castCanReach(b.bounds,e)||!Ranges.inRange(line,e,b.remaining))continue;
-      const u=Paths.circleEntry(line,e.x,e.y,e.r+(b.lance?5:3));
+      const u=Paths.circleEntry(line,e.x,e.y,e.r+(b.lance?5:3*scale));
       if(u!==null&&(!barrier||u<barrier.u)&&g.hasTargetSight(line,e)&&g.clearPath(line,e,1))hits.push({e,u});
     }
     hits.sort((a,z)=>a.u-z.u||distance(line,a.e)-distance(line,z.e)||a.e.id-z.e.id);

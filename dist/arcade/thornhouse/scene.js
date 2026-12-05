@@ -614,7 +614,7 @@ const ThornScene=(()=>{
     thorn:['#4c455e','#bba7cd','#efe8fc'],toolbox:['#4a445b','#c6bfdc','#ffefcf']
   };
   const clamp01=v=>Math.max(0,Math.min(1,v));
-  function friendlyShot(c,b,clock){
+  function friendlyShot(c,b,clock,still){
     const fx=b.fx||'seed',ink=inks[fx]||inks.seed;
     // Orbiting seeds have a tangent until release; velocity describes only the later shot.
     const facing=b.orbit>0?b.orbitStart+(1-b.orbit/.78)*Math.PI*2+Math.PI/2:Math.atan2(b.vy,b.vx);
@@ -634,7 +634,7 @@ const ThornScene=(()=>{
       path(c,[[1,-3],[0,0],[4,-1]],ink[2]);
       if(b.returning)path(c,[[-9,-2],[-6,0],[-9,2]],ink[2]);
     }else if(fx==='toyShotgun'){
-      rect(c,-7,-1,7,2,'#6f6356');rect(c,-3,-2,5,4,b.tint);rect(c,1,-1,2,2,'#fff4cd');
+      ThornShotgunEffects.pellet(c,b,still,facing);
     }else if(b.lance||fx==='lens'){
       path(c,[[-17,0],[-6,-1],[-1,-3],[7,0],[-1,3],[-6,1]],ink[0],true);
       path(c,[[-14,0],[0,-2],[5,0],[-2,1]],ink[1],true);rect(c,-3,0,7,1,ink[2]);
@@ -1118,7 +1118,10 @@ const ThornScene=(()=>{
     const signaling=ThornMercenary.signalRemaining(game)>0;
     if(signaling)ThornMercenaryEffects.signalPose(c,game,pose,false,survivor,still);
     else{
+      c.save();
+      if(game.inventory.toyShotgun)ThornShotgunEffects.brace(c,game,p,still);
       survivor(c,game.character,p.x,p.y-4,pose,p.face,false,action);
+      c.restore();
       if(game.inventory.dovlin&&action===null){
         const sheet=sprites['bartender-motion'];
         ThornDovlinEffects.held(c,game,sheet.complete&&sheet.width===poseCount*survivorCell&&sheet.height===2*survivorCell?pose:0);
@@ -1135,13 +1138,7 @@ const ThornScene=(()=>{
       c.globalAlpha=1;
     }
     if(game.dovlin?.swapEnd)ThornDovlinEffects.mix(c,game,still);
-    const flash=p.lastScatter;
-    if(game.inventory.toyShotgun&&flash&&t-flash.at<.12){
-      c.save();c.translate(Math.round(p.x),Math.round(p.y));c.rotate(flash.angle);
-      rect(c,4,-2,8,4,'#548d91');rect(c,9,-3,4,5,'#df9463');
-      path(c,[[13,-1],[19,-4],[17,-1],[22,0],[16,2],[18,4],[13,2]],'#ffe7a4',true);
-      c.restore();
-    }
+    if(game.inventory.toyShotgun&&!signaling)ThornShotgunEffects.held(c,game,p,still);
     if(p.toolTime>0){
       c.save();c.translate(Math.round(p.x),Math.round(p.y));c.rotate(p.toolAngle+.6-p.toolTime*6);
       path(c,[[9,6],[17,0],[21,-8]],'#ead4ac');path(c,[[9,6],[20,4],[25,-2]],'#c4d1bb');c.restore();
@@ -1198,7 +1195,11 @@ const ThornScene=(()=>{
         c.save();c.globalAlpha=.78;c.strokeStyle='#d7b8fc';c.beginPath();c.ellipse(image.x,image.y+7,10,3,0,0,Math.PI*2);c.stroke();c.restore();
         world.push({foot:image.y+7,draw:()=>{
           const idle=Math.floor((t/gait.perfumer.idle%1)*poseCount);
-          c.save();c.globalAlpha=.48;survivor(c,'perfumer',image.x,image.y-5,idle,image.face);c.restore();
+          c.save();c.globalAlpha=.48;
+          if(game.inventory.toyShotgun)ThornShotgunEffects.brace(c,game,image,still);
+          survivor(c,'perfumer',image.x,image.y-5,idle,image.face);
+          if(game.inventory.toyShotgun)ThornShotgunEffects.held(c,game,image,still);
+          c.restore();
         }});
       }
       if(p.dashTime>0){
@@ -1233,7 +1234,7 @@ const ThornScene=(()=>{
       for(const e of game.enemies)enemySignals(c,e,game,still);
       for(const trace of game.traces)magicTrace(c,trace);
       for(const f of game.particles)rect(c,f.x,f.y,2,1,f.color);
-      for(const b of game.bolts)friendlyShot(c,b,t);
+      for(const b of game.bolts)friendlyShot(c,b,t,still);
       for(const flash of game.courtImpacts)ThornBossEffects.burst(c,flash,t,still);
       for(const b of game.hostile){
         const design=designFor(b);

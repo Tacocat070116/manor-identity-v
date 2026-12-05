@@ -480,7 +480,7 @@ test('a blast blocked by existing invulnerability consumes only the shared blast
 
 test('the base hood never reflects an enemy hit or acquires removed engraving bonuses',()=>{
   const g=merc(),e=target(g);g.player.power=50;g.hurt('projectile',{owner:e.id},.25);
-  near(e.hp,1000);near(g.player.hp,g.player.max-.25);assert.equal(Smith.engravingOffer(g),null);
+  near(e.hp,1000);near(g.player.hp,g.player.max-.25);assert.equal(g.engraving,null);
 });
 
 test('all bombs share a fixed half-heart hit every 0.6 seconds; standing outside avoids it',()=>{
@@ -598,4 +598,38 @@ test('the final boss and player both take the same explosion before the victory 
     assert.equal(g.airRaid,null);assert.equal(g.airFlashes.length,0);assert.equal(g.airBurns.size,0);
     g.step(.033);assert.equal(impacts(g).length,1);
   }
+});
+
+test('engraved hood warns for 0.7 seconds and lands 21 aimed and 13 random blasts over ten seconds',()=>{
+  const g=merc('immortalHood'),a=target(g,315),b=target(g,420);
+  g.rng=()=>0;assert.ok(g.dash());const raid=g.airRaid;
+  advance(g,.69,{x:-1});near(g.player.x,raid.x);
+  const first=raid.bombs[0].x;a.x+=4;
+  advance(g,.02,{x:-1});assert.ok(g.player.x<raid.x);near(raid.bombs[0].x,first);
+  advance(g,9.98);assert.equal(raid.landed,33);near(g.player.dashCD,0);
+  advance(g,.01);assert.equal(g.airRaid,null);near(g.player.dashCD,20);
+  assert.equal(raid.landed,34);near(raid.bombs.at(-1).at-raid.bombs[0].at,10);
+  for(const bomb of raid.bombs){
+    near(bomb.at-bomb.warnAt,.7);near(bomb.at,.7+bomb.index*10/33);
+    assert.equal(bomb.aimed,bomb.index<21);
+    near(bomb.x,bomb.index>=21?raid.left:bomb.index%2?b.x:bomb.warnAt<.69?first:a.x);
+  }
+});
+test('engraved hood maintains the half-second burn clock and pays ten 7% ticks after the final hit',()=>{
+  const g=merc('immortalHood'),enemy=target(g,315),hits=recordHits(g);
+  g.rng=()=>0;g.dash();advance(g,1.32);enemy.y=270;advance(g,5.2);
+  const blasts=hits.filter(h=>h.source==='airBlast'),burns=hits.filter(h=>h.source==='airBurn');
+  assert.equal(blasts.length,2);blasts.forEach(h=>near(h.dealt,g.attackPower*1.2));
+  assert.equal(burns.length,11);burns.forEach((h,i)=>{near(h.time,1.2+.5*i,.011);near(h.dealt,g.attackPower*.07)});
+  assert.equal(g.airBurns.size,0);
+});
+test('engraved combat healing resets on actual or friendly damage, on room exit and at full health',()=>{
+  const g=merc('immortalHood'),p=g.player,e=target(g);
+  p.hp=p.max-1;advance(g,2);p.ward=.5;p.wardUntil=g.clock+1;
+  g.hurt('contact',e,.5);advance(g,1.99);near(p.hp,p.max-1);
+  advance(g,.01);near(p.hp,p.max-.75);advance(g,4);near(p.hp,p.max-.5);
+  g.hurt('selfBlast',{at:g.clock,x:p.x,y:p.y},.5);near(p.invul,0);
+  advance(g,3.99);near(p.hp,p.max-1);advance(g,.01);near(p.hp,p.max-.75);
+  p.hp=p.max;advance(g,5);assert.equal(g.combatHealAt,null);
+  g.hurt('contact',e,.5);advance(g,2);g.enter(Object.values(g.room.doors)[0]);assert.equal(g.combatHealAt,null);
 });

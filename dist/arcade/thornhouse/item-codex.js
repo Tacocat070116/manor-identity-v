@@ -64,7 +64,7 @@ const ThornCodex=(()=>{
       if(id==='dovlin'){e.effect=ThornDovlin.summary;e.sections=ThornDovlin.sections}
       if(hits[id])e.rows.push(['기본 공격력 계수',hits[id]]);
       if(item.category==='attack'||['dovlin','seed','toolbox','compass'].includes(id))e.rows.push(['사거리',ThornRewardGuide.rangeText(game,bag,{})]);
-      if(id==='hood'){e.effect=ThornMercenary.summary;e.sections=ThornMercenary.sections()}
+      if(base==='hood'){e.effect=engraving?.description??ThornMercenary.summary;e.sections=ThornMercenary.sections(20,engraving)}
       if(base==='honorSword'){
         const parts=ThornKnight.details(engraving);
         if(!engraving)e.effect=parts[0][1];

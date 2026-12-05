@@ -25,7 +25,7 @@ test('4 independent pellets share one volley and one book trigger; overlapping c
   g.book={id:'bookMark',rank:1};Grafts.aimAndFire(g,{x:0,y:0},false);
   assert.equal(g.bolts.length,4);assert.equal(g.player.volley,1);
   const [a,b,c,d]=g.bolts;
-  for(const pellet of g.bolts){near(pellet.power,2.6);assert.equal(pellet.attack,a.attack)}
+  for(const pellet of g.bolts){near(pellet.speed,364);near(pellet.power,2.6);assert.equal(pellet.attack,a.attack)}
   for(const diff of [b.heading-a.heading,c.heading-b.heading,d.heading-c.heading])near(diff*180/Math.PI,13.25);
   near(a.heading,-d.heading);Grafts.update(g,.18,overlaps);
   near(50-e.hp,10.4);assert.equal(g.bookMarkCount,1);
@@ -75,11 +75,12 @@ test('15-coin color swaps replace the prior effect, reject duplicates and insuff
   assert.equal(g.coins,30);g.phase='play';
   fire(g);g.clock=1/1.21-.001;fire(g);assert.equal(g.player.volley,1);g.clock=1/1.21;fire(g);assert.equal(g.player.volley,2);
   g.clock=5;forge(g);assert.ok(Smith.buyMagazine(g,'yellow'));assert.equal(Shotgun.rate(g),.75);
-  g.phase='play';fire(g);const y=g.bolts.slice(-4);near((y[1].heading-y[0].heading)*180/Math.PI,8.76);
+  g.phase='play';fire(g);const y=g.bolts.slice(-4);near((y[1].heading-y[0].heading)*180/Math.PI,4.73);
   assert.equal(g.player.shellsUsed,3);g.clock=7;forge(g);assert.ok(Smith.buyMagazine(g,'blue'));assert.equal(g.coins,0);
   assert.equal(Smith.buyMagazine(g,'red'),false);g.phase='play';fire(g);
   const b=g.bolts.slice(-4);near((b[1].heading-b[0].heading)*180/Math.PI,13.25);
-  near(g.player.reloadUntil-g.clock,1.43);assert.equal(g.reloading,true);
+  assert.equal(g.player.shellsUsed,4);assert.equal(g.reloading,false);
+  g.clock+=1/.75;fire(g);near(g.player.reloadUntil-g.clock,1.43);assert.equal(g.reloading,true);
   take(g,'thorn',['toyShotgun']);assert.equal(g.reloading,false);assert.equal(g.shotgunColor,undefined);
   forge(g);g.coins=100;assert.equal(Smith.buyMagazine(g,'blue'),false);
 });
@@ -91,4 +92,26 @@ test('all active character skills respect the reload; each perfume double uses i
   const g=arena();g.inventory.perfume=1;g.spawn('bud',165,150);const image={x:151,y:150,volley:0};
   Grafts.cloneFire(g,image);assert.equal(g.bolts.length,4);near(g.bolts[0].power,1.95);
   assert.equal(image.shellsUsed,1);assert.equal(g.player.shellsUsed,undefined);
+});
+
+test('a 20% smaller pellet grazes the target at its new contact radius',()=>{
+  for(const offset of [2.39,2.41]){
+    const g=arena();fire(g);
+    const bolt=g.bolts[0],angle=bolt.heading,r=3,across=r+offset;
+    const e=g.spawn('bud',bolt.x+35*Math.cos(angle)-across*Math.sin(angle),bolt.y+35*Math.sin(angle)+across*Math.cos(angle));
+    Object.assign(e,{r,hp:100,max:100});g.bolts=[bolt];Grafts.update(g,.16,overlaps);
+    assert.equal(e.hp<100,offset<2.4);
+  }
+});
+test('switching away after four blue shots starts a reload, and switching back cannot cancel it',()=>{
+  const g=arena();Shotgun.setMagazine(g,'blue');const dummy=g.spawn('bud',168,150);
+  dummy.hp=100;const image={x:151,y:150,volley:0};g.images=[image];
+  for(let i=0;i<4;i++){g.clock=i/.75;fire(g);Grafts.cloneFire(g,image)}
+  assert.equal(g.reloading,false);assert.equal(image.shellsUsed,4);
+  Shotgun.setMagazine(g,'yellow');const deadline=g.clock+2;
+  Shotgun.setMagazine(g,'blue');fire(g);Grafts.cloneFire(g,image);
+  near(g.player.reloadUntil,deadline);near(image.reloadUntil,deadline);
+  assert.equal(g.player.volley,4);assert.equal(image.volley,4);
+  g.clock=deadline;fire(g);Grafts.cloneFire(g,image);
+  assert.equal(g.player.shellsUsed,1);assert.equal(image.shellsUsed,1);
 });

@@ -397,7 +397,7 @@ const ThornGame=(()=>{
       if(!guarded||taken>0)this.burst(p.x,p.y,taken>0?'#ff625f':'#a0deff',8);
       this.event('hurt',{honorGuarded:guarded>0&&loss===0});
       if(taken>0){
-        if(this.inventory.hood)this.combatHealAt=this.clock+Mercenary.recovery;
+        if(this.inventory.hood)this.combatHealAt=this.clock+Mercenary.profile(this).recovery;
         this.lastHealthLoss=this.clock;
         if(!self)Passives.healthLost(this);
       }

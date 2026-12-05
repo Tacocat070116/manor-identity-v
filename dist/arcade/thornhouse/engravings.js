@@ -3,6 +3,10 @@ const ThornEngravings=(()=>{
   const {formatMeters}=typeof module==='undefined'?ThornDungeon:require('./dungeon.js');
   const cost=100;
   const catalog={
+    immortalHood:{
+      base:'hood',name:'불멸자의 두건',recovery:4,bombardment:10,count:34,precision:21,burnPercent:7,
+      describe(){return `굳은 의지가 ${this.recovery}초마다 ¼칸을 회복합니다. 지원 요청은 ${this.bombardment}초 동안 ${this.count}회 폭격하며 처음 ${this.precision}회는 적을 겨냥합니다. 화상은 0.5초마다 공격력의 ${this.burnPercent}% 피해를 줍니다.`}
+    },
     roseSword:{
       base:'honorSword',name:'장미 서약의 검',beats:7,sweepRadius:36,
       describe(){return `풍요의 전당마다 대결투를 1회 더 사용할 수 있습니다. 첫 대결투에는 명예로운 심장을 소비하지 않습니다. 대결투가 ${this.beats}타로 늘어나며, 마지막 타격은 결투 상대 주위 반경 ${formatMeters(this.sweepRadius)}를 크게 휩쓸어 범위 안의 적마다 한 타분의 피해를 기록합니다. 전당이 끝날 때 함께 정산됩니다.`}
