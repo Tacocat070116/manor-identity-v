@@ -139,6 +139,55 @@ const ThornDungeon = (() => {
     [[0,1],[1,2],[2,3],[3,4],[3,0],[4,1],[5,2],[6,3]],
     [[0,3],[1,3],[2,3],[2,2],[4,2],[4,1],[5,1],[6,1]]
   ];
+  function makeProp(kind,cx,cy,level,rng){
+    const w=kind==='root'?40:kind==='stone'?35:kind==='crate'?25:17,h=kind==='root'?22:kind==='pot'?16:21;
+    const hp={stone:Infinity,root:4+level,crate:3+level,pot:1}[kind];
+    const roll=rng(),content=kind==='stone'?null:roll<.012?'heart':roll<.367?'shard':null;
+    return {x:cx-w/2,y:cy-h/2,w,h,kind,hp,max:hp,content,seed:Math.floor(rng()*1e6)};
+  }
+  function arrangeCover(props,cells,room,rng){
+    const arena=isBossRoom(room);
+    const centerRadius=arena?55:['rest','vault'].includes(room.type)?27:12;
+    const pads=[[240,48,12],[240,252,12],[53,150,10],[240,150,centerRadius]];
+    if(room.type==='boss')pads.push([240,193,14]);
+    function usable(x,y,w,h){
+      // Side aisles also serve the shop and smith on either side of the room.
+      return x>=57&&x+w<=423&&y>=48&&y+h<=257&&pads.every(([px,py,r])=>{
+        const dx=Math.max(x-px,0,px-x-w),dy=Math.max(y-py,0,py-y-h);
+        return dx*dx+dy*dy>=r*r;
+      });
+    }
+    // Reserve a safe home for every prop before making groups in the free space.
+    const homes=cells.filter(([x,y])=>usable(x-20,y-11,40,22));
+    props.forEach((p,i)=>{p.x=homes[i][0]-p.w/2;p.y=homes[i][1]-p.h/2});
+    function place(p,x,y,group){
+      if(!usable(x,y,p.w,p.h))return false;
+      for(const other of props){
+        if(other===p)continue;
+        const gap=group.includes(other)?0:16;
+        if(x<other.x+other.w+gap&&x+p.w+gap>other.x&&y<other.y+other.h+gap&&y+p.h+gap>other.y)return false;
+      }
+      p.x=x;p.y=y;return true;
+    }
+    const loose=shuffled(props,rng),joinChance=.25+.48*rng();
+    while(loose.length){
+      const anchor=loose.pop(),group=[anchor];
+      place(anchor,anchor.x+Math.round(rng()*18-9),anchor.y+Math.round(rng()*14-7),[]);
+      if(loose.length<2||rng()>=joinChance)continue;
+      const size=rng()<.45?3:2;
+      while(group.length<size&&loose.length>1){
+        const p=loose[loose.length-1],edge=group[group.length-1];
+        let joined=false;
+        for(const d of shuffled(DIRS,rng)){
+          const off=Math.round(rng()*8-4);
+          const x=d.x>0?edge.x+edge.w:d.x<0?edge.x-p.w:edge.x+(edge.w-p.w)/2+off;
+          const y=d.y>0?edge.y+edge.h:d.y<0?edge.y-p.h:edge.y+(edge.h-p.h)/2+off;
+          if(place(p,x,y,group)){group.push(loose.pop());joined=true;break}
+        }
+        if(!joined)break;
+      }
+    }
+  }
   function furnish(room,level){
     const rng=seeded(room.seed),quiet=room.clear;
     const arena=['mini','mid','boss'].includes(room.type);
@@ -151,24 +200,27 @@ const ThornDungeon = (() => {
     const early=level===0&&room.depth<=2;
     const count=quiet?5+level:arena?7+2*level:early?8:11+3*level+Math.floor(rng()*3);
     const flipX=rng()<.5,flipY=rng()<.5;
-    const pieces=coords.slice(0,count).map(([col,row],i)=>{
+    const cells=coords.map(([col,row])=>{
       const cx=78+(flipX?6-col:col)*54;
       let cy=63+(flipY?4-row:row)*44;
       if(cx===240&&cy<70)cy+=10;
       if(cx===240&&cy>235)cy-=7;
+      return [cx,cy];
+    });
+    const pieces=cells.slice(0,count).map(([cx,cy],i)=>{
       const kind=i===0?'crate':i===1?'pot':['stone','root','crate','pot','stone'][Math.floor(rng()*5)];
-      const w=kind==='root'?40:kind==='stone'?35:kind==='crate'?25:17,h=kind==='root'?22:kind==='pot'?16:21;
-      const hp={stone:Infinity,root:4+level,crate:3+level,pot:1}[kind];
-      const roll=rng(),content=kind==='stone'?null:roll<.012?'heart':roll<.367?'shard':null;
-      return {x:cx-w/2,y:cy-h/2,w,h,kind,hp,max:hp,content,seed:Math.floor(rng()*1e6)};
+      return makeProp(kind,cx,cy,level,rng);
     });
-    // Leave the arrival pad and the well, pedestal or stairs unobstructed.
     const clearCenter=room.type!=='fight'&&room.type!=='store';
-    const props=pieces.filter(p=>{
-      const x=p.x+p.w/2,y=p.y+p.h/2;
-      if(clearCenter&&Math.hypot(x-240,y-150)<(arena?69:36))return false;
-      return true;
-    });
+    const props=pieces.filter(p=>!clearCenter||Math.hypot(p.x+p.w/2-240,p.y+p.h/2-150)>=(arena?69:36));
+    const coverRng=seeded(room.seed^0x65f1c102);
+    const expected=props.filter(p=>Number.isFinite(p.hp)).length*.13;
+    const extra=Math.floor(expected)+Number(coverRng()<expected%1);
+    for(let i=0;i<extra;i++){
+      const kind=['crate','pot','root'][Math.floor(coverRng()*3)];
+      props.push(makeProp(kind,0,0,level,coverRng));
+    }
+    arrangeCover(props,cells,room,coverRng);
     if(room.hoard){const cache=props.find(p=>p.kind==='crate');if(cache)cache.content='relic'}
     if(room.type==='vault')room.drops.push({kind:'relic',x:240,y:150});
     if(room.type==='rest')room.drops.push({kind:'well',x:240,y:150});
