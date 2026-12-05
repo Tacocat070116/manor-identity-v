@@ -203,52 +203,40 @@ const ThornMimeEffects=(()=>{
     [.87,-6,-11,5,-8,.2],
     [1, 5,-12, 8,-5,1]
   ];
-  function hand(c,x,y,worn,palm=false){
-    c.save();c.translate(Math.round(x),Math.round(y));
-    shape(c,[[-2,0],[-2,-2],[0,-3],[2,-2],[2,1],[1,2],[-1,2]],'#1a1a1a');
-    c.fillStyle=worn?'#f8f8f8':'#a6a6a6';c.fillRect(-1,-2,3,3);
-    if(worn){
-      c.fillStyle='#aaa';c.fillRect(-2,1,2,1);
-      if(palm){
-        c.fillStyle='#fff';c.fillRect(0,-4,1,3);c.fillRect(2,-3,1,3);c.fillRect(-2,-2,1,2);
-      }
-    }
+  // The head, costume and legs use the same 28px art as ordinary play. Only
+  // the original sleeve/hand pixels are lifted out of the idle frame for gestures.
+  const armCuts=[
+    {x:9,w:4,handX:10,shoulder:-2.5},
+    {x:18,w:3,handX:19,shoulder:4.5}
+  ];
+  function bodyShift(lean,bob){return [Math.round(lean*.42),Math.round(bob*.65)]}
+  function nativeBody(c,art,pose,shift){
+    const left=-14+shift[0],top=-19+shift[1];
+    // Keep the native hips and stride beneath the posed upper body.
+    const sx=art.width===28?0:(pose%8)*28,sy=art.width===28?0:Math.floor(pose/8)*28;
+    c.drawImage(art,sx,sy+20,28,8,-14,1,28,8);
+    c.drawImage(art,0,0,28,13,left,top,28,13);
+    c.drawImage(art,13,13,5,5,left+13,top+13,5,5);
+    c.drawImage(art,12,18,7,2,left+12,top+18,7,2);
+  }
+  function wrist(arm,shift,x,y){
+    const sx=arm.shoulder+shift[0],sy=-6+shift[1],dx=x-sx,dy=y-sy;
+    const length=Math.hypot(dx,dy),reach=Math.min(length,8);
+    const angle=Math.atan2(-dx,dy);
+    return {sx,sy,angle,reach,x:sx-Math.sin(angle)*reach,y:sy+Math.cos(angle)*reach};
+  }
+  function sleeve(c,art,arm,at){
+    c.save();c.translate(at.sx,at.sy);c.rotate(at.angle);
+    c.scale(1,(at.reach+1)/7);
+    c.drawImage(art,arm.x,13,arm.w,5,-arm.w/2,0,arm.w,5);
+    c.drawImage(art,arm.handX,18,2,2,arm.handX-arm.x-arm.w/2,5,2,2);
     c.restore();
   }
-  function arm(c,sx,sy,x,y,bend,worn,palm){
-    const elbow=[(sx+x)/2-bend,(sy+y)/2+3];
-    line(c,[[sx,sy],elbow,[x,y]],'#171717',3.6);
-    line(c,[elbow,[x,y]],'#656565',2.2);
-    const u=.65;line(c,[[elbow[0]*(1-u)+x*u,elbow[1]*(1-u)+y*u],[x,y]],'#d2d2d2',2.2);
-    hand(c,x,y,worn,palm);
-  }
-  function leg(c,hip,knee,foot){
-    line(c,[hip,knee,foot],'#161616',4);
-    line(c,[hip,knee],'#585858',2.2);
-    c.fillStyle='#c1c1c1';c.fillRect(foot[0]-1,foot[1]-2,2,1);
-    shape(c,[[foot[0]-2,foot[1]-1],[foot[0]+1,foot[1]-1],[foot[0]+4,foot[1]+1],[foot[0]+4,foot[1]+2],[foot[0]-2,foot[1]+2]],'#171717');
-  }
-  function mime(c,lean,bob,brace){
-    const hip=lean*.26;
-    leg(c,[hip-1,0],[-3.5-brace,3+bob*.3],[-4-brace,7]);
-    leg(c,[hip+2,0],[3+brace*1.3,3+bob*.5],[3+brace,7]);
-    c.save();c.translate(0,bob);
-    shape(c,[[lean-4,-8],[lean+3,-9],[lean+4,-5],[hip+3,1],[hip-3,1],[lean-4,-4]],'#1c1c1c');
-    for(let i=0;i<3;i++){
-      const y=-7+i*2.6,k=(y+8)/9,x=lean*(1-k)+hip*k;
-      line(c,[[x-2.6,y],[x+.4,y+.4],[x+2.7,y-.2]],i%2?'#a9a9a9':'#eee',1.4);
-    }
-    c.fillStyle='#727272';c.fillRect(hip-3,0,6,1.5);
-    c.translate(lean,-.2);
-    // Bowler hat, white greasepaint, a tear and a small black collar.
-    shape(c,[[-5,-15],[-3,-18],[2,-18],[5,-15],[5,-10],[2,-7],[-2,-8],[-5,-12]],'#202020');
-    shape(c,[[-3,-15],[3,-15],[4,-13],[5,-12],[4,-11],[3,-9],[0,-8],[-3,-10]],'#ebebeb');
-    c.fillStyle='#a0a0a0';c.fillRect(-3,-13,1,3);
-    c.fillStyle='#242424';c.fillRect(1,-13,1.5,1);c.fillRect(3.5,-13,1,1);c.fillRect(1,-11.7,.9,1);c.fillRect(2,-10,2,.85);
-    shape(c,[[-6,-15],[-5,-18],[-3,-20],[2,-20],[4,-18],[4,-16],[6,-15],[6,-14],[-6,-14]],'#181818');
-    line(c,[[-4,-17],[-2,-18],[2,-18]],'#626262');
-    line(c,[[-5,-15],[2,-15],[5,-15.5]],'#9a9a9a');
-    shape(c,[[-3,-8],[0,-7],[3,-8],[2,-6],[0,-7],[-2,-6]],'#131313');
+  function glove(c,at,open){
+    c.save();c.translate(Math.round(at.x),Math.round(at.y));
+    c.fillStyle='#bcbcbc';c.fillRect(-2,0,3,2);
+    c.fillStyle='#fafafa';c.fillRect(-1,-2,3,3);
+    if(open){c.fillRect(0,-4,1,2);c.fillRect(2,-3,1,3)}
     c.restore();
   }
   function umbrella(c,x,y,angle,open){
@@ -322,47 +310,58 @@ const ThornMimeEffects=(()=>{
     }
     c.restore();
   }
-  function perform(c,g,still){
+  function perform(c,g,still,pose,art){
+    if(!art?.width||art.complete===false)return;
     const z=g.emotion,p=g.player,joy=z.kind==='joy';
     const u=clamp((g.clock-z.start)/(z.ready-z.start)),t=Math.max(0,g.clock-z.ready);
     c.save();c.translate(Math.round(p.x),Math.round(p.y));
-    if(joy&&u>=1){
-      const swell=ease(t/.24)*ease((z.until-g.clock)/.28);
-      c.save();c.scale(still?1:Math.cos(t*13)>=0?1:-1,1);
-      mime(c,1,0,.7);arm(c,-2,-7,5,-15,1.5,true,false);
-      umbrella(c,5,-15,.08,1);c.restore();
-      if(swell>0)funnel(c,still?0:t,swell,still);
-    }else if(joy){
-      c.scale(p.face||1,1);
+    if(joy){
+      const spinning=u>=1;
+      const turn=!still&&spinning&&Math.cos(t*13)<0?-1:1;
+      c.scale((p.face||1)*turn,1);
       const [x,y,offX,offY,angle,open,lean]=sample(drawUmbrella,u);
-      if(u<.58)umbrella(c,x,y,angle,Math.max(0,open));
-      mime(c,lean,Math.sin(u*Math.PI)*1.2,.45);
-      arm(c,lean-3,-7,x,y,2,true,false);
-      arm(c,lean+3,-7,offX,offY,-1,true,false);
-      if(u>=.58){umbrella(c,x,y,angle,open);hand(c,x,y,true)}
-    }else if(u<1||!z.wall){
+      const bob=Math.sin(u*Math.PI)*1.2,shift=bodyShift(lean,bob);
+      const grip=wrist(armCuts[0],shift,x,y);
+      if(u<.58)umbrella(c,grip.x,grip.y,angle,open);
+      nativeBody(c,art,pose,shift);
+      sleeve(c,art,armCuts[1],wrist(armCuts[1],shift,offX,offY));
+      if(u>=.58)umbrella(c,grip.x,grip.y,angle,open);
+      sleeve(c,art,armCuts[0],grip);
+      // The wind is in room coordinates even when the performer turns.
+      c.restore();
+      if(spinning){
+        const swell=ease(t/.24)*ease((z.until-g.clock)/.28);
+        if(swell>0){c.save();c.translate(Math.round(p.x),Math.round(p.y));funnel(c,still?0:t,swell,still);c.restore()}
+      }
+      return;
+    }
+    if(u<1||!z.wall){
       const facing=p.x<width/2?-1:p.x>width/2?1:p.face||1;
       c.scale(facing,1);
       const [x,y,offX,offY,lean]=sample(fitGloves,u);
-      mime(c,lean,.6*Math.sin(u*Math.PI),.45);
-      arm(c,lean-3,-7,x,y,2,u>=.57,u>=.72);
-      arm(c,lean+3,-7,offX,offY,-.8,u>=.25,u>=.37);
-      // The loose white cuff first stretches between the hands, then snaps onto the wrist.
+      const shift=bodyShift(lean,.6*Math.sin(u*Math.PI));
+      nativeBody(c,art,pose,shift);
+      const first=wrist(armCuts[0],shift,x,y),second=wrist(armCuts[1],shift,offX,offY);
+      sleeve(c,art,armCuts[0],first);sleeve(c,art,armCuts[1],second);
+      if(u>=.25)glove(c,second,u>=.37);
+      if(u>=.57)glove(c,first,u>=.72);
       const tug=u<.40?ease((u-.15)/.13)*(1-ease((u-.29)/.11)):ease((u-.46)/.13)*(1-ease((u-.65)/.12));
       if(tug>.01){
         const f=.2+.65*tug;
-        line(c,[[x+(offX-x)*(1-f),y+(offY-y)*(1-f)],[offX,offY]],'#fafafa',2);
+        line(c,[[first.x+(second.x-first.x)*(1-f),first.y+(second.y-first.y)*(1-f)],[second.x,second.y]],'#fafafa',2);
       }
     }else{
       const w=z.wall,moving=Math.min(1,Math.abs(w.velocity)/(ThornDungeon.TILE_WIDTH*.5));
-      const side=Math.sign(w.x-p.x)||w.direction;
-      const pushing=side===w.direction;
+      const side=Math.sign(w.x-p.x)||w.direction,pushing=side===w.direction;
       const phase=still?1:w.travel*.42,drive=(1-Math.cos(phase))*.5;
       const lean=.75+(pushing?1:-1)*moving*(1.15+drive*1.8),bob=moving*(1.4-drive);
-      c.scale(side,1);mime(c,lean,bob,moving*(1.3+drive));
+      c.scale(side,1);
+      const shift=bodyShift(lean,bob);
+      nativeBody(c,art,pose,shift);
       for(const [i,y] of [[0,-11],[1,-5]]){
         const lift=moving*Math.pow(Math.max(0,Math.sin(phase+i*2.7)),4);
-        arm(c,lean+(i?2:-3),-7+bob,9+moving*(pushing?2:-1)-lift*3,y-lift*2,1.5+drive,true,true);
+        const at=wrist(armCuts[i],shift,9+moving*(pushing?2:-1)-lift*3,y-lift*2);
+        sleeve(c,art,armCuts[i],at);glove(c,at,true);
       }
     }
     c.restore();

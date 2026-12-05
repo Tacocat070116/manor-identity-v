@@ -1108,7 +1108,11 @@ const ThornScene=(()=>{
     const action=ThornDovlinEffects.pose(game,still);
     const face=p.face;
     const signaling=ThornMercenary.signalRemaining(game)>0;
-    if(game.emotion)ThornMimeEffects.perform(c,game,still);
+    if(game.emotion){
+      const motion=sprites[game.character+'-motion'];
+      const art=motion.complete&&motion.width===survivorCell*poseCount?motion:sprites[game.character];
+      ThornMimeEffects.perform(c,game,still,pose,art);
+    }
     else if(signaling)ThornMercenaryEffects.signalPose(c,game,pose,false,survivor,still);
     else{
       c.save();
