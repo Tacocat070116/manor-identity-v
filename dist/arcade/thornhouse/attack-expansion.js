@@ -25,7 +25,7 @@ const ThornAttackExpansion=(()=>{
   weapon('atk10','봉제용 시침핀','첫 적의 그림자에 핀을 박습니다. 1.2초 안에 적이 그 자리를 ' + formatMeters(pinReleaseDistance) + ' 이상 벗어나면 핀이 뽑히며 한 번 더 찌릅니다.','fork','blade','#ead8f5',176,4,.40);
   weapon('atk11','철제 문빗장','무거운 빗장이 첫 적을 밀어붙입니다. 일반 적이 벽이나 장애물에 걸려 밀리지 않은 거리만큼 충돌 피해가 커집니다.','lance','gear','#b8d5df',129,7,.38);
   weapon('atk12','등대의 차광판','차광판을 열어 좁은 빛 한 줄기로 좌우를 훑습니다. 같은 방향에 선 적은 앞의 적에게 가려집니다.','lance','star','#c5e9f5',203,3,.42);
-  weapon('atk13','모래성 삽','낮게 삽날을 휘두릅니다. 부술 수 있는 장애물에 삽날이 닿으면 흙을 뜹니다. 다음 삽질은 흙을 던져 착지 지점의 적들을 덮칩니다.','whip','blade','#dbcdac',145,6,.43);
+  weapon('atk13','모래성 삽','삽날로 정면의 흙을 곧게 갈아엎습니다. 부술 수 있는 장애물에 삽날이 닿으면 흙을 뜹니다. 다음 삽질은 흙덩이를 포물선으로 던져 착지할 때 한 번 주변 적을 덮칩니다.','whip','blade','#dbcdac',145,6,.43);
   weapon('atk14','매듭추','추 두 개를 벌려 던집니다. 서로 다른 두 적이 걸리면 한 번 끌어당겨 간격을 좁힙니다. 보스가 걸리면 일반 적만 끌려갑니다.','twin','loop','#b6e4d6',157,5,.55);
   weapon('atk15','백자 물수제비','백자 조각이 세 번 뜁니다. 착지할 때만 적을 때리고, 마지막 도약은 앞쪽에서 체력이 가장 많이 남은 적을 향해 꺾입니다.','shuttle','shard','#ccedec',180,5,.62);
   weapon('atk16','황혼의 주사위','겨눈 곳에 주사위를 굴려 눈 모양대로 바닥에 타격을 찍습니다. 던질 때마다 1부터 6까지 한 눈씩 올라가며, 한 적은 한 눈에만 맞습니다.','hammer','star','#c4b4ec',169,4,.42);
@@ -115,6 +115,7 @@ const ThornAttackExpansion=(()=>{
       case 'atk13':
         if(s.cast.soil===undefined){s.cast.soil=!!mem.soil;mem.soil=false}
         if(s.cast.soil){s.center=landing(g,s,targetable);s.followPlayer=false}
+        else s.detail='furrow';
         break;
       case 'atk14':
         s.maxHits=2;s.power*=.84;break;
@@ -151,7 +152,8 @@ const ThornAttackExpansion=(()=>{
       return [point(q)];
     }
     if(s.weapon==='atk13'&&!s.cast.soil){
-      return [line(project(s,Math.max(0,x-s.reach*.18),-amplitude*.25*Math.sin(t*Math.PI)),project(s,x,amplitude*.19*Math.sin(t*tau)))];
+      const halfBlade=Math.min(5,s.reach*.06)*Math.sin(t*Math.PI);
+      return [line(project(s,x,-halfBlade),project(s,x,halfBlade))];
     }
     if(s.weapon==='atk14')return [-1,1].map(sign=>point(project(s,x,sign*amplitude*.67*Math.sin(t*Math.PI))));
     if(s.weapon==='atk09')return [point(project(s,x,amplitude*.28*Math.sin(t*tau)*s.sign))];
@@ -227,10 +229,10 @@ const ThornAttackExpansion=(()=>{
         break;
     }
   }
-  function drawRing(g,s,api,p,r,count=8,life=.11){
+  function drawRing(g,s,api,p,r,count=8,life=.11,detail=''){
     for(let i=0;i<count;i++){
       const a=i*tau/count,b=(i+1)*tau/count;
-      api.mark(g,s,line(at(p,Math.cos(a)*r,Math.sin(a)*r),at(p,Math.cos(b)*r,Math.sin(b)*r)),false,life,i);
+      api.mark(g,s,line(at(p,Math.cos(a)*r,Math.sin(a)*r),at(p,Math.cos(b)*r,Math.sin(b)*r)),false,life,i,detail);
     }
   }
   function stamp(g,s,p,r,hit,api){
@@ -239,8 +241,8 @@ const ThornAttackExpansion=(()=>{
     }
   }
   function trace(g,s,a,b,api,life=.08){api.mark(g,s,line(a,b),false,life)}
-  function showHead(g,s,p,api,life=.075,id=s.visualId){
-    const m=api.mark(g,s,point(p),true,life);m.visualId=id;
+  function showHead(g,s,p,api,life=.075,id=s.visualId,detail=''){
+    const m=api.mark(g,s,point(p),true,life,0,detail);m.visualId=id;
   }
   function winch(g,s,phase,hit,api){
     const owner=s.cast.owner,tip=s.tip;
@@ -254,12 +256,17 @@ const ThornAttackExpansion=(()=>{
     if(s.weapon==='atk02'||s.weapon==='atk13'){
       const radius=melee?10:s.weapon==='atk02'?19:26;
       if(s.tape)trace(g,s,s.cast.owner,p,api,dt*1.2);
-      if(t>.70||s.weapon==='atk02')drawRing(g,s,api,p,Math.max(3,radius*(1-t*.55)),6,dt*1.2);
+      const soil=s.weapon==='atk13';
+      if(soil)drawRing(g,s,api,p,radius,12,dt,'soilAim');
+      else drawRing(g,s,api,p,Math.max(3,radius*(1-t*.55)),6,dt*1.2);
       const origin=s.cast.origin;
       const visual=s.weapon==='atk02'?at(p,0,-(1-t)*24):
         {x:origin.x+(p.x-origin.x)*t,y:origin.y+(p.y-origin.y)*t-20*Math.sin(t*Math.PI)};
-      showHead(g,s,visual,api);
-      if(t>=1){stamp(g,s,p,radius,hit,api);drawRing(g,s,api,p,radius);s.finished=true}
+      if(t<1)showHead(g,s,visual,api,dt,s.visualId,soil?'soilClod':'');
+      if(t>=1){
+        stamp(g,s,p,radius,hit,api);
+        drawRing(g,s,api,p,radius,soil?12:8,soil?.19:.11,soil?'soilBurst':'');s.finished=true;
+      }
       return;
     }
     if(s.weapon==='atk08'){

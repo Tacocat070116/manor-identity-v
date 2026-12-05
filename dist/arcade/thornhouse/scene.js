@@ -606,37 +606,84 @@ const ThornScene=(()=>{
   const clamp01=v=>Math.max(0,Math.min(1,v));
   function friendlyShot(c,b,clock){
     const fx=b.fx||'seed',ink=inks[fx]||inks.seed;
-    c.save();c.translate(Math.round(b.x),Math.round(b.y));c.rotate(Math.atan2(b.vy,b.vx));
+    // Orbiting seeds have a tangent until release; velocity describes only the later shot.
+    const facing=b.orbit>0?b.orbitStart+(1-b.orbit/.78)*Math.PI*2+Math.PI/2:Math.atan2(b.vy,b.vx);
+    c.save();c.translate(Math.round(b.x),Math.round(b.y));c.rotate(facing);
+    if(b.attack?.clone)c.globalAlpha*=.66;
     if(b.drill){
       path(c,[[-13,-2],[3,-3],[10,0],[3,3],[-13,2]],'#6b80be',true);
       const shift=Math.floor(clock*24)%4;for(let n=-9+shift;n<6;n+=4)path(c,[[n-2,2],[n,-2]],'#deedff');
       c.restore();return;
     }
     if(b.small)c.scale(.77,.77);
-    if(b.lance||fx==='lens'){
+    if(b.book){
+      // A folded page distinguishes the extra spell from its triggering relic.
+      if(b.returnOnly&&!b.returning)c.globalAlpha*=.52;
+      path(c,[[-6,-3],[1,-4],[6,-1],[4,3],[-4,4],[-2,1]],ink[0],true);
+      path(c,[[-4,-2],[1,-3],[4,-1],[2,2],[-2,3],[0,0]],ink[1],true);
+      path(c,[[1,-3],[0,0],[4,-1]],ink[2]);
+      if(b.returning)path(c,[[-9,-2],[-6,0],[-9,2]],ink[2]);
+    }else if(b.lance||fx==='lens'){
       path(c,[[-17,0],[-6,-1],[-1,-3],[7,0],[-1,3],[-6,1]],ink[0],true);
       path(c,[[-14,0],[0,-2],[5,0],[-2,1]],ink[1],true);rect(c,-3,0,7,1,ink[2]);
+    }else if(b.orbit>0){
+      path(c,[[-8,-4],[-5,-1],[0,0],[4,-4],[6,-3],[5,1],[1,4],[-4,3],[-8,0]],ink[0],true);
+      path(c,[[-6,-2],[-3,0],[1,1],[5,-3],[3,1],[0,3],[-4,2]],ink[1],true);
+      rect(c,2,-1,2,1,ink[2]);path(c,[[-10,-2],[-9,0],[-7,1]],ink[1]);
     }else if(b.leaf||fx==='crescent'||fx==='moon'){
       const sign=b.returning?-1:1;c.scale(1,sign);
       path(c,[[-7,-4],[-2,-1],[2,-2],[4,-5],[5,-2],[3,2],[-2,4],[-5,3]],ink[0],true);
       path(c,[[-6,-3],[-1,0],[3,-2],[4,-3],[2,1],[-3,3]],ink[1],true);
       path(c,[[-4,2],[0,1],[2,0]],ink[2]);
+      if(b.returning)path(c,[[-9,-3],[-6,0],[-9,3]],ink[2]);
       if(fx==='moon')rect(c,-7,3,2,1,ink[2]);
     }else if(fx==='ember'){
       const flicker=Math.floor(clock*15)%2;
       path(c,[[-10,-3+flicker],[-5,-2],[-7,-4],[-2,-3],[1,-3],[5,-1],[5,1],[2,3],[-3,3],[-9,1],[-5,0]],ink[0],true);
       path(c,[[-8,-2],[-2,-1],[-3,-3],[1,-2],[4,0],[2,2],[-2,2],[-5,0]],ink[1],true);
       path(c,[[-2,0],[1,-1],[3,0],[1,1]],ink[2],true);
-    }else if(fx==='prism'||fx==='mirror'){
-      path(c,[[-8,1],[-2,-3],[2,-3],[6,-1],[3,2],[-3,3]],ink[0],true);
-      path(c,[[-6,1],[-1,-2],[4,-1],[1,1],[-3,2]],ink[1],true);path(c,[[-1,-2],[0,0],[3,-1]],ink[2]);
-      if(!b.small)rect(c,-6,-3,2,1,ink[1]);
+    }else if(fx==='mirror'){
+      // The silver face catches light on the outbound side and flips after a bank.
+      path(c,[[-7,2],[-4,0],[-4,-3],[-2,-5],[2,-5],[5,-3],[5,1],[3,3],[-1,4],[-3,2],[-6,5]],ink[0],true);
+      path(c,[[-3,-2],[-1,-4],[2,-4],[4,-2],[4,1],[2,2],[-1,2],[-3,0]],ink[1],true);
+      path(c,[[-6,4],[-3,1]],ink[1]);
+      if(b.banked){
+        path(c,[[-4,1],[-1,-2],[1,-2]],ink[2]);
+        path(c,[[-12,-2],[-10,1],[-7,1]],ink[1]);
+      }else path(c,[[0,-2],[3,0],[1,1]],ink[2]);
+    }else if(fx==='prism'){
+      if(b.small){
+        path(c,[[-6,-2],[6,0],[-3,2],[-2,0]],ink[0],true);
+        path(c,[[-4,-1],[4,0],[-1,1]],ink[2],true);
+      }else{
+        path(c,[[-3,-5],[0,-4],[6,3],[5,4],[-7,4]],ink[0],true);
+        path(c,[[-3,-3],[4,3],[-5,3]],ink[1],true);
+        path(c,[[-3,-3],[-1,1],[4,3]],ink[2]);
+      }
     }else if(fx==='coil'){
       path(c,[[-10,1],[-4,-2],[-1,-1],[3,-4],[1,-1],[6,0],[-2,3],[0,0],[-4,1]],ink[0],true);
       path(c,[[-8,1],[-4,-1],[-1,0],[3,-2],[2,0],[4,0],[-2,2],[-1,0]],ink[1],true);rect(c,2,-1,2,1,ink[2]);
-    }else if(fx==='bloom'||fx==='echo'){
-      path(c,[[-7,0],[-4,-3],[-1,-4],[0,-2],[3,-2],[5,0],[2,3],[-1,2],[-3,4],[-5,2]],ink[0],true);
-      path(c,[[-5,0],[-2,-2],[0,-1],[3,-1],[4,0],[1,2],[-2,1],[-3,2]],ink[1],true);rect(c,1,-1,2,1,ink[2]);
+    }else if(fx==='echo'){
+      // The charged pod carries three pale seeds until its first impact.
+      path(c,[[-8,-2],[-4,-2],[-3,-4],[2,-4],[6,-1],[6,1],[2,4],[-3,3],[-5,1]],ink[0],true);
+      path(c,[[-6,-1],[-2,-3],[2,-3],[4,-1],[1,2],[-3,1]],ink[1],true);
+      if(b.burst){
+        rect(c,-4,-1,8,2,ink[0]);for(const x of [-3,0,3])rect(c,x,-1,1,1,ink[2]);
+      }else path(c,[[-4,1],[-1,-1],[3,-1]],ink[0]);
+    }else if(fx==='bloom'){
+      path(c,[[-7,-4],[-2,-2],[0,-4],[3,-2],[5,0],[3,2],[0,4],[-2,2],[-7,4],[-5,0]],ink[0],true);
+      path(c,[[-5,-2],[-1,-1],[0,-3],[3,-1],[4,0],[1,2],[-1,1],[-5,2]],ink[1],true);
+      path(c,[[-2,0],[2,0]],ink[2]);
+    }else if(fx==='split'){
+      // A sprouted seed has a broad upright leaf and a smaller curled cotyledon.
+      path(c,[[-7,-6],[-2,-6],[1,-3],[1,-1],[4,-2],[6,0],[4,2],[0,2],[-2,4],[-6,4],[-6,2],[-3,0],[-6,-2]],ink[0],true);
+      path(c,[[-6,-5],[-3,-5],[0,-3],[0,-1],[-3,-2]],ink[1],true);
+      path(c,[[-5,3],[-4,1],[0,0],[-2,2]],ink[1],true);
+      rect(c,2,-1,3,2,ink[1]);rect(c,3,-1,2,1,ink[2]);
+    }else if(fx==='compass'){
+      path(c,[[-8,0],[-3,-2],[0,-4],[1,-2],[7,0],[1,2],[0,4],[-3,2]],ink[0],true);
+      path(c,[[-6,0],[-1,-2],[1,0],[-1,2]],ink[1],true);
+      path(c,[[0,-2],[5,0],[0,1]],ink[2],true);
     }else if(fx==='thorn'){
       path(c,[[-9,2],[-5,-1],[-4,-4],[-1,-2],[7,-1],[1,2],[-2,4],[-3,2]],ink[0],true);
       path(c,[[-7,1],[-3,-1],[-3,-2],[0,-1],[5,-1],[-1,1],[-2,2]],ink[1],true);rect(c,0,-1,3,1,ink[2]);
@@ -649,8 +696,6 @@ const ThornScene=(()=>{
       path(c,[[-4,0],[-2,-3],[2,-3],[6,-1],[5,1],[1,3],[-2,3]],'#31352e',true);
       path(c,[[-2,0],[-1,-2],[2,-2],[5,-1],[2,1],[-1,2]],ink[1],true);
       path(c,[[-1,1],[1,-1],[4,-1]],ink[2]);
-      if(fx==='compass')path(c,[[-12,-2],[-10,-3],[-7,-2]],ink[1]);
-      if(fx==='split')rect(c,-10,2,3,1,ink[1]);
     }
     c.restore();
   }
@@ -666,9 +711,13 @@ const ThornScene=(()=>{
       path(c,[at(.08,0),at(.44,-w*.75),at(1,0),at(.52,1)],ink[1],true);
       path(c,[at(.42,-w*.8),at(.53,0),at(.86,0)],ink[2]);
     }else if(tr.fx==='echo'){
-      for(const f of [.28,.55,.8]){
-        const gap=1+2*f;
-        path(c,[at(f-.04,-gap),at(f+.05,0),at(f-.04,gap)],ink[1]);
+      // Released seeds follow each actual struck neighbour's trace as the pod opens.
+      const elapsed=1-clamp01(tr.life/.15),spread=Math.min(3,len*.08);
+      for(let i=0;i<3;i++){
+        const f=clamp01(elapsed*1.65-i*.21),offset=(i-1)*spread*Math.sin(f*Math.PI);
+        const [x,y]=at(f,offset);
+        path(c,[at(Math.max(0,f-.14),offset),[x,y]],ink[1]);
+        rect(c,x-1,y-1,2,2,ink[2]);
       }
     }else{
       const bend=Math.min(6,len*.12),trail=[at(0,0),at(.25,-bend*.45),at(.42,bend*.8),at(.53,-bend),at(.72,bend*.30),at(1,0)];
@@ -1141,6 +1190,7 @@ const ThornScene=(()=>{
       characterRelicEffects(c,game,t);
       for(const image of doubles)perfumeMist(c,image,t);
       const weaponHeads=ThornRelicEffects.trails(c,game);
+      ThornWeaponHeads.status(c,game);
       for(const swing of game.swings||[])toolboxSwing(c,swing);
       ThornMercenaryEffects.warnings(c,game,still);
       ThornKnightEffects.action(c,game,still,survivor);

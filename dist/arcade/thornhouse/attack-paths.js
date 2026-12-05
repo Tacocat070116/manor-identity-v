@@ -29,7 +29,7 @@ const ThornPaths=(()=>{
       case 'rake':return [-1,0,1].map(i=>segment(Math.max(0,x-r*.13),i*spread*.63,x,i*spread*.63));
       case 'shuttle':return [point(r*(1-Math.abs(2*t-1)),0)];
       case 'mine':return t<.52?[point(r*.62*t/.52,0)]:arc(r*.62,0,r*.35*(t-.52)/.48,0,tau,16);
-      case 'hourglass':return [-1,1].map(i=>point(x,i*spread*Math.cos(pi*t)));
+      case 'hourglass':case 'quill':return [point(x,0)];
       case 'zigzag':return [point(x,spread*2/pi*Math.asin(Math.sin(turn*2)))];
       case 'cross':return [-1,1].map(i=>point(r*(.23+.74*t),i*spread*(2*t-1)));
       case 'whip':{

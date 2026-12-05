@@ -15,7 +15,7 @@ const ThornFieldRelics=(()=>{
   // A toolbox swing still supplies their frontal sector, but an immediate hit would spend
   // the target's hit record before the blades cross, the mine erupts or the pearls arrive.
   const timedOrPlaced=new Set([
-    'field11','field28','field39','field47','field64','field66',
+    'field11','field17','field28','field35','field39','field47','field49','field64','field66','field82',
     'atk02','atk04','atk05','atk07','atk08','atk12','atk13','atk14','atk15','atk16','atk17'
   ]);
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -24,7 +24,7 @@ const ThornFieldRelics=(()=>{
   const recipes=[
     {a:faucet,b:fork,lead:faucet,name:'수압 작살',description:'물줄기가 피해를 줄 때마다 맞은 적에게 포크를 꽂습니다. 뒤쪽 적의 포크에는 관통으로 줄어든 피해가 기록됩니다.'},
     {a:'field26',b:'field17',lead:'field26',name:'가시 방울',description:'도꼬마리가 적에게 3초간 붙습니다. 붙은 적이 피해를 받으면 그 적을 중심으로 방울 파동이 퍼져 주변 적을 공격합니다. 여러 적에게 붙어도 방울은 1.5초에 한 번만 울립니다.'},
-    {a:'field39',b:'field10',lead:'field39',name:'줄톱 덫',description:'겨눈 쪽에 톱줄을 겁니다. 처음 줄을 건드린 적에게 톱날이 걸려 0.2초마다 최대 세 번 갈아냅니다. 적이 줄을 벗어나면 톱날이 풀립니다.'},
+    {a:'field39',b:'field10',lead:'field39',name:'줄톱 덫',description:'겨눈 쪽으로 0.18초 동안 톱줄을 풀어 고정합니다. 처음 팽팽해진 줄을 건드린 적에게 톱날이 걸려 0.2초마다 최대 세 번 갈아냅니다. 적이 줄을 벗어나면 톱날이 풀립니다.'},
     ...expansion.recipes
   ];
   const pairKey=(a,b)=>[a,b].sort().join('+');
@@ -52,7 +52,7 @@ const ThornFieldRelics=(()=>{
   }
   // A centerline shot can pass a stationary enemy on both sides. Sample the existing
   // lanes once per weapon to turn the cast without changing its travel or hit width.
-  const curved=new Set(['field04','field11','field16','field35','field49','field73','field82','atk14']);
+  const curved=new Set(['field04','field11','field16','field73','atk14']);
   const aimPaths=new Map();
   function curvedHeading(g,lead,origin,e,reach){
     const heading=angle(origin,e);
@@ -165,6 +165,12 @@ const ThornFieldRelics=(()=>{
         }
         s.signalPower=s.countering?1+.68*c.scale:.78;break;
       }
+      case 'field17':
+        s.windup=.12;s.followPlayer=false;break;
+      case 'field35':
+        s.followPlayer=false;s.knotTip={x:s.x,y:s.y};break;
+      case 'field49':
+        s.shape='quill';s.maxHits=1;break;
       case 'field55':
         c.featherFlights=(c.featherFlights||0)+1;break;
       case 'field64': {
@@ -183,11 +189,14 @@ const ThornFieldRelics=(()=>{
         if(c.sandSet)break;
         c.sandSet=true;
         const last=c.memory.sand;
-        if(last){
-          const replay=stroke(g,c,p,shape,weight*.45*c.scale,{...opts,origin:last,rangeOrigin:last,turn:last.angle-c.angle,delay:.16});
-          replay.followPlayer=false;
+        if(last?.length>1){
+          const replay=stroke(g,c,p,shape,weight*.45*c.scale,{origin:last[0],rangeOrigin:last[0],delay:.16});
+          replay.sandTrail=last.slice();replay.followPlayer=false;replay.detail='sandEcho';
         }
-        c.memory.sand={x:s.x,y:s.y,angle:s.angle};
+        s.followPlayer=false;s.detail='sand';
+        // A new cast snapshots only the part already flown, including bends made by the guiding pistil.
+        s.sandTrail=[{x:s.x,y:s.y,d:0}];
+        c.memory.sand=s.sandTrail;
         break;
       }
     }
@@ -273,7 +282,7 @@ const ThornFieldRelics=(()=>{
     const tips=s.visualTips??=[];
     const tipKey=head?(tips[lane]??={}):null;
     const bounded=detail==='latch'?line:clipRange(g,s,line);
-    const m={...(bounded||line),head,tipKey,lane,detail,shape:s.shape,visualId:s.visualId,glyph:s.glyph,
+    const m={...(bounded||line),head,tipKey,lane,detail:detail||s.detail||'',shape:s.shape,visualId:s.visualId,glyph:s.glyph,
       harpoon:beam&&s.pin,color:s.color,width:s.width,life,maxLife:life,beam,clone:s.cast.attack.clone,angle:s.angle};
     if(bounded&&(!s.cast.melee||paths.inSwing(g.player,s.cast.angle,{x:m.tx,y:m.ty,r:1},s.cast.reach)))g.patternMarks.push(m);
     return m;
@@ -282,6 +291,7 @@ const ThornFieldRelics=(()=>{
     const c=s.cast,p={glyph:'shard',color:s.color,width:4,duration:.27};
     const child=stroke(g,c,p,shape,ratio*c.scale,{origin:{x:from.x,y:from.y},reach:c.melee?Math.min(range,26):range,
       turn,sideEffect:true});
+    child.visualId=s.visualId;
     if(from.id!==undefined)child.hit.add(from.id);
     return child;
   }
@@ -355,7 +365,15 @@ const ThornFieldRelics=(()=>{
     }
     const dealt=hit(g,e,s.power*falloff*modifier,c.attack,s.burrWave?'bellWave':pin?'fork':'pattern');
     s.hit.add(e.id);
-    if(!dealt||s.sideEffect)return;
+    if(!dealt)return;
+    const contact=c.faucet&&s.shape==='beam'?'waterHit':s.weapon==='field39'?'wireHit':s.weapon==='field17'||s.burrWave?'chimeHit':null;
+    if(contact){
+      const direction=angle(s,e),r=Math.min(e.r,dist(s,e));
+      const x=e.x-Math.cos(direction)*r,y=e.y-Math.sin(direction)*r;
+      mark(g,s,{x,y,tx:x,ty:y},false,.15,0,contact);
+      if(contact==='wireHit')s.pluckedAt=g.clock;
+    }
+    if(s.sideEffect)return;
     onWeaponHit(g,s,e,hit);
     if(expansion.rules[s.weapon])expansion.onHit(g,s,e);
   }
@@ -439,8 +457,15 @@ const ThornFieldRelics=(()=>{
     const a=s.anchor,wire=s.weapon==='field39';
     const line={x:s.x,y:s.y,tx:a.x,ty:a.y};
     if(wire){
-      const visible=sweep(g,s,line,0,hit);
-      mark(g,s,visible,true,dt*1.5,0,'wire');
+      const setup=Math.min(1,s.age/.18);
+      if(setup<1-1e-8){
+        const tip={...line,tx:s.x+(a.x-s.x)*setup,ty:s.y+(a.y-s.y)*setup};
+        mark(g,s,clipLine(tip,nearestBlock(g,tip)),true,dt,0,'wireSet');
+      }else{
+        const visible=sweep(g,s,line,0,hit);
+        const thread=mark(g,s,visible,true,dt,0,'wire');
+        thread.pluck=Math.max(0,1-(g.clock-(s.pluckedAt??-1))/.15);
+      }
     }else{
       mark(g,s,{x:a.x-2,y:a.y,tx:a.x,ty:a.y},true,.065,0,'mine');
       const radius=s.cast.melee?19:34;
@@ -450,6 +475,59 @@ const ThornFieldRelics=(()=>{
       }
     }
     if(s.age>=s.duration)s.finished=true;
+  }
+  // Use the swept radius for contacts even when a slow frame spans the whole wave.
+  // The field's original range, frontal toolbox restriction and solid cover still apply.
+  function ringBell(g,s,dt,hit){
+    const phase=age=>Math.max(0,Math.min(1,(age-s.windup)/(s.duration-s.windup)));
+    const inner=s.reach*phase(s.age-dt),outer=s.reach*phase(s.age);
+    for(const e of g.enemies){
+      const d=dist(s,e),edge=e.r+s.width;
+      if(!s.hit.has(e.id)&&d+edge>=inner&&d-edge<=outer&&targetable(g,s,s,e)&&g.clearPath(s,e,1))
+        impact(g,s,e,hit);
+    }
+    for(const [i,facet] of paths.frame(s,phase(s.age)).entries()){
+      if(!g.clearPath(s,facet,1))continue;
+      const visible=clipLine(facet,nearestBlock(g,facet));
+      mark(g,s,visible,false,Math.min(.08,dt*1.45),i);
+    }
+    // Breakable scenery is struck by the same moving wavefront, once per cast.
+    for(const bed of [...g.beds]){
+      if(s.blocks.has(bed)||!Number.isFinite(bed.hp))continue;
+      const x=Math.max(bed.x,Math.min(s.x,bed.x+bed.w)),y=Math.max(bed.y,Math.min(s.y,bed.y+bed.h));
+      const point={x,y,r:0},d=dist(s,point);
+      if(d<inner-s.width||d>outer||s.cast.melee&&!paths.inSwing(g.player,s.cast.angle,point,s.cast.reach))continue;
+      const block=nearestBlock(g,{x:s.x,y:s.y,tx:x,ty:y});
+      if(block?.b===bed){s.blocks.add(bed);g.breakProp(bed,s.power)}
+    }
+    if(s.age>=s.duration)s.finished=true;
+  }
+  function rewindSand(g,s,phase,hit){
+    const trail=s.sandTrail;
+    if(!s.sandTip){
+      // A wall placed after the first shot clips the recorded path before the echo starts.
+      for(let i=1;i<trail.length;i++){
+        const a=trail[i-1],b=trail[i],line={x:a.x,y:a.y,tx:b.x,ty:b.y};
+        const block=nearestBlock(g,line);
+        if(!block)continue;
+        const u=Math.max(0,block.u-.01/(b.d-a.d));
+        trail.length=i;
+        if(u>0)trail.push({x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u,d:a.d+(b.d-a.d)*u});
+        break;
+      }
+      s.sandLeg=trail.length-1;s.sandTip=trail[s.sandLeg];
+    }
+    const until=trail[trail.length-1].d*(1-phase);
+    while(s.sandLeg>0&&s.sandTip.d>until){
+      const a=trail[s.sandLeg-1],b=trail[s.sandLeg],d=Math.max(until,a.d);
+      const u=(d-a.d)/(b.d-a.d),next={x:a.x+u*(b.x-a.x),y:a.y+u*(b.y-a.y),d};
+      const line={x:s.sandTip.x,y:s.sandTip.y,tx:next.x,ty:next.y};
+      const visible=sweep(g,s,line,0,hit);
+      mark(g,s,visible,true,.11);s.sandTip=next;
+      if(s.stopped.size){s.finished=true;return}
+      if(d===a.d)s.sandLeg--;
+    }
+    if(!s.sandLeg||phase>=1)s.finished=true;
   }
   function tickWinding(g,s,hit){
     const radius=s.cast.melee?15:29;
@@ -517,6 +595,11 @@ const ThornFieldRelics=(()=>{
     if(s.winding){tickWinding(g,s,hit);return}
     if(s.weapon==='field66'){tickSignal(g,s,hit);return}
     const t=Math.min(1,s.age/s.duration);
+    if(s.weapon==='field17'){
+      if(s.age<s.windup)return;
+      ringBell(g,s,dt,hit);return;
+    }
+    if(s.detail==='sandEcho'){rewindSand(g,s,t,hit);return}
     if(s.weapon==='field35'&&!s.cast.attack.clone&&Math.hypot(g.velocity.x,g.velocity.y)>1){
       const delta=Math.atan2(g.velocity.y,g.velocity.x)-s.angle;
       s.angle+=Math.max(-2*dt,Math.min(2*dt,Math.atan2(Math.sin(delta),Math.cos(delta))))*s.scale;
@@ -530,6 +613,15 @@ const ThornFieldRelics=(()=>{
         s.angle+=Math.max(-turn,Math.min(turn,Math.atan2(Math.sin(delta),Math.cos(delta))))*s.scale;
       }
     }
+    if(s.knotTip){
+      const a=s.knotTip,step=s.reach*Math.min(dt,Math.max(0,s.duration-(s.age-dt)))/s.duration;
+      const path={x:a.x,y:a.y,tx:a.x+Math.cos(s.angle)*step,ty:a.y+Math.sin(s.angle)*step};
+      const visible=sweep(g,s,path,0,hit);
+      mark(g,s,visible,true,.13);
+      s.knotTip={x:visible.tx,y:visible.ty};
+      if(s.stopped.size||t>=1)s.finished=true;
+      return;
+    }
     const frameAt=t=>(expansion.rules[s.weapon]&&expansion.frame(g,s,t))||paths.frame(s,t);
     const frame=frameAt(t),last=s.last||frameAt(0);
     for(let i=0;i<frame.length&&!s.finished;i++){
@@ -541,6 +633,10 @@ const ThornFieldRelics=(()=>{
         const link={x:old.tx,y:old.ty,tx:line.tx,ty:line.ty};
         const track=sweep(g,s,link,i,hit);
         mark(g,s,track,true,.11,i);
+        if(s.detail==='sand'){
+          const before=s.sandTrail[s.sandTrail.length-1],d=Math.hypot(track.tx-before.x,track.ty-before.y);
+          if(d>1e-6)s.sandTrail.push({x:track.tx,y:track.ty,d:before.d+d});
+        }
         if(s.latched)break;
         if(s.stopped.has(i)||s.finished)continue;
       }
