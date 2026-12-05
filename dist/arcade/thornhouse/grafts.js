@@ -8,6 +8,7 @@ const ThornGrafts=(()=>{
   const Paths=typeof module==='undefined'?ThornPaths:require('./attack-paths.js');
   const Ranges=typeof module==='undefined'?ThornRanges:require('./attack-ranges.js');
   const {formatMeters}=typeof module==='undefined'?ThornDungeon:require('./dungeon.js');
+  const Shotgun=typeof module==='undefined'?ThornShotgun:require('./toy-shotgun.js');
   const homingReach=190;
   function compassDescription(bag,rank){
     const {base,step}=Temper.specs.compass,factor=(base+rank*step)/100;
@@ -115,7 +116,7 @@ const ThornGrafts=(()=>{
     }
     const plan=targetPlan(g,aim);
     g.attackTarget=plan.target||null;
-    if(p.shoot<=0||(g.inventory.field01&&!g.inventory.toolbox))fire(g,aim,plan);
+    if(p.shoot<=0||g.inventory.toyShotgun||(g.inventory.field01&&!g.inventory.toolbox))fire(g,aim,plan);
   }
   function fire(g,aim,plan=targetPlan(g,aim)){
     const before=g.player.volley,offset=g.bolts.length;
@@ -125,7 +126,14 @@ const ThornGrafts=(()=>{
     Books.cast(g,angle,g.bolts.slice(offset),plan.reach);
   }
   function fireWeapon(g,aim,plan){
-    if(g.player.dashTime>0||g.repair)return;
+    if(g.player.dashTime>0||g.repair||g.reloading)return;
+    if(g.inventory.toyShotgun){
+      if(!aim.x&&!aim.y&&!plan.target)return;
+      const p=g.player,angle=plan.angle??(aim.x||aim.y?Math.atan2(aim.y,aim.x):angleTo(p,plan.target));
+      if(!fireScatter(g,p,angle,false,plan.reach))return;
+      if(Math.abs(Math.cos(angle))>.05)p.face=Math.sign(Math.cos(angle));
+      p.volley++;g.event('scatter');return;
+    }
     if(g.fieldSlots.length){
       if(plan.angle===undefined||(!aim.x&&!aim.y&&!plan.target))return;
       const p=g.player,melee=!!g.inventory.toolbox;
@@ -143,6 +151,15 @@ const ThornGrafts=(()=>{
     discharge(g,p,a,manual,false,g.attackPower);
     g.event('shot');
   }
+  function fireScatter(g,owner,angle,clone,reach){
+    if(!Shotgun.ready(g,owner))return false;
+    const melee=!clone&&!!g.inventory.toolbox;
+    const attack=Attack.volley(melee,owner.volley+1,reach);
+    attack.clone=clone;attack.scale=clone?.5:1;attack.origin={x:owner.x,y:owner.y};attack.bookHeading=angle;
+    attack.range=g.attackRange(Shotgun.id,melee?reach:null);
+    Shotgun.blast(g,owner,angle,attack,g.attackPower*(clone?Temper.value(g,'perfume')/100:1),shot);
+    return true;
+  }
   function cloneFire(g,image){
     const fieldPlan=g.fieldSlots.length?Field.plan(g,{x:0,y:0},undefined,image):null;
     const target=fieldPlan?fieldPlan.target:g.autoCandidates(image,g.attackRange(g.basicRangeKey(image.volley+1)),image.attackTarget)[0];
@@ -150,8 +167,9 @@ const ThornGrafts=(()=>{
     if(!target)return;
     const angle=fieldPlan?fieldPlan.angle:angleTo(image,target);
     if(g.fieldSlots.length&&!Field.cast(g,image,angle,true,Attack.volley(false,image.volley+1),Attack.hit,target,true))return;
+    if(g.inventory.toyShotgun&&!fireScatter(g,image,angle,true))return;
     image.face=Math.cos(angle)<0?-1:1;image.volley++;image.lastShot=g.clock;image.sprayAngle=angle;
-    if(!g.fieldSlots.length)discharge(g,image,angle,false,true,g.attackPower*Temper.value(g,'perfume')/100);
+    if(!g.fieldSlots.length&&!g.inventory.toyShotgun)discharge(g,image,angle,false,true,g.attackPower*Temper.value(g,'perfume')/100);
   }
   function discharge(g,origin,angle,manual,clone,base){
     const p=g.player,bag=g.inventory,k=clone?.5:1,seq=origin.volley;
@@ -323,6 +341,7 @@ const ThornGrafts=(()=>{
     g.traces=g.traces.filter(t=>(t.life-=dt)>0);
   }
   function describe(relics,bag,key,rank=0){
+    if(key==='toyShotgun'&&bag.toolbox)return Toolbox.descriptions[key]+' '+relics[key].description;
     if(key==='compass')return compassDescription(bag,rank);
     if(key==='atk06'&&bag.toolbox)return relics[key].description.replace('사거리 안의','공구함 정면 70도 근접 범위 안의');
     if(Field.rules[key]&&bag.toolbox)return '정면 70도 공구함 타격에 유물 효과가 적용됩니다. '+relics[key].description;

@@ -623,6 +623,8 @@ const ThornScene=(()=>{
       path(c,[[-4,-2],[1,-3],[4,-1],[2,2],[-2,3],[0,0]],ink[1],true);
       path(c,[[1,-3],[0,0],[4,-1]],ink[2]);
       if(b.returning)path(c,[[-9,-2],[-6,0],[-9,2]],ink[2]);
+    }else if(fx==='toyShotgun'){
+      rect(c,-7,-1,7,2,'#6f6356');rect(c,-3,-2,5,4,b.tint);rect(c,1,-1,2,2,'#fff4cd');
     }else if(b.lance||fx==='lens'){
       path(c,[[-17,0],[-6,-1],[-1,-3],[7,0],[-1,3],[-6,1]],ink[0],true);
       path(c,[[-14,0],[0,-2],[5,0],[-2,1]],ink[1],true);rect(c,-3,0,7,1,ink[2]);
@@ -1114,6 +1116,13 @@ const ThornScene=(()=>{
       if(signaling)ThornMercenaryEffects.signalPose(c,game,pose,true,survivor,still);
       else survivor(c,game.character,p.x,p.y-4,pose,p.face,true);
       c.globalAlpha=1;
+    }
+    const flash=p.lastScatter;
+    if(game.inventory.toyShotgun&&flash&&t-flash.at<.12){
+      c.save();c.translate(Math.round(p.x),Math.round(p.y));c.rotate(flash.angle);
+      rect(c,4,-2,8,4,'#548d91');rect(c,9,-3,4,5,'#df9463');
+      path(c,[[13,-1],[19,-4],[17,-1],[22,0],[16,2],[18,4],[13,2]],'#ffe7a4',true);
+      c.restore();
     }
     if(p.toolTime>0){
       c.save();c.translate(Math.round(p.x),Math.round(p.y));c.rotate(p.toolAngle+.6-p.toolTime*6);

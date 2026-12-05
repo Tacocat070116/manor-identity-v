@@ -1,0 +1,82 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
+const {Run,Grafts,Smith,Shotgun,tile,overlaps}=loadThornhouse('({Run:ThornGame.Run,Grafts:ThornGrafts,Smith:ThornSmith,Shotgun:ThornShotgun,tile:ThornDungeon.TILE_WIDTH,overlaps:ThornGame.overlaps})');
+const aim={x:1,y:0};
+function take(g,id,replace){
+  g.phase='reward';g.offers=[id];assert.ok(g.choose(id,replace?{replace}:undefined));
+}
+function arena(){
+  const g=new Run(735);g.start('gardener');take(g,'toyShotgun');
+  g.beds=[];g.enemies=[];g.room.clear=true;g.room.drops=[];
+  Object.assign(g.player,{x:150,y:150,shoot:0});return g;
+}
+function fire(g){Grafts.fire(g,aim)}
+function near(a,b){assert.ok(Math.abs(a-b)<1e-6,a+' != '+b)}
+function forge(g){
+  g.room.smith={x:g.player.x,y:g.player.y};assert.ok(g.tool());assert.equal(g.phase,'smith');
+}
+function four(g,rate=.75){
+  for(let i=0;i<4;i++){g.clock=i/rate;fire(g)}
+  assert.equal(g.player.volley,4);assert.equal(g.reloading,true);
+}
+test('4 independent pellets share one volley and one book trigger; overlapping contacts deal 520%',()=>{
+  const g=arena(),e=g.spawn('bud',170,150);Object.assign(e,{hp:50,max:50,r:10});
+  g.book={id:'bookMark',rank:1};Grafts.aimAndFire(g,{x:0,y:0},false);
+  assert.equal(g.bolts.length,4);assert.equal(g.player.volley,1);
+  const [a,b,c,d]=g.bolts;
+  for(const pellet of g.bolts){near(pellet.power,2.6);assert.equal(pellet.attack,a.attack)}
+  for(const diff of [b.heading-a.heading,c.heading-b.heading,d.heading-c.heading])near(diff*180/Math.PI,11.25);
+  near(a.heading,-d.heading);Grafts.update(g,.18,overlaps);
+  near(50-e.hp,10.4);assert.equal(g.bookMarkCount,1);
+});
+test('2m acquisition, retained lock and projectile endpoint share a hard cap; cover blocks pellets',()=>{
+  for(const toolbox of [0,1]){
+    const g=arena();if(toolbox)take(g,'toolbox');
+    const e=g.spawn('bud',g.player.x+2*tile+4,g.player.y);Object.assign(e,{r:4,hp:100,max:100});
+    assert.equal(Grafts.targetPlan(g,{x:0,y:0}).target,e);
+    g.attackTarget=e;e.x+=.01;assert.equal(Grafts.targetPlan(g,{x:0,y:0}).target,null);
+    fire(g);const pellets=g.bolts.slice();Grafts.update(g,1,overlaps);
+    assert.equal(g.bolts.length,0);assert.equal(e.hp,100);
+    for(const b of pellets)near(Math.hypot(b.x-g.player.x,b.y-g.player.y),2*tile);
+    e.x=g.player.x+30;g.clock+=2;g.beds=[{x:g.player.x+8,y:120,w:4,h:60,hp:Infinity}];
+    assert.equal(Grafts.targetPlan(g,{x:0,y:0}).target,null);fire(g);Grafts.update(g,.5,overlaps);assert.equal(e.hp,100);
+  }
+});
+test('fixed firing clock ignores speed bonuses, locks actions while reloading, and advances only in play',()=>{
+  const g=arena();g.talents.focus=12;g.foods.food06=3;g.trinkets.junk03=6;g.smithStats.haste=3;
+  for(let i=0;i<4;i++){
+    g.clock=i/.75;fire(g);g.clock+=1/.75-.001;
+    fire(g);assert.equal(g.player.volley,i+1);
+  }
+  g.clock=4.01;const until=g.player.reloadUntil;near(until,6);
+  const x=g.player.x;g.step(.03,{x:1,ax:1,dash:true,tool:true});
+  assert.ok(g.player.x>x);assert.equal(g.player.dashTime,0);assert.equal(g.player.toolTime,0);
+  g.phase='reward';const clock=g.clock;g.step(2,{ax:1});near(g.clock,clock);g.phase='play';
+  g.enter(g.roomId);near(g.player.reloadUntil,until);assert.ok(g.reloading);
+  g.clock=until-.001;fire(g);assert.equal(g.player.volley,4);
+  g.clock=until;fire(g);assert.equal(g.player.volley,5);assert.equal(g.player.shellsUsed,1);
+});
+test('15-coin color swaps replace the prior effect, reject duplicates and insufficient funds, and do not refill ammunition',()=>{
+  const g=arena();g.coins=45;assert.equal(Smith.buyMagazine(g,'red'),false);
+  forge(g);assert.ok(Smith.buyMagazine(g,'red'));assert.equal(Smith.buyMagazine(g,'red'),false);
+  assert.equal(g.coins,30);g.phase='play';
+  fire(g);g.clock=1/.75;fire(g);assert.equal(g.player.volley,1);g.clock=1/.45;fire(g);assert.equal(g.player.volley,2);
+  g.clock=5;forge(g);assert.ok(Smith.buyMagazine(g,'yellow'));assert.equal(Shotgun.rate(g),.75);
+  g.phase='play';fire(g);const y=g.bolts.slice(-4);near((y[1].heading-y[0].heading)*180/Math.PI,8.76);
+  assert.equal(g.player.shellsUsed,3);g.clock=7;forge(g);assert.ok(Smith.buyMagazine(g,'blue'));assert.equal(g.coins,0);
+  assert.equal(Smith.buyMagazine(g,'red'),false);g.phase='play';fire(g);
+  const b=g.bolts.slice(-4);near((b[1].heading-b[0].heading)*180/Math.PI,11.25);
+  near(g.player.reloadUntil-g.clock,1.62);assert.equal(g.reloading,true);
+  take(g,'thorn',['toyShotgun']);assert.equal(g.reloading,false);assert.equal(g.shotgunColor,undefined);
+  forge(g);g.coins=100;assert.equal(Smith.buyMagazine(g,'blue'),false);
+});
+test('all active character skills respect the reload; each perfume double uses its own ammunition',()=>{
+  for(const id of ['toolbox','perfume','hood','honorSword','brokenMask']){
+    const g=arena();g.inventory[id]=1;four(g);
+    assert.equal(g.dash(),false);assert.equal(g.player.dashCD,0);assert.equal(g.tool(),false);
+  }
+  const g=arena();g.inventory.perfume=1;g.spawn('bud',165,150);const image={x:151,y:150,volley:0};
+  Grafts.cloneFire(g,image);assert.equal(g.bolts.length,4);near(g.bolts[0].power,1.95);
+  assert.equal(image.shellsUsed,1);assert.equal(g.player.shellsUsed,undefined);
+});

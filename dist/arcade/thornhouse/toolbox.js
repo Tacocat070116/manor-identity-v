@@ -11,6 +11,7 @@ const ThornToolbox = (() => {
     return '이동 속도 +5%. 공구함 사거리가 '+formatMeters(compassReach*factor)+' 늘어납니다. 가까운 적 쪽으로 최대 '+Number((.6*factor).toFixed(3))+'라디안까지 조준을 보정합니다.';
   }
   const descriptions = {
+    toyShotgun:'공구함 정면 근접 범위로 산탄 4발을 쏩니다. 각 탄환의 피해와 고정 발사 속도, 장전 및 탄창 효과가 적용됩니다.',
     seed:'가까운 적을 향해 공구함을 휘두릅니다. 방향키로 휘두를 방향을 정할 수 있습니다.',
     compass:compassDescription(1,false),
     split:'유물 하나당 타격 피해가 34% 증가합니다.',

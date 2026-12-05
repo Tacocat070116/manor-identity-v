@@ -37,13 +37,13 @@ test('permanent cover drops a lock immediately and a visible enemy can replace i
 test('every attack relic has a reachable acquisition band and a finite outer band, including fusion and melee previews', () => {
   const g = encounter(), seed = g.attackRange('seed');
   const ids = Object.keys(catalog).filter(id => catalog[id].category === 'attack');
-  assert.equal(ids.length, 50);
+  assert.equal(ids.length, 51);
   for (const id of ids) {
     const bag = {[id]:1}, sequence = id === 'lens' ? 3 : 1;
     const key = g.basicRangeKey(sequence, bag), profile = g.attackRange(key);
     assert.equal(key, id);
     assert.notEqual(profile, seed, id + ' has an explicit range policy');
-    assert.ok(profile.ideal > 0 && profile.ideal < profile.max && Number.isFinite(profile.max), id);
+    assert.ok(profile.ideal > 0 && (id==='toyShotgun'?profile.ideal===profile.max:profile.ideal<profile.max) && Number.isFinite(profile.max), id);
     const edge = g.spawn('bud', g.player.x, g.player.y);
     edge.x += edge.r + profile.ideal;
     assert.equal(g.autoCandidates(g.player, profile)[0], edge, id);

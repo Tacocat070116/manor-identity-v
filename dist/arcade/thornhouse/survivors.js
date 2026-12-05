@@ -20,7 +20,8 @@ const ThornSurvivors=(()=>{
     g.character='gardener';g.images=[];g.perfumeTrail=[];g.emotion=null;g.perfumeUntil=0;
   }
   const perfumeDuration=8,perfumeDelay=2;
-  const perfumeInterval=g=>Math.max(.35,g.attackInterval*2);
+  const Shotgun=typeof module==='undefined'?ThornShotgun:require('./toy-shotgun.js');
+  const perfumeInterval=g=>Math.max(.35,(g.inventory.toyShotgun?1/Shotgun.rate(g):g.attackInterval)*2);
   function recordPerfumeMovement(g,start,end,fromX,fromY){
     // Separate segments also replay instant relocations without sliding across walls.
     if(end>start)g.perfumeTrail.push({start,end,fromX,fromY,x:g.player.x,y:g.player.y});

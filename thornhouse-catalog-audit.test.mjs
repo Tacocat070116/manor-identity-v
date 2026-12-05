@@ -42,7 +42,7 @@ test('every inventory entry has its own visible name, effect and usable artwork'
       assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [26, 26], id);
     }
   }
-  assert.equal(ids.size, 190);
+  assert.equal(ids.size, 191);
 });
 
 test('world distances use one brick per metre across tooltips, fusions and forge ranks', () => {
@@ -102,7 +102,7 @@ test('each obtainable relic reaches its pickup limit and all three quoted smith 
     assert.equal(game.phase, 'smith');
     game.coins = 200;
     const quote = () => smith.options(game, 'relic').find(option => option.id === base);
-    if (base === 'honorSword') {
+    if (base === 'honorSword' || base === 'toyShotgun') {
       assert.equal(quote(), undefined);
       continue;
     }

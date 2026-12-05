@@ -11,7 +11,7 @@ const guide=vm.runInNewContext(readFileSync(new URL('./dist/arcade/thornhouse/re
 test('all attack reward roles and both pickup orders of every attack fusion describe the resulting form',()=>{
   const g=new Run(8);
   const attacks=Object.entries(RELICS).filter(([,r])=>r.category==='attack');
-  assert.equal(attacks.length,50);
+  assert.equal(attacks.length,51);
   for(const toolbox of [0,1]){
     for(const [id,r] of attacks){
       const bag={[id]:1,toolbox},desc=Grafts.describe(RELICS,bag,id);

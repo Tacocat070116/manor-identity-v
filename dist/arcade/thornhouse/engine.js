@@ -24,7 +24,9 @@ const ThornGame=(()=>{
   const Knight=typeof module==='undefined'?ThornKnight:require('./knight.js');
   const Mercenary=typeof module==='undefined'?ThornMercenary:require('./mercenary.js');
   const W=480,H=300,STAIRS={x:240,y:150},ENTRY=[[240,48],[439,150],[240,252],[41,150]];
+  const Shotgun=typeof module==='undefined'?ThornShotgun:require('./toy-shotgun.js');
   const RELICS={
+    [Shotgun.id]:Shotgun.relic,
     ...Grafts.newRelics,...Field.relics,...Utility.relics,...Survival.relics,...Survivors.exclusives,...Engravings.catalog,
     seed:{name:'가시 씨앗',description:'가까운 적에게 씨앗을 자동으로 발사합니다.'},
     split:{name:'쌍떡잎',description:'씨앗을 한 발 더 쏩니다. 피해가 나뉘어 모든 씨앗을 맞히면 기본 사격보다 유물 하나당 34% 더 강합니다.',limit:2},
@@ -116,6 +118,7 @@ const ThornGame=(()=>{
     get theme(){return FLOORS[this.floor]}
     get shardCost(){return 7+this.crafted*3}
     get xpGoal(){return 14+(this.level+this.overflowLevel-1)*10}
+    get reloading(){return !!this.inventory.toyShotgun&&Shotgun.remaining(this)>1e-8}
     get attackPower(){
       const foodBonus=.05*(this.foods.food04||0)+(this.pendants.pendant08?.02*Market.count(this,'food'):0)
         +(this.player.hp<=this.player.max/2?.08*(this.foods.food09||0):0);
@@ -156,7 +159,7 @@ const ThornGame=(()=>{
       this.event('xp',{levels:this.level-before,overflow:this.overflowLevel-priorOverflow});
     }
     learn(key){
-      if(this.phase!=='play'||this.points<=0||!Object.hasOwn(Grafts.talents,key))return false;
+      if(this.reloading||this.phase!=='play'||this.points<=0||!Object.hasOwn(Grafts.talents,key))return false;
       const before=this.cooldownFactor;
       this.talents[key]=(this.talents[key]||0)+1;this.points--;this.adjustKnightCooldown(before);return true;
     }
@@ -219,7 +222,7 @@ const ThornGame=(()=>{
     }
     clearedRooms(){return this.rooms.filter(room=>room.visited&&room.clear)}
     travelTo(room){
-      if(this.phase!=='play'||!this.room.clear||!room||room===this.room||
+      if(this.reloading||this.phase!=='play'||!this.room.clear||!room||room===this.room||
          this.rooms[room.id]!==room||!room.visited||!room.clear)return false;
       const doors=Object.keys(room.doors);
       const side=doors.find(d=>room.crossed[d])??doors[0];
@@ -258,6 +261,7 @@ const ThornGame=(()=>{
       }
     }
     dash(){
+      if(this.reloading)return false;
       const p=this.player;
       if(this.phase==='play'&&this.inventory.hood){
         if(this.airRaid||p.dashCD>0)return false;
@@ -286,6 +290,7 @@ const ThornGame=(()=>{
     attackRange(lead='seed',meleeReach=null){return Ranges.profile(lead,meleeReach)}
     basicRangeKey(sequence,bag=this.inventory){
       const slots=bag===this.inventory?this.fieldSlots:Field.keys(bag);
+      if(bag.toyShotgun)return Shotgun.id;
       if(slots.length)return Field.formFor({fieldSlots:slots}).lead;
       if(bag.crescent)return 'crescent';
       if(bag.lens&&sequence%3===0)return 'lens';
@@ -346,7 +351,7 @@ const ThornGame=(()=>{
       return best?{kind:'obstacle',prop:best}:null;
     }
     tool(){
-      const p=this.player;if(this.phase!=='play'||this.repair||p.dashTime>0||p.toolCD>0)return false;
+      const p=this.player;if(this.phase!=='play'||this.reloading||this.repair||p.dashTime>0||p.toolCD>0)return false;
       const context=this.toolContext(),kind=context?.kind;
       if(kind==='smith'||kind==='shop'){this.phase=kind;this.event(kind);return true}
       const best=context?.prop;

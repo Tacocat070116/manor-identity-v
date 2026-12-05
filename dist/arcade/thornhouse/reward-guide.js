@@ -3,6 +3,7 @@
 // equipment preview as targeting, including forge ranks and every third swing.
 const ThornRewardGuide=(()=>{
   const roles={
+    toyShotgun:'근거리 · 산탄 집중',
     mirror:'벽 반사 · 우회 타격',prism:'분열 · 후열 타격',ember:'단일 집중 · 화상',
     coil:'다수 대상 · 연쇄 타격',crescent:'왕복 · 재타격',moon:'근접 견제 · 공전',
     lens:'세 번째 사격 · 관통',split:'분산 사격 · 집중 명중',thorn:'단발 · 공격력 증가',
@@ -43,6 +44,7 @@ const ThornRewardGuide=(()=>{
     'atk06:atk20':'공구함 정면의 한 적에 연결을 유지하면 흡입이 강해지고, 세 번째 흡입마다 다른 공격으로 입힌 피해 일부를 더합니다.'
   };
   const tips={
+    toyShotgun:'가까이에서 4발을 한 적에게 모으면 공격력의 520% 피해를 줍니다. 네 번 쏘면 장전 중에는 이동만 할 수 있습니다.',
     crescent:'낫잎이 되돌아오는 경로에 적을 두면 같은 적을 두 번 벨 수 있습니다.',
     moon:'씨앗이 날아가기 전 몸 주위를 한 바퀴 돕니다. 가까이 붙은 적을 이 궤도에 걸치면 먼저 벨 수 있습니다.',
     prism:'앞의 적을 먼저 맞히면 그 자리에서 세 갈래의 수정이 2m까지 퍼져 뒤쪽 적을 노립니다.',

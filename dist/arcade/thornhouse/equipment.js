@@ -2,6 +2,7 @@
 const ThornEquipment=(()=>{
   const Grafts=typeof module==='undefined'?ThornGrafts:require('./grafts.js');
   const Field=typeof module==='undefined'?ThornFieldRelics:require('./field-relics.js');
+  const Shotgun=typeof module==='undefined'?ThornShotgun:require('./toy-shotgun.js');
   // Run finishes assigning the shared catalog categories before the first reward opens.
   const catalog=()=>typeof module==='undefined'?ThornGame.RELICS:require('./engine.js').RELICS;
 
@@ -50,6 +51,10 @@ const ThornEquipment=(()=>{
 
   function apply(g,key,decision=plan(g,key)){
     if(decision.mode==='keep')return;
+    if(decision.removed.includes(Shotgun.id)||key===Shotgun.id){
+      delete g.shotgunColor;
+      for(const owner of [g.player,...g.images])Shotgun.reset(owner);
+    }
     delete g.inventory.seed;
     clearAttacks(g);
     for(const id of decision.removed){

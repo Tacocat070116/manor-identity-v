@@ -8,6 +8,7 @@ const ThornSmith=(()=>{
   const Engravings=typeof module==='undefined'?ThornEngravings:require('./engravings.js');
   const Survivors=typeof module==='undefined'?ThornSurvivors:require('./survivors.js');
   const authors=[Core,Field,Utility,Survival];
+  const Shotgun=typeof module==='undefined'?ThornShotgun:require('./toy-shotgun.js');
   const prices={relic:[36,58,84],stat:[14,24,38]};
   const statSpecs={
     attack:{name:'기본 공격력',label:'공격력 배율',unit:'%',base:100,step:6},
@@ -41,6 +42,17 @@ const ThornSmith=(()=>{
   function options(g,kind){
     const ids=kind==='stat'?Object.keys(statSpecs):kind==='relic'?Object.keys(g.inventory):[];
     return ids.map(id=>quote(g,kind,id)).filter(Boolean);
+  }
+  function magazineOffer(g,color){
+    if(!g.inventory.toyShotgun||!Object.hasOwn(Shotgun.colors,color))return null;
+    const mag=Shotgun.colors[color];
+    return {name:mag.name,effect:mag.effect,cost:Shotgun.price,blocked:g.shotgunColor===color?'장착 중':g.coins<Shotgun.price?'코인 부족':''};
+  }
+  function buyMagazine(g,color){
+    if(g.phase!=='smith'||!near(g))return false;
+    const q=magazineOffer(g,color);
+    if(!q||q.blocked)return false;
+    g.coins-=q.cost;g.shotgunColor=color;return true;
   }
   function engravingOffer(g){
     const base=Survivors.roster[g.character].exclusive,id=Engravings.byBase[base];
@@ -79,6 +91,6 @@ const ThornSmith=(()=>{
     else if(id==='health'){g.player.max+=1;g.player.hp+=1}
     g.adjustKnightCooldown(before);return true;
   }
-  return {init,factor,near,options,buy,engravingOffer,engrave,potion,buyPotion};
+  return {init,factor,near,options,buy,magazineOffer,buyMagazine,engravingOffer,engrave,potion,buyPotion};
 })();
 if(typeof module!=='undefined')module.exports=ThornSmith;
