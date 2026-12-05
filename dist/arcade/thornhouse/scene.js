@@ -10,9 +10,10 @@ const ThornScene=(()=>{
   const heroes=Object.keys(gait),sprites={};
   const survivorArt=new Set(heroes.flatMap(hero=>[hero,hero+'-motion']));
   const worldArt=new Set(['menagerie','champions','guardian-regalia','boss-mini-court','boss-mid-court','boss-main-court','greenhouse-smith','shop-jar','root-bud']);
-  const artUrl=id=>'art/'+id+'.png?v='+(id==='hood'?'1ed63dc42afc':survivorArt.has(id)?'bc9c07d5f43f':worldArt.has(id)?'e8267614dc57':'3b12de08cda2');
+  const bartenderArt={"bartender-action":"7740d5570c31","bartender-motion":"bb56cf7a0a2f","bartender-portrait":"20a5de2467c2","bartender":"7f886ad1e11c"};
+  const artUrl=id=>'art/'+id+'.png?v='+(bartenderArt[id]||(id==='hood'?'1ed63dc42afc':survivorArt.has(id)?'bc9c07d5f43f':worldArt.has(id)?'e8267614dc57':'3b12de08cda2'));
   const courtSheets=['mini','mid','main'].flatMap(rank=>['boss-'+rank+'-court','fx-'+rank+'-court']);
-  for(const id of [...courtSheets,...heroes,...heroes.map(id=>id+'-motion'),'shop-jar','greenhouse-smith','coin','guardian-regalia','heart','bloom','root-bud','spark','menagerie','champions','toolbox']){
+  for(const id of [...courtSheets,'bartender-action',...heroes,...heroes.map(id=>id+'-motion'),'shop-jar','greenhouse-smith','coin','guardian-regalia','heart','bloom','root-bud','spark','menagerie','champions','toolbox']){
     const im=new Image();im.src=artUrl(id);sprites[id]=im;
   }
   function rect(c,x,y,w,h,ink){c.fillStyle=ink;c.fillRect(Math.round(x),Math.round(y),w,h)}
@@ -36,14 +37,21 @@ const ThornScene=(()=>{
     c.save();c.translate(Math.round(x),Math.round(y));if(flip)c.scale(-1,1);
     c.drawImage(im,-Math.floor(w/2),-Math.floor(h/2),w,h);c.restore();
   }
-  function survivor(c,hero,x,y,pose,face,red=false){
+  function survivor(c,hero,x,y,pose,face,red=false,action=null){
     const sheet=imageFor(hero+'-motion',red);
     if(sheet.complete===false||sheet.width!==survivorCell*poseCount||sheet.height!==survivorCell*2){
       sprite(c,hero,x,y+survivorCenterY,survivorCell,survivorCell,face<0,red);return;
     }
     const column=pose%poseCount,row=Math.floor(pose/poseCount),half=survivorCell/2;
     c.save();c.translate(Math.round(x),Math.round(y)+survivorCenterY);if(face<0)c.scale(-1,1);
-    c.drawImage(sheet,column*survivorCell,row*survivorCell,survivorCell,survivorCell,-half,-half,survivorCell,survivorCell);c.restore();
+    const gestures=action!==null&&imageFor('bartender-action',red);
+    if(gestures&&gestures.complete!==false&&gestures.width===poseCount*survivorCell){
+      // A throw can happen mid-stride. Keep the walking legs below the belt.
+      const upper=19,legs=survivorCell-upper;
+      c.drawImage(gestures,action*survivorCell,0,survivorCell,upper,-half,-half,survivorCell,upper);
+      c.drawImage(sheet,column*survivorCell,row*survivorCell+upper,survivorCell,legs,-half,upper-half,survivorCell,legs);
+    }else c.drawImage(sheet,column*survivorCell,row*survivorCell,survivorCell,survivorCell,-half,-half,survivorCell,survivorCell);
+    c.restore();
   }
   function smith(c,station,time){
     const sheet=sprites['greenhouse-smith'];
@@ -1104,9 +1112,10 @@ const ThornScene=(()=>{
   function playerBody(c,game,pose,still){
     const p=game.player,t=game.clock;
     if(p.invul>0&&!still&&p.hurtFlash<=0&&Math.floor(t*13)%2)c.globalAlpha=.58;
+    const action=ThornDovlinEffects.pose(game,still);
     const signaling=ThornMercenary.signalRemaining(game)>0;
     if(signaling)ThornMercenaryEffects.signalPose(c,game,pose,false,survivor,still);
-    else survivor(c,game.character,p.x,p.y-4,pose,p.face);
+    else survivor(c,game.character,p.x,p.y-4,pose,p.face,false,action);
     c.globalAlpha=1;
     if(p.ward>0){
       c.save();c.strokeStyle='#b8dcff';c.lineWidth=1.4;c.beginPath();c.ellipse(p.x,p.y-3,13,15,0,0,Math.PI*2);c.stroke();c.restore();
@@ -1114,9 +1123,10 @@ const ThornScene=(()=>{
     if(p.hurtFlash>.32&&!still&&p.hitTone==='health'){
       c.globalAlpha=.63*(p.hurtFlash-.32)/.16;
       if(signaling)ThornMercenaryEffects.signalPose(c,game,pose,true,survivor,still);
-      else survivor(c,game.character,p.x,p.y-4,pose,p.face,true);
+      else survivor(c,game.character,p.x,p.y-4,pose,p.face,true,action);
       c.globalAlpha=1;
     }
+    if(game.dovlin?.swapEnd)ThornDovlinEffects.mix(c,game,still);
     const flash=p.lastScatter;
     if(game.inventory.toyShotgun&&flash&&t-flash.at<.12){
       c.save();c.translate(Math.round(p.x),Math.round(p.y));c.rotate(flash.angle);
