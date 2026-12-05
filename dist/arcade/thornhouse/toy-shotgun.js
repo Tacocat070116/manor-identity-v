@@ -5,7 +5,7 @@ const ThornShotgun=(()=>{
   const colors={
     red:{name:'빨간색 탄창',rate:1.21,tint:'#f29285',effect:'발사 속도가 초당 0.75회에서 1.21회로 증가합니다.'},
     yellow:{name:'노란색 탄창',angle:8.76,tint:'#f6d777',effect:'탄환 사이 각도가 8.76도로 좁아집니다.'},
-    blue:{name:'파란색 탄창',reload:2.1,tint:'#8fc9ff',effect:'장전 시간이 2.1초로 변경됩니다.'}
+    blue:{name:'파란색 탄창',reload:1.43,tint:'#8fc9ff',effect:'장전 시간이 2초에서 1.43초로 줄어듭니다.'}
   };
   const hitText='탄환당 130% × 4발 · 한 대상에 전탄 명중 시 520%';
   const shotDescription=angle=>'한 번에 탄환 '+pellets+'발을 '+angle+'도 간격으로 발사합니다. 자동 조준과 최대 사거리는 모두 3m입니다. 탄환마다 공격력의 '+ratio*100+'% 피해를 주며, 같은 적에게 여러 발이 명중할 수 있습니다.';

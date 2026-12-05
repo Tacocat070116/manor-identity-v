@@ -79,7 +79,7 @@ test('15-coin color swaps replace the prior effect, reject duplicates and insuff
   assert.equal(g.player.shellsUsed,3);g.clock=7;forge(g);assert.ok(Smith.buyMagazine(g,'blue'));assert.equal(g.coins,0);
   assert.equal(Smith.buyMagazine(g,'red'),false);g.phase='play';fire(g);
   const b=g.bolts.slice(-4);near((b[1].heading-b[0].heading)*180/Math.PI,13.25);
-  near(g.player.reloadUntil-g.clock,2.1);assert.equal(g.reloading,true);
+  near(g.player.reloadUntil-g.clock,1.43);assert.equal(g.reloading,true);
   take(g,'thorn',['toyShotgun']);assert.equal(g.reloading,false);assert.equal(g.shotgunColor,undefined);
   forge(g);g.coins=100;assert.equal(Smith.buyMagazine(g,'blue'),false);
 });
