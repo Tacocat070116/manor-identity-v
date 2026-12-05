@@ -37,8 +37,8 @@ test('codex distinguishes per-hit damage, conditions, rank values and book proba
   game.start('gardener');
   const states=()=>JSON.stringify([game.inventory,game.smithRanks,game.engraving,game.player,game.book,game.offers,game.clock]);
   const before=states();codex.entries(game);assert.equal(states(),before);
-  assert.match(row('atk06','기본 공격력 계수'),/0\.5초당 20% → 30% → 45% → 60% → 80%/);
-  assert.match(byId.get('atk06').effect,/초당 공격력의 40% → 60% → 90% → 120% → 160%/);
+  assert.match(row('atk06','기본 공격력 계수'),/0\.5초당 40% → 60% → 90% → 140% → 185%/);
+  assert.match(byId.get('atk06').effect,/틱당 공격력의 40% → 60% → 90% → 140% → 185%/);
   assert.match(row('field01','기본 공격력 계수'),/첫 적 75%/);
   assert.match(byId.get('field41').effect,/70%.*40%.*30%/);
   assert.match(byId.get('hood').forge[0][1],/^20초 → 19.5초 → 19초 → 18.5초$/);

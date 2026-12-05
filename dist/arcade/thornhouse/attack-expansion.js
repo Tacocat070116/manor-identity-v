@@ -4,7 +4,8 @@ const ThornAttackExpansion=(()=>{
   const Ranges=typeof module==='undefined'?ThornRanges:require('./attack-ranges.js');
   const Books=typeof module==='undefined'?ThornBooks:require('./spellbooks.js');
   const Core=typeof module==='undefined'?ThornCoreTempering:require('./core-tempering.js');
-  const sipRates=[40,60,90,120,160],stageSeconds=1.5,sipInterval=.5;
+  const sipPercents=[40,60,90,140,185],stageSeconds=1.5,sipInterval=.5;
+  const sipDamageText=sipPercents.join('% → ')+'%';
   const pinReleaseDistance=10;
   const tau=2*Math.PI;
   const rules={};
@@ -18,7 +19,7 @@ const ThornAttackExpansion=(()=>{
   weapon('atk03','밀랍 봉인반지','첫 적의 발밑에 밀랍 자국을 찍습니다. 2초 안에 같은 적이 같은 자리에 있을 때 다시 찍으면 봉인이 완성되어 피해가 45% 증가합니다.','fork','star','#dfbee5',164,5,.34);
   weapon('atk04','진주 주판','진주 세 알이 차례로 딸깍거리며 조준한 쪽의 서로 다른 적을 겨눕니다. 첫 알은 원래 피해를, 두 번째와 세 번째 알은 각각 45%의 피해를 줍니다.','lance','shard','#d7d8f6',165,4,.45);
   weapon('atk05','추시계 진자','조준한 곳에 진자를 걸어 좌우로 한 번 흔듭니다. 양 끝보다 진자 한가운데에서 맞히면 더 강합니다. 다음 타격은 반대쪽에서 시작합니다.','sickle','gear','#e6d3a9',155,7,.55);
-  weapon('atk06','유리 빨대','사거리 안의 가장 가까운 적 한 기에게 빨대를 꽂아 '+sipInterval+'초마다 피해를 줍니다. 같은 적에게 연결을 유지하면 '+stageSeconds+'초마다 한 단계씩 올라, 초당 공격력의 '+sipRates.join('% → ')+'% 피해를 줍니다. 최대 5단계이며 공격이 중단되거나 적이 엄폐하거나 사거리를 벗어나면 1단계부터 다시 시작합니다.','fork','loop','#96ddf0',156,4,.33);
+  weapon('atk06','유리 빨대','사거리 안의 가장 가까운 적 한 기에게 빨대를 꽂아 '+sipInterval+'초마다 피해를 줍니다. 같은 적에게 연결을 유지하면 '+stageSeconds+'초마다 한 단계씩 올라, 틱당 공격력의 '+sipDamageText+' 피해를 줍니다. 최대 5단계이며 공격이 중단되거나 적이 엄폐하거나 사거리를 벗어나면 1단계부터 다시 시작합니다.','fork','loop','#96ddf0',156,4,.33);
   weapon('atk07','장의사의 줄자','줄을 적 너머로 풀었다가 거둡니다. 줄을 거두는 순간만 피해를 주며, 멀리서 맞힐수록 강합니다.','ribbon','loop','#e0d6ae',204,5,.52);
   weapon('atk08','벌집 밀랍틀','겨눈 적을 중심으로 육각형 밀랍틀을 세웁니다. 틀은 1초 동안 시전자 쪽으로 초당 0.4m씩 이동합니다. 틀의 안쪽은 비어 있고, 테두리에 닿은 적은 한 번 베입니다.','rake','gear','#e9d598',162,3,1);
   weapon('atk09','은빛 편자','회전하는 편자가 날아갑니다. 편자가 적의 일반 탄환을 한 발 받으면 탄환이 사라지고 이번 편자의 타격이 35% 강해집니다.','sickle','loop','#bcccef',183,6,.5);
@@ -331,17 +332,7 @@ const ThornAttackExpansion=(()=>{
     s.finished=true;
   }
   function siphonStage(age){
-    return Math.min(sipRates.length,1+Math.floor((age+1e-8)/stageSeconds));
-  }
-  // Integrate the time actually spent at each stage when a pulse straddles its boundary.
-  function siphonRatio(start,end,scale){
-    let ratio=0;
-    for(let i=0;i<sipRates.length;i++){
-      const until=i===sipRates.length-1?end:Math.min(end,(i+1)*stageSeconds);
-      const seconds=Math.max(0,until-Math.max(start,i*stageSeconds));
-      ratio+=seconds*(sipRates[0]+(sipRates[i]-sipRates[0])*scale)/100;
-    }
-    return ratio;
+    return Math.min(sipPercents.length,1+Math.floor((age+1e-8)/stageSeconds));
   }
   function siphon(g,s,dt,hit,api){
     const c=s.cast,e=s.latched,owner=c.owner,clone=c.attack.clone;
@@ -366,9 +357,9 @@ const ThornAttackExpansion=(()=>{
       const borrowed=fused(s,'atk20')&&release?
         Math.min(power*.60*c.partnerRatio,Math.max(0,s.startHp-e.hp-s.drained)):0;
       if(borrowed>0)showHead(g,s,e,api,.16,'atk20');
-      const damage=power*c.mainScale*siphonRatio(s.lastSip,s.nextSip,s.scale);
+      const percent=sipPercents[siphonStage(s.nextSip)-1];
+      const damage=power*c.mainScale*(sipPercents[0]+(percent-sipPercents[0])*s.scale)/100;
       s.drained+=hit(g,e,damage+borrowed*s.scale,c.attack,'pattern');
-      s.lastSip=s.nextSip;
       if(release){s.startHp=e.hp;s.drained=0}
       s.sips++;
       s.nextSip+=sipInterval;
@@ -492,6 +483,6 @@ const ThornAttackExpansion=(()=>{
       default:return false;
     }
   }
-  return {sipInterval,rules,recipes,init,frame,modifier,onHit,tick};
+  return {sipInterval,sipDamageText,rules,recipes,init,frame,modifier,onHit,tick};
 })();
 if(typeof module!=='undefined')module.exports=ThornAttackExpansion;

@@ -82,7 +82,7 @@ test('the straw never fires, produces marks or activates a spellbook without a r
 function nearly(actual,expected){
  assert.ok(Math.abs(actual-expected)<1e-7,actual+' should equal '+expected);
 }
-test('a single straw continuously holds its nearest target and advances through five DPS stages on game time',()=>{
+test('a single straw continuously holds its nearest target and advances through five damage stages on game time',()=>{
  const g=siphonArena(),far=targetAt(g,95),near=targetAt(g,68),aim={x:0,y:0};
  Grafts.fire(g,aim);
  const channel=g.patternStrokes[0];
@@ -97,19 +97,22 @@ test('a single straw continuously holds its nearest target and advances through 
  assert.equal(channel.siphonStage,5);assert.equal(g.patternStrokes.length,1);
  assert.equal(g.patternStrokes[0],channel);assert.equal(far.hp,100);assert.equal(g.bolts.length,0);
  advanceChannel(g,3.5); // 11 seconds: 22 half-second pulses with no remainder.
- nearly(100-near.hp, g.attackPower*(1.5*(.4+.6+.9+1.2)+5*1.6));
+ nearly(100-near.hp, g.attackPower*(2*.4+3*(.6+.9+1.4)+11*1.85));
 });
-test('DPS integrates across tier boundaries, independent of attack speed, including the forged multiplier',()=>{
+test('each half-second hit uses the stage reached at its timestamp, independent of attack speed and including forge scaling',()=>{
  for(const intervalFactor of [1,.5])for(const rank of [0,2]){
   const g=siphonArena(),enemy=targetAt(g,55);
   g.smithRanks.atk06=rank;g.player.interval*=intervalFactor;
   Grafts.fire(g,{x:0,y:0});advanceChannel(g,.49);
   assert.equal(enemy.hp,100);
   const attack=g.attackPower*(1+rank*.10);
-  advanceChannel(g,.01);nearly(100-enemy.hp,attack*.4*.5);
-  advanceChannel(g,6);
-  nearly(100-enemy.hp,attack*(1.5*(.4+.6+.9+1.2)+.5*1.6));
-  assert.equal(g.patternStrokes[0].sips,13);
+  const ticks=[.4,.4,.6,.6,.6,.9,.9,.9,1.4,1.4,1.4,1.85,1.85];
+  for(const [i,ratio] of ticks.entries()){
+   const before=enemy.hp;
+   advanceChannel(g,i===0?.01:.5);
+   nearly(before-enemy.hp,attack*ratio);
+  }
+  assert.equal(g.patternStrokes[0].sips,ticks.length);
  }
 });
 test('an interrupted five-stage siphon cannot carry damage, a fractional tick or stacks to the next target',()=>{
@@ -129,7 +132,7 @@ test('an interrupted five-stage siphon cannot carry damage, a fractional tick or
   e.hp=0;game.beds=[];game.player.dashTime=0;
   const next=targetAt(game,55);Grafts.fire(game,{x:0,y:0});advanceChannel(game,.49);
   assert.equal(next.hp,100);assert.equal(game.patternStrokes[0].siphonStage,1);
-  advanceChannel(game,.01);nearly(100-next.hp,game.attackPower*.4*.5);
+  advanceChannel(game,.01);nearly(100-next.hp,game.attackPower*.4);
  }
 });
 test('pausing exploration freezes the ongoing siphon; resuming advances the same connection',()=>{
@@ -165,7 +168,7 @@ test('sustaining a straw keeps regular book procs once per three pulses and pres
  const victim=targetAt(g,50);victim.x=image.x+25;
  Grafts.cloneFire(g,image);advanceChannel(g,6.5);
  // Doubles deal 75% of player attack and copy half the growth above the first tier.
- nearly(100-victim.hp,g.attackPower*.75*(6.5*.4+.5*(1.5*(0+.2+.5+.8)+.5*1.2)));
+ nearly(100-victim.hp,g.attackPower*.75*(13*.4+.5*(3*(.2+.5+1)+2*1.45)));
  assert.equal(g.bookQueue.length,0);
 });
 test('the wick fusion settles each three-pulse window once and never carries used bonus to the next window',()=>{
@@ -173,7 +176,7 @@ test('the wick fusion settles each three-pulse window once and never carries use
   const g=siphonArena('atk20'),e=targetAt(g,70);
   Grafts.fire(g,{x:0,y:0});advanceChannel(g,1);e.hp-=external;
   const before=e.hp;advanceChannel(g,.5);const third=before-e.hp;
-  const settled=e.hp;advanceChannel(g,1.5);nearly(settled-e.hp,1.5*.6*g.attackPower);return third;
+  const settled=e.hp;advanceChannel(g,1.5);nearly(settled-e.hp,(2*.6+.9)*g.attackPower);return third;
  });
  assert.ok(Math.abs(trials[1]-trials[0]-.4)<1e-8);
  assert.ok(Math.abs(trials[2]-trials[0]-1.2)<1e-8);

@@ -225,7 +225,7 @@ const ThornFieldRelics=(()=>{
         kind:'swing',fx:'prism',tint:p.color,life:.19,duration:.19});
     if(lead==='atk06'){
       s.latched=target;s.startHp=target.hp;s.latchAge=0;s.sips=0;s.drained=0;
-      s.siphonStage=1;s.lastSip=0;
+      s.siphonStage=1;
       s.nextSip=expansion.sipInterval;
       return true;
     }
