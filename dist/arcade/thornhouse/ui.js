@@ -313,7 +313,7 @@
    const effectUntil=game.emotion?.until||game.perfumeUntil;
    const cooling=!hall&&!effectUntil&&!game.repair&&p.dashCD>0;
    const needsTargets=game.inventory.toolbox&&!game.repair&&!cooling&&!ThornRepair.enoughTargets(game);
-   const caption=game.swapping?'교체 중':game.reloading?'장전 중':game.airRaid?'공습 중':hall?(hall.engraving?'대결투 ×'+(hall.hearts+Number(hall.bonusDuel)):'대결투'):game.repair?'수리 중':game.emotion?(game.emotion.kind==='joy'?'기쁨 구역':'슬픔 구역'):game.perfumeUntil?'잔향 보호':abilityName(game.inventory);
+   const caption=game.swapping?'교체 중':game.reloading?'장전 중':game.airRaid?'공습 중':hall?(hall.engraving?'대결투 ×'+(hall.hearts+Number(hall.bonusDuel)):'대결투'):game.repair?'수리 중':game.emotion?(game.emotion.kind==='joy'?'우산 묘기':'마임 공연'):game.perfumeUntil?'잔향 보호':abilityName(game.inventory);
    const remaining=game.swapping?game.dovlin.swapEnd-game.clock:game.reloading?ThornShotgun.remaining(game):game.airRaid?game.airRaid.end-game.clock:hall?hall.end-game.clock:effectUntil?effectUntil-game.clock:p.dashCD;
    const status=remaining>0?(Math.ceil(remaining*10-1e-8)/10).toFixed(1)+'초':game.repair?game.repair.beat+' / '+game.repair.strikeLimit:needsTargets?'표적 없음':game.inventory.dovlin?ThornDovlin.names[game.dovlin.mode]:'';
    if($('dash-caption').textContent!==caption)$('dash-caption').textContent=caption;
@@ -796,7 +796,7 @@
      if(e.type==='smith')smith();
      if(e.type==='purchase'){syncHUD();syncInventory();notify(items[e.id].name+(items[e.id].kind==='food'?' 먹음':' 착용'))}
      if(e.type==='repair')tone(240,710,.18,.035,'triangle');
-     if(e.type==='emotion'){const joy=e.kind==='joy';notify(joy?'기쁨 구역 · 적중한 피해를 구역 안의 적에게 즉시 나누어 입힙니다.':'슬픔 구역 · 적이 느려지고 더 큰 피해를 받습니다.',1.8);tone(joy?480:450,joy?690:310,.25,.025)}
+     if(e.type==='emotion'){const joy=e.kind==='joy';notify(joy?'찬사받는 피날레 · 우산을 펼쳐 가까운 적을 끌어당깁니다.':'혹평받는 피날레 · 좌우로 벽을 밀어 적을 석고상에 부딪치세요.',1.8);tone(joy?480:450,joy?690:310,.25,.025)}
      if(e.type==='hallOpen'){tone(784,785,.34,.025);tone(1568,1550,.26,.014,'triangle',.05);tone(493,496,.67,.013,'sine',.12)}
      if(e.type==='hallChord'&&music&&score.volume>0){tone(370,372,.8,.033*score.volume,'triangle');tone(554,556,.82,.025*score.volume,'sine',.06)}
      if(e.type==='hallDenied'){

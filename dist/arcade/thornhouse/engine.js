@@ -22,6 +22,7 @@ const ThornGame=(()=>{
   const Repair=typeof module==='undefined'?ThornRepair:require('./emergency-repair.js');
   const Engravings=typeof module==='undefined'?ThornEngravings:require('./engravings.js');
   const Knight=typeof module==='undefined'?ThornKnight:require('./knight.js');
+  const Mime=typeof module==='undefined'?ThornMime:require('./mime.js');
   const Mercenary=typeof module==='undefined'?ThornMercenary:require('./mercenary.js');
   const W=480,H=300,STAIRS={x:240,y:150},ENTRY=[[240,48],[439,150],[240,252],[41,150]];
   const Shotgun=typeof module==='undefined'?ThornShotgun:require('./toy-shotgun.js');
@@ -136,7 +137,7 @@ const ThornGame=(()=>{
       return this.clock<this.forkHasteUntil?normal/(1+this.forkHaste):normal;
     }
     get roomEmotion(){return this.emotion?.room===this.room?this.emotion.kind:null}
-    moveRate(enemy){return (this.roomEmotion==='sorrow'?.94:1)*(1-.05*(enemy.forkScale||0))*(enemy.bookFrostUntil>this.clock?1-enemy.bookSlow:1)}
+    moveRate(enemy){return (1-.05*(enemy.forkScale||0))*(enemy.bookFrostUntil>this.clock?1-enemy.bookSlow:1)}
     enemySpeed(enemy,base){return base*1.05*this.moveRate(enemy)*(enemy.type==='mob'?1-Math.min(.30,Math.max(enemy.snaredUntil>this.clock?.30:0,Passives.stat(this,'slow')/100+(this.pendants.pendant04?.10:0))):1)}
     get cooldownFactor(){
       return this.player.cooldown/5*CoreTemper.intervalFactor(this,'amber')/(1+.07*(this.talents.breath||0))/(1+Trinkets.bonus(this,'abilityHaste')+.05*(this.foods.food08||0)+(this.pendants.pendant07?.06:0));
@@ -176,7 +177,7 @@ const ThornGame=(()=>{
       this.events.push({type,...data})}
     start(character='gardener'){if(this.phase==='title'&&Object.hasOwn(Survivors.roster,character)){this.character=character;this.phase='play';this.enter(this.roomId);this.draft(true)}}
     enter(id,from){
-      Mercenary.clear(this);
+      Mime.finish(this);Mercenary.clear(this);
       this.resetArena();this.roomId=id;this.battleLevel=this.level;Passives.enter(this);const room=this.room,p=this.player;
       if(this.branchPlan&&this.floorRoomCount===NORMAL_ROOM_LIMIT-2&&!room.countedForGuardian&&this.branchPlan.exits[id]&&!isBossRoom(room)){
         finishBranch(this.branchPlan,room);this.branchPlan=null;
@@ -286,7 +287,7 @@ const ThornGame=(()=>{
       if(this.inventory.toolbox&&!Repair.start(this))return false;
       Passives.cast(this);
       if(this.inventory.toolbox)return true;
-      if(this.inventory.brokenMask){Survivors.releaseEmotion(this);return true}
+      if(this.inventory.brokenMask){Mime.start(this);return true}
       if(this.inventory.perfume){this.heroEffect('perfume',p,p,.95);Survivors.cast(this);return true}
       Field.stopWater(this);p.dashCD=this.skillCooldown;p.dashTime=.20;p.invul=Math.max(p.invul,.26);p.dashHits=new Set();p.toolTime=0;this.swings=[];this.event('dash');return true;
     }
@@ -379,7 +380,7 @@ const ThornGame=(()=>{
         if(source.at+1e-8<this.selfBlastReady)return;
         this.selfBlastReady=source.at+.6;kind='hazard';
       }
-      if(this.repair||p.invul>0)return;
+      if(this.repair||p.invul>0||(kind==='contact'&&Mime.active(this,'joy')))return;
       const angle=incomingAngle(p,kind,source);
       const absorbed=p.wardUntil>this.clock?p.ward:0;
       let loss=Math.max(0,amount-absorbed);
@@ -405,7 +406,7 @@ const ThornGame=(()=>{
     }
     checkDefeat(){
       if(this.player.hp>0||Passives.rescue(this))return false;
-      Mercenary.clear(this);
+      Mime.finish(this);Mercenary.clear(this);
       this.hall=null;this.hallAfter=null;this.victoryAfterHall=false;
       this.phase='lost';this.event('end');return true;
     }
@@ -426,20 +427,7 @@ const ThornGame=(()=>{
     damage(e,n,meleeHit=false,pinScale=0,source){
       if(e.hp<=0||e.shield||n<=0)return 0;
       n*=this.targetFactor(e)*(1+.10*(e.forkScale||0));
-      const zone=this.roomEmotion;
-      if(zone==='sorrow')n*=1+Survivors.sorrowDamageBonus/100;
-      if(zone!=='joy')return this.applyEnemyDamage(e,n,meleeHit,pinScale,source);
-
-      // Freeze the recipients before this hit can summon buds or remove a boss shield.
-      const targets=this.enemies.filter(target=>target.hp>0&&!target.shield);
-      if(!targets.includes(e))return 0;
-      const share=n/targets.length,settlement={xp:0};
-      const dealt=this.applyEnemyDamage(e,share,meleeHit,pinScale,source,settlement);
-      for(const target of targets){
-        if(target!==e)this.applyEnemyDamage(target,share,false,0,'joyShare',settlement);
-      }
-      this.gainXP(settlement.xp);
-      return dealt;
+      return this.applyEnemyDamage(e,n,meleeHit,pinScale,source);
     }
     bossPhaseFloor(e){
       return e.type==='boss'&&this.floor===2&&e.summoned<2?Math.ceil(e.max*(2-e.summoned)/3):0;
@@ -458,7 +446,7 @@ const ThornGame=(()=>{
           e.forkScale=Math.max(e.forkScale||0,pinScale);
         }
       }
-      const executed=!preserve&&source!=='honorDuel'&&source!=='joyShare'&&e.hp>0&&e.hp<(e.forkDamage||0)-1e-8;
+      const executed=!preserve&&source!=='honorDuel'&&e.hp>0&&e.hp<(e.forkDamage||0)-1e-8;
       if(executed)e.hp=0;
       if(phaseFloor&&e.hp<=phaseFloor){
         e.hp=Math.min(before,phaseFloor);e.summoned++;e.shield=true;Court.interrupt(this,e);
@@ -474,7 +462,7 @@ const ThornGame=(()=>{
       }
       if(this.repair&&(e.hp<=0||e.shield)&&!Repair.enoughTargets(this))Repair.finish(this);
       const dealt=before-e.hp;
-      if(dealt>0&&e.bellBurr&&source!=='joyShare'&&source!=='honorDuel')Field.damaged(this,e,source);
+      if(dealt>0&&e.bellBurr&&source!=='honorDuel')Field.damaged(this,e,source);
       const p=this.player;
       if(meleeHit&&this.inventory.toolbox&&dealt>0){
         p.toolboxStacks=Math.min(3,(p.toolboxUntil>this.clock?p.toolboxStacks:0)+1);
@@ -485,7 +473,7 @@ const ThornGame=(()=>{
           p.toolboxReady=this.clock+1.5;this.event('leech');
         }
       }
-      e.flash=.19;this.burst(e.x,e.y,source==='honorDuel'?'#ffc3d4':settlement?'#f4df99':'#fa6b65',3);
+      e.flash=.19;this.burst(e.x,e.y,source==='honorDuel'?'#ffc3d4':source==='umbrella'?'#f4df99':'#fa6b65',3);
       if(e.hp<=0){
         if(executed){
           const prev=this.attackInterval;
@@ -552,7 +540,7 @@ const ThornGame=(()=>{
     enemyStep(e,dt){
       const p=this.player;e.age+=dt;e.flash=Math.max(0,e.flash-dt);
       if(e.flash<.10)e.barHp=Math.max(e.hp,e.barHp-e.max*.72*dt);
-      if(e.age<.68||e.hp<=0)return;
+      if(e.age<.68||e.hp<=0||e.mimeStunUntil>this.clock)return;
       if(Court.step(this,e,dt))return;
       if(e.profile){Foes.step(this,e,dt);return}
       const dist=distance(e,p),angry=e.hp<=e.max*.5;
@@ -722,7 +710,7 @@ const ThornGame=(()=>{
       this.room.clear=true;this.countClearedRoom(this.room);this.hostile=[];this.hazards=[];this.bolts=[];this.followSwings=[];
       if(this.room.type==='boss'){
         this.guardians++;
-        if(this.floor===FLOORS.length-1){if(this.hall||this.hallAfter){this.victoryAfterHall=true;return}Mercenary.clear(this);this.phase='won';this.event('end');return}
+        if(this.floor===FLOORS.length-1){if(this.hall||this.hallAfter){this.victoryAfterHall=true;return}Mime.finish(this);Mercenary.clear(this);this.phase='won';this.event('end');return}
         this.room.drops.push({kind:'relic',x:240,y:193});if(this.rng()<.25)this.room.drops.push({kind:'heart',x:211,y:190});this.stairArmed=distance(this.player,STAIRS)>25;
         this.event('guardian');return;
       }
@@ -737,7 +725,7 @@ const ThornGame=(()=>{
     }
     get movementSpeed(){
       const p=this.player;
-      return 87*(this.emotion?.kind==='joy'?1.06:1)*Smith.factor(this,'movement')*(1+Trinkets.bonus(this,'movement'))*(1+Passives.stat(this,'move')/100+(this.inventory.compass?.05:0)+(this.clock<this.passiveCastUntil?.03*(this.inventory.amber||0):0)+.05*(this.foods.food07||0)+(this.pendants.pendant08?.02*Market.count(this,'food'):0)+(this.pendants.pendant09&&p.hp<=p.max/2?.08:0)+(this.pendants.pendant06&&this.clock<this.passiveCastUntil?.16:0))*(1+.03*(p.toolboxUntil>this.clock?p.toolboxStacks:0))*(1+.04*(this.talents.stride||0));
+      return 87*(Mime.active(this,'joy')?1.09:1)*Smith.factor(this,'movement')*(1+Trinkets.bonus(this,'movement'))*(1+Passives.stat(this,'move')/100+(this.inventory.compass?.05:0)+(this.clock<this.passiveCastUntil?.03*(this.inventory.amber||0):0)+.05*(this.foods.food07||0)+(this.pendants.pendant08?.02*Market.count(this,'food'):0)+(this.pendants.pendant09&&p.hp<=p.max/2?.08:0)+(this.pendants.pendant06&&this.clock<this.passiveCastUntil?.16:0))*(1+.03*(p.toolboxUntil>this.clock?p.toolboxStacks:0))*(1+.04*(this.talents.stride||0));
     }
     finishShears(targets){
       const p=this.player,attack=Attack.volley(false,p.volley,39);
@@ -756,7 +744,6 @@ const ThornGame=(()=>{
           this.victoryAfterHall=false;this.phase='won';this.event('end');return;
         }
       }
-      Survivors.expireEmotion(this);
       Survivors.tick(this,dt,Grafts.cloneFire);if(this.phase!=='play')return;
       if(p.ward&&p.wardUntil<=this.clock+1e-8){p.ward=0;this.event('leech')}
       p.toolCD=Math.max(0,p.toolCD-dt);p.toolTime=Math.max(0,p.toolTime-dt);
@@ -766,7 +753,9 @@ const ThornGame=(()=>{
       if(!this.swapping&&!this.repair&&(v.x||v.y)&&p.dashTime<=0&&!Mercenary.signalRemaining(this)){p.dx=v.x;p.dy=v.y;if(v.x)p.face=Math.sign(v.x)}
       if(input.dash)this.dash();if(input.tool)this.tool();if(this.phase!=='play')return;
       const signaling=Mercenary.signalRemaining(this)>0;
-      p.moving=!this.swapping&&!signaling&&!!(v.x||v.y);
+      const z=this.emotion,sorrow=z?.kind==='sorrow';
+      const fixed=sorrow&&this.clock+1e-8>=z.ready&&this.clock-dt<z.until;
+      p.moving=!fixed&&!this.swapping&&!signaling&&!!(v.x||v.y);
       const repairing=!!this.repair,dashing=p.dashTime>0||repairing;
       if(repairing){p.moving=true;Repair.step(this,dt)}else if(dashing){
         const travel=Math.min(dt,p.dashTime)*278*.70;
@@ -784,12 +773,19 @@ const ThornGame=(()=>{
         }
       }else if(!signaling&&!this.swapping){
         const moveTime=Math.max(0,dt-Math.max(Mercenary.signalRemaining(this,this.clock-dt),swapEnd-(this.clock-dt)));
-        const distance=this.movementSpeed*moveTime;
+        let distance=this.movementSpeed*moveTime;
+        if(fixed)distance=this.movementSpeed*Math.max(0,Math.min(moveTime,z.ready-(this.clock-dt)));
+        if(z?.kind==='joy'){
+          const spinTime=Math.max(0,Math.min(this.clock,z.until)-Math.max(this.clock-moveTime,z.ready));
+          const normal=this.movementSpeed/(Mime.active(this,'joy')?1.09:1);
+          distance=normal*(moveTime+.09*spinTime);
+        }
         this.move(p,v.x*distance,v.y*distance,6);
       }
+      Mime.tick(this,dt,input.x||0);
       if(this.character==='perfumer')Survivors.recordPerfumeMovement(this,this.clock-dt,this.clock,startX,startY);
       this.velocity={x:dt?cap((p.x-startX)/dt,-100,100):0,y:dt?cap((p.y-startY)/dt,-100,100):0};
-      if(this.phase!=='play'||(!repairing&&!signaling&&!this.swapping&&this.checkDoors(v)))return;
+      if(this.phase!=='play'||(!fixed&&!repairing&&!signaling&&!this.swapping&&this.checkDoors(v)))return;
       if(this.inventory.hood){
         Mercenary.tick(this);
         if(this.phase!=='play')return;
@@ -801,6 +797,7 @@ const ThornGame=(()=>{
         const x=e.x,y=e.y;
         const rushing=e.charge>0||e.slide>0||e.cast?.motion||(e.wind>0&&e.action==='hop');
         this.enemyStep(e,dt);
+        if(this.emotion?.wall)Mime.blockCrossing(this,e,x);
         const travel=Math.hypot(e.x-x,e.y-y);
         if(e.court&&(rushing||e.cast?.motion)&&travel>.1){
           if(!e.courtWake||this.clock-e.courtWake.at>.085)e.courtWake={x,y,at:this.clock};

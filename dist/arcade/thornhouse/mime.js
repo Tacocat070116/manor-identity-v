@@ -1,0 +1,131 @@
+'use strict';
+const ThornMime=(()=>{
+  const {TILE_WIDTH:meter,shuffled}=typeof module==='undefined'?ThornDungeon:require('./dungeon.js');
+  const Shotgun=typeof module==='undefined'?ThornShotgun:require('./toy-shotgun.js');
+  const warmup=.75,duration=10,wallHalf=3,gapHalf=18,wallSpeed=4*meter,epsilon=1e-8;
+  const titles={joy:'찬사받는 피날레',sorrow:'혹평받는 피날레'};
+  const summary='데하가 감정 방출로 바뀝니다. 첫 공연은 기쁨과 슬픔이 각각 50% 확률로 발동합니다. 이후에는 직전과 다른 감정이 나올 확률이 70%입니다. 공연은 10초간 지속되며, 종료 후 기본 쿨타임 25초가 시작됩니다.';
+  const sections=[
+    ['기쁨 · '+titles.joy,'0.75초간 등 뒤에서 우산을 꺼낸 뒤 9.25초간 회전합니다. 회전 중 이동 속도가 9% 증가하고 적과의 몸통 충돌 피해를 무시합니다. 3m 안의 적을 초당 1m씩 끌어당기며, 반경 1m 안의 적에게 공격력의 160% 피해를 7회 줍니다. 공격 속도에 비례해 최대 25회까지 타격합니다.'],
+    ['슬픔 · '+titles.sorrow,'방의 장애물이 금 간 석고상으로 바뀌고 무작위 위치에 5개가 더 생깁니다. 0.75초간 장갑을 낀 뒤 바로 옆에 방의 세로 길이만 한 단단한 석고벽을 세웁니다. 그 자리에 선 채 좌우 이동 입력으로 벽을 밀며, 아티스트와 같은 높이에는 적이 통과할 수 있는 구멍이 있습니다.'],
+    ['금 간 석고상','벽에 밀린 적이 석고상에 부딪히면 석고상이 깨집니다. 충돌한 적은 1.25초간 기절하고 공격력의 110% + 초당 공격 횟수의 5배만큼 피해를 받습니다. 공연이 끝나면 방의 원래 지형이 돌아옵니다.']
+  ];
+  const relic={name:'부서진 가면',limit:1,description:[summary,...sections.map(([k,v])=>k+' · '+v)].join('\n')};
+  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+  function active(g,kind){return g.emotion?.kind===kind&&g.emotion.room===g.room&&g.clock+epsilon>=g.emotion.ready&&g.clock<g.emotion.until-epsilon}
+  function touches(x,y,r,b){
+    const dx=x-clamp(x,b.x,b.x+b.w),dy=y-clamp(y,b.y,b.y+b.h);
+    return dx*dx+dy*dy<=r*r;
+  }
+  function sculpt(g,z){
+    z.original=g.beds;
+    const statues=g.beds.map(b=>({...b,kind:'statue',hp:Infinity,max:Infinity,content:null}));
+    const spots=[];
+    for(let y=44;y<268;y+=28)for(let x=42;x<445;x+=31)spots.push({x,y});
+    let added=0;
+    for(const {x,y} of shuffled(spots,g.rng)){
+      const b={x:x-9,y:y-8,w:18,h:16,kind:'statue',hp:Infinity,max:Infinity,seed:x+y};
+      if(statues.some(s=>s.x<b.x+b.w+4&&s.x+s.w>b.x-4&&s.y<b.y+b.h+4&&s.y+s.h>b.y-4)||
+        [g.player,...g.enemies,g.room.jar,g.room.smith].some(e=>e&&touches(e.x,e.y,(e.r||6)+4,b)))continue;
+      statues.push(b);if(++added===5)break;
+    }
+    g.beds=statues;g.nav=null;g.room.revision++;
+  }
+  function start(g){
+    const chance=g.lastEmotion==='joy' ? .3 : g.lastEmotion==='sorrow' ? .7 : .5;
+    const kind=g.rng()<chance?'joy':'sorrow';
+    const z={kind,room:g.room,start:g.clock,ready:g.clock+warmup,until:g.clock+duration,hits:0};
+    g.emotion=z;g.lastEmotion=kind;
+    if(kind==='sorrow')sculpt(g,z);
+    g.heroEffect(kind,g.player,g.player,warmup);g.event('emotion',{kind});
+  }
+  function finish(g,at=g.clock){
+    const z=g.emotion;if(!z)return;
+    if(z.original){
+      g.beds=z.original;g.nav=null;z.room.revision++;
+      // A shattered temporary statue may have let a grounded actor walk onto an original prop.
+      for(const e of [g.player,...g.enemies]){
+        const r=e.r||6;
+        if(e.profile?.gait==='fly'||!g.beds.some(b=>touches(e.x,e.y,r,b)))continue;
+        let best=null,min=Infinity;
+        for(let y=26;y<=278;y+=6)for(let x=19;x<=461;x+=6){
+          const d=(x-e.x)**2+(y-e.y)**2;
+          if(d<min&&!g.beds.some(b=>touches(x,y,r,b))){best={x,y};min=d}
+        }
+        if(best)Object.assign(e,best);
+      }
+    }
+    g.emotion=null;
+    g.player.dashCD=Math.max(0,g.skillCooldown-(g.clock-at));
+  }
+  function joy(g,z,dt){
+    const p=g.player;
+    z.count??=clamp(Math.floor(7*g.baseAttackInterval/g.attackInterval+epsilon),7,25);
+    for(const e of g.enemies){
+      if(e.hp<=0)continue;
+      const dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy);
+      if(d<=epsilon||d>3*meter+e.r)continue;
+      const pull=Math.min(d,dt*meter)/d;
+      if(e.profile?.gait==='fly'){e.x+=dx*pull;e.y+=dy*pull}
+      else g.move(e,dx*pull,dy*pull,e.r);
+    }
+    while(z.hits<z.count&&g.clock+epsilon>=z.ready+z.hits*(duration-warmup)/z.count){
+      z.hits++;z.lastHit=g.clock;
+      for(const e of [...g.enemies]){
+        if(e.hp>0&&Math.hypot(e.x-p.x,e.y-p.y)<=meter+e.r)g.damage(e,g.attackPower*1.6,false,0,'umbrella');
+      }
+    }
+  }
+  function formWall(g,z){
+    const p=g.player;
+    const side=p.x<240?-1:p.x>240?1:p.face||1;
+    z.wall={x:clamp(p.x+side*14,16,464),gap:p.y};
+  }
+  function outsideGap(e,w){return Math.abs(e.y-w.gap)+e.r>gapHalf}
+  function pushWall(g,z,dt,input){
+    const w=z.wall,prev=w.x;
+    w.x=clamp(prev+clamp(input,-1,1)*wallSpeed*dt,16,464);
+    const dir=Math.sign(w.x-prev);if(!dir)return;
+    const broken=new Set(),victims=[];
+    for(const e of g.enemies){
+      if(e.hp<=0||!outsideGap(e,w))continue;
+      const pad=wallHalf+e.r;
+      if(dir*(e.x-prev)<-epsilon||dir*(e.x-w.x)>pad)continue;
+      const to=clamp(w.x+dir*pad,16+e.r,464-e.r);
+      if((to-e.x)*dir<=0)continue;
+      // The swept enemy circle can hit only the first statue in its path.
+      let first=null,best=Infinity;
+      for(const b of g.beds){
+        const dy=Math.abs(e.y-clamp(e.y,b.y,b.y+b.h));if(dy>e.r)continue;
+        const reach=Math.sqrt(e.r*e.r-dy*dy);
+        const entry=dir>0?b.x-reach:b.x+b.w+reach;
+        const exit=dir>0?b.x+b.w+reach:b.x-reach;
+        if((exit-e.x)*dir<0||(entry-to)*dir>0)continue;
+        const d=Math.max(0,(entry-e.x)*dir);
+        if(d<best){best=d;first=b}
+      }
+      e.x=to;
+      if(first){broken.add(first);victims.push(e)}
+    }
+    if(!broken.size)return;
+    g.beds=g.beds.filter(b=>!broken.has(b));g.nav=null;g.room.revision++;
+    for(const b of broken)g.burst(b.x+b.w/2,b.y+b.h/2,'#d9d3ca',7);
+    const attacksPerSecond=g.inventory.toyShotgun?Shotgun.rate(g):1/g.attackInterval;
+    const damage=g.attackPower*1.1+5*attacksPerSecond;
+    for(const e of victims){e.mimeStunUntil=g.clock+1.25;g.damage(e,damage,false,0,'plaster')}
+  }
+  function blockCrossing(g,e,oldX){
+    const w=g.emotion?.wall;if(!w||!outsideGap(e,w))return;
+    const side=oldX<w.x?-1:1,limit=wallHalf+e.r;
+    if((e.x-w.x)*side<limit&&Math.abs(oldX-w.x)>=limit-epsilon)e.x=clamp(w.x+side*limit,16+e.r,464-e.r);
+  }
+  function tick(g,dt,x){
+    const z=g.emotion;if(!z||g.clock+epsilon<z.ready)return;
+    const elapsed=Math.max(0,Math.min(g.clock,z.until)-Math.max(g.clock-dt,z.ready));
+    if(z.kind==='joy')joy(g,z,elapsed);
+    else{if(!z.wall)formWall(g,z);pushWall(g,z,elapsed,x)}
+    if(g.clock+epsilon>=z.until)finish(g,z.until);
+  }
+  return {relic,summary,sections,titles,gapHalf,wallHalf,active,start,finish,tick,blockCrossing};
+})();
+if(typeof module!=='undefined')module.exports=ThornMime;

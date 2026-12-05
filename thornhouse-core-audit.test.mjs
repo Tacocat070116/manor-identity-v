@@ -251,7 +251,7 @@ test('emotion release starts its cooldown when either ten-second zone ends', () 
       game.clock = game.emotion.until - .02;
       game.step(.03);
       assert.equal(game.emotion, null);
-      const cooldown = 15 - .5 * rank;
+      const cooldown = 25 - .5 * rank;
       near(game.player.dashCD, cooldown - .01);
       for (let i = 0; i < Math.round(cooldown * 100) - 2; i++) game.step(.01);
       near(game.player.dashCD, .01);
@@ -262,77 +262,64 @@ test('emotion release starts its cooldown when either ten-second zone ends', () 
   }
 });
 
-test('joy immediately splits each hit among living targets and permits kills before expiry', () => {
-  const game = runWith('mime', 'brokenMask');
-  const [first, second, shielded] = [275, 310, 350].map(x => game.spawn('bud', x, 150));
-  first.hp = 2;
-  second.hp = 12;
-  shielded.shield = true;
-  const shieldHP = shielded.hp;
-  game.rng = () => .25;
-  assert.ok(game.dash());
-
-  Attack.hit(game, second, 6, Attack.volley());
-  near(first.hp, 0);
-  near(second.hp, 9);
-  near(shielded.hp, shieldHP);
-  assert.equal(game.kills, 1);
-  assert.equal(game.roomEmotion, 'joy');
-  Attack.hit(game, second, 4, Attack.volley());
-  near(second.hp, 5);
-  near(shielded.hp, shieldHP);
-
-  game.clock = game.emotion.until;
-  game.player.shoot = 100;
-  game.step(.01);
-  assert.equal(game.emotion, null);
-  near(second.hp, 5);
-  near(shielded.hp, shieldHP);
-});
-
-test('joy locks the recipients of a hit across boss shield changes and applies target bonuses only once', () => {
-  const game = runWith('mime', 'brokenMask');
-  game.floor = 2;
-  const boss = game.spawn('boss', 240, 130);
-  const minion = game.spawn('mob', 330, 150, Foes.species[0]);
-  boss.max = boss.hp = 30;
-  minion.hp = minion.max = 30;
-  minion.forkScale = 1;
-  game.rng = () => .25;
-  assert.ok(game.dash());
-
-  game.damage(minion, 20);
-  near(minion.hp, 19);
-  near(boss.hp, 20);
-  assert.ok(boss.shield);
-  const buds = game.enemies.filter(enemy => enemy.type === 'bud');
-  assert.equal(buds.length, 2);
-  for (const bud of buds) {
-    near(bud.hp, bud.max);
-    bud.hp = 1;
-    bud.xp = 0;
+function advanceMime(g,seconds,input={}) {
+  for (let t=0;t<seconds-1e-9;t+=.01) g.step(Math.min(.01,seconds-t),input);
+}
+function performer(roll){
+  const g=runWith('mime','brokenMask');g.rng=()=>roll;
+  g.player.shoot=1000;g.player.invul=0;
+  return g;
+}
+test('the next emotion is biased only by the last successful performance, across room changes',()=>{
+  const g=performer(.49);
+  for(const [roll,expected] of [[.49,'joy'],[.29,'joy'],[.31,'sorrow'],[.69,'joy'],[.55,'sorrow'],[.71,'sorrow']]){
+    g.rng=()=>roll;assert.ok(g.dash());assert.equal(g.roomEmotion,expected);
+    assert.equal(g.dash(),false);
+    g.enter(g.roomId);assert.equal(g.emotion,null);near(g.player.dashCD,25);g.player.dashCD=0;
   }
-  game.damage(buds[0], 3);
-  near(minion.hp, 18);
-  near(boss.hp, 20);
-  assert.equal(boss.shield, false);
-  assert.equal(game.kills, 2);
 });
-
-test('sorrow raises incoming damage by eighteen percent only in the affected room', () => {
-  const game = runWith('mime', 'brokenMask');
-  const enemy = game.spawn('bud', 275, 150);
-  enemy.hp = 50;
-  game.rng = () => .75;
-  assert.ok(game.dash());
-  near(game.moveRate(enemy), .94);
-  near(Attack.hit(game, enemy, 10, Attack.volley()), 11.8);
-
-  const otherRoom = Object.values(game.room.doors)[0];
-  game.enter(otherRoom);
-  const outside = game.spawn('bud', 275, 150);
-  outside.hp = 50;
-  assert.equal(game.roomEmotion, null);
-  near(game.moveRate(outside), 1);
-  near(Attack.hit(game, outside, 10, Attack.volley()), 10);
+test('the umbrella has separate wind and strike radii, timed contact protection and capped attack speed scaling',()=>{
+  for(const [factor,count] of [[1,7],[2,14],[8,25]]){
+    const g=performer(.2);g.player.interval=g.baseAttackInterval/factor;
+    const e=g.spawn('bud',g.player.x+28,g.player.y);e.hp=e.max=1000;
+    const far=g.spawn('bud',g.player.x+97,g.player.y);far.hp=far.max=1000;
+    const distant=g.spawn('bud',g.player.x+128,g.player.y);distant.hp=distant.max=1000;
+    const originalX=far.x;g.enemyStep=()=>{};
+    const speed=g.movementSpeed;
+    assert.ok(g.dash());advanceMime(g,.74);near(g.movementSpeed,speed);near(e.hp,1000);
+    advanceMime(g,.01);near(g.movementSpeed,speed*1.09);near(1000-e.hp,g.attackPower*1.6);near(far.hp,1000);
+    const hp=g.player.hp;g.hurt('contact',e);near(g.player.hp,hp);near(g.player.invul,0);
+    g.hurt('projectile',e);near(g.player.hp,hp-1);
+    advanceMime(g,1);near(originalX-far.x,34);near(far.hp,1000);
+    advanceMime(g,8.25);near(1000-e.hp,count*g.attackPower*1.6);near(distant.hp,1000);near(g.movementSpeed,speed);near(g.player.dashCD,25);
+  }
+});
+test('the mime controls the wall from a fixed point; its opening passes small enemies and a shattered statue fires once',()=>{
+  const g=performer(.9),p=g.player;
+  p.x=180;p.y=150;
+  const original=g.beds=[{x:214,y:71,w:20,h:18,kind:'crate',hp:3,max:3,content:'coin',seed:3}];
+  const make=(x,y)=>{const e=g.spawn('bud',x,y);e.hp=e.max=100;e.r=5;return e};
+  const pushed=make(193,80),through=make(191,150);g.enemyStep=()=>{};
+  assert.ok(g.dash());assert.equal(g.beds.length,6);
+  assert.ok(g.beds.every(b=>b.kind==='statue'));assert.equal(original[0].kind,'crate');
+  advanceMime(g,.74);assert.equal(g.emotion.wall,undefined);
+  advanceMime(g,.01);near(g.emotion.wall.x,p.x-14);near(g.emotion.wall.gap,p.y);
+  const start=p.x,startY=p.y,damage=g.attackPower*1.1+5/g.attackInterval;
+  advanceMime(g,.4,{x:1,y:1});
+  near(p.x,start);near(p.y,startY);assert.ok(pushed.x>210);near(through.x,191);near(through.hp,100);
+  near(100-pushed.hp,damage);assert.ok(pushed.mimeStunUntil>g.clock+1);
+  assert.equal(g.beds.length,5);assert.equal(g.room.drops.filter(d=>d.kind==='coin').length,0);
+  advanceMime(g,.32,{x:-1});advanceMime(g,.32,{x:1});near(100-pushed.hp,damage);
+  advanceMime(g,8.21);assert.equal(g.emotion,null);assert.equal(g.beds,original);assert.equal(original[0].hp,3);
+});
+test('plaster stun suspends enemy actions for 1.25 seconds and the wall stops crossing outside its hole',()=>{
+  const g=performer(.9);g.dash();advanceMime(g,.75);
+  const w=g.emotion.wall,e=g.spawn('bud',w.x+50,w.gap-40);
+  e.age=2;e.fire=5;e.mimeStunUntil=g.clock+1.25;
+  const before=e.fire;
+  for(let i=1;i<125;i++){g.clock+=.01;g.enemyStep(e,.01)}
+  near(e.fire,before);g.clock+=.011;g.enemyStep(e,.01);assert.ok(e.fire<before);
+  const old=w.x-20;const Mime=loadThornhouse('ThornMime');
+  e.r=4;e.x=w.x+4;Mime.blockCrossing(g,e,old);near(e.x,w.x-7);
+  e.y=w.gap;e.x=w.x+4;Mime.blockCrossing(g,e,old);near(e.x,w.x+4);
 });

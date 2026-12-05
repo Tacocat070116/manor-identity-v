@@ -474,7 +474,8 @@ const ThornScene=(()=>{
   function drawProp(c,b){
     const {w,h}=b,variant=b.seed%3;
     c.save();c.translate(Math.round(b.x),Math.round(b.y));
-    if(b.kind==='stone')masonry(c,w,h,b.seed%2===1);
+    if(b.kind==='statue')mimeStatue(c,b);
+    else if(b.kind==='stone')masonry(c,w,h,b.seed%2===1);
     else if(b.kind==='crate'){
       woodenProp(c,w,h,variant);
       if(b.content==='relic'){rect(c,w/2-2,6,4,4,'#e8cc91');rect(c,w/2-1,5,2,6,'#f4dba3')}
@@ -946,6 +947,53 @@ const ThornScene=(()=>{
     if(crossed)prints(c,t);
     c.restore();
   }
+  function mimeStatue(c,b){
+    const {w,h}=b,x=w/2;
+    rect(c,0,h-5,w,5,'#555465');rect(c,1,h-6,w-2,3,'#cfccc6');
+    path(c,[[2,h-7],[4,h-12],[x-3,h-15],[x+3,h-15],[w-4,h-12],[w-2,h-7]],'#a29fa5',true);
+    path(c,[[3,h-8],[5,h-12],[x-2,h-14],[x,h-9]],'#e4dfd2',true);
+    path(c,[[x-5,h-19],[x-3,h-23],[x+3,h-23],[x+5,h-20],[x+4,h-14],[x,h-12],[x-4,h-15]],'#e7e0d3',true);
+    rect(c,x-3,h-19,2,1,'#716d79');rect(c,x+1,h-19,2,1,'#716d79');
+    path(c,[[x+1,h-23],[x-1,h-20],[x+1,h-17],[x-1,h-14]],'#736f7c');
+    path(c,[[x+3,h-13],[x+1,h-10],[x+4,h-8],[x+2,h-6]],'#625e6e');
+  }
+  function plasterWall(c,w){
+    for(const [top,bottom] of [[14,w.gap-ThornMime.gapHalf],[w.gap+ThornMime.gapHalf,H-12]]){
+      if(bottom<=top)continue;
+      const x=Math.round(w.x);
+      rect(c,x-4,top,8,bottom-top,'#575669');rect(c,x-3,top,5,bottom-top,'#ccc8bf');rect(c,x-3,top,1,bottom-top,'#f1e7d5');
+      for(let y=top+9;y+3<bottom;y+=16){rect(c,x-2,y,5,1,'#938d96');rect(c,x,y+1,1,3,'#aaa4aa')}
+      for(const y of [top,bottom-2])rect(c,x-5,y,10,2,'#e4daca');
+    }
+  }
+  function mimeHands(c,g,still){
+    const z=g.emotion,p=g.player;if(!z)return;
+    const age=g.clock-z.start,prep=Math.min(1,age/(z.ready-z.start)),joy=z.kind==='joy';
+    const t=still?0:g.clock-z.ready;
+    c.save();c.translate(Math.round(p.x),Math.round(p.y)-6);
+    if(joy){
+      const spin=prep>=1,turn=spin?t*10:0,side=spin?Math.cos(turn):p.face;
+      const x=spin?side*11:p.face*(prep*11-6),y=spin?-11+Math.sin(turn)*3:-3-prep*9;
+      c.translate(x,y);c.rotate(spin ? .23*Math.sin(turn) : p.face*(1-prep)*1.5);
+      const spread=spin?1:Math.max(.15,(prep-.5)*2);
+      path(c,[[0,4],[0,-8]],'#c3a071');path(c,[[0,4],[-1,6],[-3,5]],'#e3c88d');
+      c.save();c.scale(spread,1);
+      for(let i=0;i<4;i++){
+        const left=-15+7.5*i,right=left+7.5;
+        path(c,[[0,-16],[left*.8,-12],[left,-7],[left+3.75,-9],[right,-7],[right*.8,-12]],i%2?'#dab768':'#935654',true);
+        path(c,[[0,-16],[left*.8,-12],[left,-7]],'#f1d6a0');
+      }
+      rect(c,-1,-18,2,2,'#fff0bf');c.restore();
+    }else{
+      const side=z.wall?Math.sign(z.wall.x-p.x)||p.face:p.face;
+      c.scale(side,1);
+      const reach=z.wall?8+(still?0:Math.sin(t*4)*1.5):2+prep*5;
+      for(const [x,y] of [[reach,-6],[reach+2,-1]]){
+        rect(c,x-4,y+1,5,2,'#464053');rect(c,x,y,4,3,'#f3ede2');rect(c,x+2,y-2,2,4,'#d9d1c9');
+      }
+    }
+    c.restore();
+  }
   function emotionStage(c,g,time){
     const kind=g.roomEmotion;
     if(!kind)return;
@@ -961,6 +1009,25 @@ const ThornScene=(()=>{
       const y=joy?H-20-(t*9+i*7)%19:32+(t*10+i*7)%19;
       if(joy)path(c,[[x-3,y-1],[x,y+1],[x+3,y-1]],light);
       else path(c,[[x+2,y],[x,y+4]],light);
+    }
+    for(const side of [-1,1]){
+      c.save();c.translate(side<0?11:W-11,18);c.scale(-side,1);
+      path(c,[[0,0],[48,0],[31,10],[15,16],[9,37],[2,54],[0,50]],joy?'#764253bb':'#494b67bb',true);
+      path(c,[[3,47],[8,17],[23,7],[32,2]],joy?'#c28a78':'#878aa1');
+      path(c,[[8,19],[16,14]],light);c.restore();
+    }
+    const z=g.emotion;
+    if(z.wall)plasterWall(c,z.wall);
+    if(joy&&g.clock>=z.ready){
+      const angle=t*4,hit=Math.max(0,1-(g.clock-(z.lastHit??-1))/.16);
+      c.save();c.translate(g.player.x,g.player.y);
+      for(let i=0;i<3;i++){
+        const a=angle+i*Math.PI*2/3;
+        c.strokeStyle=hit>.1?'#ffe4a2b8':'#e7c98975';
+        c.beginPath();c.ellipse(0,0,34,24,0,a,a+.94);c.stroke();
+        c.strokeStyle='#d9cb9a42';c.beginPath();c.ellipse(0,0,60+i*12,37+i*6,0,-a,-a+.52);c.stroke();
+      }
+      c.restore();
     }
     c.restore();
   }
@@ -1082,6 +1149,12 @@ const ThornScene=(()=>{
     drawEnemy(false);
     if(e.flash>0){c.globalAlpha=.82*e.flash/.19;drawEnemy(true)}
     c.restore();
+    if(e.mimeStunUntil>game.clock){
+      for(let i=0;i<3;i++){
+        const a=(still?0:t*5)+i*Math.PI*2/3;
+        rect(c,e.x+Math.cos(a)*7,e.y-e.r-8+Math.sin(a)*2,2,2,'#ffe7ad');
+      }
+    }
     if(e.burn)burnMark(c,e,t);
     if(game.airBurns.has(e)){
       const lift=still?1:Math.floor(t*9)%3;
@@ -1115,12 +1188,15 @@ const ThornScene=(()=>{
     const p=game.player,t=game.clock;
     if(p.invul>0&&!still&&p.hurtFlash<=0&&Math.floor(t*13)%2)c.globalAlpha=.58;
     const action=ThornDovlinEffects.pose(game,still);
+    const spin=ThornMime.active(game,'joy')&&!still;
+    const face=spin?(Math.cos((t-game.emotion.ready)*10)<0?-1:1):p.face;
+    if(spin)pose=Math.floor(t*12)%8;
     const signaling=ThornMercenary.signalRemaining(game)>0;
     if(signaling)ThornMercenaryEffects.signalPose(c,game,pose,false,survivor,still);
     else{
       c.save();
       if(game.inventory.toyShotgun)ThornShotgunEffects.brace(c,game,p,still);
-      survivor(c,game.character,p.x,p.y-4,pose,p.face,false,action);
+      survivor(c,game.character,p.x,p.y-4,pose,face,false,action);
       c.restore();
       if(game.inventory.dovlin&&action===null){
         const sheet=sprites['bartender-motion'];
@@ -1134,9 +1210,10 @@ const ThornScene=(()=>{
     if(p.hurtFlash>.32&&!still&&p.hitTone==='health'){
       c.globalAlpha=.63*(p.hurtFlash-.32)/.16;
       if(signaling)ThornMercenaryEffects.signalPose(c,game,pose,true,survivor,still);
-      else survivor(c,game.character,p.x,p.y-4,pose,p.face,true,action);
+      else survivor(c,game.character,p.x,p.y-4,pose,face,true,action);
       c.globalAlpha=1;
     }
+    if(game.emotion)mimeHands(c,game,still);
     if(game.dovlin?.swapEnd)ThornDovlinEffects.mix(c,game,still);
     if(game.inventory.toyShotgun&&!signaling)ThornShotgunEffects.held(c,game,p,still);
     if(p.toolTime>0){

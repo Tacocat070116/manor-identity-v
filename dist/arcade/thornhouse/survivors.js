@@ -8,7 +8,7 @@ const ThornSurvivors=(()=>{
     mime:{name:'무언극 아티스트',exclusive:'brokenMask'},
     bartender:{name:'바텐더',exclusive:'dovlin'}
   };
-  const sorrowDamageBonus=18;
+  const Mime=typeof module==='undefined'?ThornMime:require('./mime.js');
   const Knight=typeof module==='undefined'?ThornKnight:require('./knight.js');
   const Mercenary=typeof module==='undefined'?ThornMercenary:require('./mercenary.js');
   const Dovlin=typeof module==='undefined'?ThornDovlin:require('./dovlin.js');
@@ -16,11 +16,11 @@ const ThornSurvivors=(()=>{
     dovlin:{name:'수상한 도블린',description:[Dovlin.summary,...Dovlin.sections.map(([name,body])=>name+' · '+body)].join('\n'),limit:1},
     honorSword:{name:'명예의 검',description:Knight.sections.map(([name,body])=>name+' · '+body).join('\n'),limit:1},
     perfume:{name:'달콤한 잔향',description:'데하가 향수로 바뀝니다. 8초 동안 조향사의 2초 전 위치를 따라가는 잔향 분신을 만듭니다. 분신은 표적이 되지 않으며, 자신의 공격 간격의 2배마다 공격력의 75%로 공격합니다(최소 간격 0.35초). 장착한 공격 유물을 함께 사용하고 유물의 추가 효과는 절반만 적용되며, 마법서는 복제하지 않습니다. 체력 피해를 받을 때 분신이 대신 사라지며 그 피해를 한 번 막습니다. 다른 무적이나 방어 효과로 피해를 완전히 막으면 분신은 유지됩니다. 방을 옮기면 분신도 함께 이동하며, 새 방에서 처음 2초 동안은 입장 위치에 머뭅니다. 분신이 사라진 순간부터 기본 쿨타임 10초가 시작됩니다.',limit:1},
-    brokenMask:{name:'부숴진 가면',description:`데하가 감정 방출로 바뀝니다. 사용하면 기쁨과 슬픔 중 하나가 각각 50% 확률로 발동합니다. 감정 구역이 끝나면 기본 쿨타임 15초가 시작됩니다. 기쁨은 10초간 이동 속도를 6% 높입니다. 적에게 적중할 때마다 기쁨 구역 안에서 피해를 받을 수 있는 모든 적에게 피해를 즉시 균등하게 나누어 입힙니다. 슬픔은 10초간 이 방에 있는 적의 이동 속도를 6% 낮추고 받는 피해를 ${sorrowDamageBonus}% 높입니다.`,limit:1},
+    brokenMask:Mime.relic,
     hood:{name:'녹색 두건',description:[Mercenary.summary,...Mercenary.sections().map(([title,body])=>title+' · '+body)].join('\n'),limit:1}
   };
   function init(g){
-    g.character='gardener';g.images=[];g.perfumeTrail=[];g.emotion=null;g.perfumeUntil=0;
+    g.character='gardener';g.images=[];g.perfumeTrail=[];g.emotion=null;g.lastEmotion=null;g.perfumeUntil=0;
   }
   const perfumeDuration=8,perfumeDelay=2;
   const Shotgun=typeof module==='undefined'?ThornShotgun:require('./toy-shotgun.js');
@@ -74,19 +74,6 @@ const ThornSurvivors=(()=>{
       finishPerfume(g,g.perfumeUntil);
     }
   }
-  function releaseEmotion(g){
-    const kind=g.rng()<.5?'joy':'sorrow';
-    g.emotion={kind,room:g.room,until:g.clock+10};
-    g.heroEffect(kind,g.player,g.player,.8);
-    g.event('emotion',{kind});
-  }
-  function expireEmotion(g){
-    const zone=g.emotion;
-    if(!zone||g.clock+1e-8<zone.until)return;
-    g.emotion=null;
-    const overshoot=Math.max(0,g.clock-zone.until);
-    g.player.dashCD=Math.max(0,g.skillCooldown-overshoot);
-  }
   function cast(g){
     const p=g.player;
     g.perfumeUntil=g.clock+perfumeDuration;
@@ -94,6 +81,6 @@ const ThornSurvivors=(()=>{
     placeImage(g,g.images[0]);
     g.event('perfume');
   }
-  return {roster,exclusives,sorrowDamageBonus,init,enter,recordPerfumeMovement,releaseEmotion,expireEmotion,tick,cast,blockPerfume};
+  return {roster,exclusives,init,enter,recordPerfumeMovement,tick,cast,blockPerfume};
 })();
 if(typeof module!=='undefined')module.exports=ThornSurvivors;

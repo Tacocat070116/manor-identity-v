@@ -61,6 +61,7 @@ const ThornCodex=(()=>{
         e.sections.push(['한계점',ThornShotgun.limitText],['색칠놀이',ThornShotgun.paintText],
           ...Object.values(ThornShotgun.colors).map(c=>[c.name,c.effect]));
       }
+      if(id==='brokenMask'){e.effect=ThornMime.summary;e.sections=ThornMime.sections.slice()}
       if(id==='dovlin'){e.effect=ThornDovlin.summary;e.sections=ThornDovlin.sections}
       if(hits[id])e.rows.push(['기본 공격력 계수',hits[id]]);
       if(item.category==='attack'||['dovlin','seed','toolbox','compass'].includes(id))e.rows.push(['사거리',ThornRewardGuide.rangeText(game,bag,{})]);
