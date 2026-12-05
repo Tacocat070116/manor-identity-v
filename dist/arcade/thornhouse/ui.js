@@ -758,6 +758,7 @@
      if(e.type==='smith')smith();
      if(e.type==='purchase'){syncHUD();syncInventory();notify(items[e.id].name+(items[e.id].kind==='food'?' 먹음':' 착용'))}
      if(e.type==='repair')tone(240,710,.18,.035,'triangle');
+     if(e.type==='emotionEndedEarly')notify('공연 종료 · 쿨타임 '+Number(e.refund.toFixed(1))+'초 단축',1.8);
      if(e.type==='emotion'){const joy=e.kind==='joy';notify(joy?'찬사받는 피날레 · 접은 우산을 휘두르며 가까운 적을 끌어당깁니다.':'혹평받는 피날레 · 좌우로 벽을 밀어 석고상을 깨고 주변 적을 기절시키세요.',1.8);tone(joy?480:450,joy?690:310,.25,.025)}
      if(e.type==='hallOpen'){tone(784,785,.34,.025);tone(1568,1550,.26,.014,'triangle',.05);tone(493,496,.67,.013,'sine',.12)}
      if(e.type==='hallChord'&&music&&score.volume>0){tone(370,372,.8,.033*score.volume,'triangle');tone(554,556,.82,.025*score.volume,'sine',.06)}

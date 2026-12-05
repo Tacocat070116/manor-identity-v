@@ -78,6 +78,7 @@ test('the latest mime finale keeps its attack-speed-scaled strikes with a shotgu
   const g=arena('mime','toyShotgun');assert.equal(Haste.status(g).useful,false);
   take(g,'brokenMask');assert.equal(Haste.status(g).useful,true);
   assert.match(Haste.notice(g,'food06'),/찬사받는 피날레 타수/);
+  g.spawn('bud',40,40);
   g.rng=()=>0;assert.ok(g.dash());for(let i=0;i<46;i++)g.step(1/60);
   assert.equal(g.emotion.kind,'joy');assert.equal(g.emotion.count,7);
   Mime.finish(g);g.player.dashCD=0;g.points=3;
@@ -118,6 +119,7 @@ test('ready-only haste is sampled by repair but not by the active mime finale',(
   assert.ok(mime.learn('focus'));assert.ok(mime.learn('focus'));
   assert.ok(Haste.blocked(mime,'utility06'));
   assert.match(Haste.notice(mime,'utility06'),/현재 보유 기술에도 적용되지 않습니다/);
+  mime.spawn('bud',40,40);
   mime.rng=()=>0;const before=mime.attackInterval;assert.ok(mime.dash());
   assert.ok(mime.attackInterval>before);
   for(let i=0;i<46;i++)mime.step(1/60);
