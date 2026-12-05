@@ -1159,11 +1159,12 @@ const ThornScene=(()=>{
       if(room.type==='boss'&&room.clear&&game.floor<2)stairs(c,t);
       if(room.smith)merchantMarkings(c,room.smith,true);
       if(room.jar)merchantMarkings(c,room.jar,false);
+      if(game.roomEmotion)ThornMimeEffects.stage(c,game,still);
       groundShadows(c,game);
       ThornDovlinEffects.floor(c,game,still);
       ThornMercenaryEffects.floor(c,game,still);
       ThornKnightEffects.hall(c,game,still);
-      if(game.roomEmotion)ThornMimeEffects.stage(c,game,still);
+      if(game.roomEmotion&&game.emotion.wall)ThornMimeEffects.wall(c,game.emotion.wall,still);
       for(const e of game.enemies)enemyFloor(c,e,game,t,still);
       const shield=game.enemies.find(e=>e.shield);
       if(shield)for(const bud of game.enemies.filter(e=>e.type==='bud')){

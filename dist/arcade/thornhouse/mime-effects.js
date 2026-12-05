@@ -52,7 +52,7 @@ const ThornMimeEffects=(()=>{
       c.save();c.translate(sign===1?0:width,0);c.scale(sign,1);
       velvet(c,joy);
       if(joy){
-        // Pleated pearl fans open out of both flies above the spotlights.
+        // Pleated pearl fans open out of both sides of the proscenium.
         c.save();c.translate(88,1);
         for(let i=0;i<9;i++){
           const a=.22+i*.31,b=a+.28,r=14+5*Math.sin((i+1)*Math.PI/10);
@@ -85,20 +85,29 @@ const ThornMimeEffects=(()=>{
     }
     stages.set(joy,layer);return layer;
   }
-  function lights(c,t,joy){
-    for(let i=0;i<(joy?5:3);i++){
-      const x=44+i*(joy?98:194),end=x+(240-x)*.42+Math.sin(t*.48+i*1.7)*(joy?27:11);
-      const bottom=joy?225+Math.cos(i*1.9)*22:236,spread=joy?35:11;
-      const beam=c.createLinearGradient(x,8,end,bottom);
-      beam.addColorStop(0,joy?'#ffffff54':'#d8d8d838');beam.addColorStop(.7,joy?'#ffffff15':'#cfcfcf0d');beam.addColorStop(1,'#ffffff00');
-      shape(c,[[x-1,8],[x+1,8],[end+spread,bottom],[end-spread,bottom]],beam);
+  function followSpot(c,p,joy){
+    // A single fixed overhead fixture aims at the performer's feet in world coordinates.
+    const x=p.x,y=p.y+7,rx=joy?32:28,ry=rx*.68;
+    const lampX=(width*.5-x)/rx,lampY=(-95-y)/ry;
+    const angle=Math.atan2(lampY,lampX),distance=Math.hypot(lampX,lampY);
+    c.save();c.translate(x,y);c.scale(rx,ry);
+    const beam=c.createLinearGradient(lampX,lampY,0,0);
+    beam.addColorStop(0,'#ffffff0e');beam.addColorStop(.72,'#ffffff06');beam.addColorStop(1,joy?'#ffffff0c':'#ffffff09');
+    c.fillStyle=beam;
+    // Each feathered edge meets the footprint tangentially, even at a room corner.
+    for(let i=0;i<7;i++){
+      const r=1-i*.055,tangent=Math.acos(r/distance);
+      c.beginPath();c.moveTo(lampX,lampY);
+      c.arc(0,0,r,angle+tangent,angle-tangent+tau);c.closePath();c.fill();
     }
-    if(joy)for(const x of [74,406]){
-      const drift=Math.sin(t*.52)*12,base=x<240?20:-20;
-      const glow=c.createLinearGradient(x,295,x+base,211);
-      glow.addColorStop(0,'#ffffff48');glow.addColorStop(1,'#ffffff00');
-      shape(c,[[x-2,294],[x+2,294],[x+base+drift+28,211],[x+base+drift-28,211]],glow);
-    }
+    const pool=c.createRadialGradient(0,0,0,0,0,1.12);
+    pool.addColorStop(0,joy?'#fffffff0':'#edededd6');
+    pool.addColorStop(.49,joy?'#ffffffad':'#eeeeeeb0');
+    pool.addColorStop(.78,joy?'#ffffff80':'#ededed7d');
+    pool.addColorStop(.87,'#f7f7f76b');pool.addColorStop(.94,'#ececec21');pool.addColorStop(1,'#ffffff00');
+    c.fillStyle=pool;c.fillRect(-1.12,-1.12,2.24,2.24);c.restore();
+  }
+  function wingParticles(c,t,joy){
     for(let i=0;i<26;i++){
       const f=(i*.618034+t*(joy?.08:.055))%1,edge=i%2?1:-1;
       const x=240+edge*(123+(i*31%105))+Math.sin(f*tau+i)*(joy?11:3);
@@ -173,7 +182,7 @@ const ThornMimeEffects=(()=>{
   function wall(c,w,still){
     let panels=wallSkins.get(w);
     if(!panels){
-      panels=[[14,w.gap-ThornMime.gapHalf],[w.gap+ThornMime.gapHalf,height-12]]
+      panels=[[ThornMime.wallTop,w.gap-ThornMime.gapHalf],[w.gap+ThornMime.gapHalf,ThornMime.wallBottom]]
         .filter(([top,bottom])=>bottom>top).map(([top,bottom])=>({top,length:bottom-top,skin:plasterPanel(bottom-top)}));
       wallSkins.set(w,panels);
     }
@@ -260,9 +269,8 @@ const ThornMimeEffects=(()=>{
     c.save();c.globalAlpha=fade*(joy?.74:.87);
     c.globalCompositeOperation='saturation';c.fillStyle='#888';c.fillRect(0,0,width,height);
     c.globalCompositeOperation='source-over';c.globalAlpha=fade;
-    lights(c,t,joy);c.drawImage(scenery(joy),0,0);c.restore();
+    wingParticles(c,t,joy);followSpot(c,g.player,joy);c.drawImage(scenery(joy),0,0);c.restore();
     if(joy&&!still&&z.scuffs.length)shoeDust(c,z.scuffs,g.clock);
-    if(z.wall)wall(c,z.wall,still);
   }
   // Coordinates are local to the planted feet. Interpolate between deliberate poses
   // so the glove catches, cuff tugs and umbrella reveal read at the native sprite size.
@@ -533,5 +541,5 @@ const ThornMimeEffects=(()=>{
     }else braceWall(c,z.wall,still,art);
     c.restore();
   }
-  return {stage,perform,shatter};
+  return {stage,wall,perform,shatter};
 })();

@@ -309,13 +309,47 @@ test('the mime controls the wall from a fixed point; its opening passes small en
   near(g.emotion.wall.x,start-14+51*.74);
   near(p.x,start);near(p.y,startY);assert.ok(pushed.x>210);near(through.x,191);near(through.hp,100);
   near(100-pushed.hp,damage);near(100-second.hp,damage);assert.ok(pushed.mimeStunUntil>g.clock+1);
-  const fragments=()=>g.heroEffects.filter(fx=>fx.kind==='plasterBreak');
+  const breaks=()=>g.heroEffects.filter(fx=>fx.kind==='plasterBreak');
+  const fragments=()=>breaks().filter(fx=>fx.x===224&&fx.y===89);
   assert.equal(fragments().length,1);
   const [crash]=fragments();near(crash.x,224);near(crash.y,89);near(crash.width,20);near(crash.direction,1);
-  assert.equal(g.beds.length,5);assert.equal(g.room.drops.filter(d=>d.kind==='coin').length,0);
+  assert.equal(g.beds.length,6-breaks().length);assert.equal(g.room.drops.filter(d=>d.kind==='coin').length,0);
   advanceMime(g,.32,{x:-1});advanceMime(g,.32,{x:1});near(100-pushed.hp,damage);
   assert.equal(fragments().length,1);assert.equal(fragments()[0],crash);
   advanceMime(g,7.87);assert.equal(fragments().length,0);assert.equal(g.emotion,null);assert.equal(g.beds,original);assert.equal(original[0].hp,3);
+});
+test('a bare wall breaks statues from either direction and each burst hits up to the 0.75m enemy edge',()=>{
+  for(const dir of [-1,1]){
+    const g=performer(.9);g.player.x=180;g.player.y=154;g.enemyStep=()=>{};
+    const x=166+dir*33,y=86;
+    const prop={x:x-5,y:y-6,w:10,h:12,kind:'crate',hp:3,max:3};
+    g.beds=[prop];assert.ok(g.dash());
+    g.beds=g.beds.filter(b=>b.x===prop.x&&b.y===prop.y);
+    const make=dy=>{const e=g.spawn('bud',x,y+dy);e.r=3;e.hp=e.max=100;return e};
+    const edge=make(25.5+3),outside=make(25.5+3+.01);
+    const damage=g.attackPower*1.1+5/g.attackInterval;
+    advanceMime(g,.75);advanceMime(g,.48,{x:dir});
+    assert.equal(g.beds.length,1);near(edge.hp,100);
+    advanceMime(g,.02,{x:dir});assert.equal(g.beds.length,0);
+    const [fx]=g.heroEffects.filter(f=>f.kind==='plasterBreak');
+    assert.ok(fx);near(fx.direction,dir);near(edge.x,x);
+    near(edge.hp,100-damage);near(edge.mimeStunUntil,fx.start+1.25);
+    near(outside.hp,100);assert.ok(!outside.mimeStunUntil);
+    advanceMime(g,.2,{x:-dir});near(edge.hp,100-damage);
+  }
+});
+test('wall formation shatters overlapping statues independently and the opening admits a whole statue',()=>{
+  const g=performer(.9);g.player.x=180;g.player.y=150;g.enemyStep=()=>{};
+  const crate=(y,h)=>({x:162,y,w:8,h,kind:'crate',hp:3,max:3});
+  g.beds=[crate(128,6),crate(166,6),crate(142,8)];
+  const e=g.spawn('bud',174,150);e.r=3;e.hp=e.max=100;
+  assert.ok(g.dash());g.beds=g.beds.filter(b=>b.x===162);
+  advanceMime(g,.74);assert.equal(g.beds.length,3);near(e.hp,100);
+  advanceMime(g,.01);assert.equal(g.beds.length,1);near(g.beds[0].y,142);
+  assert.equal(g.heroEffects.filter(f=>f.kind==='plasterBreak').length,2);
+  const remaining=100-2*(g.attackPower*1.1+5/g.attackInterval);
+  near(e.hp,remaining);near(e.mimeStunUntil,g.clock+1.25);
+  advanceMime(g,.12,{x:1});near(e.hp,remaining);assert.equal(g.beds.length,1);
 });
 test('plaster stun suspends enemy actions for 1.25 seconds and the wall stops crossing outside its hole',()=>{
   const g=performer(.9);g.dash();advanceMime(g,.75);
