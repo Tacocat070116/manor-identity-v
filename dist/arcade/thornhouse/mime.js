@@ -3,10 +3,11 @@ const ThornMime=(()=>{
   const {TILE_WIDTH:meter,shuffled}=typeof module==='undefined'?ThornDungeon:require('./dungeon.js');
   const Shotgun=typeof module==='undefined'?ThornShotgun:require('./toy-shotgun.js');
   const warmup=.75,duration=10,wallHalf=3,gapHalf=18,wallSpeed=.5*meter,epsilon=1e-8;
+  const dustLife=.27;
   const titles={joy:'찬사받는 피날레',sorrow:'혹평받는 피날레'};
   const summary='데하가 감정 방출로 바뀝니다. 첫 공연은 기쁨과 슬픔이 각각 50% 확률로 발동합니다. 이후에는 직전과 다른 감정이 나올 확률이 70%입니다. 두 공연 모두 처음 0.75초 동안 준비 동작만 수행합니다. 공연은 준비 시간을 포함해 10초간 지속되며, 종료 후 기본 쿨타임 25초가 시작됩니다.';
   const sections=[
-    ['기쁨 · '+titles.joy,'0.75초간 등 뒤에서 접은 우산을 꺼낸 뒤 9.25초간 몸을 회전시키며 우산으로 주변 적을 후려칩니다. 회전 중 이동 속도가 9% 증가하고 적과의 몸통 충돌 피해를 무시합니다. 3m 안의 적을 초당 1m씩 끌어당기며, 반경 1m 안의 적에게 공격력의 160% 피해를 7회 줍니다. 공격 속도에 비례해 최대 25회까지 타격합니다.'],
+    ['기쁨 · '+titles.joy,'0.75초간 등 뒤에서 접은 우산을 꺼낸 뒤 9.25초간 몸을 회전시키며 우산으로 주변 적을 후려칩니다. 회전 중 이동 속도가 9% 증가하고 적과의 몸통 충돌 피해를 무시합니다. 3m 안의 적을 초당 1m씩 끌어당기며, 반경 1m 안의 적에게 공격력의 160% 피해를 7회 줍니다. 공격 속도로 타수가 늘수록 더 빠르게 회전하며, 최대 25회 타격합니다.'],
     ['슬픔 · '+titles.sorrow,'방의 장애물이 금 간 석고상으로 바뀌고 무작위 위치에 5개가 더 생깁니다. 0.75초간 장갑을 낀 뒤 바로 옆에 방의 세로 길이만 한 단단한 석고벽을 세웁니다. 그 자리에 선 채 좌우 입력으로 벽을 초당 최대 0.5m씩 밀며, 아티스트와 같은 높이에는 적이 통과할 수 있는 구멍이 있습니다.'],
     ['금 간 석고상','벽에 밀린 적이 석고상에 부딪히면 석고상이 깨집니다. 충돌한 적은 1.25초간 기절하고 공격력의 110% + 초당 공격 횟수의 5배만큼 피해를 받습니다. 공연이 끝나면 방의 원래 지형이 돌아옵니다.']
   ];
@@ -37,7 +38,10 @@ const ThornMime=(()=>{
     const z={kind,room:g.room,start:g.clock,ready:g.clock+warmup,until:g.clock+duration,hits:0};
     g.emotion=z;g.lastEmotion=kind;
     if(kind==='sorrow')sculpt(g,z);
-    else z.facing=g.player.face||1;
+    else{
+      z.facing=g.player.face||1;
+      z.scuffs=[];z.footX=g.player.x;z.footY=g.player.y;
+    }
     g.event('emotion',{kind});
   }
   function finish(g,at=g.clock){
@@ -59,9 +63,36 @@ const ThornMime=(()=>{
     g.emotion=null;
     g.player.dashCD=Math.max(0,g.skillCooldown-(g.clock-at));
   }
+  function spinTurns(z,at){
+    // Integrate the same acceleration curve for the sprite, umbrella and planted boot.
+    const t=clamp(at-z.ready,0,z.until-z.ready),start=.12,stop=.24;
+    const launch=Math.min(start,t),brake=Math.max(0,t-(z.until-z.ready-stop));
+    const travel=launch*launch/(2*start)+Math.max(0,t-start)-brake*brake/(2*stop);
+    return .4*(z.count??7)*travel;
+  }
+  function plantBoot(g,z,dt){
+    const now=Math.min(g.clock,z.until),before=spinTurns(z,now-dt),after=spinTurns(z,now);
+    const p=g.player,dx=p.x-z.footX,dy=p.y-z.footY;
+    while(z.scuffs.length&&now-z.scuffs[0].at>=dustLife)z.scuffs.shift();
+    for(let lap=Math.floor(before);lap<=Math.floor(after);lap++){
+      // Alternate the inside and outside scrape of the weight-bearing shoe.
+      const step=lap%2 ? .61 : .17,cross=lap+step;
+      if(cross<=before||cross>after)continue;
+      const f=(cross-before)/(after-before),at=now-dt*(1-f);
+      const pose=Math.round((.18+2*Math.PI*step)*8/Math.PI)*Math.PI/8;
+      // Shoe coordinates match the pivot foot in the sixteen directional sprites.
+      const foot=pose+.85,side=z.facing;
+      z.scuffs.push({at,lap,
+        x:z.footX+dx*f+side*2.2*Math.cos(foot),y:z.footY+dy*f+6+.95*Math.sin(foot),
+        vx:-side*32*Math.sin(foot)-clamp(dx/dt,-100,100)*.22,
+        vy:12*Math.cos(foot)-clamp(dy/dt,-100,100)*.12});
+    }
+    z.footX=p.x;z.footY=p.y;
+  }
   function joy(g,z,dt){
     const p=g.player;
     z.count??=clamp(Math.floor(7*g.baseAttackInterval/g.attackInterval+epsilon),7,25);
+    plantBoot(g,z,dt);
     for(const e of g.enemies){
       if(e.hp<=0)continue;
       const dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy);
@@ -132,6 +163,6 @@ const ThornMime=(()=>{
     else{if(!z.wall)formWall(g,z);pushWall(g,z,elapsed,x)}
     if(g.clock+epsilon>=z.until)finish(g,z.until);
   }
-  return {relic,summary,sections,titles,gapHalf,wallHalf,active,start,finish,tick,blockCrossing};
+  return {relic,summary,sections,titles,gapHalf,wallHalf,dustLife,spinTurns,active,start,finish,tick,blockCrossing};
 })();
 if(typeof module!=='undefined')module.exports=ThornMime;

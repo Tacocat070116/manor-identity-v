@@ -378,3 +378,23 @@ test('holding a door direction during the mime windup cannot leave the room',()=
     advanceMime(g,.02,{x:dx,y:dy});assert.equal(g.room===room,roll>.5);
   }
 });
+
+test('the mime turns in proportion to actual hit count and leaves pivot dust on the floor',()=>{
+  const Mime=loadThornhouse('ThornMime');
+  for(const [factor,hits,rps] of [[1,7,2.8],[2,14,5.6],[5,25,10]]){
+    const g=performer(.2);g.player.interval=g.baseAttackInterval/factor;
+    g.dash();const z=g.emotion;
+    advanceMime(g,.74);near(Mime.spinTurns(z,g.clock),0);assert.equal(z.scuffs.length,0);
+    advanceMime(g,.01);assert.equal(z.count,hits);
+    near(Mime.spinTurns(z,z.ready+2)-Mime.spinTurns(z,z.ready+1),rps);
+    const x=g.player.x,y=g.player.y;
+    advanceMime(g,.34);
+    const mark=z.scuffs.at(-1);
+    assert.ok(mark&&Math.abs(mark.x-x)<=2.2&&Math.abs(mark.y-y-6)<=.95);
+    const stamp=[mark.x,mark.y,mark.at];
+    advanceMime(g,.08,{x:1});assert.ok(g.player.x>x);
+    assert.deepEqual([mark.x,mark.y,mark.at],stamp);
+    advanceMime(g,.28,{x:1});assert.ok(!z.scuffs.includes(mark));
+    assert.ok(z.scuffs.length<=4);
+  }
+});

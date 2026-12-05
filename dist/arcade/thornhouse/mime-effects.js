@@ -113,20 +113,24 @@ const ThornMimeEffects=(()=>{
       c.restore();
     }
   }
-  function inflow(c,p,t){
-    c.save();c.translate(p.x,p.y);
-    for(let i=0;i<7;i++){
-      const f=(t*.49+i*.618034)%1,angle=i*2.4+f*1.55,r=100-70*f;
-      const points=[];
-      for(let j=0;j<7;j++){
-        const a=angle-j*.064,dist=r+j*1.35;
-        points.push([Math.cos(a)*dist,Math.sin(a)*dist*.68]);
-      }
-      c.globalAlpha=Math.sin(f*Math.PI)*.27;
-      line(c,points,i%4?'#f4f4f4':'#555',i%3?.85:1.4);
-      if(i%2===0){
-        const [x,y]=points[0];oval(c,x,y,2.1,1.1,'#eee');
-        oval(c,x+3,y+1.2,1.15,.75,'#aaa');
+  function shoeDust(c,scuffs,time){
+    c.save();
+    for(const scuff of scuffs){
+      const age=time-scuff.at,u=clamp(age/ThornMime.dustLife),drift=age*(1-.50*u);
+      const side=Math.sign(scuff.vx)||1;
+      // The first short drag sits on the tile. Grit leaves that point tangentially.
+      c.globalAlpha=.60*(1-u)*(1-u);
+      line(c,[[scuff.x-side,scuff.y],[scuff.x+scuff.vx*drift*.82,scuff.y+scuff.vy*drift*.82]],'#ccc',1);
+      for(let i=0;i<4;i++){
+        const seed=(scuff.lap*13+i*7)%11,k=.70+i*.29;
+        const x=scuff.x+drift*(scuff.vx*k+side*(seed-5)*2),ground=scuff.y+drift*(scuff.vy*k+(seed-5)*1.8);
+        const lift=Math.sin(Math.PI*u)*(2.2+(seed%4)*.78),y=ground-lift;
+        c.globalAlpha=(1-u)*(.70+(i%2)*.12);
+        if(i<2){
+          const r=1.45+2.1*u;
+          shape(c,[[x-r,y+.7],[x-r*.8,y-.65],[x-r*.35,y-.8],[x,y-1.65],[x+r*.55,y-1.25],[x+r,y+.35],[x+r*.35,y+1.25],[x-r*.55,y+1.15]],i?'#c7c7c7':'#a8a8a8');
+          line(c,[[x-r*.55,y-.7],[x,y-1.25],[x+r*.45,y-.9]],'#e3e3e3',.7);
+        }else c.fillRect(Math.round(x),Math.round(y),1,1);
       }
     }
     c.restore();
@@ -167,7 +171,7 @@ const ThornMimeEffects=(()=>{
     c.globalCompositeOperation='saturation';c.fillStyle='#888';c.fillRect(0,0,width,height);
     c.globalCompositeOperation='source-over';c.globalAlpha=fade;
     lights(c,t,joy);c.drawImage(scenery(joy),0,0);c.restore();
-    if(joy&&g.clock>=z.ready)inflow(c,g.player,still?0:g.clock-z.ready);
+    if(joy&&!still&&z.scuffs.length)shoeDust(c,z.scuffs,g.clock);
     if(z.wall)wall(c,z.wall,still);
   }
   // Coordinates are local to the planted feet. Interpolate between deliberate poses
@@ -293,13 +297,12 @@ const ThornMimeEffects=(()=>{
     flush();
   }
   function spinStrike(c,g,art,turnArt,still){
-    const z=g.emotion,t=Math.max(0,g.clock-z.ready),left=z.until-g.clock;
-    const rate=2.05+.038*((z.count||7)-7);
-    const beat=t*(z.count||7)/(z.until-z.ready);
-    // Build momentum into the first pass, ease off over the final quarter second.
-    const brake=Math.max(0,.27-left);
-    const turns=rate*(t-.08*(1-Math.exp(-t/.08))-1.45*brake*brake);
-    const a=still?.30:.18+tau*turns+.13*Math.sin(tau*beat);
+    const z=g.emotion,left=z.until-g.clock,turns=ThornMime.spinTurns(z,g.clock);
+    const a=still?.30:.18+tau*turns;
+    // Sample the weapon's real travel over a short exposure. Faster turns leave
+    // a longer, layered streak; the 1m outer tip stays on the same strike plane.
+    const sweep=still?0:tau*(turns-ThornMime.spinTurns(z,g.clock-.035));
+    const haste=clamp(((z.count??7)-7)/18);
     const contact=still?0:clamp(1-(g.clock-(z.lastContact??-1))/.13);
     const reach=33-4*(1-ease(left/.25)),grip=orbit(a,8),tip=orbit(a,reach);
     const opposite=orbit(a+2.48,6.6),body=a+.45,w=2.8*Math.sin(body),h=1.25*Math.cos(body);
@@ -311,11 +314,22 @@ const ThornMimeEffects=(()=>{
     const lean=-1.45*Math.cos(body);
     function pass(front){
       if(!still){
-        const power=ease(left/.20),span=(1.95+.62*contact)*power;
+        const power=ease(left/.20),span=Math.min(3.35,1.05+sweep+.45*contact)*power;
         if(span>.03){
           crescent(c,a-.04,reach,span,5.2+2.6*contact,front,'#f4f4f4c2');
           crescent(c,a-.22,reach-3,span*.74,1.65,front,'#828282a1');
           crescent(c,a-.41,reach+1.6,span*.53,1.35,front,'#ffffffdd');
+          if(haste>0){
+            c.save();c.globalAlpha*=haste*power;
+            // Faint folds in the umbrella's wake share the tip's depth and timing.
+            for(let i=1;i<=2;i++){
+              const past=a-sweep*i*.42;
+              if((Math.sin(past)>=0)!==front)continue;
+              const root=orbit(past,14+i*2),end=orbit(past,reach-.8*i);
+              shape(c,[root,orbit(past-.11,19+i*2),end],i===1?'#eeeeee63':'#bfbfbf40');
+            }
+            c.restore();
+          }
         }
       }
       if(offFore===front)spinArm(1,lean+w,-5.7-h,opposite);
