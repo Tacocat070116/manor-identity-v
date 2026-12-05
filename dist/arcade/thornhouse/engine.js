@@ -511,6 +511,7 @@ const ThornGame=(()=>{
           const boss=this.enemies.find(other=>other.type==='boss');
           if(boss){boss.shield=false;boss.fire=Math.max(boss.fire,.65);this.event('unshield')}
         }
+        Mime.finishIfEmpty(this);
       }
       return dealt;
     }
@@ -726,6 +727,7 @@ const ThornGame=(()=>{
       return false;
     }
     complete(){
+      Mime.finishIfEmpty(this);
       if(this.room.clear)return;
       if(this.inventory.vial&&this.player.hp>0&&this.player.hp<=this.player.max/2)this.player.hp=Math.min(this.player.max,this.player.hp+.25);
       Market.cleared(this);Passives.award(this,'clear');
@@ -815,7 +817,7 @@ const ThornGame=(()=>{
         if(this.phase!=='play')return;
       }
       const aim={x:input.ax||0,y:input.ay||0};
-      const pauseAttacks=dashing||signaling||this.swapping||this.preparingMime;
+      const pauseAttacks=dashing||signaling||this.swapping||!!this.emotion;
       Grafts.aimAndFire(this,aim,pauseAttacks);
       for(const e of this.enemies){
         const x=e.x,y=e.y;

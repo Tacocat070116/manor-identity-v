@@ -239,6 +239,7 @@ test('emotion release starts its cooldown when either ten-second zone ends', () 
   for (const [roll, kind] of [[.25, 'joy'], [.75, 'sorrow']]) {
     for (const rank of [0, 3]) {
       const game = runWith('mime', 'brokenMask');
+      game.spawn('bud',40,40);game.enemyStep=()=>{};
       game.smithRanks.brokenMask = rank;
       game.rng = () => roll;
       assert.ok(game.dash());
@@ -267,12 +268,76 @@ function advanceMime(g,seconds,input={}) {
 }
 function performer(roll){
   const g=runWith('mime','brokenMask');g.rng=()=>roll;
+  g.spawn('bud',40,40);
   g.player.shoot=1000;g.player.invul=0;
   return g;
 }
+test('an empty room ends either performance immediately, with five seconds returned once',()=>{
+  for(const roll of [.2,.9]){
+    const g=runWith('mime','brokenMask');
+    g.rng=()=>roll;
+    const beds=g.beds;
+    assert.ok(g.dash());
+    assert.equal(g.emotion,null);assert.equal(g.beds,beds);
+    near(g.player.dashCD,20);
+    assert.equal(g.dash(),false);
+    g.step(.02);
+    near(g.player.dashCD,19.98);
+    assert.equal(g.events.filter(e=>e.type==='emotionEndedEarly').length,1);
+  }
+});
+
+test('the last living enemy ends the performance even during preparation or between waves',()=>{
+  for(const roll of [.2,.9])for(const elapsed of [.4,4,9.8]){
+    const g=runWith('mime','brokenMask','amber'),p=g.player;
+    g.smithRanks.brokenMask=3;
+    const first=g.spawn('bud',30,40),last=g.spawn('bud',420,230);
+    const beds=g.beds;
+    g.enemyStep=()=>{};g.rng=()=>roll;g.room.clear=false;g.nextWave=1;
+    assert.ok(g.dash());
+    advanceMime(g,elapsed);
+    g.phase='pause';g.step(.03);g.phase='play';
+    last.shield=true;
+    g.damage(first,100);
+    assert.ok(g.emotion);
+    last.shield=false;g.damage(last,100);
+    assert.equal(g.emotion,null);assert.equal(g.beds,beds);
+    const expected=g.skillCooldown-(10-elapsed)/2;
+    near(p.dashCD,expected);
+    g.step(.02);assert.ok(g.waveDelay>0);near(p.dashCD,expected-.02);
+    assert.equal(g.events.filter(e=>e.type==='emotionEndedEarly').length,1);
+  }
+});
+
+test('both finales lock manual and automatic basic fire until the performance ends',()=>{
+  for(const roll of [.2,.9])for(const weapon of ['seed','toyShotgun','field01','atk06']){
+    const g=runWith('mime','brokenMask',...(weapon==='seed'?[]:[weapon]));
+    const p=g.player,e=g.spawn('bud',p.x+24,p.y);
+    e.hp=e.max=1000;g.rng=()=>roll;g.enemyStep=()=>{};
+    assert.ok(g.dash());
+    const volley=p.volley;
+    advanceMime(g,3,{ax:1});advanceMime(g,6.99);
+    Grafts.fire(g,{x:1,y:0});
+    assert.equal(p.volley,volley);assert.equal(g.waterStream,null);
+    assert.equal(e.hp<1000,roll<.5);
+    advanceMime(g,.02,{ax:1});
+    assert.equal(g.emotion,null);
+    assert.ok(p.volley>volley||g.waterStream);
+  }
+});
+
+test('the umbrella can end its own performance on the first strike',()=>{
+  const g=runWith('mime','brokenMask'),e=g.spawn('bud',g.player.x+12,g.player.y);
+  g.rng=()=>.2;g.enemyStep=()=>{};e.hp=1;
+  g.dash();advanceMime(g,.75);
+  near(e.hp,0);assert.equal(g.emotion,null);
+  near(g.player.dashCD,25-9.25/2);
+});
+
 test('the next emotion is biased only by the last successful performance, across room changes',()=>{
   const g=performer(.49);
   for(const [roll,expected] of [[.49,'joy'],[.29,'joy'],[.31,'sorrow'],[.69,'joy'],[.55,'sorrow'],[.71,'sorrow']]){
+    if(!g.enemies.length)g.spawn('bud',40,40);
     g.rng=()=>roll;assert.ok(g.dash());assert.equal(g.roomEmotion,expected);
     assert.equal(g.dash(),false);
     g.enter(g.roomId);assert.equal(g.emotion,null);near(g.player.dashCD,25);g.player.dashCD=0;
@@ -380,7 +445,7 @@ test('both mime preparations stop player actions for exactly 0.75 seconds while 
     near(p.x,x);near(p.y,y);near(p.volley,before);near(p.shoot,-.75);near(p.toolTime,0);near(g.coins,coins);
     const hp=p.hp;g.hurt('contact',enemy);near(p.hp,hp-1);
     advanceMime(g,.01,{x:1,ax:1});
-    assert.equal(g.preparingMime,false);near(p.x,x);assert.ok(p.volley>before);assert.ok(g.coins>coins);
+    assert.equal(g.preparingMime,false);near(p.x,x);near(p.volley,before);assert.ok(g.coins>coins);
     advanceMime(g,.02,{x:1,ax:1});assert.ok(roll<.5?p.x>x:p.x===x);
   }
 });
