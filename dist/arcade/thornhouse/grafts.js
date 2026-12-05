@@ -12,15 +12,15 @@ const ThornGrafts=(()=>{
   function compassDescription(bag,rank){
     const {base,step}=Temper.specs.compass,factor=(base+rank*step)/100;
     if(bag.toolbox)return Toolbox.compassDescription(factor,bag.prism);
-    const shot=bag.prism?'처음 맞힌 적 뒤에서 갈라진 수정 파편은':'날아가는 씨앗은';
-    const turn=(bag.prism?5:3.6)*factor;
-    return '이동 속도 +5%. '+shot+' '+formatMeters(homingReach*factor)+' 안의 적을 향해 초당 최대 '+Number(turn.toFixed(3))+'라디안까지 휘어집니다. 추적할 수 있는 적은 남은 비행 거리와 발사 지점 기준 최대 사거리 안에 있어야 합니다.';
+    if(bag.prism)return '이동 속도 +5%. 수정 파편은 처음 맞힌 지점에서 2m까지 날아가며, 남은 비행 거리 안의 적을 향해 초당 최대 '+Number((5*factor).toFixed(3))+'라디안까지 휘어집니다.';
+    const turn=3.6*factor;
+    return '이동 속도 +5%. 날아가는 씨앗은 '+formatMeters(homingReach*factor)+' 안의 적을 향해 초당 최대 '+Number(turn.toFixed(3))+'라디안까지 휘어집니다. 추적할 수 있는 적은 남은 비행 거리와 발사 지점 기준 최대 사거리 안에 있어야 합니다.';
   }
   const newRelics={
     toolbox:{name:'공구함...?',description:'다 부숴버려요! 모든 기본 공격이 정면 70도로 공구함을 휘두르는 근접 공격이 됩니다. 적중하면 2초간 이동 속도가 3%씩 오릅니다(최대 3중첩). 적중 시 체력 ¼칸을 회복하고, 체력이 가득 차 있으면 2초간 피해 ½칸을 막는 보호막을 얻습니다. 일반 공격과 긴급 수리는 회복·보호막 재사용 시간 1.5초를 공유하며, 보호막은 중첩되거나 연장되지 않습니다. 데하가 긴급 수리로 바뀝니다. 긴급 수리의 기본 쿨타임은 스킬 종료 후 20초입니다. 무적 상태로 적 뒤로 빠르게 이동해 기본 8회 공격합니다. 한 번 타격할 때마다 공격력의 114%만큼 피해를 줍니다. 공격 횟수는 사용 시점의 공격 속도에 비례해 최대 16회까지 늘어납니다. 표적으로 삼을 수 있는 적이 1기 이상이면 사용할 수 있습니다. 최근 두 번의 공격에서 맞히지 않은 적 중 가장 가까운 적을 우선 공격합니다. 다른 표적이 없어 최근 두 번 안에 맞힌 적을 다시 공격하면 접목 가위의 추가 피해를 포함한 타격 피해가 70%로 줄어듭니다. 공격할 수 있는 적이 없으면 즉시 종료됩니다. 긴급 수리로 처치한 적은 4초간 아군이 되어 적을 공격한 뒤 사라집니다.'},
     compass:{name:'길잡이 꽃술',description:compassDescription({},0)},
     mirror:{name:'거울잎',description:'씨앗이 벽이나 장애물에 두 번까지 튕깁니다.'},
-    prism:{name:'갈라진 수정',description:'씨앗이 처음 맞힌 적 뒤로 수정 파편 세 개를 퍼뜨립니다.'},
+    prism:{name:'갈라진 수정',description:'씨앗이 처음 맞힌 지점에서 적 뒤쪽으로 수정 파편 세 개가 각각 최대 2m 날아갑니다.'},
     ember:{name:'잿불 꽃씨',description:'공격마다 처음 맞힌 적 한 기를 3초간 불태웁니다. 기본 화상 피해는 3초간 공격력의 120%이며, 같은 적이 타는 동안 1.5초마다 20%씩 강해집니다(최대 60%). 다시 맞히면 지속시간이 갱신됩니다. 둘 이상이 불타면 화상 피해가 25% 줄어듭니다.'},
     coil:{name:'뇌전 수술',description:'적에게 명중하면 가까운 다른 적 하나에게 전류가 튑니다.'},
     crescent:{name:'낫잎',description:'씨앗이 낫잎처럼 돌아오며 적을 다시 맞힙니다. 돌아올 때는 피해가 줄어듭니다.'},
@@ -29,7 +29,7 @@ const ThornGrafts=(()=>{
   };
   for(const r of Object.values(newRelics))r.limit=1;
   const combos=[
-    ['compass','prism','추적 꽃비','씨앗은 곧게 날아가고, 처음 맞힌 적 뒤에서 갈라진 세 수정 파편이 다른 적을 향해 휘어집니다.'],
+    ['compass','prism','추적 꽃비','씨앗은 곧게 날아가고, 처음 맞힌 지점에서 갈라진 수정 파편 세 개가 다른 적을 향해 휘어지며 각각 최대 2m 날아갑니다.'],
     ['split','crescent','제비꼬리','갈라진 낫잎들이 양옆으로 벌어졌다가 안쪽으로 휘며 돌아옵니다. 같은 적을 돌아오는 길에도 벨 수 있습니다.'],
     ['mirror','coil','반사 전류','전류가 튀는 지점이 반사면으로 옮겨갑니다. 한 번 쏠 때 처음 맞힌 벽이나 장애물에서 가까운 적 한 기로 전류가 흐릅니다.']
   ].map(([a,b,name,description])=>({a,b,name,description}));
@@ -173,10 +173,10 @@ const ThornGrafts=(()=>{
     }
   }
   function fragments(g,b){
-    const angle=Math.atan2(b.vy,b.vx);
+    const angle=Math.atan2(b.vy,b.vx),bounds=Ranges.fragmentBounds(b);
     for(const turn of [-.46,0,.46]){
       g.bolts.push(shot(b,angle+turn,174,b.power*Temper.value(g,'prism')/100*(b.attack.scale||1),{
-        small:true,attack:b.attack,fx:'prism',follow:!!g.inventory.compass,life:1.05,hit:new Set(b.hit)
+        small:true,attack:b.attack,bounds,fx:'prism',follow:!!g.inventory.compass,life:1.05,hit:new Set(b.hit)
       }));
     }
   }
@@ -187,15 +187,13 @@ const ThornGrafts=(()=>{
       if(bag.prism&&!b.fractured){b.fractured=true;fragments(g,b)}
       if(bag.coil&&!bag.mirror)arc(g,e,e,b.power*Temper.value(g,'coil')/100*(b.attack.scale||1),b.attack);
       if(b.burst){
-        const radius=37;
-        const nearby=g.enemies.filter(other=>other!==e&&g.canBasicAttack(other)&&distance(e,other)<radius&&castCanReach(b.attack,other)&&g.hasTargetSight(e,other));
-        nearby.sort((a,c)=>distance(e,a)-distance(e,c));
+        const nearby=Ranges.fragmentTargets(g,b,e);
         for(const other of nearby.slice(0,3)){
           if(Attack.hit(g,other,b.power*Temper.value(g,'echo')/100*(b.attack.scale||1),b.attack,'echo')>0){
-            g.traces.push({x:e.x,y:e.y,tx:other.x,ty:other.y,fx:'echo',life:.15});
+            g.traces.push({x:b.x,y:b.y,...Ranges.fragmentTip(b,other),fx:'echo',life:.15});
           }
         }
-        g.burst(e.x,e.y,'#79dacd',8);b.burst=false;
+        g.burst(b.x,b.y,'#79dacd',8);b.burst=false;
       }
     }
   }
@@ -207,28 +205,17 @@ const ThornGrafts=(()=>{
   function setAngle(b,a){b.vx=Math.cos(a)*b.speed;b.vy=Math.sin(a)*b.speed}
   function guideTarget(g,b,reach=Infinity){
     const limit=Math.min(reach,b.remaining),profile={ideal:limit,max:limit};
-    return g.autoCandidates(b,profile).find(e=>!b.hit.has(e.id)&&castCanReach(b.attack,e)&&distance(b,e)<reach);
+    return g.autoCandidates(b,profile).find(e=>!b.hit.has(e.id)&&castCanReach(b.bounds,e)&&distance(b,e)<reach);
   }
   // Clip the moving tip as well as the hit test. A reflected or guided path spends the
   // same travel budget, and a returning leaf stays inside its original casting area.
   function flightLength(b,requested){
-    const dx=b.x-b.attack.origin.x,dy=b.y-b.attack.origin.y,max=b.attack.range.max;
+    const dx=b.x-b.bounds.origin.x,dy=b.y-b.bounds.origin.y,max=b.bounds.range.max;
     const inside=max*max-dx*dx-dy*dy;
     if(inside < -1e-7)return 0;
     const along=(dx*b.vx+dy*b.vy)/b.speed;
     const toEdge=Math.sqrt(along*along+Math.max(0,inside))-along;
     return Math.min(requested,b.remaining,toEdge);
-  }
-  // Earliest contact on one simulation step. A near-tangent hit can lie between both frame positions.
-  function circleEntry(line,cx,cy,r){
-    const x=cx-line.x,y=cy-line.y,c=x*x+y*y-r*r;
-    if(c<=0)return 0;
-    const dx=line.tx-line.x,dy=line.ty-line.y,len2=dx*dx+dy*dy,along=x*dx+y*dy;
-    if(along<=0||!len2)return null;
-    const discriminant=along*along-len2*c;
-    if(discriminant<0)return null;
-    const t=(along-Math.sqrt(discriminant))/len2;
-    return t<=1?t:null;
   }
   function boltBarrier(g,line){
     const {x,y,tx,ty}=line,dx=tx-x,dy=ty-y;
@@ -247,7 +234,7 @@ const ThornGrafts=(()=>{
       const cornerX=Math.max(prop.x,Math.min(hx,prop.x+prop.w));
       const cornerY=Math.max(prop.y,Math.min(hy,prop.y+prop.h));
       if(hx!==cornerX&&hy!==cornerY){
-        const u=circleEntry(line,cornerX,cornerY,2);
+        const u=Paths.circleEntry(line,cornerX,cornerY,2);
         if(u!==null){const side=Math.abs(x+dx*u-cornerX)>=Math.abs(y+dy*u-cornerY);keep(u,side,!side,prop)}
       }else keep(contact.u,contact.axis==='x',contact.axis==='y',prop);
     }
@@ -256,7 +243,8 @@ const ThornGrafts=(()=>{
   function updateBolt(g,b,dt){
     dt=Math.min(dt,b.life);
     const p=b.attack.clone?b.attack.origin:g.player;b.age+=dt;b.life-=dt;
-    b.remaining??=b.attack.range.max;
+    b.bounds??=b.attack;
+    b.remaining??=b.bounds.range.max;
     if(b.orbit>0){
       b.orbit-=dt;const a=b.orbitStart+(1-b.orbit/.78)*Math.PI*2;
       const x=p.x+Math.cos(a)*27,y=p.y+Math.sin(a)*27;
@@ -284,8 +272,8 @@ const ThornGrafts=(()=>{
     const hits=[];
     b.travel+=dt;
     for(const e of g.enemies){
-      if(!g.canBasicAttack(e)||b.hit.has(e.id)||!castCanReach(b.attack,e)||!Ranges.inRange(line,e,b.remaining))continue;
-      const u=circleEntry(line,e.x,e.y,e.r+(b.lance?5:3));
+      if(!g.canBasicAttack(e)||b.hit.has(e.id)||!castCanReach(b.bounds,e)||!Ranges.inRange(line,e,b.remaining))continue;
+      const u=Paths.circleEntry(line,e.x,e.y,e.r+(b.lance?5:3));
       if(u!==null&&(!barrier||u<barrier.u)&&g.hasTargetSight(line,e)&&g.clearPath(line,e,1))hits.push({e,u});
     }
     hits.sort((a,z)=>a.u-z.u||distance(line,a.e)-distance(line,z.e)||a.e.id-z.e.id);

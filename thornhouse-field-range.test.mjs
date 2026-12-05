@@ -49,7 +49,7 @@ test('every field weapon and crafted pair acquires at the ideal edge, retains on
   }
 });
 
-test('all manual field casts keep primary and secondary contacts and drawn segments inside their cast radius',()=>{
+test('untriggered manual field casts keep their contacts and drawn segments inside the primary radius',()=>{
   for(const ids of weapons){
     const g=room(...ids),id=ids.join('+'),range=g.attackRange(field.formFor(g).lead);
     const outside=enemy(g,g.player.x+range.max+4+.1);
@@ -113,12 +113,15 @@ test('fixed cover prevents idle field fire while a breakable crate can still be 
   assert.equal(g.beds.includes(prop),false);assert.equal(e.hp,100);
 });
 
-test('a mine blast reaching past the edge hits its in-range neighbour only',()=>{
+test('a mine triggered inside primary range hits across the old limit but stops at 2m from its fixed centre',()=>{
   const g=room('field28'),range=g.attackRange('field28');
   const inside=enemy(g,g.player.x+range.max),outside=enemy(g,g.player.x+range.max+inside.r+.1);
-  combat.fire(g,east);step(g,85);
-  assert.ok(inside.hp<100);
-  assert.equal(outside.hp,100);
+  combat.fire(g,east);
+  const centre=g.patternStrokes[0].anchor;
+  const edge=enemy(g,centre.x+68+4),tooFar=enemy(g,centre.x+68+4+.01);
+  g.player.y+=60;step(g,85);
+  for(const hit of [inside,outside,edge])assert.equal(hit.hp,97.64);
+  assert.equal(tooFar.hp,100);
 });
 
 test('toolbox straw channel consumes the actual extended swing range',()=>{
@@ -156,5 +159,48 @@ test('automatic aim puts a curved head or one of the two lanes on small stationa
     assert.equal(dummy.hp,100,id+' retains the gap between manually aimed lanes');
     combat.cloneFire(g,{x:p.x,y:p.y,volley:0,until:8});step(g,60);
     assert.ok(dummy.hp<100,id+' clone');
+  }
+});
+
+test('field fragments travel from the actual contact, wall face or planted fruit after the caster moves',()=>{
+  for(const id of ['field04','field26','field28','field55','field73']){
+    const g=room(id),p=g.player;
+    let primary;
+    if(id==='field04')stone(g,145,80,6,130);
+    else if(id==='field55'){
+      combat.fire(g,east);step(g,70);
+      primary=enemy(g,p.x+g.attackRange(id).ideal*.90);
+    }else if(id!=='field28'){
+      primary=enemy(g,p.x+g.attackRange(id).ideal*.8);
+      if(id==='field73')primary.hp=.01;
+      if(id==='field26')enemy(g,primary.x+12);
+    }
+    combat.fire(g,id==='field73'?idle:east);
+    if(id==='field28'){
+      const a=g.patternStrokes[0].anchor;
+      enemy(g,a.x,a.y);
+    }
+    for(let i=0;i<120&&!g.patternStrokes.some(s=>s.sideEffect);i++)step(g,1);
+    const children=g.patternStrokes.filter(s=>s.sideEffect);
+    assert.equal(children.length,({field04:2,field26:1,field28:1,field55:1,field73:3})[id],id);
+    const child=children[id==='field73'?1:0],centre=child.cast.origin;
+    if(primary){
+      assert.ok(Math.hypot(centre.x-primary.x,centre.y-primary.y)>primary.r-.001,id+' body contact');
+    }
+    if(id==='field04')assert.equal(centre.x,145);
+    const dir=child.shape==='ring'?0:child.angle;
+    function along(metres){
+      const d=metres*34+4;
+      // On the glass wall's exposed side, the ray is parallel to the wall face.
+      const normalOffset=Math.hypot(child.x-centre.x,child.y-centre.y);
+      const alongFace=Math.sqrt(d*d-normalOffset*normalOffset);
+      return enemy(g,child.x+Math.cos(dir)*alongFace,child.y+Math.sin(dir)*alongFace);
+    }
+    const atEdge=along(2),pastEdge=along(2.01);
+    p.x=55;p.y=55;
+    step(g,60);
+    assert.ok(atEdge.hp<100&&children.some(s=>s.hit.has(atEdge.id)),id+' reaches 2m');
+    // Returning leaves can still hit with their primary stroke independently.
+    assert.ok(children.every(s=>!s.hit.has(pastEdge.id)),id+' fragments stop after 2m');
   }
 });

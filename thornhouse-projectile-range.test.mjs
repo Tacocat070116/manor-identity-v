@@ -67,15 +67,14 @@ test('permanent cover blocks a core lock and a finite crate still intercepts its
   assert.ok(obstacle.hp<10);
 });
 
-test('core arcs, pod shock, prism fragments and spellbook ink or chain cannot extend a cast beyond its cap',()=>{
-  for(const id of ['coil','echo','prism','bookChain','bookFuse']){
+test('core arcs and spellbook ink or chain cannot extend a cast beyond its cap',()=>{
+  for(const id of ['coil','bookChain','bookFuse']){
     for(const inside of [false,true]){
       const g=arena(id),p=g.player;
-      if(id==='echo')p.volley=3;
       const {max}=g.attackRange(g.basicRangeKey(p.volley+1));
       const anchor=target(g,p.x+max-21,p.y);
-      // One secondary sits on the upper prism ray, beside (never on) the primary ray.
-      const distanceFromOrigin=max+3+(inside?-4:4),dy=id==='prism'?13:16;
+      // The secondary target sits beside the primary ray.
+      const distanceFromOrigin=max+3+(inside?-4:4),dy=16;
       const other=target(g,p.x+Math.sqrt(distanceFromOrigin**2-dy**2),p.y+dy);
       Grafts.fire(g,east);
       advance(g,1.8,1/120);
@@ -168,5 +167,72 @@ test('forged reflection current keeps its own reach and can leave the exposed si
     wall(g,p.x+16,p.y+8,4,3);
     Grafts.fire(g,east);
     assert.equal(enemy.hp<100,rank===3);
+  }
+});
+
+test('projectile fragments get two metres from the hit even at the primary limit, including forged and guided shards',()=>{
+  const metre=34;
+  for(const items of [['prism'],['prism','compass'],['echo']]){
+    for(const fps of [30,120]){
+      for(const atLimit of [false,true]){
+        for(const metres of [.5,2,2.01]){
+          const g=arena(...items),p=g.player;
+          g.smithRanks.prism=atLimit?3:0;
+          p.volley=3;
+          const max=g.attackRange(g.basicRangeKey(4)).max;
+          const first=target(g,p.x+(atLimit?max+3:40),p.y);
+          // The seed touches this target when its own 3px tip meets the near body edge.
+          const impactX=first.x-first.r-3;
+          const other=target(g,impactX+metres*metre+3,p.y);
+          Grafts.fire(g,east);
+          p.x+=85;p.y+=50;
+          advance(g,1.5,1/fps);
+          const label=[items,fps,atLimit,metres].join('/');
+          assert.ok(first.hp<100,label);
+          assert.equal(other.hp<100,metres<=2,label);
+          assert.equal(g.bolts.length,0,label);
+        }
+      }
+    }
+  }
+});
+
+test('solid cover after an impact blocks the secondary hit, and a missed primary cannot produce fragments',()=>{
+  for(const items of [['prism'],['prism','compass'],['echo']]){
+    const g=arena(...items),p=g.player;
+    p.volley=3;
+    const max=g.attackRange(g.basicRangeKey(4)).max;
+    const primary=target(g,p.x+max+3,p.y);
+    const beyond=target(g,primary.x+46,p.y);
+    wall(g,primary.x+17,p.y-26,3,52);
+    Grafts.fire(g,east);
+    advance(g,1.4);
+    assert.ok(primary.hp<100);
+    assert.equal(beyond.hp,100);
+    primary.x=p.x+max+3.01;primary.hp=100;p.volley=3;
+    Grafts.fire(g,east);advance(g,1.4);
+    assert.equal(primary.hp,100);
+    assert.equal(beyond.hp,100);
+  }
+});
+
+test('toolbox teeth and seed pods measure exactly two metres from the struck face outside the swing',()=>{
+  for(const items of [['prism'],['prism','compass'],['echo']]){
+    for(const metres of [.5,2,2.01]){
+      const g=arena('toolbox',...items),p=g.player;
+      p.volley=3;
+      const first=target(g,p.x+Toolbox.reachFor(g.inventory,g.smithRanks,4),p.y);
+      const impactX=first.x-first.r;
+      const other=target(g,impactX+metres*34+3,p.y);
+      Grafts.fire(g,east);
+      assert.ok(first.hp<100);
+      assert.equal(other.hp<100,metres<=2,items+' '+metres);
+      if(metres===2){
+        const visible=g.traces.find(t=>t.fx===items[0]);
+        assert.ok(visible);
+        assert.equal(visible.x,impactX);
+        assert.equal(visible.tx,impactX+68);
+      }
+    }
   }
 });

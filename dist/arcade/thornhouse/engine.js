@@ -34,7 +34,7 @@ const ThornGame=(()=>{
     bloom:{name:'회귀화',description:'씨앗이 적을 한 번 더 관통합니다.',limit:2},
     amber:{name:'호박빛 꽃가루',description:'한 개당 기술 대기시간이 9%씩 곱연산으로 줄고, 기술 사용 후 4초간 한 개당 이동 속도 +3%를 얻습니다.',limit:3},
     shears:{name:'접목 가위',description:'정원사 전용 조합. 데하 종료 시 스친 적에게 공격력 100% + 1 피해를 줍니다. 이 타격이나 긴급 수리가 적에게 피해를 주면 3초간 일반 공격 속도 +10%를 얻습니다.',limit:1},
-    echo:{name:'봉선화 꼬투리',description:'네 번째 사격이 적에게 맞으면 가까운 적 셋까지 명중 피해의 55%를 받습니다.',limit:1}
+    echo:{name:'봉선화 꼬투리',description:'네 번째 사격이 적에게 맞으면 명중 지점에서 2m 안의 다른 적 최대 셋에게 명중 피해의 55%를 줍니다.',limit:1}
   };
   const relicPercent=27,bookPercent=9;
   const nonRelicChance=(100-relicPercent)/100,junkChance=(100-relicPercent-bookPercent)/100;
@@ -294,9 +294,9 @@ const ThornGame=(()=>{
         if(bag[id])return id;
       return 'seed';
     }
-    hasTargetSight(origin,enemy){
+    hasTargetSight(origin,enemy,includeBreakables=false){
       const ray={x:origin.x,y:origin.y,tx:enemy.x,ty:enemy.y};
-      return !this.beds.some(b=>!Number.isFinite(b.hp)&&Paths.box(ray,b));
+      return !this.beds.some(b=>(includeBreakables||!Number.isFinite(b.hp))&&Paths.box(ray,b));
     }
     autoCandidates(origin,profile,previous=null){
       const candidates=this.enemies.filter(e=>this.canBasicAttack(e)

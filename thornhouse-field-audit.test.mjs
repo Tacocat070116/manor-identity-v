@@ -46,7 +46,7 @@ test('toolbox abacus deals full, 45%, and 45% damage to three successive targets
   assert.deepEqual(targets.map(e => e.hp), [98, 99.1, 99.1, 100]);
 });
 
-test('melee tape hits on retraction and the pomegranate only hits on explosion', () => {
+test('melee tape hits on retraction; a planted pomegranate can burst behind the swing only after detonation', () => {
   for (const id of ['atk07','field28']) {
     const game = encounter('toolbox', id);
     const front = enemy(game, 121);
@@ -56,7 +56,7 @@ test('melee tape hits on retraction and the pomegranate only hits on explosion',
     assert.equal(front.hp, 100, id);
     advance(game, 55);
     assert.ok(front.hp < 100, id);
-    assert.equal(rear.hp, 100, id);
+    assert.equal(rear.hp, id==='field28' ? 97.64 : 100, id);
   }
 });
 

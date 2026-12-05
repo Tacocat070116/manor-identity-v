@@ -7,7 +7,7 @@ const ThornToolbox = (() => {
   const {formatMeters}=typeof module==='undefined'?ThornDungeon:require('./dungeon.js');
   const compassReach=6,teethReach=44;
   function compassDescription(factor,hasPrism){
-    if(hasPrism)return '이동 속도 +5%. 처음 맞힌 적 주위 '+formatMeters(teethReach*factor)+' 안에서 공구함의 휘두르기에 닿는 다른 적을 최대 셋까지 수정 이빨로 칩니다.';
+    if(hasPrism)return '이동 속도 +5%. 수정 이빨이 명중 지점에서 2m까지 닿습니다. 그중 '+formatMeters(teethReach*factor)+' 안의 적을 먼저 추적해 최대 셋까지 칩니다.';
     return '이동 속도 +5%. 공구함 사거리가 '+formatMeters(compassReach*factor)+' 늘어납니다. 가까운 적 쪽으로 최대 '+Number((.6*factor).toFixed(3))+'라디안까지 조준을 보정합니다.';
   }
   const descriptions = {
@@ -15,14 +15,14 @@ const ThornToolbox = (() => {
     compass:compassDescription(1,false),
     split:'유물 하나당 타격 피해가 34% 증가합니다.',
     ember:'한 번 휘둘러 처음 맞힌 적 한 기를 3초간 불태웁니다. 기본 화상 피해는 공격력의 120%이며 1.5초마다 20%씩 강해집니다(최대 60%). 다시 맞히면 시간이 갱신되고, 둘 이상이 타면 화상 피해가 25% 줄어듭니다.',
-    prism:'명중 지점 옆에 수정 이빨이 돋아 손이 닿는 다른 적 셋까지 긁습니다.',
+    prism:'명중 지점에서 수정 이빨이 돋아 2m 안의 다른 적을 최대 셋까지 긁습니다.',
     mirror:'벽이나 장애물을 치면 정면으로 공구함을 한 번 되받아칩니다.',
     coil:'첫 타격에서 손잡이의 전류가 근접 범위 안의 다른 적 한 기로 튑니다.',
     crescent:'첫 타격 뒤 공구함을 되감아 같은 범위를 72%의 위력으로 한 번 더 칩니다.',
     moon:'휘두를 때 정원사 바로 곁의 적을 정면에서 한 번 더 타격합니다.',
     lens:'세 번째 휘두르기는 사거리가 길어지고 피해가 35% 증가합니다.',
     bloom:'휘두르기의 사거리가 늘고 한 번에 맞힐 수 있는 적이 하나 늘어납니다.',
-    echo:'네 번째 휘두르기가 명중하면 근접 범위 안의 주변 적 셋까지 55%의 충격 피해를 받습니다.',
+    echo:'네 번째 휘두르기가 명중하면 명중 지점에서 2m 안의 다른 적 최대 셋에게 55%의 충격 피해를 줍니다.',
     thorn:'공구함의 기본 공격력이 1 증가합니다.',
     feather:'공구함을 휘두르는 간격이 15% 짧아집니다.',
     amber:'한 개당 긴급 수리의 기본 대기시간이 9%씩 곱연산으로 줄고, 발동 후 4초간 한 개당 이동 속도 +3%를 얻습니다.',
@@ -30,7 +30,7 @@ const ThornToolbox = (() => {
     vial:'최대 체력과 현재 체력 +½칸. 전투 방 클리어 시 체력이 절반 이하면 ¼칸을 한 번 회복합니다.'
   };
   const pairDescriptions = {
-    'compass:prism':'처음 맞힌 적에게서 수정 이빨 세 개가 갈라져, 각각 근접 범위 안의 다른 적 한 기를 찾아갑니다.',
+    'compass:prism':'처음 맞힌 적에게서 수정 이빨 세 개가 갈라져, 명중 지점에서 2m 안의 다른 적에게 닿습니다. 꽃술의 추적 범위 안에 있는 적을 우선합니다.',
     'split:crescent':'공구함을 비스듬히 휘두른 뒤 반대쪽에서 되감아, 앞의 두 궤적이 서로 교차합니다.',
     'mirror:coil':'공구함이 처음 부딪힌 벽이나 장애물에서 전류가 흐릅니다. 시전자 정면 70°에서 반사면과 시전자 모두에게 보이는 적을 찾습니다. 전류의 최대 사거리는 현재 휘두르기 사거리의 1 / 1.12 / 1.24 / 1.36배입니다(거울잎 미강화부터 3단계).'
   };
@@ -51,13 +51,18 @@ const ThornToolbox = (() => {
     game.traces.push({x:source.x,y:source.y,tx:target.x,ty:target.y,fx:'coil',life:.16});
     Attack.hit(game,target,power,attack,'coil');
   }
-  function teeth(game, source, targets, power, attack) {
-    const tracking=game.inventory.compass;
-    const victims=targets.filter(e=>e!==source && dist(e,source)<(tracking?teethReach*Temper.value(game,'compass')/100:30) && game.hasTargetSight(source,e));
-    if(tracking)victims.sort((a,b)=>dist(source,a)-dist(source,b));
+  // Both effects are emitted by the hit, independently of the original swing sector.
+  function scatter(game,source,primary,power,attack,fx){
+    const victims=Ranges.fragmentTargets(game,source,primary);
+    if(fx==='prism'){
+      const tracking=game.inventory.compass?teethReach*Temper.value(game,'compass')/100:0;
+      // The forge widens homing priority while every tooth has the same physical reach.
+      const priority=e=>dist(source,e)<tracking?dist(source,e):tracking+dist(game.player,e);
+      victims.sort((a,b)=>priority(a)-priority(b));
+    }
     for(const e of victims.slice(0,3)){
-      game.traces.push({x:source.x,y:source.y,tx:e.x,ty:e.y,fx:'prism',life:.13});
-      Attack.hit(game,e,power*Temper.value(game,'prism')/100,attack,'prism');
+      game.traces.push({x:source.x,y:source.y,...Ranges.fragmentTip(source,e),fx,life:fx==='prism'?.13:.15});
+      Attack.hit(game,e,power*Temper.value(game,fx)/100,attack,fx);
     }
   }
 
@@ -69,17 +74,12 @@ const ThornToolbox = (() => {
     const hits=targets.slice(0,2+p.pierce+Temper.rank(game,'bloom'));
     visual(game,angle,reach,arc,move.fx,kind,move.motion);
     const primary=hits[0];
+    const impactPoint=primary&&(bag.prism||move.burst)?Paths.bodyContact(p,primary):null;
     for(const e of hits)Attack.hit(game,e,power,attack,kind==='rebound'?'mirror':kind);
     if(kind==='return')return;
-    if(primary && bag.prism)teeth(game,primary,targets,power,attack);
+    if(impactPoint&&bag.prism)scatter(game,impactPoint,primary,power,attack,'prism');
+    if(impactPoint&&move.burst)scatter(game,impactPoint,primary,power,attack,'echo');
     if(primary && bag.coil && !bag.mirror)spark(game,primary,targets,power*Temper.value(game,'coil')/100,attack);
-    if(primary && move.burst){
-      const radius=30;
-      for(const e of targets.filter(e=>e!==primary&&dist(e,primary)<radius&&game.hasTargetSight(primary,e)).slice(0,3)){
-        game.traces.push({x:primary.x,y:primary.y,tx:e.x,ty:e.y,fx:'echo',life:.15});
-        Attack.hit(game,e,power*Temper.value(game,'echo')/100,attack,'echo');
-      }
-    }
     if(kind!=='swing')return;
     if(bag.moon){
       visual(game,angle,24,arc,'moon','orbit');

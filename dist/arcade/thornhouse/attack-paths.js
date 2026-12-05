@@ -59,6 +59,22 @@ const ThornPaths=(()=>{
     const u=fraction(l,e.x,e.y);
     return Math.hypot(e.x-l.x-(l.tx-l.x)*u,e.y-l.y-(l.ty-l.y)*u)<=w+e.r?u:null;
   }
+  // Earliest contact on one simulation step. A near-tangent hit can lie between both frame positions.
+  function circleEntry(line,cx,cy,r){
+    const x=cx-line.x,y=cy-line.y,c=x*x+y*y-r*r;
+    if(c<=0)return 0;
+    const dx=line.tx-line.x,dy=line.ty-line.y,len2=dx*dx+dy*dy,along=x*dx+y*dy;
+    if(along<=0||!len2)return null;
+    const discriminant=along*along-len2*c;
+    if(discriminant<0)return null;
+    const t=(along-Math.sqrt(discriminant))/len2;
+    return t<=1?t:null;
+  }
+  function bodyContact(from,enemy){
+    const dx=enemy.x-from.x,dy=enemy.y-from.y;
+    const fraction=Math.max(0,1-enemy.r/(Math.hypot(dx,dy)||1));
+    return {x:from.x+fraction*dx,y:from.y+fraction*dy};
+  }
   // Slab intersection also returns the normal for a reflected ray.
   function box(l,b){
     let lo=0,hi=1,axis='x';
@@ -77,6 +93,6 @@ const ThornPaths=(()=>{
     const relative=Math.atan2(dy,dx)-heading;
     return Math.abs(Math.atan2(Math.sin(relative),Math.cos(relative)))<=toolboxArc/2+Math.asin(e.r/d);
   }
-  return {frame,intersects,box,inSwing,toolboxArc};
+  return {frame,intersects,circleEntry,bodyContact,box,inSwing,toolboxArc};
 })();
 if(typeof module!=='undefined')module.exports=ThornPaths;

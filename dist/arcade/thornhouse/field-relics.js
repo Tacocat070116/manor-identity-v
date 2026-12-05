@@ -239,7 +239,7 @@ const ThornFieldRelics=(()=>{
       for(const e of victims){
         if(s.hit.has(e.id))continue;
         mark(g,s,{x:origin.x,y:origin.y,tx:e.x,ty:e.y},true,.15);
-        impact(g,s,e,hit);
+        impact(g,s,e,hit,paths.bodyContact(origin,e));
         if(s.latched||s.hit.size>=s.maxHits)break;
       }
       if(!victims.length||c.faucet)s.finished=true;
@@ -287,12 +287,17 @@ const ThornFieldRelics=(()=>{
     if(bounded&&(!s.cast.melee||paths.inSwing(g.player,s.cast.angle,{x:m.tx,y:m.ty,r:1},s.cast.reach)))g.patternMarks.push(m);
     return m;
   }
-  function branch(g,s,from,shape,ratio,turn=0,range=80){
-    const c=s.cast,p={glyph:'shard',color:s.color,width:4,duration:.27};
-    const child=stroke(g,c,p,shape,ratio*c.scale,{origin:{x:from.x,y:from.y},reach:c.melee?Math.min(range,26):range,
-      turn,sideEffect:true});
-    child.visualId=s.visualId;
-    if(from.id!==undefined)child.hit.add(from.id);
+  function fragmentStroke(g,parent,point,material,shape,weight,turn=0,start=point){
+    // The new geometry is independent of the swing. Preserve the original volley for damage and on-hit effects.
+    const cast={...parent.cast,...Ranges.fragmentBounds(point),melee:false,reach:Ranges.fragmentRange.max};
+    const child=stroke(g,cast,material,shape,weight,{origin:start,reach:cast.reach,turn,sideEffect:true});
+    if(shape==='ring')child.windup=0;
+    return child;
+  }
+  function branch(g,s,point,shape,ratio,turn=0,skip=null,start=point){
+    const material={visualId:s.visualId,glyph:'shard',color:s.color,width:4,duration:s.cast.melee?.27*.79:.27};
+    const child=fragmentStroke(g,s,point,material,shape,ratio*s.scale,turn,start);
+    if(skip)child.hit.add(skip.id);
     return child;
   }
   function castOrigin(g,s){
@@ -309,11 +314,12 @@ const ThornFieldRelics=(()=>{
     return reachable(g,s,e)&&g.hasTargetSight(from,e)&&
       (from.x===origin.x&&from.y===origin.y||g.hasTargetSight(origin,e));
   }
-  function onWeaponHit(g,s,e,hit){
+  function onWeaponHit(g,s,e,hit,point){
     const c=s.cast,mem=c.memory;
     switch(s.weapon){
       case 'field26':
         if(c.recipe?.lead==='field26')break;
+        s.burrPoint={x:point.x,y:point.y};
         // The uncombined burr latches until it splits or pricks its host.
       case 'field10': case 'field39':
         if(s.weapon==='field39'&&c.recipe?.lead!=='field39')break;
@@ -335,19 +341,19 @@ const ThornFieldRelics=(()=>{
       case 'field55':
         if(!c.crownHit){
           c.crownHit=true;
-          for(let i=0;i<mem.feathers;i++)branch(g,s,e,'lance',s.power/c.power*.36,(i-(mem.feathers-1)/2)*.31,85);
+          for(let i=0;i<mem.feathers;i++)branch(g,s,point,'lance',s.power/c.power*.36,(i-(mem.feathers-1)/2)*.31,e);
           mem.feathers=0;
         }
         break;
       case 'field73':
         if(e.hp<=0&&!c.germinated){
           c.germinated=true;
-          for(const turn of [-.62,0,.62])branch(g,s,e,'lance',s.power/c.power*.45,turn,87);
+          for(const turn of [-.62,0,.62])branch(g,s,point,'lance',s.power/c.power*.45,turn,e);
         }
         break;
     }
   }
-  function impact(g,s,e,hit){
+  function impact(g,s,e,hit,point=e){
     if(!reachable(g,s,e))return;
     const c=s.cast,index=s.hit.size;
     const falloff=c.faucet&&s.shape==='beam'?1-Math.min(5,index)*.15:1;
@@ -374,7 +380,7 @@ const ThornFieldRelics=(()=>{
       if(contact==='wireHit')s.pluckedAt=g.clock;
     }
     if(s.sideEffect)return;
-    onWeaponHit(g,s,e,hit);
+    onWeaponHit(g,s,e,hit,point);
     if(expansion.rules[s.weapon])expansion.onHit(g,s,e);
   }
   function sweep(g,s,path,lane,hit,targets=g.enemies){
@@ -391,11 +397,16 @@ const ThornFieldRelics=(()=>{
       if(progress!==null&&progress<=u&&g.hasTargetSight(line,e)&&(!block||g.clearPath(line,e,1)))hits.push({progress,e});
     }
     hits.sort((a,b)=>a.progress-b.progress||dist(line,a.e)-dist(line,b.e));
-    for(const {e} of hits){
+    for(const {e,progress} of hits){
       if(s.hit.size>=s.maxHits)break;
       if(e.hp>0&&(!s.hit.has(e.id)||s.bladeLanes&&!s.doubleCuts.has(e.id))){
         if(s.bladeLanes&&!s.bladeLanes.has(e.id))s.bladeLanes.set(e.id,lane);
-        impact(g,s,e,hit);
+        let point=e;
+        if(s.weapon==='field55'||s.weapon==='field73'||s.weapon==='field26'){
+          const u=paths.circleEntry(line,e.x,e.y,e.r+s.width)??progress;
+          point={x:line.x+u*dx,y:line.y+u*dy};
+        }
+        impact(g,s,e,hit,point);
         if(s.weapon==='atk14'){
           s.stopped.add(lane);
           visible.tx=e.x;visible.ty=e.y;
@@ -417,8 +428,10 @@ const ThornFieldRelics=(()=>{
           s.shattered=true;
           for(const sign of [-1,1]){
             const along=block.axis==='x'?sign*Math.PI/2:sign<0?Math.PI:0;
-            const inside={x:visible.tx-Math.sign(dx)*(block.axis==='x'?3:0),y:visible.ty-Math.sign(dy)*(block.axis==='y'?3:0)};
-            branch(g,s,inside,'lance',s.power/c.power*.52,along-c.angle,74);
+            const surface={x:visible.tx,y:visible.ty};
+            // Start on the exposed side, but measure the full range from the struck face.
+            const start={x:surface.x-Math.sign(dx)*(block.axis==='x'?.01:0),y:surface.y-Math.sign(dy)*(block.axis==='y'?.01:0)};
+            branch(g,s,surface,'lance',s.power/c.power*.52,along-c.angle,null,start);
           }
         }
       }
@@ -445,10 +458,10 @@ const ThornFieldRelics=(()=>{
       return;
     }
     const radius=s.cast.melee?22:37;
-    const neighbor=g.enemies.find(o=>o!==e&&targetable(g,s,e,o)&&dist(o,e)<=radius&&g.clearPath(e,o,1));
+    const neighbor=g.enemies.find(o=>o!==e&&g.canBasicAttack(o)&&dist(o,e)<=radius&&g.hasTargetSight(e,o)&&g.clearPath(e,o,1));
     if(neighbor){
-      const burst=branch(g,s,e,'ring',s.power/s.cast.power*1.2,0,radius);
-      burst.hit.clear();s.finished=true;
+      branch(g,s,s.burrPoint,'ring',s.power/s.cast.power*1.2);
+      s.finished=true;
     }else if(s.latchTime>=1){
       hit(g,e,s.power*.95*s.scale,s.cast.attack,'pattern');s.finished=true;
     }
@@ -470,24 +483,24 @@ const ThornFieldRelics=(()=>{
       mark(g,s,{x:a.x-2,y:a.y,tx:a.x,ty:a.y},true,.065,0,'mine');
       const radius=s.cast.melee?19:34;
       if(s.age>=.12&&s.age<=s.duration+1e-8&&g.enemies.some(e=>targetable(g,s,a,e)&&dist(a,e)<radius+e.r&&g.clearPath(a,e,1))){
-        const blast=stroke(g,s.cast,rules.field28,'ring',s.power/s.cast.power*1.18,{origin:a,reach:radius+9,pin:s.pin});
-        blast.followPlayer=false;blast.duration=.19;s.finished=true;
+        const blast=fragmentStroke(g,s,a,rules.field28,'ring',s.power/s.cast.power*1.18);
+        blast.pin=s.pin;blast.duration=.19;s.finished=true;
       }
     }
     if(s.age>=s.duration)s.finished=true;
   }
   // Use the swept radius for contacts even when a slow frame spans the whole wave.
-  // The field's original range, frontal toolbox restriction and solid cover still apply.
-  function ringBell(g,s,dt,hit){
+  // Each ring uses its own cast bounds and tests obstacles outward from its centre.
+  function expandingRing(g,s,dt,hit){
     const phase=age=>Math.max(0,Math.min(1,(age-s.windup)/(s.duration-s.windup)));
     const inner=s.reach*phase(s.age-dt),outer=s.reach*phase(s.age);
     for(const e of g.enemies){
       const d=dist(s,e),edge=e.r+s.width;
-      if(!s.hit.has(e.id)&&d+edge>=inner&&d-edge<=outer&&targetable(g,s,s,e)&&g.clearPath(s,e,1))
+      if(!s.hit.has(e.id)&&d+edge>=inner&&d-edge<=outer&&targetable(g,s,s,e)&&g.clearPath(s,e,1)&&(!s.sideEffect||g.hasTargetSight(s,e,true)))
         impact(g,s,e,hit);
     }
     for(const [i,facet] of paths.frame(s,phase(s.age)).entries()){
-      if(!g.clearPath(s,facet,1))continue;
+      if(!g.clearPath(s,facet,1)||s.sideEffect&&!g.hasTargetSight(s,facet,true))continue;
       const visible=clipLine(facet,nearestBlock(g,facet));
       mark(g,s,visible,false,Math.min(.08,dt*1.45),i);
     }
@@ -595,9 +608,9 @@ const ThornFieldRelics=(()=>{
     if(s.winding){tickWinding(g,s,hit);return}
     if(s.weapon==='field66'){tickSignal(g,s,hit);return}
     const t=Math.min(1,s.age/s.duration);
-    if(s.weapon==='field17'){
+    if(s.windup!==undefined){
       if(s.age<s.windup)return;
-      ringBell(g,s,dt,hit);return;
+      expandingRing(g,s,dt,hit);return;
     }
     if(s.detail==='sandEcho'){rewindSand(g,s,t,hit);return}
     if(s.weapon==='field35'&&!s.cast.attack.clone&&Math.hypot(g.velocity.x,g.velocity.y)>1){

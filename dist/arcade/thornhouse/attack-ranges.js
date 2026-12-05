@@ -28,6 +28,19 @@ const ThornRanges=(()=>{
     const dx=enemy.x-origin.x,dy=enemy.y-origin.y,edge=max+(enemy.r??0);
     return dx*dx+dy*dy<=edge*edge+1e-8;
   }
-  return {profile,inRange};
+  const fragmentRange=Object.freeze({ideal:2*TILE_WIDTH,max:2*TILE_WIDTH});
+  function fragmentBounds(point){
+    return {origin:{x:point.x,y:point.y},range:fragmentRange};
+  }
+  function fragmentTargets(game,point,except){
+    return game.autoCandidates(point,fragmentRange).filter(e=>e!==except&&game.hasTargetSight(point,e,true));
+  }
+  // A large body may overlap the radius while its centre is outside it.
+  function fragmentTip(point,e){
+    const dx=e.x-point.x,dy=e.y-point.y,d=Math.hypot(dx,dy);
+    const scale=d>fragmentRange.max?fragmentRange.max/d:1;
+    return {tx:point.x+dx*scale,ty:point.y+dy*scale};
+  }
+  return {profile,inRange,fragmentBounds,fragmentRange,fragmentTargets,fragmentTip};
 })();
 if(typeof module!=='undefined')module.exports=ThornRanges;
