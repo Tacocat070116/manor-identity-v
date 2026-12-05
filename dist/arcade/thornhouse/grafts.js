@@ -352,6 +352,8 @@ const ThornGrafts=(()=>{
     if(key==='toyShotgun'&&bag.toolbox)return Toolbox.descriptions[key]+' '+relics[key].description;
     if(key==='compass')return compassDescription(bag,rank);
     if(key==='atk06'&&bag.toolbox)return relics[key].description.replace('사거리 안의','공구함 정면 70도 근접 범위 안의');
+    if(key==='field01'&&bag.toolbox)return '일반 공격 주기에 맞춰 정면 70도로 공구함을 휘두릅니다. 한 번 휘두를 때 범위 안의 적을 한 번씩 타격합니다. 첫 적은 공격력의 75% 피해를 받고, 뒤쪽 적은 관통 순서에 따라 피해가 15%씩 줄어 최대 75%까지 감소합니다.';
+    if(key==='atk19'&&bag.toolbox)return '정면 70도로 공구함을 휘두르며 접힌 우산 끝으로 찌릅니다. 정면 타격 범위의 가장자리에 일반 적이 바짝 붙으면 우산을 펼쳐 밀어냅니다.';
     if(Field.rules[key]&&bag.toolbox)return '정면 70도 공구함 타격에 유물 효과가 적용됩니다. '+relics[key].description;
     const forms=Field.keys(bag);
     if(key==='seed'&&forms.length)return bag.toolbox?'정면 70도로 공구함을 휘두르며 장착한 공격 유물의 효과를 적용합니다.':'획득한 공격 유물의 방식으로 공격합니다.';
@@ -362,6 +364,7 @@ const ThornGrafts=(()=>{
   }
   function describeCombo(bag,combo){
     const pair=combo.a+':'+combo.b;
+    if(bag.toolbox&&pair==='field01:field41')return '일반 공격 주기에 맞춰 정면 70도로 공구함을 휘두릅니다. 첫 적에게 공격력의 75% 피해를 주고 뒤쪽 적마다 피해가 15%씩 줄어 최대 75% 감소합니다. 맞은 적에게 포크를 꽂아 받는 피해를 10% 높이고 이동 속도를 5% 낮춥니다. 실제 포크 피해의 70%(보스 40%)를 기록해 남은 체력이 기록량 미만이면 처형하며, 처형 시 2초간 공격 속도가 30% 증가합니다.';
     return (bag.toolbox&&Toolbox.pairDescriptions[pair])||combo.description;
   }
   return {newRelics,combos,active,potential,talents,targetPlan,aimAndFire,fire,cloneFire,update,describe,describeCombo};

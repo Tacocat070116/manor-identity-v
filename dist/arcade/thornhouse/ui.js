@@ -4,7 +4,7 @@
  const abilityName=bag=>bag.dovlin?'다음!':bag.hood?'지원 요청':bag.honorSword?'승부':bag.brokenMask?'감정 방출':bag.perfume?'향수':bag.toolbox?'긴급 수리':'데하';
  const engravings=ThornEngravings,haste=ThornHaste;
  const {roster}=ThornSurvivors,market=ThornMarket,items={...RELICS,...ThornTrinkets.catalog,...ThornBooks.catalog,...market.catalog};
- const bagLabels={relic:'유물',item:'잡동사니',book:'수상한 마법책',food:'음식',pendant:'팬던트'};
+ const expandedItems=new Set();
  let category='relic',healthStamp='';
  let game=new Run(),selected='seed',dialogKind='',last=0,acc=0,toastTime=0,pendingDash=0,pendingTool=false,stickPointer=null;
  const vec={x:0,y:0},keys=new Set();
@@ -14,12 +14,6 @@
  const filter=$('relic-filter'),labels=ThornGame.categoryLabels;
  for(const [key,label] of Object.entries(labels))filter.add(new Option(label,key));
  filter.onchange=()=>syncInventory();
- const relicDescription=(id,bag=game.inventory)=>(ThornPassives.liveDescription(id,game.smithRanks[id]||0)??ThornGrafts.describe(RELICS,bag,id,game.smithRanks[id]||0)).replaceAll('정원사 주위',roster[game.character].name+' 주위');
- function attackRangeText(id,bag=game.inventory){
-   if(RELICS[id]?.category!=='attack'&&!['dovlin','seed','toolbox','compass','perfume'].includes(id)&&!ThornBooks.catalog[id])return '';
-   const ally=game.attackRange('repairAlly');
-   return '일반 공격 · '+ThornRewardGuide.rangeText(game,bag)+(id==='toolbox'?' / 긴급 수리 아군 자동 조준 '+ThornDungeon.formatMeters(ally.ideal)+' · 최대 '+ThornDungeon.formatMeters(ally.max):'');
- }
  const storage={get(k,f){try{return localStorage.getItem('manor-thornhouse-'+k)??f}catch{return f}},set(k,v){try{localStorage.setItem('manor-thornhouse-'+k,v)}catch{}}};
  let sound=storage.get('sound','on')==='on',audio=null;
  const score=new ThornMusicBox();
@@ -133,6 +127,22 @@
    }
    parent.append(panel);
  }
+ function tooltipTitle(el,tooltip){
+   el.textContent=tooltip.name+' - ';
+   const role=document.createElement('span');role.className='item-role';role.textContent=tooltip.role;el.append(role);
+ }
+ function itemDetails(parent,tooltip,id){
+   if(!tooltip.sections.length)return;
+   const panel=document.createElement('details');panel.className='item-rules';
+   const summary=document.createElement('summary');summary.textContent='상세 설명 보기';panel.append(summary);
+   for(const [title,body] of tooltip.sections){
+     const head=document.createElement('strong'),para=document.createElement('p');
+     head.textContent=title;para.textContent=body;panel.append(head,para);
+   }
+   panel.open=expandedItems.has(id);
+   panel.ontoggle=()=>{if(panel.open)expandedItems.add(id);else expandedItems.delete(id)};
+   parent.append(panel);
+ }
  function syncInventory(){
    const bag={relic:game.inventory,item:{...game.trinkets,...(game.book?{[game.book.id]:game.book.rank}:{})},food:game.foods,pendant:game.pendants}[category];
    filter.hidden=category!=='relic';
@@ -155,7 +165,9 @@
    const name=document.createElement('strong'),desc=document.createElement('p');
    const engraving=engravings.active(game,selected);
    if(engraving)info.classList.add('engraved');
-   name.textContent=engraving?.name??items[selected].name;
+   const fusion=category==='relic'&&ThornGrafts.active(game.inventory,selected)[0];
+   const tooltip=ThornItemTooltips.describe(game,selected,{fusion: fusion||null});
+   tooltipTitle(name,tooltip);
    if(category==='relic'){
      const tag=document.createElement('small');tag.className='relic-class';tag.textContent=engraving?'각인 · '+items[selected].name:labels[RELICS[selected].category];info.append(tag);
    }
@@ -167,32 +179,14 @@
      const mag=ThornShotgun.colors[game.shotgunColor],line=document.createElement('p');line.className='combo-note';
      line.textContent=mag?mag.name+' 장착 · '+mag.effect:'기본 탄창 장착';info.append(line);
    }
-   const fusion=category==='relic'&&ThornGrafts.active(game.inventory,selected)[0];
    if(fusion){
      const label=document.createElement('p');label.className='combo-note';label.textContent=fusionLabel(fusion);
-     info.append(label);desc.textContent=(ThornPassives.liveDescription(selected,game.smithRanks[selected]||0)||'')+' '+ThornGrafts.describeCombo(game.inventory,fusion);
-   }else desc.textContent=category==='relic'?(engraving?engravings.description(engraving,ThornCoreTempering.rank(game,selected)):relicDescription(selected)):ThornBooks.catalog[selected]?ThornBooks.description(selected,game.book.rank,game.inventory.toolbox):items[selected].description;
-   if(selected==='toyShotgun')desc.textContent=(game.inventory.toolbox?ThornToolbox.descriptions.toyShotgun+' ':'')+ThornShotgun.description(game);
-   if(selected==='dovlin'){
-     desc.textContent=ThornDovlin.summary;
-     const panel=document.createElement('details');panel.className='honor-details';
-     const summary=document.createElement('summary');summary.textContent='다음! · 도블린 세 종류';panel.append(summary);
-     for(const [name,body] of ThornDovlin.sections){
-       const head=document.createElement('strong'),para=document.createElement('p');
-       head.textContent=name;richText(para,body,/(다음!|[0-9]+(?:\.[0-9]+)?(?:초|%|m|회))/g);panel.append(head,para);
-     }
-     info.append(desc,panel);
+     info.append(label);
    }
-   if(selected==='honorSword')knightText(desc,engraving?.description??ThornKnight.sections[0][1]);
-   if(selected==='hood')hoodText(desc,engraving?engravings.description(engraving,ThornCoreTempering.rank(game,selected)):ThornMercenary.summary);
-   if(selected!=='dovlin')info.append(desc);
+   desc.className='item-summary';desc.textContent=tooltip.summary;info.append(desc);
    const speedNote=selected==='dovlin'||selected===ThornShotgun.id?haste.status(game).notice:
      [...new Set((fusion?[fusion.a,fusion.b]:[selected]).map(id=>haste.notice(game,id)).filter(Boolean))].join(' ');
    if(speedNote){const note=document.createElement('p');note.className='combo-note';note.textContent=speedNote;info.append(note)}
-   const rangeText=attackRangeText(selected);
-   if(rangeText){const range=document.createElement('p');range.className='tempered-value';range.textContent=rangeText;info.append(range)}
-   if(selected==='hood')hoodDetails(info);
-   if(selected==='honorSword')swordDetails(info);
    if(category==='relic'&&game.smithRanks?.[selected]){
      const upgrade=ThornSmith.options(game,'relic').find(entry=>entry.id===selected);
      if(upgrade){
@@ -200,6 +194,7 @@
        value.textContent='강화 +'+upgrade.rank+' · '+upgrade.label+' '+smithValue(upgrade.before,upgrade.unit);info.append(value);
      }
    }
+   itemDetails(info,tooltip,selected);
    root.append(info);
 
  }
@@ -458,40 +453,21 @@
    if(matchMedia('(max-height:520px) and (orientation:landscape)').matches)window.scrollTo(0,0);
    events();paint.draw(game);fastHUD();
  }
- function home(){game=new Run();closeDialog();score.offset=0;category='relic';filter.value='all';selected='seed';screen(false);syncHUD();syncInventory();$('start').focus({preventScroll:true})}
+ function home(){game=new Run();closeDialog();score.offset=0;expandedItems.clear();category='relic';filter.value='all';selected='seed';screen(false);syncHUD();syncInventory();$('start').focus({preventScroll:true})}
  function retry(){home();characters()}
  function picker(options,confirmLabel,onConfirm,cancel,previous){
    let chosen=options.some(entry=>entry.id===previous&&!entry.disabled)?previous:null;
    const cards=[];
-   const detail=document.createElement('details');
-   detail.className='reward-detail';
-   const summary=document.createElement('summary'),full=document.createElement('p');
-   summary.textContent='상세 효과';detail.append(summary,full);
-   function updateDetail(entry){
-     detail.open=false;detail.hidden=!entry?.guide||entry.description===entry.guide.tip;
-     full.textContent=detail.hidden?'':entry.description;
-   }
    for(const entry of options){
      const b=document.createElement('button');b.type='button';b.className='reward-btn';b.disabled=!!entry.disabled;
      b.setAttribute('aria-pressed',String(chosen===entry.id));const img=document.createElement('img');img.src=ThornScene.artUrl(entry.image);img.alt='';
      const copy=document.createElement('div'),name=document.createElement('strong'),text=document.createElement('small');
-     name.textContent=entry.name;text.textContent=entry.description;if(entry.id==='hood')hoodText(text,ThornMercenary.summary);if(entry.id==='honorSword')knightText(text,ThornKnight.sections[0][1]);
-     if(entry.category&&!entry.guide){const label=document.createElement('small');label.className='relic-class';label.textContent=bagLabels[entry.category]||labels[entry.category];copy.append(label)}
-     copy.append(name);
-     if(entry.guide){
-       const role=document.createElement('small'),range=document.createElement('small');
-       role.className='weapon-role';role.textContent=entry.guide.role;
-       range.className='weapon-range';range.textContent=entry.guide.range;
-       text.textContent=entry.guide.tip;
-       copy.append(role,range);
-     }
-     copy.append(text);
+     if(entry.role){tooltipTitle(name,entry);text.className='reward-summary';text.textContent=entry.summary}
+     else{name.textContent=entry.name;text.textContent=entry.description}
+     copy.append(name,text);
      if(entry.note){const line=document.createElement('small');line.className='combo-note';line.textContent=entry.note;copy.append(line)}
      b.append(img,copy);inner.append(b);cards.push(b);
-     b.onclick=()=>{chosen=entry.id;updateDetail(entry);for(const other of cards)other.setAttribute('aria-pressed',String(other===b));confirm.disabled=false};
-   }
-   if(options.some(entry=>entry.guide)){
-     updateDetail(options.find(entry=>entry.id===chosen));inner.append(detail);
+     b.onclick=()=>{chosen=entry.id;for(const other of cards)other.setAttribute('aria-pressed',String(other===b));confirm.disabled=false};
    }
    const row=actions();
    const confirm=button(row,confirmLabel,true,()=>{if(confirm.isConnected&&chosen!==null)onConfirm(chosen)});confirm.disabled=chosen===null;
@@ -505,34 +481,15 @@
      '탐사 시작',begin,closeDialog);
  }
  function rewardCard(id){
-   const item=items[id];
-   const card={id,image:artKey(id),category:item.category,name:item.name,description:item.description};
+   const tooltip=ThornItemTooltips.reward(game,id),{plan,bag,fusion}=tooltip;
+   const card={id,image:artKey(id),...tooltip};
    if(ThornBooks.catalog[id]){
-     const {mode,rank}=ThornBooks.plan(game,id);
-     card.description=ThornBooks.description(id,rank,game.inventory.toolbox)+' '+attackRangeText(id);
+     const {mode,rank}=plan;
      card.note=mode==='replace'?'교체 대상 · '+ThornBooks.catalog[game.book.id].name+' '+game.book.rank+'권 · 새 책 1권':'획득 후 '+rank+'/3권';
      return card;
    }
    if(ThornTrinkets.catalog[id]){card.note=haste.notice(game,id);return card}
-   const plan=ThornEquipment.plan(game,id),bag={...game.inventory};
-   for(const old of plan.removed)delete bag[old];
-   bag[id]=(bag[id]||0)+1;
-   const fusion=plan.recipe||ThornGrafts.potential(bag,id)[0];
-   card.description=fusion?[ThornPassives.liveDescription(id,game.smithRanks[id]||0),ThornGrafts.describeCombo(bag,fusion)].filter(Boolean).join(' '):relicDescription(id,bag);
    const notes=[];
-   if(item.category==='attack'||id==='dovlin'||id==='compass'&&fusion){
-     const ranks={...game.smithRanks};
-     for(const old of plan.removed)delete ranks[old];
-     card.guide=ThornRewardGuide.forAttack(id,bag,fusion,card.description);
-     card.guide.range=ThornRewardGuide.rangeText(game,bag,ranks);
-     if(bag.toolbox&&(id==='field01'||fusion?.lead==='field01')){
-       card.description='정면 70도 범위의 적을 한 번씩 타격합니다. 첫 적은 공격력의 75% 피해를 받고, 뒤쪽 적은 순서에 따라 피해가 15%씩 줄어 최대 75% 감소합니다.';
-       if(fusion)card.description+=' 맞은 적마다 실제 피해의 70%(보스 40%)를 포크에 기록하며 처형하면 2초간 공격 속도가 30% 증가합니다.';
-     }
-     if(id==='compass'&&fusion)card.description=relicDescription(id,bag);
-   }else{
-     const rangeText=attackRangeText(id,bag);if(rangeText)notes.push(rangeText);
-   }
    if(plan.mode==='replace')notes.push('교체 대상 · '+plan.removed.map(key=>RELICS[key].name).join(' + '));
    if(fusion)notes.push(fusionLabel(fusion,game.inventory[id]?'합성':'획득 시 합성'));
    const preview={...game,inventory:bag};
@@ -583,15 +540,12 @@
    giveFocus();
  }
  function rewards(previous){
-   openDialog('reward',game.opening?'첫 보상을 고르세요':'보상을 고르세요','효과를 살펴보고 확인을 눌러 획득하세요.');
+   openDialog('reward',game.opening?'첫 보상을 고르세요':'보상을 고르세요','이름 옆은 유리한 상황입니다. 세부 규칙은 소지품에서 유물을 선택해 ‘상세 설명 보기’로 확인하세요.');
    picker(game.offers.map(rewardCard),'획득 확인',id=>{
      const plan=ThornBooks.catalog[id]?ThornBooks.plan(game,id):ThornEquipment.plan(game,id);
      if(plan.mode==='replace'){confirmReplacement(id,plan);return}
      acquireReward(id);
    },null,previous);
-   if(game.offers.includes('honorSword'))swordDetails(inner);
-   if(game.offers.includes('hood'))hoodDetails(inner);
-
  }
  function closeTrade(){if(game.phase===dialogKind)game.phase='play';closeDialog()}
  function smithValue(value,unit){return Number(value.toFixed(4)).toLocaleString('ko-KR',{maximumFractionDigits:4})+unit}

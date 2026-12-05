@@ -1,40 +1,7 @@
 'use strict';
 const ThornCodex=(()=>{
   const groups={equipment:'기본 장비',attack:'공격 유물',utility:'유틸 유물',survival:'생존 유물',character:'전용 유물',engraving:'각인',fusion:'합성 유물',item:'잡동사니',book:'마법서',food:'음식',pendant:'팬던트',magazine:'색 탄창',supplies:'소모품·획득물'};
-  // Unmodified player attacks. Percentages here describe contacts, separately from the forge multiplier.
-  const hits={
-    seed:'씨앗 한 발 100%',split:'1개 장착 시 67% × 2발 · 2개 장착 시 56% × 3발',
-    mirror:'직격 100% · 반사 후 100%',prism:'직격 100% · 파편 한 개당 32%',ember:'직격 100% · 기본 화상 3초 합계 120%',
-    coil:'직격 100% · 전류 34%',crescent:'가는 길 100% · 돌아오는 길 72%',moon:'공전 48% · 발사 100%',
-    lens:'일반 사격 100% · 세 번째 사격 135%',echo:'직격 100% · 네 번째 명중 시 주변 적에게 명중 피해의 55%',
-    thorn:'증가한 공격력의 100%',feather:'한 발 100%',bloom:'관통한 적마다 100%',
-    field01:'0.25초당 첫 적 75% · 두 번째 63.75% · 여섯 번째부터 18.75%',
-    field04:'직격 100% · 벽면 파편 한 개당 52%',field10:'첫 타격 55% · 후속 25.85% × 3회',
-    field11:'첫 칼날 100% · 같은 적에게 두 번째 칼날 55%',field16:'일반 100% · 정지 상태에서 고립된 적 155%',
-    field17:'거리 비례 72~144%',field26:'부착 53% · 가시 폭발 63.6% 또는 고립 표적 추가타 50.35%',
-    field28:'폭발 118%',field35:'매듭 100%',field39:'적 한 기당 81%',field41:'포크 직격 100% · 실제 포크 피해 기록률 일반 70%, 보스 40%',
-    field47:'즉시 타격 80% · 완충 148%',field49:'직격 100% · 먹점 사이 58%',field55:'직격 100% · 모은 깃털 한 개당 36%',
-    field64:'관통한 적마다 100%',field66:'일반 섬광 78% · 반격 섬광 168%',field73:'직격 100% · 잎맥 한 갈래당 45%',
-    field82:'직격 100% · 되감기 45%',
-    atk01:'부채살 100%',atk02:'바깥 100% · 중심 140%',atk03:'일반 100% · 봉인 완성 145%',
-    atk04:'첫 진주 100% · 두 번째와 세 번째 각 45%',atk05:'끝 76% · 중앙 최대 130%',
-    atk06:ThornAttackExpansion.sipInterval+'초당 '+ThornAttackExpansion.sipDamageText,
-    atk07:'회수 거리 비례 69~131%',atk08:'테두리 100%',atk09:'일반 100% · 탄환 흡수 후 135%',
-    atk10:'꽂기 78% · 뽑기 42.12%',atk11:'직격 100% · 벽 충돌 추가 최대 35%',
-    atk12:'빛줄기 100%',atk13:'삽날 100% · 흙덩이 122%',atk14:'적 한 기당 84%',
-    atk15:'첫 착지 85% · 두 번째 94% · 마지막 110%',atk16:'타격점 100%',
-    atk17:'고립 표적 116% · 이웃이 있을 때 축 65%, 반원 82%',atk18:'일반 100% · 측면 재명중 160%',
-    atk19:'찌르기 100% · 펼치기 81%',atk20:'집기 59% · 닫기 42.48% + 그동안 잃은 체력(추가분은 공격력의 60%까지)'
-  };
-  const fusionHits={
-    'compass:prism':hits.prism,'split:crescent':'가는 길 두 발 합계 134% · 돌아오는 길은 각 발 피해의 72%',
-    'mirror:coil':'직격 100% · 반사면에서 전류 42%','field01:field41':hits.field01,
-    'field26:field17':'부착 77% · 파동 85%','field39:field10':'접촉 63.18% · 후속 약 29.69% × 3회',
-    'atk02:atk07':'낙하 74~140%','atk10:atk18':'꽂기 78% · 측면에서 뽑기 67.86%',
-    'atk05:atk12':'빛줄기 68~134%','atk08:atk03':'테두리 100% · 봉인 55%',
-    'atk15:atk09':hits.atk15+' · 탄환 흡수 시 해당 착지 피해 ×1.35',
-    'atk16:atk04':'첫 눈 100% · 구르는 진주 100%','atk01:atk11':hits.atk11,'atk06:atk20':hits.atk06+' · 세 번째 타격에 최대 60% 추가'
-  };
+  const {hits,fusionHits}=ThornRewardGuide;
   function entry(id,name,group,arts,effect){
     return {id,name,group,arts,effect,rows:[],sections:[],forge:[]};
   }

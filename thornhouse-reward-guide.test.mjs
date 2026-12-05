@@ -1,12 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 import {loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
 
-const {Run,RELICS,Grafts,Field,Equip,ThornToolbox,ThornDungeon}=loadThornhouse(
-  '({Run:ThornGame.Run,RELICS:ThornGame.RELICS,Grafts:ThornGrafts,Field:ThornFieldRelics,Equip:ThornEquipment,ThornToolbox,ThornDungeon})');
-const guide=vm.runInNewContext(readFileSync(new URL('./dist/arcade/thornhouse/reward-guide.js',import.meta.url),'utf8')+'\nThornRewardGuide',{ThornToolbox,ThornDungeon});
+const {Run,RELICS,Grafts,Field,Equip,ThornToolbox,ThornDungeon,guide}=loadThornhouse(
+  readFileSync(new URL('./dist/arcade/thornhouse/reward-guide.js',import.meta.url),'utf8')+
+  '\n({Run:ThornGame.Run,RELICS:ThornGame.RELICS,Grafts:ThornGrafts,Field:ThornFieldRelics,Equip:ThornEquipment,ThornToolbox,ThornDungeon,guide:ThornRewardGuide})');
 
 test('all attack reward roles and both pickup orders of every attack fusion describe the resulting form',()=>{
   const g=new Run(8);

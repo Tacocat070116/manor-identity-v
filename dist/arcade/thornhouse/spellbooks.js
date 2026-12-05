@@ -2,6 +2,7 @@
 const ThornBooks=(()=>{
   const Paths=typeof module==='undefined'?ThornPaths:require('./attack-paths.js');
   const Ranges=typeof module==='undefined'?ThornRanges:require('./attack-ranges.js');
+  const ranges={blast:32,chain:85};
   const catalog={
     bookFork:{name:'갈래의 서',values:[35,50,65],effect:n=>'공격할 때 좌우 번갈아 한 갈래를 더 냅니다. 추가 갈래는 공격력의 '+n+'% 피해를 줍니다.'},
     bookEcho:{name:'겹문장의 서',values:[70,85,100],effect:n=>'공격한 방향으로 0.12초 뒤 한 발을 더 발사해 공격력의 '+n+'% 피해를 줍니다.'},
@@ -67,7 +68,7 @@ const ThornBooks=(()=>{
   function release(g,s){
     if(s.blast){
       g.burst(s.x,s.y,'#d2afff',12);
-      for(const e of g.enemies)if(dist(s,e)<=32+e.r&&valid(g,s,e))g.damage(e,s.power,false,0,'book');
+      for(const e of g.enemies)if(dist(s,e)<=ranges.blast+e.r&&valid(g,s,e))g.damage(e,s.power,false,0,'book');
     }else if(s.melee){
       if(g.repair||g.player.dashTime>0)return;
       const p=g.player;
@@ -110,7 +111,7 @@ const ThornBooks=(()=>{
     if(id==='bookFuse'){
       g.bookQueue.push({...spell,power:n,blast:true,at:g.clock+.55});g.burst(e.x,e.y,'#d2afff',4);
     }else if(id==='bookChain'){
-      const next=g.enemies.filter(other=>other!==e&&dist(e,other)<=85&&valid(g,spell,other)).sort((a,b)=>dist(e,a)-dist(e,b))[0];
+      const next=g.enemies.filter(other=>other!==e&&dist(e,other)<=ranges.chain&&valid(g,spell,other)).sort((a,b)=>dist(e,a)-dist(e,b))[0];
       if(next){trace(g,e,next,'coil');g.damage(next,n,false,0,'book')}
     }else if(id==='bookMark'){
       if(g.bookMarkTarget!==e.id){g.bookMarkTarget=e.id;g.bookMarkCount=0}
@@ -124,6 +125,6 @@ const ThornBooks=(()=>{
     g.bookQueue=g.bookQueue.filter(s=>s.at>g.clock+1e-8);
     for(const spell of due)release(g,spell);
   }
-  return {catalog,canTake,plan,equip,description,cast,firstHit,update};
+  return {catalog,ranges,canTake,plan,equip,description,cast,firstHit,update};
 })();
 if(typeof module!=='undefined')module.exports=ThornBooks;
