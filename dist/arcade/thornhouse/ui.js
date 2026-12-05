@@ -17,15 +17,8 @@
  const relicDescription=(id,bag=game.inventory)=>(ThornPassives.liveDescription(id,game.smithRanks[id]||0)??ThornGrafts.describe(RELICS,bag,id,game.smithRanks[id]||0)).replaceAll('정원사 주위',roster[game.character].name+' 주위');
  function attackRangeText(id,bag=game.inventory){
    if(RELICS[id]?.category!=='attack'&&!['seed','toolbox','compass','perfume'].includes(id)&&!ThornBooks.catalog[id])return '';
-   const format=({ideal,max})=>'적정 '+ThornDungeon.formatMeters(ideal)+' · 최대 '+ThornDungeon.formatMeters(max);
-   const band=(sequence)=>{
-     const lead=game.basicRangeKey(sequence,bag);
-     const melee=bag.toolbox?ThornToolbox.reachFor(bag,game.smithRanks,sequence):null;
-     return format(game.attackRange(lead,melee));
-   };
-   const ordinary=band(1),third=bag.lens?band(3):ordinary;
-   const ally=id==='toolbox'?' 긴급 수리로 아군이 된 적의 사거리 '+format(game.attackRange('repairAlly'))+'.':'';
-   return '자동 공격 사거리 '+ordinary+(third!==ordinary?' / 세 번째 공격 '+third:'')+'.'+ally;
+   const ally=game.attackRange('repairAlly');
+   return '일반 공격 · '+ThornRewardGuide.rangeText(game,bag)+(id==='toolbox'?' / 긴급 수리 아군 자동 조준 '+ThornDungeon.formatMeters(ally.ideal)+' · 최대 '+ThornDungeon.formatMeters(ally.max):'');
  }
  const storage={get(k,f){try{return localStorage.getItem('manor-thornhouse-'+k)??f}catch{return f}},set(k,v){try{localStorage.setItem('manor-thornhouse-'+k,v)}catch{}}};
  let sound=storage.get('sound','on')==='on',audio=null;
@@ -442,16 +435,35 @@
  function picker(options,confirmLabel,onConfirm,cancel,previous){
    let chosen=options.some(entry=>entry.id===previous&&!entry.disabled)?previous:null;
    const cards=[];
+   const detail=document.createElement('details');
+   detail.className='reward-detail';
+   const summary=document.createElement('summary'),full=document.createElement('p');
+   summary.textContent='상세 효과';detail.append(summary,full);
+   function updateDetail(entry){
+     detail.open=false;detail.hidden=!entry?.guide||entry.description===entry.guide.tip;
+     full.textContent=detail.hidden?'':entry.description;
+   }
    for(const entry of options){
      const b=document.createElement('button');b.type='button';b.className='reward-btn';b.disabled=!!entry.disabled;
      b.setAttribute('aria-pressed',String(chosen===entry.id));const img=document.createElement('img');img.src=ThornScene.artUrl(entry.image);img.alt='';
      const copy=document.createElement('div'),name=document.createElement('strong'),text=document.createElement('small');
      name.textContent=entry.name;text.textContent=entry.description;if(entry.id==='hood')hoodText(text,ThornMercenary.summary);if(entry.id==='honorSword')knightText(text,ThornKnight.sections[0][1]);
-     if(entry.category){const label=document.createElement('small');label.className='relic-class';label.textContent=bagLabels[entry.category]||labels[entry.category];copy.append(label)}
-     copy.append(name,text);
+     if(entry.category&&!entry.guide){const label=document.createElement('small');label.className='relic-class';label.textContent=bagLabels[entry.category]||labels[entry.category];copy.append(label)}
+     copy.append(name);
+     if(entry.guide){
+       const role=document.createElement('small'),range=document.createElement('small');
+       role.className='weapon-role';role.textContent=entry.guide.role;
+       range.className='weapon-range';range.textContent=entry.guide.range;
+       text.textContent=entry.guide.tip;
+       copy.append(role,range);
+     }
+     copy.append(text);
      if(entry.note){const line=document.createElement('small');line.className='combo-note';line.textContent=entry.note;copy.append(line)}
      b.append(img,copy);inner.append(b);cards.push(b);
-     b.onclick=()=>{chosen=entry.id;for(const other of cards)other.setAttribute('aria-pressed',String(other===b));confirm.disabled=false};
+     b.onclick=()=>{chosen=entry.id;updateDetail(entry);for(const other of cards)other.setAttribute('aria-pressed',String(other===b));confirm.disabled=false};
+   }
+   if(options.some(entry=>entry.guide)){
+     updateDetail(options.find(entry=>entry.id===chosen));inner.append(detail);
    }
    const row=actions();
    const confirm=button(row,confirmLabel,true,()=>{if(confirm.isConnected&&chosen!==null)onConfirm(chosen)});confirm.disabled=chosen===null;
@@ -478,7 +490,19 @@
    const fusion=plan.recipe||ThornGrafts.potential(bag,id)[0];
    card.description=fusion?[ThornPassives.liveDescription(id,game.smithRanks[id]||0),ThornGrafts.describeCombo(bag,fusion)].filter(Boolean).join(' '):relicDescription(id,bag);
    const notes=[];
-   const rangeText=attackRangeText(id,bag);if(rangeText)notes.push(rangeText);
+   if(item.category==='attack'||id==='compass'&&fusion){
+     const ranks={...game.smithRanks};
+     for(const old of plan.removed)delete ranks[old];
+     card.guide=ThornRewardGuide.forAttack(id,bag,fusion,card.description);
+     card.guide.range=ThornRewardGuide.rangeText(game,bag,ranks);
+     if(bag.toolbox&&(id==='field01'||fusion?.lead==='field01')){
+       card.description='정면 70도 범위의 적을 한 번씩 타격합니다. 첫 적은 온전한 피해를 받고, 뒤쪽 적은 순서에 따라 피해가 15%씩 줄어 최대 75% 감소합니다.';
+       if(fusion)card.description+=' 맞은 적마다 포크가 꽂히고, 관통으로 줄어든 피해가 기록됩니다.';
+     }
+     if(id==='compass'&&fusion)card.description=relicDescription(id,bag);
+   }else{
+     const rangeText=attackRangeText(id,bag);if(rangeText)notes.push(rangeText);
+   }
    if(plan.mode==='replace')notes.push('교체 대상 · '+plan.removed.map(key=>RELICS[key].name).join(' + '));
    if(fusion)notes.push(fusionLabel(fusion,game.inventory[id]?'합성':'획득 시 합성'));
    card.note=notes.join(' · ');

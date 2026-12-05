@@ -245,3 +245,10 @@ dialog[data-kind=smith] .smith-tabs button{padding:5px 2px;min-height:36px}
 .support-call:enabled .dash-mark{color:#d5dbaa}
 .action-btn.support-active{--face:#46594e;--edge:#b9d3a5;--hi:#769477;--lo:#2c3d34}
 @media(prefers-reduced-motion:reduce){.hearts.will-recovery{animation:none}}
+
+.reward-btn .weapon-role{color:#ead2b3;font-weight:650}
+.reward-btn .weapon-range{color:#bbd9d4;font-variant-numeric:tabular-nums}
+.reward-btn .weapon-range+small{color:var(--text);font-weight:400}
+.reward-detail{margin:8px 0 12px;color:var(--muted);font-size:13px}
+.reward-detail summary{cursor:pointer}
+#modal-inner .reward-detail p{margin:6px 0;font-size:13px}
