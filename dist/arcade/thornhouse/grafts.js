@@ -136,7 +136,7 @@ const ThornGrafts=(()=>{
     if(g.inventory.toyShotgun){
       if(!aim.x&&!aim.y&&!plan.target)return;
       const p=g.player,angle=plan.angle??(aim.x||aim.y?Math.atan2(aim.y,aim.x):angleTo(p,plan.target));
-      if(!fireScatter(g,p,angle,false,plan.reach))return;
+      if(!fireScatter(g,p,angle,false,plan.reach,plan.target))return;
       if(Math.abs(Math.cos(angle))>.05)p.face=Math.sign(Math.cos(angle));
       p.volley++;g.event('scatter');return;
     }
@@ -157,13 +157,13 @@ const ThornGrafts=(()=>{
     discharge(g,p,a,manual,false,g.attackPower);
     g.event('shot');
   }
-  function fireScatter(g,owner,angle,clone,reach){
+  function fireScatter(g,owner,angle,clone,reach,target){
     if(!Shotgun.ready(g,owner))return false;
     const melee=!clone&&!!g.inventory.toolbox;
     const attack=Attack.volley(melee,owner.volley+1,reach);
     attack.clone=clone;attack.scale=clone?.5:1;attack.origin={x:owner.x,y:owner.y};attack.bookHeading=angle;
     attack.range=g.attackRange(Shotgun.id,melee?reach:null);
-    Shotgun.blast(g,owner,angle,attack,g.attackPower*(clone?Temper.value(g,'perfume')/100:1),shot);
+    Shotgun.blast(g,owner,angle,attack,g.attackPower*(clone?Temper.value(g,'perfume')/100:1),shot,target);
     return true;
   }
   function cloneFire(g,image){
@@ -173,7 +173,7 @@ const ThornGrafts=(()=>{
     if(!target)return;
     const angle=fieldPlan?fieldPlan.angle:angleTo(image,target);
     if(g.fieldSlots.length&&!Field.cast(g,image,angle,true,Attack.volley(false,image.volley+1),Attack.hit,target,true))return;
-    if(g.inventory.toyShotgun&&!fireScatter(g,image,angle,true))return;
+    if(g.inventory.toyShotgun&&!fireScatter(g,image,angle,true,undefined,target))return;
     image.face=Math.cos(angle)<0?-1:1;image.volley++;image.lastShot=g.clock;image.sprayAngle=angle;
     if(!g.fieldSlots.length&&!g.inventory.toyShotgun)discharge(g,image,angle,false,true,g.attackPower*Temper.value(g,'perfume')/100);
   }

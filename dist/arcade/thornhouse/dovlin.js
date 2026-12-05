@@ -12,7 +12,7 @@ const ThornDovlin=(()=>{
     ['다음!','0.45초 동안 모든 행동을 멈추고 짜릿해 → 뜨거워 → 황홀해 순서로 병을 바꿉니다. 황홀해 다음에는 짜릿해로 돌아옵니다.'],
     [names.shock,'직격 시 공격력의 80% 피해를 주고 3초간 감전시킵니다. 0.9초마다 공격력의 30% 피해를 줍니다. 매회 직격 대상 주변 5m 안의 다른 적 1기당 총 피해 계수가 10%p 증가하며, 직격 대상과 주변 적이 이 피해를 균등하게 나눠 받습니다. 병마다 감전이 별도로 적용됩니다.'],
     [names.fire,'직격 피해 없이 맞은 적을 3초간 불태웁니다. 화상은 초당 공격력의 120% 피해를 주고, 0.7초마다 기본 화상 피해의 20%씩 강해집니다. 최대 +200%(초당 공격력의 360%)까지 증가합니다. 다시 맞히면 단계를 유지하고 지속시간을 3초로 갱신합니다.'],
-    [names.blast,'던진 거리에 따라 착지 0.35~0.65초 뒤에 폭발합니다. 반경 1m 안의 적에게 2초간 취기를 부여하고 공격력의 90% 피해를 줍니다. 취기에 걸린 적은 폭발을 포함해 피해를 받을 때마다 26% 확률로 1~3코인을 떨어뜨립니다.']
+    [names.blast,'거리에 따라 착지 0.35~0.65초 뒤 폭발합니다. 반경 1m 안의 적에게 2초간 취기를 부여하고 공격력의 90% 피해를 줍니다. 최초 폭발을 포함해 ‘완전 황홀해’ 피해를 받을 때마다 26% 확률로 1~3코인을 떨어뜨립니다.']
   ];
   function reset(g){
     g.dovlin={mode:g.dovlin?.mode||modes[0],swapEnd:0,nextThrow:null,bottles:[],shocks:[],heat:new Map(),effects:[]};
@@ -75,7 +75,7 @@ const ThornDovlin=(()=>{
     for(const e of g.enemies.slice()){
       if(!g.canBasicAttack(e)||!Ranges.inRange(b,e,blastRadius))continue;
       e.tipsyUntil=b.burst+2;
-      Attack.hit(g,e,b.power*.9,b.attack,'dovlin');
+      if(Attack.hit(g,e,b.power*.9,b.attack,'dovlinBlast')>0)dropCoins(g,e);
     }
   }
   function dropCoins(g,e){
@@ -134,6 +134,6 @@ const ThornDovlin=(()=>{
     s.bottles=s.bottles.filter(b=>!b.landed||(b.mode==='blast'&&now+eps<b.burst));
     s.effects=s.effects.filter(f=>now-f.at<.24);
   }
-  return {summary,sections,modes,names,rate,burnTier,dropCoins,blastRadius,swapTime,reset,swap,swapping,finishSwap,throwBottle,update};
+  return {summary,sections,modes,names,rate,burnTier,blastRadius,swapTime,reset,swap,swapping,finishSwap,throwBottle,update};
 })();
 if(typeof module!=='undefined')module.exports=ThornDovlin;

@@ -93,15 +93,26 @@ test('blast applies tipsy before the 90% hit, reaches 1m and uses a 0.35–0.65s
     near(e.tipsyUntil,b.burst+2);near(edge.tipsyUntil,b.burst+2);near(e.x,x);
   }
 });
-test('tipsy rolls per actual hit, drops 1–3 collectible coins, refreshes and expires after 2s',()=>{
+test('only a damaging euphoric explosion rolls once per eligible target, including when the bottle was switched in flight',()=>{
   const g=arena(),e=dummy(g);
-  const b=launch(g,'blast');let rolls=[.2599,0];g.coinRoll=()=>{assert.ok(rolls.length);return rolls.shift()};
-  advance(g,b.burst);assert.equal(g.room.drops.length,1);
-  rolls=[.26,.1,.5,.05,.999];g.damage(e,1);g.damage(e,1);g.damage(e,1);
-  assert.equal(g.room.drops.length,6);assert.equal(rolls.length,0);
-  e.shield=true;g.damage(e,3);e.shield=false;g.damage(e,0);
-  const next=launch(g,'blast');rolls=[.7];advance(g,next.burst);near(e.tipsyUntil,next.burst+2);
-  advance(g,e.tipsyUntil);g.damage(e,1);assert.equal(g.room.drops.length,6);
+  let rolls=[.2599,0,.26,.1,.5,.05,.999];
+  g.coinRoll=()=>{assert.ok(rolls.length,'unexpected coin roll');return rolls.shift()};
+  const first=launch(g,'blast');
+  assert.ok(g.dash());advance(g,first.burst);Dovlin.finishSwap(g);
+  assert.equal(g.dovlin.mode,'shock');assert.equal(g.room.drops.length,1);
+  const previousExpiry=e.tipsyUntil;
+  const shock=launch(g,'shock');advance(g,shock.lands);
+  const fire=launch(g,'fire');advance(g,fire.lands+.95);
+  assert.ok(g.clock<previousExpiry);assert.ok(g.dovlin.heat.has(e));
+  g.damage(e,1);g.damage(e,1,false,0,'book');
+  assert.equal(g.room.drops.length,1);assert.equal(rolls.length,5);
+  for(const expected of [1,3,6]){
+    const bottle=launch(g,'blast');advance(g,bottle.burst);
+    assert.equal(g.room.drops.length,expected);near(e.tipsyUntil,bottle.burst+2);
+  }
+  assert.equal(rolls.length,0);
+  const blocked=launch(g,'blast',right);e.shield=true;advance(g,blocked.burst);e.shield=false;
+  advance(g,e.tipsyUntil+.01);g.damage(e,1);assert.equal(g.room.drops.length,6);
   g.player.x=e.x;g.player.y=e.y;g.collect();assert.equal(g.coins,6);
 });
 test('0.45s swap freezes actions, preserves released effects and cycles bottles',()=>{

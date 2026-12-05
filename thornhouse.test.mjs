@@ -87,17 +87,18 @@ test('a single straw continuously holds its nearest target and advances through 
  Grafts.fire(g,aim);
  const channel=g.patternStrokes[0];
  assert.equal(channel.latched,near);assert.equal(near.hp,100);
- for(let stage=1;stage<=5;stage++){
+ for(const [i,duration] of [1.75,2,2.25,2.5].entries()){
+  const stage=i+1;
   assert.equal(channel.siphonStage,stage);
   Grafts.fire(g,aim);
-  advanceChannel(g,1.49);
+  advanceChannel(g,duration-.01);
   assert.equal(channel.siphonStage,stage);
   advanceChannel(g,.01);
  }
  assert.equal(channel.siphonStage,5);assert.equal(g.patternStrokes.length,1);
  assert.equal(g.patternStrokes[0],channel);assert.equal(far.hp,100);assert.equal(g.bolts.length,0);
- advanceChannel(g,3.5); // 11 seconds: 22 half-second pulses with no remainder.
- nearly(100-near.hp, g.attackPower*(2*.4+3*(.6+.9+1.4)+11*1.85));
+ advanceChannel(g,2.5); // 11 seconds: 22 half-second pulses with no remainder.
+ nearly(100-near.hp, g.attackPower*(3*.4+4*.6+4*.9+5*1.4+6*1.85));
 });
 test('each half-second hit uses the stage reached at its timestamp, independent of attack speed and including forge scaling',()=>{
  for(const intervalFactor of [1,.5])for(const rank of [0,2]){
@@ -106,7 +107,7 @@ test('each half-second hit uses the stage reached at its timestamp, independent 
   Grafts.fire(g,{x:0,y:0});advanceChannel(g,.49);
   assert.equal(enemy.hp,100);
   const attack=g.attackPower*(1+rank*.10);
-  const ticks=[.4,.4,.6,.6,.6,.9,.9,.9,1.4,1.4,1.4,1.85,1.85];
+  const ticks=[.4,.4,.4,.6,.6,.6,.6,.9,.9,.9,.9,1.4,1.4,1.4,1.4,1.4,1.85,1.85];
   for(const [i,ratio] of ticks.entries()){
    const before=enemy.hp;
    advanceChannel(g,i===0?.01:.5);
@@ -118,7 +119,7 @@ test('each half-second hit uses the stage reached at its timestamp, independent 
 test('an interrupted five-stage siphon cannot carry damage, a fractional tick or stacks to the next target',()=>{
  for(const cause of ['range','cover','shield','dead','removed','dash','signal']){
   const game=siphonArena(),e=targetAt(game,65);
-  Grafts.fire(game,{x:0,y:0});advanceChannel(game,6.1);
+  Grafts.fire(game,{x:0,y:0});advanceChannel(game,8.6);
   assert.equal(game.patternStrokes[0].siphonStage,5);
   if(cause==='range')e.x=game.player.x+200;
   if(cause==='cover')game.beds=[{x:e.x-25,y:e.y-15,w:8,h:30,hp:Infinity}];
@@ -137,10 +138,10 @@ test('an interrupted five-stage siphon cannot carry damage, a fractional tick or
 });
 test('pausing exploration freezes the ongoing siphon; resuming advances the same connection',()=>{
  const g=siphonArena(),e=targetAt(g,50);
- Grafts.fire(g,{x:0,y:0});advanceChannel(g,1.45);
+ Grafts.fire(g,{x:0,y:0});advanceChannel(g,1.70);
  const channel=g.patternStrokes[0],hp=e.hp;
  g.phase='pause';for(let i=0;i<300;i++)g.step(.02);
- assert.equal(g.patternStrokes[0],channel);nearly(channel.latchAge,1.45);assert.equal(e.hp,hp);
+ assert.equal(g.patternStrokes[0],channel);nearly(channel.latchAge,1.70);assert.equal(e.hp,hp);
  g.phase='play';for(let i=0;i<5;i++)g.step(.02);
  assert.equal(channel.siphonStage,2);
 });
@@ -166,9 +167,9 @@ test('sustaining a straw keeps regular book procs once per three pulses and pres
 
  const g=siphonArena('bookEcho'),image={x:85,y:g.player.y,volley:0,until:10};
  const victim=targetAt(g,50);victim.x=image.x+25;
- Grafts.cloneFire(g,image);advanceChannel(g,6.5);
+ Grafts.cloneFire(g,image);advanceChannel(g,9);
  // Doubles deal 75% of player attack and copy half the growth above the first tier.
- nearly(100-victim.hp,g.attackPower*.75*(13*.4+.5*(3*(.2+.5+1)+2*1.45)));
+ nearly(100-victim.hp,g.attackPower*.75*(18*.4+.5*(4*.2+4*.5+5*1+2*1.45)));
  assert.equal(g.bookQueue.length,0);
 });
 test('the wick fusion settles each three-pulse window once and never carries used bonus to the next window',()=>{
@@ -176,7 +177,7 @@ test('the wick fusion settles each three-pulse window once and never carries use
   const g=siphonArena('atk20'),e=targetAt(g,70);
   Grafts.fire(g,{x:0,y:0});advanceChannel(g,1);e.hp-=external;
   const before=e.hp;advanceChannel(g,.5);const third=before-e.hp;
-  const settled=e.hp;advanceChannel(g,1.5);nearly(settled-e.hp,(2*.6+.9)*g.attackPower);return third;
+  const settled=e.hp;advanceChannel(g,1.5);nearly(settled-e.hp,3*.6*g.attackPower);return third;
  });
  assert.ok(Math.abs(trials[1]-trials[0]-.4)<1e-8);
  assert.ok(Math.abs(trials[2]-trials[0]-1.2)<1e-8);

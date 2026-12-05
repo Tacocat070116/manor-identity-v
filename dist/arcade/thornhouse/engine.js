@@ -474,7 +474,6 @@ const ThornGame=(()=>{
       }
       if(this.repair&&(e.hp<=0||e.shield)&&!Repair.enoughTargets(this))Repair.finish(this);
       const dealt=before-e.hp;
-      if(dealt>0&&e.tipsyUntil>this.clock)Dovlin.dropCoins(this,e);
       if(dealt>0&&e.bellBurr&&source!=='joyShare'&&source!=='honorDuel')Field.damaged(this,e,source);
       const p=this.player;
       if(meleeHit&&this.inventory.toolbox&&dealt>0){

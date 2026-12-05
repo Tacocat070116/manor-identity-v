@@ -10,8 +10,8 @@ const ThornScene=(()=>{
   const heroes=Object.keys(gait),sprites={};
   const survivorArt=new Set(heroes.flatMap(hero=>[hero,hero+'-motion']));
   const worldArt=new Set(['menagerie','champions','guardian-regalia','boss-mini-court','boss-mid-court','boss-main-court','greenhouse-smith','shop-jar','root-bud']);
-  const bartenderArt={"bartender-action":"7740d5570c31","bartender-motion":"bb56cf7a0a2f","bartender-portrait":"20a5de2467c2","bartender":"7f886ad1e11c"};
-  const artUrl=id=>'art/'+id+'.png?v='+(bartenderArt[id]||(id==='hood'?'1ed63dc42afc':survivorArt.has(id)?'bc9c07d5f43f':worldArt.has(id)?'e8267614dc57':'3b12de08cda2'));
+  const artRevisions={"bartender-action":"7740d5570c31","bartender-motion":"bb56cf7a0a2f","bartender-portrait":"20a5de2467c2","bartender":"7f886ad1e11c","dovlin":"8abbd66057eb","toyShotgun":"43797a75ab49","mag-red":"0473d8260421","mag-yellow":"ec7c2270e7b9","mag-blue":"0c7d4ee44d9b"};
+  const artUrl=id=>'art/'+id+'.png?v='+(artRevisions[id]||(id==='hood'?'1ed63dc42afc':survivorArt.has(id)?'bc9c07d5f43f':worldArt.has(id)?'e8267614dc57':'3b12de08cda2'));
   const courtSheets=['mini','mid','main'].flatMap(rank=>['boss-'+rank+'-court','fx-'+rank+'-court']);
   for(const id of [...courtSheets,'bartender-action',...heroes,...heroes.map(id=>id+'-motion'),'shop-jar','greenhouse-smith','coin','guardian-regalia','heart','bloom','root-bud','spark','menagerie','champions','toolbox']){
     const im=new Image();im.src=artUrl(id);sprites[id]=im;
@@ -527,7 +527,8 @@ const ThornScene=(()=>{
   function barTop(e){
     return Math.max(3,Math.round(e.y-(royalSizes[e.type]?royalSizes[e.type]/2+6:23)));
   }
-  function healthBar(c,e,pending=0){
+  function healthBar(c,e,game){
+    const pending=game.hall?.records.get(e)?.damage||0;
     const elite=e.type==='boss'||e.type==='mid'||e.type==='mini';
     const w=e.type==='boss'?43:elite?34:21,h=elite?4:3;
     const x=Math.round(Math.max(3,Math.min(W-w-3,e.x-w/2)));
@@ -538,6 +539,7 @@ const ThornScene=(()=>{
     rect(c,x,y,ratio(e.hp),1,'#ffb981');
     if(pending>0){const left=ratio(Math.max(0,e.hp-pending));rect(c,x+left,y,ratio(e.hp)-left,h,'#ed9fc0');rect(c,x+left,y,1,h,'#fff3f3')}
     if(elite)for(let i=1;i<4;i++)rect(c,x+w*i/4,y,1,h,'#582c2b');
+    ThornDovlinEffects.status(c,game,e,w/2,y);
   }
   function hitMark(c,x,y,remaining,big){
     const progress=1-Math.min(1,remaining/.19),radius=(big?12:7)+progress*6;
@@ -1250,7 +1252,7 @@ const ThornScene=(()=>{
         path(c,[[x-4,y-3],[x,y-5],[x+4,y-3],[x+3,y+1],[x,y+4],[x-3,y+1],[x-4,y-3]],'#b9eee0');
         path(c,[[x-2,y],[x,y+1],[x+2,y-2]],'#f3e6ff');c.restore();
       }
-      for(const e of game.enemies)healthBar(c,e,game.hall?.records.get(e)?.damage);
+      for(const e of game.enemies)healthBar(c,e,game);
       const marked=game.attackTarget;
       if(marked&&marked.hp>0&&!marked.shield){
         const x=Math.round(marked.x),elite=marked.r>9,barY=barTop(marked);

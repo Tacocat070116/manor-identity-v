@@ -26,21 +26,33 @@ test('4 independent pellets share one volley and one book trigger; overlapping c
   assert.equal(g.bolts.length,4);assert.equal(g.player.volley,1);
   const [a,b,c,d]=g.bolts;
   for(const pellet of g.bolts){near(pellet.power,2.6);assert.equal(pellet.attack,a.attack)}
-  for(const diff of [b.heading-a.heading,c.heading-b.heading,d.heading-c.heading])near(diff*180/Math.PI,11.25);
+  for(const diff of [b.heading-a.heading,c.heading-b.heading,d.heading-c.heading])near(diff*180/Math.PI,13.25);
   near(a.heading,-d.heading);Grafts.update(g,.18,overlaps);
   near(50-e.hp,10.4);assert.equal(g.bookMarkCount,1);
 });
-test('2m acquisition, retained lock and projectile endpoint share a hard cap; cover blocks pellets',()=>{
+test('3m acquisition, retained lock and projectile endpoint share a hard cap; cover blocks pellets',()=>{
   for(const toolbox of [0,1]){
     const g=arena();if(toolbox)take(g,'toolbox');
-    const e=g.spawn('bud',g.player.x+2*tile+4,g.player.y);Object.assign(e,{r:4,hp:100,max:100});
+    const e=g.spawn('bud',g.player.x+3*tile+4,g.player.y);Object.assign(e,{r:4,hp:100,max:100});
     assert.equal(Grafts.targetPlan(g,{x:0,y:0}).target,e);
     g.attackTarget=e;e.x+=.01;assert.equal(Grafts.targetPlan(g,{x:0,y:0}).target,null);
     fire(g);const pellets=g.bolts.slice();Grafts.update(g,1,overlaps);
     assert.equal(g.bolts.length,0);assert.equal(e.hp,100);
-    for(const b of pellets)near(Math.hypot(b.x-g.player.x,b.y-g.player.y),2*tile);
+    for(const b of pellets)near(Math.hypot(b.x-g.player.x,b.y-g.player.y),3*tile);
     e.x=g.player.x+30;g.clock+=2;g.beds=[{x:g.player.x+8,y:120,w:4,h:60,hp:Infinity}];
     assert.equal(Grafts.targetPlan(g,{x:0,y:0}).target,null);fire(g);Grafts.update(g,.5,overlaps);assert.equal(e.hp,100);
+  }
+});
+test('an aimed stationary target on the 3m boundary takes real pellet damage at coarse and fine frame rates',()=>{
+  for(const frame of [1/120,.033,.5])for(const toolbox of [false,true])for(const manual of [false,true]){
+    const g=arena();if(toolbox)take(g,'toolbox');
+    const angle=.36,dx=Math.cos(angle),dy=Math.sin(angle),radius=4;
+    const e=g.spawn('bud',g.player.x+(3*tile+radius)*dx,g.player.y+(3*tile+radius)*dy);
+    Object.assign(e,{hp:100,max:100,r:radius});
+    Grafts.aimAndFire(g,manual?{x:dx,y:dy}:{x:0,y:0},false);
+    assert.equal(g.bolts.length,4);
+    for(let elapsed=0;elapsed<.6;elapsed+=frame)Grafts.update(g,frame,overlaps);
+    near(100-e.hp,g.attackPower*1.3);
   }
 });
 test('fixed firing clock ignores speed bonuses, locks actions while reloading, and advances only in play',()=>{
@@ -61,13 +73,13 @@ test('15-coin color swaps replace the prior effect, reject duplicates and insuff
   const g=arena();g.coins=45;assert.equal(Smith.buyMagazine(g,'red'),false);
   forge(g);assert.ok(Smith.buyMagazine(g,'red'));assert.equal(Smith.buyMagazine(g,'red'),false);
   assert.equal(g.coins,30);g.phase='play';
-  fire(g);g.clock=1/.75;fire(g);assert.equal(g.player.volley,1);g.clock=1/.45;fire(g);assert.equal(g.player.volley,2);
+  fire(g);g.clock=1/1.21-.001;fire(g);assert.equal(g.player.volley,1);g.clock=1/1.21;fire(g);assert.equal(g.player.volley,2);
   g.clock=5;forge(g);assert.ok(Smith.buyMagazine(g,'yellow'));assert.equal(Shotgun.rate(g),.75);
   g.phase='play';fire(g);const y=g.bolts.slice(-4);near((y[1].heading-y[0].heading)*180/Math.PI,8.76);
   assert.equal(g.player.shellsUsed,3);g.clock=7;forge(g);assert.ok(Smith.buyMagazine(g,'blue'));assert.equal(g.coins,0);
   assert.equal(Smith.buyMagazine(g,'red'),false);g.phase='play';fire(g);
-  const b=g.bolts.slice(-4);near((b[1].heading-b[0].heading)*180/Math.PI,11.25);
-  near(g.player.reloadUntil-g.clock,1.62);assert.equal(g.reloading,true);
+  const b=g.bolts.slice(-4);near((b[1].heading-b[0].heading)*180/Math.PI,13.25);
+  near(g.player.reloadUntil-g.clock,2.1);assert.equal(g.reloading,true);
   take(g,'thorn',['toyShotgun']);assert.equal(g.reloading,false);assert.equal(g.shotgunColor,undefined);
   forge(g);g.coins=100;assert.equal(Smith.buyMagazine(g,'blue'),false);
 });
