@@ -54,14 +54,37 @@ const ThornRelicEffects=(()=>{
       }
     }
   }
+  const strawTints=['#a7d9eb','#78e0dc','#91ecc4','#ecdb98','#ffd177'];
+  function siphon(ctx,s){
+    const owner=s.cast.owner,e=s.latched,stage=s.siphonStage,clone=s.cast.attack.clone;
+    if(s.finished||!stage||!e||e.hp<=0)return;
+    const tint=strawTints[stage-1],dx=e.x-owner.x,dy=e.y-owner.y,len=Math.hypot(dx,dy);
+    const start=Math.min(6,len*.25),end=len-Math.min(e.r*.55,len*.25);
+    ctx.save();ctx.globalAlpha=clone?.64:.95;
+    ctx.translate(owner.x,owner.y);ctx.rotate(Math.atan2(dy,dx));
+    const bore=1+(stage-1)*.55;
+    line(ctx,[[start,0],[end,0]],'#303346',bore+2);
+    line(ctx,[[start,0],[end,0]],tint,bore);
+    const gap=25-stage*2,travel=s.latchAge*(46+8*stage);
+    for(let x=end-travel%gap;x>start;x-=gap){
+      const w=Math.min(x-start,1+stage);
+      dot(ctx,x-w,-1,w,stage>2?2:1,pearl);
+    }
+    // A quick flash at the coupling accompanies the newly filled gauge segment.
+    const sinceRise=s.latchAge-(stage-1)*1.5;
+    if(stage>1&&sinceRise>=0&&sinceRise<.2)glint(ctx,end,0,Math.ceil(3*(1-sinceRise/.2)),pearl);
+    ctx.restore();
+
+    // Keep both gauges readable when the perfume double overlaps its owner.
+    const x=Math.round(owner.x)-10;
+    const y=Math.round(owner.y)+(owner.y+23<=ctx.canvas.height?(clone?18:11):(clone?-37:-30));
+    ctx.save();ctx.globalAlpha=clone?.83:1;
+    dot(ctx,x,y,21,5,'#25313a');
+    for(let i=0;i<5;i++)dot(ctx,x+1+4*i,y+1,3,3,i<stage?tint:'#566365');
+    ctx.restore();
+  }
   function material(ctx,len,m,t,fade){
     const id=m.visualId,age=1-m.life/m.maxLife;
-    if(m.detail==='siphon'){
-      line(ctx,[[0,0],[len,0]],shadow,3);
-      line(ctx,[[0,0],[len,0]],m.color,1.5);
-      for(let x=18-(t*65)%18;x<len;x+=18)dot(ctx,x-1,-1,2,2,pearl);
-      return;
-    }
     if(m.detail==='wire'||m.detail==='woven'){
       line(ctx,[[0,0],[len,0]],shadow,2.6);
       line(ctx,[[0,0],[len,0]],m.color,1);
@@ -105,6 +128,7 @@ const ThornRelicEffects=(()=>{
   function trails(ctx,game){
     const heads=new Map();
     for(const stroke of game.patternStrokes){
+      if(stroke.weapon==='atk06')siphon(ctx,stroke);
       if(!stroke.burrWave&&stroke.visualId==='field17'&&stroke.shape==='ring'&&stroke.age>=0&&stroke.age<.16){
         ctx.save();ctx.globalAlpha=(1-stroke.age/.17)*(stroke.cast.attack.clone?.5:1);
         ThornWeaponHeads.draw(ctx,'field17',stroke.x+Math.cos(stroke.angle)*13,stroke.y-5+Math.sin(stroke.angle)*10,stroke.angle,game.clock,.8);

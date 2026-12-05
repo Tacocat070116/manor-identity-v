@@ -2,6 +2,9 @@
 const ThornAttackExpansion=(()=>{
   const {formatMeters}=typeof module==='undefined'?ThornDungeon:require('./dungeon.js');
   const Ranges=typeof module==='undefined'?ThornRanges:require('./attack-ranges.js');
+  const Books=typeof module==='undefined'?ThornBooks:require('./spellbooks.js');
+  const Core=typeof module==='undefined'?ThornCoreTempering:require('./core-tempering.js');
+  const sipRates=[40,60,90,120,160],stageSeconds=1.5;
   const pinReleaseDistance=10;
   const tau=2*Math.PI;
   const rules={};
@@ -15,7 +18,7 @@ const ThornAttackExpansion=(()=>{
   weapon('atk03','밀랍 봉인반지','첫 적의 발밑에 밀랍 자국을 찍습니다. 2초 안에 같은 적이 같은 자리에 있을 때 다시 찍으면 봉인이 완성되어 피해가 45% 증가합니다.','fork','star','#dfbee5',164,5,.34);
   weapon('atk04','진주 주판','진주 세 알이 차례로 딸깍거리며 조준한 쪽의 서로 다른 적을 겨눕니다. 첫 알은 원래 피해를, 두 번째와 세 번째 알은 각각 45%의 피해를 줍니다.','lance','shard','#d7d8f6',165,4,.45);
   weapon('atk05','추시계 진자','조준한 곳에 진자를 걸어 좌우로 한 번 흔듭니다. 양 끝보다 진자 한가운데에서 맞히면 더 강합니다. 다음 타격은 반대쪽에서 시작합니다.','sickle','gear','#e6d3a9',155,7,.55);
-  weapon('atk06','유리 빨대','사거리 안의 가장 가까운 적 한 기를 직접 흡입합니다. 한 번 흡입할 때 세 차례 피해를 주며, 연결이 오래 유지될수록 피해가 증가합니다. 적이 사거리를 벗어나거나 엄폐물에 가리면 흡입이 끊깁니다.','fork','loop','#96ddf0',156,4,.33);
+  weapon('atk06','유리 빨대','사거리 안의 가장 가까운 적 한 기에게 빨대를 꽂아 기본 0.22초마다 피해를 줍니다. 같은 적에게 연결을 유지하면 '+stageSeconds+'초마다 한 단계씩 올라, 초당 공격력의 '+sipRates.join('% → ')+'% 피해를 줍니다. 최대 5단계이며 공격이 중단되거나 적이 엄폐하거나 사거리를 벗어나면 1단계부터 다시 시작합니다.','fork','loop','#96ddf0',156,4,.33);
   weapon('atk07','장의사의 줄자','줄을 적 너머로 풀었다가 거둡니다. 줄을 거두는 순간만 피해를 주며, 멀리서 맞힐수록 강합니다.','ribbon','loop','#e0d6ae',204,5,.52);
   weapon('atk08','벌집 밀랍틀','겨눈 적 주위에 육각형 밀랍틀을 1초간 세웁니다. 틀의 안쪽은 비어 있고, 테두리에 닿은 적은 한 번 베입니다.','rake','gear','#e9d598',162,3,1);
   weapon('atk09','은빛 편자','회전하는 편자가 날아갑니다. 편자가 적의 일반 탄환을 한 발 받으면 탄환이 사라지고 이번 편자의 타격이 35% 강해집니다.','sickle','loop','#bcccef',183,6,.5);
@@ -39,7 +42,7 @@ const ThornAttackExpansion=(()=>{
     {a:'atk15',b:'atk09',lead:'atk15',name:'편자 물수제비',description:'편자가 세 번 튀어 오릅니다. 도약 중 일반 탄환을 한 발 받아내면 다음 착지의 반경이 두 배로 넓어지고 피해가 35% 증가합니다.'},
     {a:'atk16',b:'atk04',lead:'atk16',name:'진주 주사위',description:'주사위가 멈추면 진주 한 알이 눈 사이를 차례로 구릅니다. 첫 눈과 진주가 지나간 선에 닿은 적은 각각 한 번만 맞습니다. 눈이 하나면 그 자리만 때립니다.'},
     {a:'atk01',b:'atk11',lead:'atk01',name:'빗장 부채',description:'부채살이 빗장처럼 펼쳐져 일반 적을 옆으로 밀어냅니다. 벽이나 장애물에 가로막힌 거리만큼 충돌 피해를 줍니다.'},
-    {a:'atk06',b:'atk20',lead:'atk06',name:'심지 빨대',description:'흡입 중인 적이 다른 공격으로 잃은 체력을 모았다가 세 번째 흡입 피해에 더합니다. 추가 피해는 공격력의 60%까지이며 빨대가 끊기면 사라집니다.'}
+    {a:'atk06',b:'atk20',lead:'atk06',name:'심지 빨대',description:rules.atk06.description+' 흡입 세 번마다 그동안 다른 공격으로 잃은 체력을 모아 세 번째 타격에 한 번 더합니다. 추가 피해는 공격력의 60%까지이며, 연결이 끊기면 모은 피해도 사라집니다.'}
   ];
   const distance=(a,b)=>Math.hypot(b.x-a.x,b.y-a.y);
   const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
@@ -96,7 +99,6 @@ const ThornAttackExpansion=(()=>{
           s.dieFace=s.cast.dieFace;
         }
         break;
-      case 'atk06':s.power*=.56;break;
       case 'atk03':case 'atk10':case 'atk11':case 'atk18':case 'atk20':
         s.maxHits=1;
         if(s.weapon==='atk10'){s.crossPin=fused(s,'atk18');s.power*=.78}
@@ -313,22 +315,50 @@ const ThornAttackExpansion=(()=>{
     }
     s.finished=true;
   }
-  function siphon(g,s,dt,hit,api){
-    const e=s.latched,owner=s.cast.owner;
-    if(!api.targetable(g,s,owner,e)){s.finished=true;return}
-    s.latchAge+=dt;
-    const interrupted=s.cast.attack.clone?owner.until<=g.clock:g.player.dashTime>0||g.repair;
-    if(interrupted||distance(owner,e)>s.reach+e.r||!g.clearPath(owner,e,1)){s.finished=true;return}
-    api.mark(g,s,line(owner,e),false,dt*1.2,0,'siphon');
-    while(s.sips<3&&s.latchAge+1e-8>=(s.sips+1)*s.sipInterval){
-      const borrowed=fused(s,'atk20')&&s.sips===2?
-        Math.min(s.cast.power*.60*s.cast.partnerRatio,Math.max(0,s.startHp-e.hp-s.drained)):0;
-      if(borrowed>0)showHead(g,s,e,api,.16,'atk20');
-      // Spread the former contact damage across the three sips to keep full-channel damage intact.
-      const power=s.power*(1/3+(.23+.16*s.sips)*s.scale)+borrowed*s.scale;
-      s.drained+=hit(g,e,power,s.cast.attack,'pattern');s.sips++;
+  function siphonStage(age){
+    return Math.min(sipRates.length,1+Math.floor((age+1e-8)/stageSeconds));
+  }
+  // Integrate the time actually spent at each stage when a pulse straddles its boundary.
+  function siphonRatio(start,end,scale){
+    let ratio=0;
+    for(let i=0;i<sipRates.length;i++){
+      const until=i===sipRates.length-1?end:Math.min(end,(i+1)*stageSeconds);
+      const seconds=Math.max(0,until-Math.max(start,i*stageSeconds));
+      ratio+=seconds*(sipRates[0]+(sipRates[i]-sipRates[0])*scale)/100;
     }
-    if(s.sips>=3)s.finished=true;
+    return ratio;
+  }
+  function siphon(g,s,dt,hit,api){
+    const c=s.cast,e=s.latched,owner=c.owner,clone=c.attack.clone;
+    const interrupted=clone?owner.until<=g.clock:g.player.dashTime>0||g.repair;
+    if(interrupted||!g.enemies.includes(e)||!api.targetable(g,s,owner,e)||!g.clearPath(owner,e,1)){
+      s.finished=true;return;
+    }
+    s.latchAge+=dt;
+    s.siphonStage=siphonStage(s.latchAge);
+    while(s.nextSip<=s.latchAge+1e-8&&g.canBasicAttack(e)){
+      // Replacement of the old three-pulse casts keeps one book cast/first-hit per group.
+      // Only the connection's damage stage persists across that boundary.
+      if(s.sips>0&&s.sips%3===0&&!clone){
+        const heading=angleTo(owner,e);
+        c.attack.first=null;c.attack.bookHeading=heading;
+        c.attack.origin={x:owner.x,y:owner.y};
+        c.attack.sequence=++owner.volley;owner.shoot=g.attackInterval;
+        Books.cast(g,heading,[],c.reach);
+      }
+      const power=g.attackPower*(clone?Core.value(g,'perfume')/100:1);
+      const release=s.sips%3===2;
+      const borrowed=fused(s,'atk20')&&release?
+        Math.min(power*.60*c.partnerRatio,Math.max(0,s.startHp-e.hp-s.drained)):0;
+      if(borrowed>0)showHead(g,s,e,api,.16,'atk20');
+      const damage=power*c.mainScale*siphonRatio(s.lastSip,s.nextSip,s.scale);
+      s.drained+=hit(g,e,damage+borrowed*s.scale,c.attack,'pattern');
+      s.lastSip=s.nextSip;
+      if(release){s.startHp=e.hp;s.drained=0}
+      s.sips++;
+      s.nextSip+=clone?.22:.22*g.attackInterval/g.baseAttackInterval;
+    }
+    if(!g.canBasicAttack(e))s.finished=true;
   }
   function tickLatch(g,s,dt,hit,api){
     const e=s.latched;

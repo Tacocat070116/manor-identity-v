@@ -79,39 +79,67 @@ test('the straw never fires, produces marks or activates a spellbook without a r
   }
  }
 });
-test('straw has one direct connection, no contact hit and three increasing pulses with the original full damage',()=>{
- const game=siphonArena(),far=targetAt(game,95),near=targetAt(game,68);
- const start=near.hp,aim={x:0,y:0},hits=[];
- Grafts.fire(game,aim);
- assert.equal(start,near.hp);assert.equal(game.patternStrokes[0].latched,near);
- for(let i=0;i<3;i++){
-  const before=near.hp;advanceChannel(game,.22);
-  hits.push(before-near.hp);
-  assert.ok(game.patternMarks.every(mark=>!mark.head));
-  assert.equal(game.bolts.length,0);
-  if(i===0)Grafts.fire(game,aim);
+function nearly(actual,expected){
+ assert.ok(Math.abs(actual-expected)<1e-7,actual+' should equal '+expected);
+}
+test('a single straw continuously holds its nearest target and advances through five DPS stages on game time',()=>{
+ const g=siphonArena(),far=targetAt(g,95),near=targetAt(g,68),aim={x:0,y:0};
+ Grafts.fire(g,aim);
+ const channel=g.patternStrokes[0];
+ assert.equal(channel.latched,near);assert.equal(near.hp,100);
+ for(let stage=1;stage<=5;stage++){
+  assert.equal(channel.siphonStage,stage);
+  Grafts.fire(g,aim);
+  advanceChannel(g,1.49);
+  assert.equal(channel.siphonStage,stage);
+  advanceChannel(g,.01);
  }
- assert.equal(game.player.volley,1);assert.equal(game.patternStrokes.length,0);
- assert.ok(hits[0]>0&&hits[1]>hits[0]&&hits[2]>hits[1]);
- assert.ok(Math.abs(start-near.hp-game.attackPower*1.2152)<1e-8);
- assert.equal(far.hp,100);
+ assert.equal(channel.siphonStage,5);assert.equal(g.patternStrokes.length,1);
+ assert.equal(g.patternStrokes[0],channel);assert.equal(far.hp,100);assert.equal(g.bolts.length,0);
+ advanceChannel(g,3.5); // 11 seconds: 50 base-interval pulses with no remainder.
+ nearly(100-near.hp, g.attackPower*(1.5*(.4+.6+.9+1.2)+5*1.6));
 });
-test('breaking a siphon cancels remaining damage and a fresh target begins at the first pulse',()=>{
- for(const cause of ['range','cover','shield','dead','dash']){
+test('DPS integrates across tier boundaries, independent of attack speed, including the forged multiplier',()=>{
+ for(const intervalFactor of [1,.5])for(const rank of [0,2]){
+  const g=siphonArena(),enemy=targetAt(g,55);
+  g.smithRanks.atk06=rank;g.player.interval*=intervalFactor;
+  Grafts.fire(g,{x:0,y:0});advanceChannel(g,1.32);
+  const before=enemy.hp;advanceChannel(g,.22);
+  const attack=g.attackPower*(1+rank*.10);
+  nearly(before-enemy.hp,attack*(.18*.4+.04*.6));
+  advanceChannel(g,5.06); // 6.60s is divisible by .22s and .11s.
+  nearly(100-enemy.hp,attack*(1.5*(.4+.6+.9+1.2)+.6*1.6));
+  assert.equal(g.patternStrokes[0].sips,30/intervalFactor);
+ }
+});
+test('an interrupted five-stage siphon cannot carry damage, a fractional tick or stacks to the next target',()=>{
+ for(const cause of ['range','cover','shield','dead','removed','dash','signal']){
   const game=siphonArena(),e=targetAt(game,65);
-  Grafts.fire(game,{x:0,y:0});advanceChannel(game,.22);
-  const first=100-e.hp;
+  Grafts.fire(game,{x:0,y:0});advanceChannel(game,6.1);
+  assert.equal(game.patternStrokes[0].siphonStage,5);
   if(cause==='range')e.x=game.player.x+200;
   if(cause==='cover')game.beds=[{x:e.x-25,y:e.y-15,w:8,h:30,hp:Infinity}];
   if(cause==='shield')e.shield=true;
   if(cause==='dead')e.hp=0;
+  if(cause==='removed')game.enemies=[];
   if(cause==='dash')game.player.dashTime=.5;
+  if(cause==='signal')Grafts.aimAndFire(game,{x:0,y:0},true);
   const previous=e.hp;advanceChannel(game,.65);
   assert.equal(e.hp,previous);assert.equal(game.patternStrokes.length,0);
   e.hp=0;game.beds=[];game.player.dashTime=0;
-  const next=targetAt(game,55);Grafts.fire(game,{x:0,y:0});advanceChannel(game,.22);
-  assert.ok(Math.abs(100-next.hp-first)<1e-8);
+  const next=targetAt(game,55);Grafts.fire(game,{x:0,y:0});advanceChannel(game,.21);
+  assert.equal(next.hp,100);assert.equal(game.patternStrokes[0].siphonStage,1);
+  advanceChannel(game,.01);nearly(100-next.hp,game.attackPower*.4*.22);
  }
+});
+test('pausing exploration freezes the ongoing siphon; resuming advances the same connection',()=>{
+ const g=siphonArena(),e=targetAt(g,50);
+ Grafts.fire(g,{x:0,y:0});advanceChannel(g,1.45);
+ const channel=g.patternStrokes[0],hp=e.hp;
+ g.phase='pause';for(let i=0;i<300;i++)g.step(.02);
+ assert.equal(g.patternStrokes[0],channel);nearly(channel.latchAge,1.45);assert.equal(e.hp,hp);
+ g.phase='play';for(let i=0;i<5;i++)g.step(.02);
+ assert.equal(channel.siphonStage,2);
 });
 test('siphon range follows the actual caster and respects toolbox reach and facing',()=>{
  const melee=siphonArena('toolbox','bookEcho'),ahead=targetAt(melee,90),back=targetAt(melee,-24);
@@ -127,11 +155,25 @@ test('siphon range follows the actual caster and respects toolbox reach and faci
  advanceChannel(g,.22);assert.ok(enemy.hp<100);
  image.until=g.clock;const before=enemy.hp;advanceChannel(g,.45);assert.equal(enemy.hp,before);
 });
-test('the wick fusion borrows only other damage for the third pulse and keeps its cap',()=>{
+test('sustaining a straw keeps regular book procs once per three pulses and preserves perfume double scaling',()=>{
+ const book=siphonArena('bookEcho'),e=targetAt(book,50);
+ Grafts.fire(book,{x:0,y:0});advanceChannel(book,1.32);
+ assert.equal(book.player.volley,2);assert.equal(book.bookQueue.length,2);
+ assert.equal(book.patternStrokes.length,1);assert.ok(e.hp<100);
+
+ const g=siphonArena('bookEcho'),image={x:85,y:g.player.y,volley:0,until:10};
+ const victim=targetAt(g,50);victim.x=image.x+25;
+ Grafts.cloneFire(g,image);advanceChannel(g,6.6);
+ // Doubles deal 75% of player attack and copy half the growth above the first tier.
+ nearly(100-victim.hp,g.attackPower*.75*(6.6*.4+.5*(1.5*(0+.2+.5+.8)+.6*1.2)));
+ assert.equal(g.bookQueue.length,0);
+});
+test('the wick fusion settles each three-pulse window once and never carries used bonus to the next window',()=>{
  const trials=[0,.4,20].map(external=>{
   const g=siphonArena('atk20'),e=targetAt(g,70);
   Grafts.fire(g,{x:0,y:0});advanceChannel(g,.44);e.hp-=external;
-  const before=e.hp;advanceChannel(g,.22);return before-e.hp;
+  const before=e.hp;advanceChannel(g,.22);const third=before-e.hp;
+  const settled=e.hp;advanceChannel(g,.66);nearly(settled-e.hp,.66*.4*g.attackPower);return third;
  });
  assert.ok(Math.abs(trials[1]-trials[0]-.4)<1e-8);
  assert.ok(Math.abs(trials[2]-trials[0]-1.2)<1e-8);

@@ -48,7 +48,7 @@ const ThornFieldRelics=(()=>{
   }
   function activeSiphon(g,owner){
     return g.patternStrokes.find(s=>s.weapon==='atk06'&&s.cast.owner===owner&&!s.finished&&
-      g.canBasicAttack(s.latched)&&Ranges.inRange(owner,s.latched,s.reach)&&g.hasTargetSight(owner,s.latched)&&g.clearPath(owner,s.latched,1));
+      g.enemies.includes(s.latched)&&g.canBasicAttack(s.latched)&&Ranges.inRange(owner,s.latched,s.reach)&&g.hasTargetSight(owner,s.latched)&&g.clearPath(owner,s.latched,1));
   }
   // A centerline shot can pass a stationary enemy on both sides. Sample the existing
   // lanes once per weapon to turn the cast without changing its travel or hit width.
@@ -216,7 +216,8 @@ const ThornFieldRelics=(()=>{
         kind:'swing',fx:'prism',tint:p.color,life:.19,duration:.19});
     if(lead==='atk06'){
       s.latched=target;s.startHp=target.hp;s.latchAge=0;s.sips=0;s.drained=0;
-      s.sipInterval=clone?.22:.22*g.attackInterval/g.baseAttackInterval;
+      s.siphonStage=1;s.lastSip=0;
+      s.nextSip=clone?.22:.22*g.attackInterval/g.baseAttackInterval;
       return true;
     }
     if(lead===faucet&&!clone&&!melee){

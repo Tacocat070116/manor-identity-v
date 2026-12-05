@@ -114,7 +114,7 @@ const ThornGame=(()=>{
     resetArena(){this.bossClearPending=false;this.courtImpacts=[];Repair.finish(this);this.bookQueue=[];this.bookMarkTarget=null;this.heroEffects=[];this.waterStream=null;this.fieldMemory=new WeakMap();this.attackTarget=null;this.velocity={x:0,y:0};this.patternStrokes=[];this.patternMarks=[];this.enemies=[];this.defeatMarks=[];this.bolts=[];this.swings=[];this.followSwings=[];this.traces=[];this.hostile=[];this.particles=[];this.hazards=[];this.beds=[];this.nav=null;this.navKey='';this.wave=0;this.nextWave=0;this.waveDelay=0;this.stairArmed=false;this.nextAttackCue=0}
     get room(){return this.rooms[this.roomId]}
     get theme(){return FLOORS[this.floor]}
-    get shardCost(){return 9+this.crafted*3}
+    get shardCost(){return 7+this.crafted*3}
     get xpGoal(){return 14+(this.level+this.overflowLevel-1)*10}
     get attackPower(){
       const foodBonus=.05*(this.foods.food04||0)+(this.pendants.pendant08?.02*Market.count(this,'food'):0)

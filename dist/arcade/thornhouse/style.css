@@ -49,17 +49,16 @@ dialog{color:var(--text);background:#24222b;border:1px solid #6b5666;border-radi
 .relic-class,.reward-btn small.relic-class{display:block;margin:0 0 3px;font-size:12px;font-weight:600;line-height:1.35;color:#d8bd93}
 #utility-hint{position:absolute;bottom:4px;left:4px;max-width:68%;padding:2px 5px;background:#211c27e8;color:#e5d6a7;border-radius:3px;font-size:11px;pointer-events:none}
 
-@font-face{font-family:"Manor HUD";src:url(../../assets/arcade/pixel.woff) format("woff");font-display:swap}
-.battle-hud{position:absolute;top:8px;right:8px;display:grid;justify-items:end;gap:4px;pointer-events:none}
-.run-wallet{display:flex;align-items:center;gap:12px;padding:2px 5px;background:#1b1923b8;clip-path:polygon(2px 0,100% 0,100% calc(100% - 2px),calc(100% - 2px) calc(100% - 2px),calc(100% - 2px) 100%,0 100%,0 2px,2px 2px);color:#ffdf91;font:normal 18px/1 "Manor HUD",var(--mono);white-space:nowrap;text-shadow:-1px 0 #211a27,1px 0 #211a27,0 -1px #211a27,0 2px #211a27}
-.run-wallet>span{display:inline-flex;gap:3px;align-items:center}
-.run-wallet img{width:20px;height:20px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 1px #211a27)}
-.run-wallet b{font-weight:normal;font-variant-numeric:tabular-nums}
-.wallet-shards{color:#fff2cc}
-.run-wallet small{font-size:12px}
+@font-face{font-family:"Thorn HUD Gothic";src:url(art/hud-digits.woff) format("woff");font-style:normal;font-weight:700;font-display:swap;unicode-range:U+0030-0039}
+.battle-hud{position:absolute;top:6px;right:6px;display:grid;justify-items:end;gap:3px;pointer-events:none}
+.run-wallet{display:flex;align-items:center;gap:7px;width:max-content;padding:2px 4px;background:#191822dc;color:#ffe3a2;font:700 14px/1 "Thorn HUD Gothic",var(--sans);white-space:nowrap}
+.run-wallet>span{display:inline-flex;gap:2px;align-items:center}
+.run-wallet img{width:14px;height:14px;object-fit:contain;image-rendering:pixelated}
+.run-wallet b{font-weight:inherit;font-variant-numeric:tabular-nums}
+.wallet-shards{color:#fff3d8}
 #passage-status{color:#f4e6d7;background:#221e26d9;padding:1px 4px;font-size:11px;line-height:1.35}
 @media(max-width:570px),(max-height:520px) and (orientation:landscape){
- .battle-hud{top:5px;right:5px;gap:3px}.run-wallet{gap:8px;font-size:16px}.run-wallet img{width:16px;height:16px}
+ .battle-hud{top:4px;right:4px;gap:2px}.run-wallet{gap:5px;padding:1px 3px;font-size:13px}.run-wallet img{width:13px;height:13px}
 }
 
 .smith-wallet{display:flex;align-items:center;gap:5px;margin:0 0 13px;padding:8px 0;border-bottom:1px solid #554653;color:#f2d69e}

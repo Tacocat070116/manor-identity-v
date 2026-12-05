@@ -89,7 +89,12 @@ const ThornGrafts=(()=>{
     return {target};
   }
   function aimAndFire(g,aim,paused){
-    if(paused){Field.stopWater(g);g.attackTarget=null;return}
+    if(paused){
+      Field.stopWater(g);
+      const channel=g.inventory.atk06&&Field.activeSiphon(g,g.player);
+      if(channel)channel.finished=true;
+      g.attackTarget=null;return;
+    }
     const p=g.player;
     if(g.waterStream){
       const current=Field.plan(g,aim,'field01');
@@ -101,7 +106,13 @@ const ThornGrafts=(()=>{
       return;
     }
     const siphon=g.inventory.atk06&&Field.activeSiphon(g,p);
-    if(siphon){g.attackTarget=siphon.latched;return}
+    if(siphon){
+      if(siphon.cast.melee&&(aim.x||aim.y))siphon.cast.angle=Math.atan2(aim.y,aim.x);
+      if(!siphon.cast.melee||Paths.inSwing(p,siphon.cast.angle,siphon.latched,siphon.reach)){
+        g.attackTarget=siphon.latched;return;
+      }
+      siphon.finished=true;
+    }
     const plan=targetPlan(g,aim);
     g.attackTarget=plan.target||null;
     if(p.shoot<=0||(g.inventory.field01&&!g.inventory.toolbox))fire(g,aim,plan);
@@ -325,7 +336,7 @@ const ThornGrafts=(()=>{
   }
   function describe(relics,bag,key,rank=0){
     if(key==='compass')return compassDescription(bag,rank);
-    if(key==='atk06'&&bag.toolbox)return '공구함 정면 70도 안에서 가장 가까운 적 한 기를 직접 흡입합니다. 한 번에 세 차례 피해를 주며, 흡입을 유지할수록 피해가 증가합니다. 적이 근접 범위를 벗어나거나 엄폐물에 가리면 끊깁니다.';
+    if(key==='atk06'&&bag.toolbox)return relics[key].description.replace('사거리 안의','공구함 정면 70도 근접 범위 안의');
     if(Field.rules[key]&&bag.toolbox)return '정면 70도 공구함 타격에 유물 효과가 적용됩니다. '+relics[key].description;
     const forms=Field.keys(bag);
     if(key==='seed'&&forms.length)return bag.toolbox?'정면 70도로 공구함을 휘두르며 장착한 공격 유물의 효과를 적용합니다.':'획득한 공격 유물의 방식으로 공격합니다.';
