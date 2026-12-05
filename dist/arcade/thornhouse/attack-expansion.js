@@ -1,10 +1,10 @@
 'use strict';
 const ThornAttackExpansion=(()=>{
-  const {formatMeters}=typeof module==='undefined'?ThornDungeon:require('./dungeon.js');
+  const {formatMeters,TILE_WIDTH}=typeof module==='undefined'?ThornDungeon:require('./dungeon.js');
   const Ranges=typeof module==='undefined'?ThornRanges:require('./attack-ranges.js');
   const Books=typeof module==='undefined'?ThornBooks:require('./spellbooks.js');
   const Core=typeof module==='undefined'?ThornCoreTempering:require('./core-tempering.js');
-  const sipRates=[40,60,90,120,160],stageSeconds=1.5;
+  const sipRates=[40,60,90,120,160],stageSeconds=1.5,sipInterval=.5;
   const pinReleaseDistance=10;
   const tau=2*Math.PI;
   const rules={};
@@ -18,9 +18,9 @@ const ThornAttackExpansion=(()=>{
   weapon('atk03','밀랍 봉인반지','첫 적의 발밑에 밀랍 자국을 찍습니다. 2초 안에 같은 적이 같은 자리에 있을 때 다시 찍으면 봉인이 완성되어 피해가 45% 증가합니다.','fork','star','#dfbee5',164,5,.34);
   weapon('atk04','진주 주판','진주 세 알이 차례로 딸깍거리며 조준한 쪽의 서로 다른 적을 겨눕니다. 첫 알은 원래 피해를, 두 번째와 세 번째 알은 각각 45%의 피해를 줍니다.','lance','shard','#d7d8f6',165,4,.45);
   weapon('atk05','추시계 진자','조준한 곳에 진자를 걸어 좌우로 한 번 흔듭니다. 양 끝보다 진자 한가운데에서 맞히면 더 강합니다. 다음 타격은 반대쪽에서 시작합니다.','sickle','gear','#e6d3a9',155,7,.55);
-  weapon('atk06','유리 빨대','사거리 안의 가장 가까운 적 한 기에게 빨대를 꽂아 기본 0.22초마다 피해를 줍니다. 같은 적에게 연결을 유지하면 '+stageSeconds+'초마다 한 단계씩 올라, 초당 공격력의 '+sipRates.join('% → ')+'% 피해를 줍니다. 최대 5단계이며 공격이 중단되거나 적이 엄폐하거나 사거리를 벗어나면 1단계부터 다시 시작합니다.','fork','loop','#96ddf0',156,4,.33);
+  weapon('atk06','유리 빨대','사거리 안의 가장 가까운 적 한 기에게 빨대를 꽂아 '+sipInterval+'초마다 피해를 줍니다. 같은 적에게 연결을 유지하면 '+stageSeconds+'초마다 한 단계씩 올라, 초당 공격력의 '+sipRates.join('% → ')+'% 피해를 줍니다. 최대 5단계이며 공격이 중단되거나 적이 엄폐하거나 사거리를 벗어나면 1단계부터 다시 시작합니다.','fork','loop','#96ddf0',156,4,.33);
   weapon('atk07','장의사의 줄자','줄을 적 너머로 풀었다가 거둡니다. 줄을 거두는 순간만 피해를 주며, 멀리서 맞힐수록 강합니다.','ribbon','loop','#e0d6ae',204,5,.52);
-  weapon('atk08','벌집 밀랍틀','겨눈 적 주위에 육각형 밀랍틀을 1초간 세웁니다. 틀의 안쪽은 비어 있고, 테두리에 닿은 적은 한 번 베입니다.','rake','gear','#e9d598',162,3,1);
+  weapon('atk08','벌집 밀랍틀','겨눈 적을 중심으로 육각형 밀랍틀을 세웁니다. 틀은 1초 동안 시전자 쪽으로 초당 0.4m씩 이동합니다. 틀의 안쪽은 비어 있고, 테두리에 닿은 적은 한 번 베입니다.','rake','gear','#e9d598',162,3,1);
   weapon('atk09','은빛 편자','회전하는 편자가 날아갑니다. 편자가 적의 일반 탄환을 한 발 받으면 탄환이 사라지고 이번 편자의 타격이 35% 강해집니다.','sickle','loop','#bcccef',183,6,.5);
   weapon('atk10','봉제용 시침핀','첫 적의 그림자에 핀을 박습니다. 1.2초 안에 적이 그 자리를 ' + formatMeters(pinReleaseDistance) + ' 이상 벗어나면 핀이 뽑히며 한 번 더 찌릅니다.','fork','blade','#ead8f5',176,4,.40);
   weapon('atk11','철제 문빗장','무거운 빗장이 첫 적을 밀어붙입니다. 일반 적이 벽이나 장애물에 걸려 밀리지 않은 거리만큼 충돌 피해가 커집니다.','lance','gear','#b8d5df',129,7,.38);
@@ -38,7 +38,7 @@ const ThornAttackExpansion=(()=>{
     {a:'atk02',b:'atk07',lead:'atk02',name:'눈금 다림추',description:'적에게 뻗은 줄자의 끝에 심추가 떨어집니다. 줄을 걸고 물러설수록 낙하 지점의 피해가 커집니다. 심추가 떨어질 때까지의 거리를 사용합니다.'},
     {a:'atk10',b:'atk18',lead:'atk10',name:'옆솔기 쐐기',description:'시침핀이 그림자에 쐐기처럼 박힙니다. 1.2초 안에 적이 핀이 박힌 방향의 옆으로 ' + formatMeters(pinReleaseDistance) + ' 이상 벗어나면 쐐기가 벌어지며 강하게 찌릅니다.'},
     {a:'atk05',b:'atk12',lead:'atk12',name:'추시계 등대',description:'진자가 차광판을 움직여 좁은 빛줄기를 좌우로 훑습니다. 가운데를 지날 때 빛이 강해지고, 앞의 적이 뒤의 적을 가립니다. 다음 빛은 반대쪽에서 출발합니다.'},
-    {a:'atk08',b:'atk03',lead:'atk08',name:'벌집 봉인',description:'육각 틀의 테두리에 닿은 적에게 밀랍이 묻습니다. 틀이 남아 있는 동안 그 적이 안쪽 중심까지 들어오면 봉인이 닫혀 공격력의 55%만큼 한 번 더 피해를 줍니다.'},
+    {a:'atk08',b:'atk03',lead:'atk08',name:'벌집 봉인',description:'육각 틀은 1초 동안 시전자 쪽으로 초당 0.4m씩 이동합니다. 테두리에 닿은 적에게 밀랍이 묻습니다. 틀이 남아 있는 동안 그 적이 안쪽 중심까지 들어오면 봉인이 닫혀 공격력의 55%만큼 한 번 더 피해를 줍니다.'},
     {a:'atk15',b:'atk09',lead:'atk15',name:'편자 물수제비',description:'편자가 세 번 튀어 오릅니다. 도약 중 일반 탄환을 한 발 받아내면 다음 착지의 반경이 두 배로 넓어지고 피해가 35% 증가합니다.'},
     {a:'atk16',b:'atk04',lead:'atk16',name:'진주 주사위',description:'주사위가 멈추면 진주 한 알이 눈 사이를 차례로 구릅니다. 첫 눈과 진주가 지나간 선에 닿은 적은 각각 한 번만 맞습니다. 눈이 하나면 그 자리만 때립니다.'},
     {a:'atk01',b:'atk11',lead:'atk01',name:'빗장 부채',description:'부채살이 빗장처럼 펼쳐져 일반 적을 옆으로 밀어냅니다. 벽이나 장애물에 가로막힌 거리만큼 충돌 피해를 줍니다.'},
@@ -64,11 +64,12 @@ const ThornAttackExpansion=(()=>{
   }
   function landing(g,s,targetable,overshoot=0){
     const target=candidates(g,s,targetable,.35)[0],length=Math.min(s.reach,target?distance(s,target)+overshoot:Infinity);
-    const step=3,n=Math.ceil(length/step);
+    const direction=s.weapon==='atk08'&&target?angleTo(s,target):s.angle;
+    const heading=unit(direction),n=Math.ceil(length/3);
     let pos={x:s.x,y:s.y};
     // Land on the near side of cover, including the four room borders.
     for(let i=1;i<=n;i++){
-      const q=project(s,length*i/n);
+      const d=length*i/n,q=at(s,heading.x*d,heading.y*d);
       if(q.x<16||q.x>464||q.y<23||q.y>282||!g.clearPath(pos,q,1))break;
       pos=q;
     }
@@ -270,6 +271,13 @@ const ThornAttackExpansion=(()=>{
       return;
     }
     if(s.weapon==='atk08'){
+      const owner=s.cast.owner,gap=distance(p,owner);
+      const elapsed=Math.min(dt,Math.max(0,s.duration-(s.age-dt)));
+      if(gap>0){
+        const fraction=Math.min(1,.4*TILE_WIDTH*elapsed/gap);
+        const next=at(p,(owner.x-p.x)*fraction,(owner.y-p.y)*fraction);
+        if(g.hasTargetSight(p,next,true)&&g.clearPath(p,next,1))Object.assign(p,next);
+      }
       const r=melee?10:19;
       for(let i=0;i<6;i++){
         const a=i*tau/6,b=(i+1)*tau/6,q=at(p,r*Math.cos(a),r*Math.sin(a)),z=at(p,r*Math.cos(b),r*Math.sin(b));
@@ -363,7 +371,7 @@ const ThornAttackExpansion=(()=>{
       s.lastSip=s.nextSip;
       if(release){s.startHp=e.hp;s.drained=0}
       s.sips++;
-      s.nextSip+=clone?.22:.22*g.attackInterval/g.baseAttackInterval;
+      s.nextSip+=sipInterval;
     }
     if(!g.canBasicAttack(e))s.finished=true;
   }
@@ -484,6 +492,6 @@ const ThornAttackExpansion=(()=>{
       default:return false;
     }
   }
-  return {rules,recipes,init,frame,modifier,onHit,tick};
+  return {sipInterval,rules,recipes,init,frame,modifier,onHit,tick};
 })();
 if(typeof module!=='undefined')module.exports=ThornAttackExpansion;

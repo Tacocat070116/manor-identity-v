@@ -43,9 +43,9 @@ test('water generates contact foam for each actual recipient of a pulse, none at
   const g=arena('field01'),front=dummy(g,122),back=dummy(g,151),hidden=dummy(g,200);
   block(g,175);combat.fire(g,east);
   for(let i=0;i<15;i++){combat.aimAndFire(g,east,false);step(g,1/60)}
-  near(front.hp,98);near(back.hp,98.3);near(hidden.hp,100);
+  near(front.hp,98.5);near(back.hp,98.725);near(hidden.hp,100);
   combat.aimAndFire(g,east,false);step(g,1/60);
-  assert.equal(marks(g,'waterHit').length,2);near(front.hp,96);near(back.hp,96.6);
+  assert.equal(marks(g,'waterHit').length,2);near(front.hp,97);near(back.hp,97.45);
   step(g,.2);assert.equal(marks(g,'waterHit').length,0);
   combat.fire(g,{x:0,y:1});step(g,1/60);
   assert.ok(marks(g,'flow').length);assert.equal(marks(g,'waterHit').length,0);

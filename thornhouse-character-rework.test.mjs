@@ -244,7 +244,7 @@ test('a defended hit keeps fired perfume projectiles alive but interrupts its co
   const siphon = arena('perfumer', 'perfume', 'atk06');
   const victim = target(siphon, 300);
   assert.ok(siphon.dash());
-  advance(siphon, .92 + .22);
+  advance(siphon, .92 + .5);
   assert.ok(victim.hp < 1000, 'the double must begin a real siphon');
   assert.ok(siphon.patternStrokes.some(stroke => stroke.cast.attack.clone));
   damagePlayer(siphon, 'contact', victim);

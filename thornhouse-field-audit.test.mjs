@@ -65,13 +65,12 @@ test('a toolbox honeycomb leaves its center hollow and lasts a full second', () 
   const center = enemy(game, 125, 145, 1);
   const rim = enemy(game, 125, 154, 1);
   fire(game);
-  advance(game, 54);
+  advance(game, 1);
   assert.equal(center.hp, 100);
   assert.equal(rim.hp, 98);
-  center.y = 154;
-  advance(game, 3);
+  advance(game, 53);
   assert.equal(center.hp, 98);
-  const late = enemy(game, 125, 154, 1);
+  const late = enemy(game, game.patternStrokes[0].center.x, 154, 1);
   advance(game, 13);
   assert.equal(late.hp, 98);
   const after = enemy(game, 125, 154, 1);
@@ -121,5 +120,56 @@ test('the firefly waits for a boss projectile or floor telegraph before counteri
     boss.cast.time = .45;
     advance(game, 1);
     assert.ok(Math.abs(100 - boss.hp - 3.36) < 1e-8);
+  }
+});
+
+test('fork execution records real post-defense damage by boss class and grants 30% haste only on execution',()=>{
+  for(const type of ['mob','bud','mini','mid','boss']){
+    for(const rank of [0,3]){
+      const game=encounter('field41'),e=enemy(game,140);
+      e.type=type;game.smithRanks.field41=rank;
+      e.shield=true;
+      assert.equal(game.damage(e,10,false,1,'fork'),0);
+      assert.equal(e.forkDamage,undefined);
+      e.shield=false;
+      const landed=game.damage(e,10,false,1,'fork');
+      const expected=landed*(['mob','bud'].includes(type)?.70:.40)*(1+.1*rank);
+      assert.ok(Math.abs(e.forkDamage-expected)<1e-8);
+      e.hp=expected+1.1;
+      game.damage(e,1); // fork vulnerability makes this exactly equal to the stored damage.
+      assert.ok(e.hp>0);assert.equal(game.forkHaste,0);
+      game.damage(e,.01);
+      assert.equal(e.hp,0);assert.equal(game.forkHaste,.30);assert.equal(game.forkHasteUntil,game.clock+2);
+    }
+  }
+});
+
+test('water harpoon pierces at 75% base and records each recipient separately',()=>{
+  const g=encounter('field41','field01'),front=enemy(g,130),back=enemy(g,160);
+  back.type='mini';
+  fire(g);advance(g,1);
+  assert.ok(Math.abs(100-front.hp-1.5)<1e-8);
+  assert.ok(Math.abs(100-back.hp-1.275)<1e-8);
+  assert.ok(Math.abs(front.forkDamage-1.5*.7)<1e-8);
+  assert.ok(Math.abs(back.forkDamage-1.275*.4)<1e-8);
+});
+
+test('honeycomb starts at an off-axis target and drifts 0.4m/s toward the caster for one second',()=>{
+  for(const fps of [30,120])for(const partner of [[],['atk03']]){
+    const g=encounter('atk08',...partner),target=enemy(g,170,153);
+    fire(g);const frame=g.patternStrokes[0],start={...frame.center};
+    assert.ok(Math.hypot(start.x-target.x,start.y-target.y)<1e-8);
+    target.x+=40;
+    function update(frames){
+      for(let i=0;i<frames;i++){g.clock+=1/fps;combat.update(g,1/fps,overlaps)}
+    }
+    update(fps/2);
+    assert.ok(Math.abs(Math.hypot(start.x-frame.center.x,start.y-frame.center.y)-6.8)<1e-7);
+    const half={...frame.center};
+    g.player.x=half.x;g.player.y=half.y+50;
+    update(fps/2+1);
+    assert.ok(Math.abs(frame.center.x-half.x)<1e-7);
+    assert.ok(Math.abs(frame.center.y-half.y-6.8)<1e-7);
+    assert.equal(g.patternStrokes.includes(frame),false);
   }
 });

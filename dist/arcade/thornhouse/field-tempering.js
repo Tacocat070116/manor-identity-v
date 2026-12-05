@@ -5,7 +5,7 @@ const ThornFieldTempering=(()=>{
   const percent=(label,base=100,step=10)=>({label,unit:'%',base,step});
   const hitDamage=percent('유물 피해 배율');
   const specs=Object.fromEntries(Object.keys({...original,...expansion.rules}).map(id=>[id,hitDamage]));
-  specs.field41=percent('포크에 기록하는 피해 비율');
+  specs.field41=percent('처형 기록량 배율 (일반 70% · 보스 40% 기준)');
 
   // A fused component improves the part of the single attack supplied by that relic.
   const fused={

@@ -496,8 +496,8 @@
      card.guide=ThornRewardGuide.forAttack(id,bag,fusion,card.description);
      card.guide.range=ThornRewardGuide.rangeText(game,bag,ranks);
      if(bag.toolbox&&(id==='field01'||fusion?.lead==='field01')){
-       card.description='정면 70도 범위의 적을 한 번씩 타격합니다. 첫 적은 온전한 피해를 받고, 뒤쪽 적은 순서에 따라 피해가 15%씩 줄어 최대 75% 감소합니다.';
-       if(fusion)card.description+=' 맞은 적마다 포크가 꽂히고, 관통으로 줄어든 피해가 기록됩니다.';
+       card.description='정면 70도 범위의 적을 한 번씩 타격합니다. 첫 적은 공격력의 75% 피해를 받고, 뒤쪽 적은 순서에 따라 피해가 15%씩 줄어 최대 75% 감소합니다.';
+       if(fusion)card.description+=' 맞은 적마다 실제 피해의 70%(보스 40%)를 포크에 기록하며 처형하면 2초간 공격 속도가 30% 증가합니다.';
      }
      if(id==='compass'&&fusion)card.description=relicDescription(id,bag);
    }else{

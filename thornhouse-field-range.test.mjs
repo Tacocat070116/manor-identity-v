@@ -133,7 +133,7 @@ test('toolbox straw channel consumes the actual extended swing range',()=>{
   target.x-=18;combat.aimAndFire(g,idle,false);
   assert.equal(g.attackTarget,target);
   target.x=g.player.x+reach+target.r;
-  step(g,20);
+  step(g,30);
   assert.ok(target.hp<100);
   assert.equal(field.activeSiphon(g,g.player).latched,target);
   target.x+=.01;step(g,1);

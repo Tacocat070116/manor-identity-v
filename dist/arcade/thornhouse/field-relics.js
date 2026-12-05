@@ -22,7 +22,7 @@ const ThornFieldRelics=(()=>{
   const angle=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x);
   const keys=bag=>Object.keys(bag).filter(id=>rules[id]).sort();
   const recipes=[
-    {a:faucet,b:fork,lead:faucet,name:'수압 작살',description:'물줄기가 피해를 줄 때마다 맞은 적에게 포크를 꽂습니다. 뒤쪽 적의 포크에는 관통으로 줄어든 피해가 기록됩니다.'},
+    {a:faucet,b:fork,lead:faucet,name:'수압 작살',description:'물줄기가 피해를 줄 때마다 맞은 적에게 포크를 꽂습니다. 첫 적에게 공격력의 75% 피해를 주고 뒤쪽 적은 관통 순서에 따라 피해가 줄어듭니다. 적마다 실제 입힌 피해의 70%(보스 40%)를 기록하며 처형하면 2초간 공격 속도가 30% 증가합니다.'},
     {a:'field26',b:'field17',lead:'field26',name:'가시 방울',description:'도꼬마리가 적에게 3초간 붙습니다. 붙은 적이 피해를 받으면 그 적을 중심으로 방울 파동이 퍼져 주변 적을 공격합니다. 여러 적에게 붙어도 방울은 1.5초에 한 번만 울립니다.'},
     {a:'field39',b:'field10',lead:'field39',name:'줄톱 덫',description:'겨눈 쪽으로 0.18초 동안 톱줄을 풀어 고정합니다. 처음 팽팽해진 줄을 건드린 적에게 톱날이 걸려 0.2초마다 최대 세 번 갈아냅니다. 적이 줄을 벗어나면 톱날이 풀립니다.'},
     ...expansion.recipes
@@ -226,7 +226,7 @@ const ThornFieldRelics=(()=>{
     if(lead==='atk06'){
       s.latched=target;s.startHp=target.hp;s.latchAge=0;s.sips=0;s.drained=0;
       s.siphonStage=1;s.lastSip=0;
-      s.nextSip=clone?.22:.22*g.attackInterval/g.baseAttackInterval;
+      s.nextSip=expansion.sipInterval;
       return true;
     }
     if(lead===faucet&&!clone&&!melee){
@@ -356,7 +356,7 @@ const ThornFieldRelics=(()=>{
   function impact(g,s,e,hit,point=e){
     if(!reachable(g,s,e))return;
     const c=s.cast,index=s.hit.size;
-    const falloff=c.faucet&&s.shape==='beam'?1-Math.min(5,index)*.15:1;
+    const falloff=c.faucet&&s.shape==='beam'?.75*(1-Math.min(5,index)*.15):1;
     const pin=s.pin&&!c.pinned.has(e.id);if(pin)c.pinned.add(e.id);
     let modifier=1;
     if(s.weapon==='field16'&&s.precise&&!g.enemies.some(other=>other!==e&&other.hp>0&&dist(e,other)<52))modifier+=.55*c.scale;

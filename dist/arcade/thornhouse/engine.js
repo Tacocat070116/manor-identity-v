@@ -438,7 +438,11 @@ const ThornGame=(()=>{
       if(preserve&&e.hp===0)e.hp=Math.min(before,1);
       if(pinScale){
         const landed=Math.max(0,before-Math.max(phaseFloor,e.hp));
-        if(landed>0){e.forkDamage=(e.forkDamage||0)+landed*pinScale*Field.forkRecordScale(this,pinScale);e.forkScale=Math.max(e.forkScale||0,pinScale)}
+        if(landed>0){
+          const recordRate=Market.champion(e) ? .40 : .70;
+          e.forkDamage=(e.forkDamage||0)+landed*recordRate*pinScale*Field.forkRecordScale(this,pinScale);
+          e.forkScale=Math.max(e.forkScale||0,pinScale);
+        }
       }
       const executed=!preserve&&source!=='honorDuel'&&source!=='joyShare'&&e.hp>0&&e.hp<(e.forkDamage||0)-1e-8;
       if(executed)e.hp=0;
@@ -471,7 +475,7 @@ const ThornGame=(()=>{
       if(e.hp<=0){
         if(executed){
           const prev=this.attackInterval;
-          this.forkHaste=this.clock<this.forkHasteUntil?Math.max(this.forkHaste,.50*e.forkScale):.50*e.forkScale;
+          this.forkHaste=this.clock<this.forkHasteUntil?Math.max(this.forkHaste,.30*e.forkScale):.30*e.forkScale;
           this.forkHasteUntil=this.clock+2;
           p.shoot=Math.max(0,p.shoot)*this.attackInterval/prev;
           this.burst(e.x,e.y,'#cae9ff',7);this.event('execute');
