@@ -277,7 +277,7 @@ const ThornRewardGuide=(()=>{
         mirror:melee?'휘두르기 100%. 벽·장애물을 치면 0.11초 뒤 '+percent(core('mirror'))+'로 한 번 되받아치기 (공격력 비례).':
           '직격 100%. 벽·장애물에서 최대 2회 반사, 첫 반사 뒤 '+percent(core('mirror'))+' (공격력 비례).',
         prism:primary+' 100%. '+(melee?'명중 지점 2m 안의 다른 적 최대 셋에게 수정 이빨 각각 ':'첫 명중 뒤 후방으로 최대 2m 파편 3개, 각각 ')+percent(core('prism'))+' (공격력 비례).',
-        ember:primary+' 100%, 처음 맞힌 적 한 기에 3초 화상. 0.5초마다 타격, 기본 3초 합계 '+percent(core('ember'))+
+        ember:primary+' 100%, 처음 맞힌 적 한 기에 '+ThornPassives.burnDuration(stats,3)+'초 화상. 0.5초마다 기본 '+percent(ThornPassives.burnDamage(stats,core('ember')/6))+
           ' (공격력 비례). 화상 유지 1.5초마다 +20%(최대 +60%); 재명중 시 갱신, 둘 이상 화상 시 피해 −25%.',
         coil:primary+' 100%, 가까운 다른 적 한 기에 전류 '+percent(core('coil'))+' (공격력 비례). '+
           (melee?'전류도 휘두르기 범위 내.':'전류 탐색 반경 '+radius(78)+'; 발사 지점 최대 사거리 안에서 연쇄.'),

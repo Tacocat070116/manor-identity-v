@@ -15,7 +15,7 @@ const ThornSupportTooltips=(()=>{
     guard:'피해 경감',heal:'체력 회복'
   };
   const specialRoles={
-    castPulse:'기술 발동·주변 타격',deathPulse:'다수 적·처치 폭발',counter:'피격 후·주변 반격',
+    burn:'화상 강화·지속전',castPulse:'기술 발동·주변 타격',deathPulse:'다수 적·처치 폭발',counter:'피격 후·주변 반격',
     castWard:'기술 발동·피해 방어',snare:'기술 발동·접근 억제',clearHeal:'전투 사이·체력 회복',
     killHeal:'다수 적·처치 회복',killRefund:'다수 적·기술 순환',clearRefund:'전투 사이·기술 순환',
     coin:'장기 탐사·코인 수급',revive:'치명 피해·부활'

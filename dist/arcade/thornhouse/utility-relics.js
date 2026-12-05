@@ -48,7 +48,8 @@ const ThornUtility=(()=>{
     ["utility44", "찻잔 받침", "utility44", "recharge", "still", 13.0, 1.0],
     ["utility45", "배달부의 우편함", "utility45", "attack", "ready", 8.0, 1.0],
     ["utility46", "석공의 마름자", "utility46", "finish", "duel", 14.0, 1.5],
-    ["utility47", "등대지기의 신호기", "utility47", "attack", "opening", 12.0, 1.5]
+    ["utility47", "등대지기의 신호기", "utility47", "attack", "opening", 12.0, 1.5],
+    ["utility48", "오래된 라이터", "utility48", "burn", "always", 30, 3]
   ],[
     ["utility28", "utility29", "이삿짐 상자", "move", "opening", 6.0],
     ["utility30", "utility31", "맞교환 주문서", "recharge", "low", 6.0],

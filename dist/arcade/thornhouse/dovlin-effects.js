@@ -318,7 +318,7 @@ const ThornDovlinEffects=(()=>{
         digitX+=5;
       }
       // Reuse the badge's bottom rule so the renewal clock never covers the digits or health bar.
-      const remaining=clamp((heat.until-g.clock)/ThornDovlin.burnDuration),width=burnWidth-4;
+      const remaining=clamp((heat.until-g.clock)/heat.duration),width=burnWidth-4;
       c.fillStyle='#4e3a32';c.fillRect(x+2,y+11,width,1);
       c.fillStyle=remaining<=1/3?drinks.fire.glass:drinks.fire.light;
       c.fillRect(x+2,y+11,Math.ceil(width*remaining),1);

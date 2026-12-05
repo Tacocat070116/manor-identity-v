@@ -445,3 +445,23 @@ test('damage at 100 attack matches the group shock pools, the first full burn an
   }
   assert.equal(Dovlin.burnTier(6.99),9);assert.equal(Dovlin.burnTier(7),10);
 });
+
+test('old lighter extends full-strength and secondary fire windows without double-scaling or boosting explosions',()=>{
+  for(const engraved of [false,true]){
+    const g=engraved?engravedArena():arena();
+    g.phase='reward';g.offers=['utility48'];assert.ok(g.choose('utility48'));
+    assert.equal(g.inventory.dovlin,1);
+    const e=dummy(g);g.rng=()=>.5;  // Secondary fire lands 0.4s after the main.
+    const bottle=launch(g,'fire');advance(g,bottle.lands+1);
+    const h=g.dovlin.heat.get(e);near(h.duration,4);near(h.fullUntil,bottle.lands+4);
+    near(h.until,bottle.lands+4+(engraved?.4:0));
+    advance(g,bottle.lands+4);near(200-e.hp,g.attackPower*1.3*(engraved?5.9:5.52));
+    if(engraved){
+      const hp=e.hp;advance(g,bottle.lands+4.4);
+      near(hp-e.hp,g.attackPower*1.3*.30*(.2*2+.2*2.2));
+    }
+    assert.equal(g.dovlin.heat.size,0);
+    g.rng=()=>.999;const hp=e.hp,blast=launch(g,'blast');advance(g,blast.burst+.4);
+    near(hp-e.hp,g.attackPower*.75*(engraved?1.3:1));
+  }
+});

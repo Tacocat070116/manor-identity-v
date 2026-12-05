@@ -1,6 +1,7 @@
 'use strict';
 const ThornDovlin=(()=>{
   const {TILE_WIDTH:m}=typeof module==='undefined'?ThornDungeon:require('./dungeon.js');
+  const Passives=typeof module==='undefined'?ThornPassives:require('./combat-passives.js');
   const Engravings=typeof module==='undefined'?ThornEngravings:require('./engravings.js');
   const Attack=typeof module==='undefined'?ThornAttacks:require('./attacks.js');
   const Ranges=typeof module==='undefined'?ThornRanges:require('./attack-ranges.js');
@@ -15,11 +16,17 @@ const ThornDovlin=(()=>{
   const summary='기본 공격으로 장애물 너머의 적에게 도블린을 던집니다. 자동 조준 3.5m · 최대 4m. 획득하면 기존 공격 유물을 교체하며, 이후 다른 공격 유물은 보상에 등장하지 않습니다.';
   const standard={speedBonus:0,extraPercent:0,shockMeters:5,shockBonus:8,burnIncrease:16,burnMax:260,blastMeters:1,coinMin:1,coinMax:2};
   function profile(g){return Engravings.active(g,'dovlin')??standard}
-  function details(r=standard){return [
+  function burnStats(g,r){
+    const percent=value=>Number(Passives.burnDamage(g,value).toFixed(3));
+    return {duration:Passives.burnDuration(g,burnDuration),start:percent(damagePercent.fire),step:percent(r.burnIncrease),max:percent(r.burnMax)};
+  }
+  function details(r=standard,g){
+    const burn=burnStats(g,r);
+    return [
     ['과음해도 사람답게','기본 공격 속도는 초당 1.8회로 고정되며, 병을 던지는 데 코인이 들지 않습니다.'+(r.speedBonus?` 병의 비행 속도가 ${r.speedBonus}% 증가합니다.`:'')],
     ['다음!','0.45초 동안 모든 행동을 멈추고 짜릿해 → 뜨거워 → 황홀해 순서로 병을 바꿉니다. 황홀해 다음에는 짜릿해로 돌아옵니다.'+(r.extraPercent?` 기본 병을 던진 뒤 ${r.extraDelay}초 후, 세 종류 중 하나를 같은 확률로 골라 한 병 더 던집니다. 추가 병은 해당 병 피해의 ${r.extraPercent}%를 줍니다.`:'')],
     [names.shock,`직격한 적에게 공격력의 ${damagePercent.direct}% 피해를 주고 3초간 감전시킵니다. 0.9초마다 직격 대상과 주변 ${r.shockMeters}m 안의 적이 공격력의 ${damagePercent.shock}% 피해를 나눠 받습니다. 주변에 다른 적이 한 기 늘 때마다 분배할 피해가 ${r.shockBonus}%p 증가합니다. 감전은 병마다 따로 걸리며, 직격 대상이 쓰러지면 해당 병의 감전도 끝납니다.`],
-    [names.fire,`직격 피해 없이 적을 ${burnDuration}초간 불태웁니다. 화상은 초당 공격력의 ${damagePercent.fire}%에서 시작해 ${burnStep}초마다 ${r.burnIncrease}%p씩 강해지고, 7초간 유지하면 최대 ${r.burnMax}%에 도달합니다. 같은 적을 다시 맞히면 현재 단계를 유지한 채 지속시간이 ${burnDuration}초로 갱신됩니다. 다른 병으로 바꿔도 남은 화상은 계속됩니다.`+(r.extraPercent?` 기본 화염병 적중 후 3초간은 온전한 피해를 주고, 추가 병만으로 불타는 동안에는 현재 단계 피해의 ${r.extraPercent}%를 줍니다.`:'')],
+    [names.fire,`직격 피해 없이 적을 ${burn.duration}초간 불태웁니다. 화상은 초당 공격력의 ${burn.start}%에서 시작해 ${burnStep}초마다 ${burn.step}%p씩 강해지고, 7초간 유지하면 최대 ${burn.max}%에 도달합니다. 같은 적을 다시 맞히면 현재 단계를 유지한 채 지속시간이 ${burn.duration}초로 갱신됩니다. 다른 병으로 바꿔도 남은 화상은 계속됩니다.`+(r.extraPercent?` 기본 화염병 적중 후 ${burn.duration}초간은 온전한 피해를 주고, 추가 병만으로 불타는 동안에는 현재 단계 피해의 ${r.extraPercent}%를 줍니다.`:'')],
     [names.blast,`거리에 따라 착지 0.35~0.65초 뒤 폭발해 반경 ${r.blastMeters}m 안의 적마다 공격력의 ${damagePercent.blast}% 피해를 주고 2초간 취기 표식을 남깁니다. 기본 병의 폭발로 실제 피해를 준 적마다 ${coinChance}% 확률로 ${r.coinMin}~${r.coinMax}코인을 떨어뜨립니다. 처치한 적도 포함됩니다. `+(r.extraPercent?'추가 병의 폭발은 피해와 취기만 줍니다. ':'')+coinLimitText]
   ]}
   const sections=details();
@@ -86,7 +93,8 @@ const ThornDovlin=(()=>{
           heat.pending+=burnDamage(heat,b.lands);
           heat.paid=b.lands;
         }
-        heat.until=b.lands+burnDuration;heat.attack=b.attack;heat.power=b.power;heat.rules=b.rules;
+        heat.duration=Passives.burnDuration(g,burnDuration);
+        heat.until=b.lands+heat.duration;heat.attack=b.attack;heat.power=b.power;heat.rules=b.rules;
         if(!b.extra){heat.fullUntil=heat.until;heat.fullPower=b.power}
       }
       return;
@@ -155,7 +163,7 @@ const ThornDovlin=(()=>{
           const to=Math.min(h.next,h.until);
           const damage=h.pending+burnDamage(h,to);
           h.pending=0;
-          Attack.hit(g,e,damage,h.attack,'dovlinFire');
+          Attack.hit(g,e,Passives.burnDamage(g,damage),h.attack,'dovlinFire');
           h.paid=to;h.next+=burnTick;
         }
       }
@@ -183,6 +191,6 @@ const ThornDovlin=(()=>{
     s.bottles=s.bottles.filter(b=>!b.landed||(b.mode==='blast'&&now+eps<b.burst));
     s.effects=s.effects.filter(f=>now-f.at<.24);
   }
-  return {summary,sections,profile,details,modes,names,rate,burnTier,burnDuration,damagePercent,coinChance,coinCaps,roomCoinCaps,blastRadius,swapTime,reset,swap,swapping,finishSwap,throwBottle,update};
+  return {summary,sections,profile,details,modes,names,rate,burnTier,burnDuration,burnStats,damagePercent,coinChance,coinCaps,roomCoinCaps,blastRadius,swapTime,reset,swap,swapping,finishSwap,throwBottle,update};
 })();
 if(typeof module!=='undefined')module.exports=ThornDovlin;

@@ -58,13 +58,13 @@ const ThornCharacterTooltips=(()=>{
   }
   function hood(preview){
     const rules=Mercenary.profile(preview),cooldown=number(Temper.value(preview,'hood'));
-    const totalBurn=rules.burnPercent*5/.5;
+    const burn=Mercenary.burnStats(preview,rules);
     return {role:'다수 적·장기 생존',summary:[
       '녹색 두건 최초 획득 시 최대 체력 +2칸·체력 2칸 회복. 적이 남은 방에서 체력 피해 없이 '+rules.recovery+'초마다 ¼칸 회복.',
       '지원 요청: '+Mercenary.lead+'초간 이동·일반 공격 정지 후 '+rules.bombardment+'초간 '+rules.count+'회 폭격. 첫 '+rules.precision+'회는 적 조준(연속 동일 표적 제외), 이후 '+(rules.count-rules.precision)+'회 무작위. 구역은 방 가로 전체·신호탄 위아래 '+metres(60)+'.',
-      '착탄 '+Mercenary.lead+'초 전 위치 고정. 반경 '+metres(Mercenary.radius)+'에 공격력 120% + 화상 5초(0.5초마다 '+rules.burnPercent+'%, 총 '+totalBurn+'%·재명중 시 지속시간 갱신).',
+      '착탄 '+Mercenary.lead+'초 전 위치 고정. 반경 '+metres(Mercenary.radius)+'에 공격력 120% + 화상 '+burn.duration+'초(0.5초마다 '+burn.percent+'%, 총 '+burn.total+'%·재명중 시 지속시간 갱신).',
       '오폭으로 자신도 ½칸 피해(최소 0.6초 간격·피격 무적 미부여). 종료 후 기본 쿨타임 '+cooldown+'초. 방을 떠나면 남은 공습 취소.'
-    ].join('\n'),sections:[['녹색 두건',Mercenary.summary],...copy(Mercenary.sections(cooldown,rules))]};
+    ].join('\n'),sections:[['녹색 두건',Mercenary.summary],...copy(Mercenary.sections(cooldown,rules,preview))]};
   }
   function sword(preview){
     const engraving=Engravings.active(preview,'honorSword');
@@ -91,14 +91,14 @@ const ThornCharacterTooltips=(()=>{
     ].join('\n'),sections:[['감정 방출',original],...copy(Mime.sections)]};
   }
   function dovlin(preview){
-    const rules=Dovlin.profile(preview);
+    const rules=Dovlin.profile(preview),burn=Dovlin.burnStats(preview,rules);
     const {damagePercent,coinChance,coinCaps:caps,roomCoinCaps:roomCaps}=Dovlin;
     return {role:rules.extraPercent?'광역 공격·추가 투척':'엄폐 너머 공격·지속전',summary:[
       '기존 공격 유물 교체·이후 공격 유물 보상 제외. 장애물 너머 투척, '+band(Ranges.profile('dovlin'))+'. 초당 '+Dovlin.rate+'회 고정(공속 미적용), 투척 무료. '+Dovlin.modes.map(mode=>Dovlin.names[mode]).join('→')+' 교체 시 '+Dovlin.swapTime+'초간 행동 정지.'+(rules.extraPercent?' 병 비행 속도 +10%. 기본 병 투척 '+rules.extraDelay+'초 후 무작위 병 1개 추가(해당 병 피해의 30%).':''),
       Dovlin.names.shock+'(분산 적): 직격 공격력 '+damagePercent.direct+'% + 3초 감전. 0.9초마다 총 '+damagePercent.shock+'% + '+rules.shockMeters+'m 내 다른 적 1기당 '+rules.shockBonus+'%p를 대상들과 균등 분배. 병별 중첩·중심 적 사망 시 종료.',
-      Dovlin.names.fire+'(지속 화력): 직격 0, '+Dovlin.burnDuration+'초 화상. 초당 공격력 '+damagePercent.fire+'%에서 0.7초마다 +'+rules.burnIncrease+'%p, 최대 '+rules.burnMax+'%. 재명중 시 단계 유지·시간 갱신(중첩 불가), 술을 바꿔도 유지.',
+      Dovlin.names.fire+'(지속 화력): 직격 0, '+burn.duration+'초 화상. 초당 공격력 '+burn.start+'%에서 0.7초마다 +'+burn.step+'%p, 최대 '+burn.max+'%. 재명중 시 단계 유지·시간 갱신(중첩 불가), 술을 바꿔도 유지.',
       Dovlin.names.blast+'(밀집·수급): 착지 0.35~0.65초 뒤 반경 '+rules.blastMeters+'m에 공격력 '+damagePercent.blast+'%. 기본 폭발로 피해를 준 적마다 '+coinChance+'%로 '+rules.coinMin+'~'+rules.coinMax+'코인. 적별 상한: 일반 '+caps.mob+'·봉오리 '+caps.bud+'·미니 '+caps.mini+'·중간 '+caps.mid+'·층/최종 보스 '+caps.boss+'개. 방 전체 한도: 일반·미니 '+roomCaps.normal+'·중간 '+roomCaps.mid+'·층/최종 보스 '+roomCaps.boss+'개. 취기 2초.'+(rules.extraPercent?' 추가 폭발은 피해와 취기만 부여.':'')
-    ].join('\n'),sections:[['수상한 도블린',Dovlin.summary],...copy(Dovlin.details(rules))]};
+    ].join('\n'),sections:[[rules.name??Survivors.exclusives.dovlin.name,Dovlin.summary],...copy(Dovlin.details(rules,preview))]};
   }
   function summarize(game,id,bag=game.inventory,ranks=game.smithRanks){
     const selected=Engravings.catalog[id],base=selected?.base||id;

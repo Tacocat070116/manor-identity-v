@@ -14,7 +14,7 @@ const state=g=>JSON.stringify([g.inventory,g.smithRanks,g.fieldSlots,g.engraving
 
 test('every selectable item has a situation, a complete summary and inventory details without changing the run',()=>{
   const g=new Run(73),before=state(g);
-  assert.equal(Object.keys(items).length,194);
+  assert.equal(Object.keys(items).length,195);
   for(const id of Object.keys(items)){
     const card=tips.reward(g,id);
     assert.ok(card.name&&card.role&&card.summary,id);
@@ -145,4 +145,18 @@ test('fixed weapons and the latest character mechanisms keep essential choice re
   assert.doesNotMatch(faucet.sections.flat().join(' '),/0.25초/);
   assert.doesNotMatch(tips.reward(g,'atk19').sections.flat().join(' '),/옆이나 뒤/);
   assert.doesNotMatch(tips.reward(g,'toyShotgun').sections.flat().join(' '),/공구함 정면 근접 범위/);
+});
+
+test('lighter tooltips agree with the held rank, both burn profiles, and the renamed engraving',()=>{
+  const g=new Run(7);
+  assert.match(tips.reward(g,'utility48').summary,/30%.*1초/);
+  g.inventory={utility48:1,dovlin:1};g.engraving='engravedDovlin';
+  assert.equal(tips.describe(g,'dovlin').name,'자정의 도블린');
+  assert.ok(tips.describe(g,'dovlin').sections.some(([name])=>name==='자정의 도블린'));
+  assert.equal(RELICS.dovlin.name,'수상한 도블린');
+  assert.match(tips.describe(g,'dovlin').summary,/4초 화상.*130%.*26%p.*390%/);
+  g.inventory={utility48:1,hood:1};g.engraving='immortalHood';
+  assert.match(tips.describe(g,'hood').summary,/화상 6초.*9\.1%.*109\.2%/);
+  g.smithRanks.utility48=3;
+  assert.match(tips.describe(g,'utility48').summary,/39%.*1초/);
 });

@@ -43,7 +43,7 @@ test('every inventory entry has its own visible name, effect and usable artwork'
     }
   }
   assert.ok(ids.has("immortalHood"));
-  assert.equal(ids.size, 194);
+  assert.equal(ids.size, 195);
 });
 
 test('world distances use one brick per metre across tooltips, fusions and forge ranks', () => {
@@ -193,6 +193,9 @@ for(const group of [utility,survival])for(const [id,item] of Object.entries(grou
       const key=checks[spec.label],near=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,id+' '+a+' != '+b);
       if(key){near(passives.stat(g,key),amount);continue}
       switch(spec.label){
+        case '화상 피해 증가량':{
+          near(passives.burnDamage(g,100),100+amount);near(passives.burnDuration(g,3),4);break;
+        }
         case '경감 재사용 시간':{
           const kind=tip.startsWith('적 투사체')?'projectile':tip.startsWith('바닥')?'hazard':'contact';
           near(passives.mitigate(g,kind,1),.75);near(passives.mitigate(g,kind,1),1);near(g.guardReady[id],g.clock+amount);break;

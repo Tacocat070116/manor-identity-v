@@ -22,7 +22,8 @@ const ThornItemTooltips=(()=>{
         sections.push(['색 탄창',ThornShotgun.paintText],...Object.values(ThornShotgun.colors).map(m=>[m.name,m.effect]));
       }
       const tempered=[id,...(fusion?[fusion.a,fusion.b]:[])].some(key=>ranks[key]>0);
-      if(full)sections.unshift([tempered?'기본 동작과 규칙 (강화 전)':'효과 상세',full]);
+      const baseBurn=id==='ember'&&bag.utility48;
+      if(full)sections.unshift([baseBurn?'기본 동작과 규칙 (라이터 적용 전)':tempered?'기본 동작과 규칙 (강화 전)':'효과 상세',full]);
       if(fusion?.a==='compass')sections.push(['현재 유도·조준 효과',ThornGrafts.describe(ThornGame.RELICS,bag,'compass',ranks.compass||0)]);
     }
     if(item.limit>1)sections.push(['보유 제한','최대 '+item.limit+'개까지 보유할 수 있습니다.']);

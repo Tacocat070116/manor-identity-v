@@ -32,6 +32,7 @@ const ThornPassives=(()=>{
     invul:['적 피격 후 무적 시간','초',.45],boss:['보스급 적에게 주는 피해','%',25],
     finish:['체력 40% 이하인 적에게 주는 피해','%',25],opener:['체력 80% 이상인 적에게 주는 피해','%',25]
   };
+  const burnExtension=1;
   const all=new Map(),byId=new Map();
   function liveDescription(id,rank){
     const e=all.get(id);
@@ -44,6 +45,7 @@ const ThornPassives=(()=>{
       const [label,unit,cap]=stats[stat];
       return c+' '+label+' +'+base+unit+'. 같은 종류의 전투 보너스는 합계 '+cap+unit+'까지 적용됩니다.';
     }
+    if(stat==='burn')return '모든 화상의 피해량이 '+base+'% 증가하고, 지속시간이 '+burnExtension+'초 늘어납니다.';
     if(stat==='castPulse')return '기술을 발동하면 ' + formatMeters(ranges.castPulse) + ' 안의 경로가 열린 적에게 공격력의 '+base+'% 피해를 줍니다. 재사용 7초.';
     if(stat==='deathPulse')return '처치한 적 주위 ' + formatMeters(ranges.deathPulse) + ' 안의 다른 적에게 공격력의 '+base+'% 피해를 줍니다. 재사용 4초이며 연쇄 발동하지 않습니다.';
     if(stat==='counter')return '적에게 체력을 잃고 살아남으면 ' + formatMeters(ranges.counter) + ' 안의 적에게 공격력의 '+base+'% 피해를 줍니다. 재사용 8초. 자기 폭격으로는 발동하지 않습니다.';
@@ -66,7 +68,7 @@ const ThornPassives=(()=>{
       const list=byId.get(id)||[];list.push(effect);byId.set(id,list);
       if(!partner){
         all.set(id,effect);
-        const meta=stats[stat]||({castPulse:['기술 충격 피해','%'],deathPulse:['처치 폭발 피해','%'],counter:['방어 반격 피해','%'],castWard:['보호막 지속시간','초'],snare:['감속 지속시간','초'],guard:['경감 재사용 시간','초'],heal:['회복 주기','초'],clearHeal:['회복에 필요한 방','곳'],killHeal:['회복에 필요한 처치','기'],killRefund:['처치 시 단축','초'],clearRefund:['클리어 시 단축','초'],coin:['코인 지급에 필요한 방','곳'],revive:['부활 후 무적','초']}[stat]);
+        const meta=stats[stat]||({burn:['화상 피해 증가량','%'],castPulse:['기술 충격 피해','%'],deathPulse:['처치 폭발 피해','%'],counter:['방어 반격 피해','%'],castWard:['보호막 지속시간','초'],snare:['감속 지속시간','초'],guard:['경감 재사용 시간','초'],heal:['회복 주기','초'],clearHeal:['회복에 필요한 방','곳'],killHeal:['회복에 필요한 처치','기'],killRefund:['처치 시 단축','초'],clearRefund:['클리어 시 단축','초'],coin:['코인 지급에 필요한 방','곳'],revive:['부활 후 무적','초']}[stat]);
         specs[id]={label:meta[0],unit:meta[1],base,step};
       }
       return effect;
@@ -104,6 +106,12 @@ const ThornPassives=(()=>{
     let total=0;
     each(g,(e,v)=>{if(e.stat===key&&conditions[e.when][1](g))total+=v});
     return Math.min(stats[key][2],total);
+  }
+  function burnDuration(g,seconds){return seconds+(g?.inventory?.utility48?burnExtension:0)}
+  function burnDamage(g,amount){
+    if(!g?.inventory?.utility48)return amount;
+    const {base,step}=all.get('utility48');
+    return amount*(1+(base+step*(g.smithRanks?.utility48||0))/100);
   }
   function init(g){
     g.passiveCounts={};g.guardReady={};g.healProgress={};g.passiveCastUntil=g.passiveHitUntil=g.passiveKillUntil=0;
@@ -192,6 +200,6 @@ const ThornPassives=(()=>{
     g.player.invul=Math.max(g.player.invul,all.get('survival15').base+all.get('survival15').step*(g.smithRanks.survival15||0));
     g.event('heal');return true;
   }
-  return {catalog,liveDescription,effectsFor,stat,init,enter,tick,cast,healthLost,absorb,mitigate,award,rescue};
+  return {catalog,liveDescription,effectsFor,stat,burnDuration,burnDamage,init,enter,tick,cast,healthLost,absorb,mitigate,award,rescue};
 })();
 if(typeof module!=='undefined')module.exports=ThornPassives;

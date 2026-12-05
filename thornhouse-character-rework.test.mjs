@@ -633,3 +633,17 @@ test('engraved combat healing resets on actual or friendly damage, on room exit 
   p.hp=p.max;advance(g,5);assert.equal(g.combatHealAt,null);
   g.hurt('contact',e,.5);advance(g,2);g.enter(Object.values(g.room.doors)[0]);assert.equal(g.combatHealAt,null);
 });
+
+test('the lighter adds two burn ticks to each mercenary profile and leaves the bombardment impact untouched',()=>{
+  for(const engraved of [false,true]){
+    const g=merc('utility48');
+    if(engraved)take(g,'immortalHood');
+    const e=target(g,320);g.rng=()=>0;
+    const hits=recordHits(g);g.dash();e.y=250;advance(g,.69);
+    e.y=150;advance(g,.01);near(1000-e.hp,g.attackPower*1.2);
+    e.y=250;advance(g,6.1);
+    const ticks=hits.filter(h=>h.source==='airBurn');
+    assert.equal(ticks.length,12);
+    ticks.forEach((h,i)=>{near(h.time,1.2+i*.5);near(h.dealt,g.attackPower*(engraved?.07:.06)*1.3)});
+  }
+});

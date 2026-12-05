@@ -604,3 +604,18 @@ test('the mime turns in proportion to actual hit count and leaves pivot dust on 
     assert.ok(z.scuffs.length<=4);
   }
 });
+
+test('old lighter extends ember to eight half-second hits and scales only burn damage, including perfume echoes',()=>{
+  for(const clone of [false,true]){
+    const g=runWith('perfumer','perfume','ember','utility48');
+    const e=g.spawn('bud',275,150);e.hp=e.max=100;
+    const a=Attack.volley();a.clone=clone;
+    Attack.hit(g,e,g.attackPower,a);
+    near(100-e.hp,g.attackPower);near(e.burn.left,4);
+    const after=e.hp;
+    for(let i=0;i<8;i++)Attack.updateBurns(g,.5);
+    const multiplier=clone?.75*.5:1;
+    near(after-e.hp,g.attackPower*.20*(3+3*1.2+2*1.4)*1.3*multiplier);
+    assert.equal(e.burn,null);
+  }
+});
