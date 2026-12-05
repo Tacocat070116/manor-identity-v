@@ -40,6 +40,11 @@ const ThornMarket=(()=>{
   }
   function near(g){const j=g.room.jar;return !!j&&g.room.clear&&Math.hypot(j.x-g.player.x,j.y-g.player.y)<=34}
   const price=(_g,id)=>catalog[id].price;
+  // Loaded after the item catalogs in the browser; resolve only when a trade is inspected.
+  function blocked(g,id){
+    const Haste=typeof module==='undefined'?ThornHaste:require('./attack-speed.js');
+    return Haste.blocked(g,id);
+  }
   function replacements(g,id){
     const kind=catalog[id].kind;
     if(count(g,kind)<limits[kind])return [];
@@ -47,7 +52,7 @@ const ThornMarket=(()=>{
   }
   function available(g,id){
     const item=catalog[id];
-    return !!item&&!!g.room.jar?.stock.includes(id)&&(count(g,item.kind)<limits[item.kind]||replacements(g,id).length>0);
+    return !!item&&!blocked(g,id)&&!!g.room.jar?.stock.includes(id)&&(count(g,item.kind)<limits[item.kind]||replacements(g,id).length>0);
   }
   function change(g,id){
     const kind=catalog[id].kind,n=count(g,kind);
@@ -85,6 +90,6 @@ const ThornMarket=(()=>{
     return g.pendants.pendant10&&champion(e)?5:0;
   }
   function champion(e){return ['mini','mid','boss'].includes(e.type)}
-  return {catalog,limits,count,init,furnish,near,price,available,replacements,change,purchase,cleared,collectCoin,breakLoot,kill,champion};
+  return {catalog,limits,count,init,furnish,near,price,available,blocked,replacements,change,purchase,cleared,collectCoin,breakLoot,kill,champion};
 })();
 if(typeof module!=='undefined')module.exports=ThornMarket;

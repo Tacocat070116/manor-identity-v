@@ -9,6 +9,7 @@ const ThornSmith=(()=>{
   const Survivors=typeof module==='undefined'?ThornSurvivors:require('./survivors.js');
   const authors=[Core,Field,Utility,Survival];
   const Shotgun=typeof module==='undefined'?ThornShotgun:require('./toy-shotgun.js');
+  const Haste=typeof module==='undefined'?ThornHaste:require('./attack-speed.js');
   const prices={relic:[36,58,84],stat:[14,24,38]};
   const statSpecs={
     attack:{name:'기본 공격력',label:'공격력 배율',unit:'%',base:100,step:6},
@@ -37,7 +38,10 @@ const ThornSmith=(()=>{
     const before=kind==='stat'&&id==='health'?g.player.max:spec.base+spec.step*rank;
     const after=before+(rank<maxRank?spec.step:0);
     const round=n=>Math.round(n*10000)/10000;
-    return {kind,id,name,rank,maxRank,label:spec.label,unit:spec.unit,before:round(before),after:round(after),cost:prices[kind][rank]??0};
+    const hasteStat=kind==='stat'&&id==='haste';
+    const blocked=hasteStat?(!Haste.status(g).useful?Haste.unused:''):kind==='relic'?Haste.upgradeBlocked(g,id):'';
+    const notice=hasteStat?Haste.notice(g):kind==='relic'?Haste.notice(g,id,true):'';
+    return {kind,id,name,rank,maxRank,label:spec.label,unit:spec.unit,before:round(before),after:round(after),cost:prices[kind][rank]??0,blocked,notice};
   }
   function options(g,kind){
     const ids=kind==='stat'?Object.keys(statSpecs):kind==='relic'?Object.keys(g.inventory):[];
@@ -83,7 +87,7 @@ const ThornSmith=(()=>{
   function buy(g,kind,id,expectedRank){
     if(g.phase!=='smith'||!near(g))return false;
     const offer=quote(g,kind,id);
-    if(!offer||offer.rank!==expectedRank||offer.rank>=offer.maxRank||g.coins<offer.cost)return false;
+    if(!offer||offer.blocked||offer.rank!==expectedRank||offer.rank>=offer.maxRank||g.coins<offer.cost)return false;
     const before=g.cooldownFactor;
     const ranks=kind==='stat'?g.smithStats:g.smithRanks;
     ranks[id]=offer.rank+1;g.coins-=offer.cost;

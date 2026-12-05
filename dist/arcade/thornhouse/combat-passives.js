@@ -90,6 +90,16 @@ const ThornPassives=(()=>{
       }
     }
   }
+  // Describe what adding either ingredient supplies, including a fusion completed by this item.
+  function effectsFor(g,id){
+    const bag=g.inventory||{},effects=[];
+    for(const [owner,list] of byId){
+      for(const e of list){
+        if(owner===id?(!e.partner||bag[e.partner]):(e.partner===id&&bag[owner]))effects.push({...e});
+      }
+    }
+    return effects;
+  }
   function stat(g,key){
     let total=0;
     each(g,(e,v)=>{if(e.stat===key&&conditions[e.when][1](g))total+=v});
@@ -182,6 +192,6 @@ const ThornPassives=(()=>{
     g.player.invul=Math.max(g.player.invul,all.get('survival15').base+all.get('survival15').step*(g.smithRanks.survival15||0));
     g.event('heal');return true;
   }
-  return {catalog,liveDescription,stat,init,enter,tick,cast,healthLost,absorb,mitigate,award,rescue};
+  return {catalog,liveDescription,effectsFor,stat,init,enter,tick,cast,healthLost,absorb,mitigate,award,rescue};
 })();
 if(typeof module!=='undefined')module.exports=ThornPassives;

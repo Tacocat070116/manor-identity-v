@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
-const {Run,Dovlin,Grafts,Equipment,RELICS,m}=loadThornhouse('({Run:ThornGame.Run,Dovlin:ThornDovlin,Grafts:ThornGrafts,Equipment:ThornEquipment,RELICS:ThornGame.RELICS,m:ThornDungeon.TILE_WIDTH})');
+const {Run,Dovlin,Grafts,Equipment,Market,Foes,RELICS,m}=loadThornhouse('({Run:ThornGame.Run,Dovlin:ThornDovlin,Grafts:ThornGrafts,Equipment:ThornEquipment,Market:ThornMarket,Foes:ThornFoes,RELICS:ThornGame.RELICS,m:ThornDungeon.TILE_WIDTH})');
 const auto={x:0,y:0},right={x:1,y:0};
 const near=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-6,actual+' ≠ '+expected);
 function arena(equip=true){
@@ -13,6 +13,11 @@ function arena(equip=true){
 function dummy(g,x=160,y=150,r=4){
   const e=g.spawn('bud',x,y);Object.assign(e,{hp:200,max:200,r});return e;
 }
+function coinTarget(g,type='mob',x=160){
+  const profile=Foes.champions.find(e=>e.rank===type)||Foes.species[0];
+  const e=g.spawn(type,x,150,profile);Object.assign(e,{hp:200,max:200,r:4,xp:0});return e;
+}
+const extraCoins=g=>g.room.drops.filter(d=>d.kind==='coin'&&d.source==='dovlin');
 function advance(g,to,frame=.017){
   while(g.clock<to-1e-10){
     const dt=Math.min(frame,to-g.clock);g.clock+=dt;Dovlin.update(g,dt);
@@ -94,7 +99,7 @@ test('blast applies tipsy before the 90% hit, reaches 1m and uses a 0.35–0.65s
   }
 });
 test('only a damaging euphoric explosion rolls once per eligible target, including when the bottle was switched in flight',()=>{
-  const g=arena(),e=dummy(g);
+  const g=arena(),e=coinTarget(g,'mini');
   let rolls=[.2599,0,.26,.1,.5,.05,.999];
   g.coinRoll=()=>{assert.ok(rolls.length,'unexpected coin roll');return rolls.shift()};
   const first=launch(g,'blast');
@@ -114,6 +119,100 @@ test('only a damaging euphoric explosion rolls once per eligible target, includi
   const blocked=launch(g,'blast',right);e.shield=true;advance(g,blocked.burst);e.shield=false;
   advance(g,e.tipsyUntil+.01);g.damage(e,1);assert.equal(g.room.drops.length,6);
   g.player.x=e.x;g.player.y=e.y;g.collect();assert.equal(g.coins,6);
+});
+test('euphoric coin budgets match enemy classes, clip the last roll and keep dealing damage after the cap',()=>{
+  for(const [type,limit] of [['mob',3],['bud',1],['mini',6],['mid',10],['boss',20]]){
+    const g=arena(),e=coinTarget(g,type);let rolls=0;
+    g.coinRoll=()=>++rolls%2?0:.999;
+    const attempts=Math.ceil(limit/3)+2;
+    for(let i=0;i<attempts;i++){
+      const b=launch(g,'blast');advance(g,b.burst);
+      assert.equal(extraCoins(g).length,Math.min(limit,3*(i+1)));
+    }
+    assert.equal(e.dovlinCoinBudget.limit,limit);
+    assert.equal(e.dovlinCoinBudget.generated,limit);
+    assert.equal(g.dovlinCoinsGenerated,limit);
+    assert.equal(rolls,2*attempts);
+    near(200-e.hp,attempts*1.8);
+  }
+});
+test('failed rolls do not spend the budget; generated coins count before collection and never refill on drink reset',()=>{
+  const g=arena(),e=coinTarget(g);let rolls=[.26,0,.5,0,.999];
+  g.coinRoll=()=>{assert.ok(rolls.length,'unexpected coin roll');return rolls.shift()};
+  for(const expected of [0,2,3]){
+    const b=launch(g,'blast');advance(g,b.burst);
+    assert.equal(e.dovlinCoinBudget.generated,expected);
+    assert.equal(extraCoins(g).length,expected);
+    assert.equal(g.coins,0);
+  }
+  assert.equal(rolls.length,0);
+  rolls.push(0,.999,.26);
+  assert.ok(g.dash());advance(g,g.dovlin.swapEnd);Dovlin.finishSwap(g);
+  Dovlin.reset(g);e.tipsyUntil=0;e.hp=e.max;e.type='boss';
+  assert.equal(e.dovlinCoinBudget.limit,3);
+  const b=launch(g,'blast');advance(g,b.burst);
+  assert.equal(extraCoins(g).length,3);assert.equal(g.dovlinCoinsGenerated,3);
+  g.player.x=e.x;g.player.y=e.y;g.collect();assert.equal(g.coins,3);
+  assert.equal(extraCoins(g).length,0);
+  const next=launch(g,'blast');advance(g,next.burst);
+  assert.equal(extraCoins(g).length,0);assert.equal(g.dovlinCoinsGenerated,3);
+  assert.equal(rolls.length,0);
+  assert.equal(arena().dovlinCoinsGenerated,0);
+});
+test('capped explosions preserve the coin draw sequence and later natural kill and prop drops',()=>{
+  function sample(limit){
+    const g=arena(),e=coinTarget(g),rolls=[],coinRoll=g.coinRoll;
+    e.dovlinCoinBudget={limit,generated:0};
+    g.coinRoll=()=>{const value=coinRoll();rolls.push(value);return value};
+    for(let i=0;i<20;i++){const b=launch(g,'blast');advance(g,b.burst)}
+    e.hp=1;const last=launch(g,'blast');advance(g,last.burst);
+    for(let i=0;i<10;i++)Market.breakLoot(g,30+i*10,150);
+    return {rolls,additional:g.dovlinCoinsGenerated,natural:g.room.drops.filter(d=>d.kind==='coin'&&!d.source)};
+  }
+  const capped=sample(3),uncapped=sample(1000);
+  assert.equal(capped.additional,3);assert.ok(uncapped.additional>3);
+  assert.deepEqual(capped.rolls,uncapped.rolls);
+  assert.deepEqual(capped.natural,uncapped.natural);
+});
+test('simultaneous explosions respect separate per-enemy budgets in one update',()=>{
+  const g=arena(),a=coinTarget(g),b=coinTarget(g,'mob',180);
+  g.coinRoll=()=>0;
+  const bottles=Array.from({length:5},()=>launch(g,'blast'));
+  assert.ok(bottles.every(b=>b.burst===bottles[0].burst));
+  advance(g,bottles[0].burst,.5);
+  for(const e of [a,b]){assert.equal(e.dovlinCoinBudget.generated,3);near(200-e.hp,9)}
+  assert.equal(extraCoins(g).length,6);assert.equal(g.dovlinCoinsGenerated,6);
+});
+test('a killing explosion can generate its last coins while natural kill and prop drops stay outside the budget',()=>{
+  const g=arena(),e=coinTarget(g,'bud');e.hp=1;g.coinRoll=()=>0;
+  const b=launch(g,'blast');advance(g,b.burst);
+  assert.equal(e.hp,0);assert.equal(e.dovlinCoinBudget.generated,1);
+  assert.equal(extraCoins(g).length,1);
+  assert.equal(g.room.drops.filter(d=>d.kind==='coin'&&!d.source).length,1);
+  Market.breakLoot(g,e.x,e.y);
+  assert.equal(g.room.drops.filter(d=>d.kind==='coin'&&!d.source).length,2);
+  assert.equal(g.dovlinCoinsGenerated,1);
+  g.player.x=e.x;g.player.y=e.y;g.collect();assert.equal(g.coins,3);
+  assert.equal(g.dovlinCoinsGenerated,1);
+  const other=coinTarget(g,'bud',200),next=launch(g,'blast');advance(g,next.burst);
+  assert.equal(other.dovlinCoinBudget.generated,1);assert.equal(g.dovlinCoinsGenerated,2);
+});
+test('zero damage and shields never roll coins; boss phase changes preserve the existing budget',()=>{
+  const g=arena(),e=coinTarget(g,'boss');let rolls=0;
+  g.coinRoll=()=>{rolls++;return 0};
+  const empty=launch(g,'blast');empty.power=0;advance(g,empty.burst);
+  assert.equal(rolls,0);assert.equal(e.dovlinCoinBudget,undefined);
+  const blocked=launch(g,'blast');e.shield=true;advance(g,blocked.burst);e.shield=false;
+  assert.equal(rolls,0);assert.equal(e.dovlinCoinBudget,undefined);
+  const first=launch(g,'blast');advance(g,first.burst);
+  assert.equal(e.dovlinCoinBudget.generated,1);
+  g.floor=2;e.hp=Math.ceil(e.max*2/3)+1;
+  const phase=launch(g,'blast');advance(g,phase.burst);
+  assert.equal(e.shield,true);assert.equal(e.summoned,1);
+  assert.equal(e.dovlinCoinBudget.generated,2);assert.equal(e.dovlinCoinBudget.limit,20);
+  e.shield=false;e.hp=e.max;Dovlin.reset(g);
+  const after=launch(g,'blast');advance(g,after.burst);
+  assert.equal(e.dovlinCoinBudget.generated,3);assert.equal(g.dovlinCoinsGenerated,3);
 });
 test('0.45s swap freezes actions, preserves released effects and cycles bottles',()=>{
   const g=arena(),e=dummy(g);g.points=1;

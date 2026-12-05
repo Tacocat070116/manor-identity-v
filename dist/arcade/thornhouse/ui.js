@@ -2,7 +2,7 @@
 (()=>{
  const $=id=>document.getElementById(id),{Run,RELICS}=ThornGame,paint=new ThornScene.Painter($('world'));
  const abilityName=bag=>bag.dovlin?'다음!':bag.hood?'지원 요청':bag.honorSword?'승부':bag.brokenMask?'감정 방출':bag.perfume?'향수':bag.toolbox?'긴급 수리':'데하';
- const engravings=ThornEngravings;
+ const engravings=ThornEngravings,haste=ThornHaste;
  const {roster}=ThornSurvivors,market=ThornMarket,items={...RELICS,...ThornTrinkets.catalog,...ThornBooks.catalog,...market.catalog};
  const bagLabels={relic:'유물',item:'잡동사니',book:'수상한 마법책',food:'음식',pendant:'팬던트'};
  let category='relic',healthStamp='';
@@ -186,6 +186,9 @@
    if(selected==='honorSword')knightText(desc,engraving?.description??ThornKnight.sections[0][1]);
    if(selected==='hood')hoodText(desc,engraving?engravings.description(engraving,ThornCoreTempering.rank(game,selected)):ThornMercenary.summary);
    if(selected!=='dovlin')info.append(desc);
+   const speedNote=selected==='dovlin'||selected===ThornShotgun.id?haste.status(game).notice:
+     [...new Set((fusion?[fusion.a,fusion.b]:[selected]).map(id=>haste.notice(game,id)).filter(Boolean))].join(' ');
+   if(speedNote){const note=document.createElement('p');note.className='combo-note';note.textContent=speedNote;info.append(note)}
    const rangeText=attackRangeText(selected);
    if(rangeText){const range=document.createElement('p');range.className='tempered-value';range.textContent=rangeText;info.append(range)}
    if(selected==='hood')hoodDetails(info);
@@ -259,10 +262,12 @@
    if(game.phase!=='play'||(modal.open&&dialogKind!=='talents'))return;
    openDialog('talents',roster[game.character].name+'의 특성',(game.level===20?'특성 레벨 20 MAX · 초과 레벨 '+game.overflowLevel:'레벨 '+game.level)+' · 경험치 '+game.xp+' / '+game.xpGoal+' · 남은 포인트 '+game.points);
    for(const [key,talent] of Object.entries(ThornGrafts.talents)){
-     const rank=game.talents[key]||0,b=document.createElement('button');b.className='talent-choice';b.disabled=!game.points||game.preparingMime||game.reloading||game.swapping;
+     const rank=game.talents[key]||0,b=document.createElement('button'),speed=key==='focus'?haste.status(game):null;
+     b.className='talent-choice';b.disabled=!game.points||game.preparingMime||game.reloading||game.swapping||!!(speed&&!speed.useful);
      const name=document.createElement('strong'),effect=document.createElement('small');
      name.textContent=talent.name+' · '+rank+'단계';
      effect.textContent=(game.inventory.toolbox&&key==='focus'?'공격 속도':key==='breath'?abilityName(game.inventory)+' 재사용 속도':talent.effect)+' +'+(talent.step*rank)+talent.unit+' → +'+(talent.step*(rank+1))+talent.unit;
+     if(speed?.notice){const note=document.createElement('span');note.className='talent-note';note.textContent=speed.notice;effect.append(note)}
      const add=document.createElement('span');add.className='talent-plus';add.textContent='+';add.setAttribute('aria-hidden','true');
      b.setAttribute('aria-label',talent.name+' 1단계 올리기');b.append(name,effect,add);b.dataset.talent=key;b.onclick=e=>{if(game.learn(key)){syncHUD();if((game.inventory.honorSword||game.inventory.hood)&&key==='breath')syncInventory();showTalents(e.detail===0?key:null)}};inner.append(b);
    }
@@ -508,7 +513,7 @@
      card.note=mode==='replace'?'교체 대상 · '+ThornBooks.catalog[game.book.id].name+' '+game.book.rank+'권 · 새 책 1권':'획득 후 '+rank+'/3권';
      return card;
    }
-   if(ThornTrinkets.catalog[id])return card;
+   if(ThornTrinkets.catalog[id]){card.note=haste.notice(game,id);return card}
    const plan=ThornEquipment.plan(game,id),bag={...game.inventory};
    for(const old of plan.removed)delete bag[old];
    bag[id]=(bag[id]||0)+1;
@@ -530,6 +535,9 @@
    }
    if(plan.mode==='replace')notes.push('교체 대상 · '+plan.removed.map(key=>RELICS[key].name).join(' + '));
    if(fusion)notes.push(fusionLabel(fusion,game.inventory[id]?'합성':'획득 시 합성'));
+   const preview={...game,inventory:bag};
+   const speedNote=[...new Set((fusion?[fusion.a,fusion.b]:[id]).map(key=>haste.notice(preview,key)).filter(Boolean))].join(' ');
+   if(speedNote)notes.push(speedNote);
    card.note=notes.join(' · ');
    return card;
  }
@@ -629,8 +637,8 @@
    if(!stock.length)list.textContent='판매할 물건이 없습니다.';
    for(const id of stock){
      const item=market.catalog[id],cost=market.price(game,id);
-     tradeRow(list,{name:item.name,image:id,effect:item.description,change:market.change(game,id),cost,
-       blocked:!market.available(game,id)?'동일 장비 보유':cost>game.coins?'코인 부족':'',action:market.replacements(game,id).length?'교체':'구매',
+     tradeRow(list,{name:item.name,image:id,effect:[item.description,haste.notice(game,id)].filter(Boolean).join(' '),change:market.change(game,id),cost,
+       blocked:market.blocked(game,id)?'효과 없음':!market.available(game,id)?'동일 장비 보유':cost>game.coins?'코인 부족':'',action:market.replacements(game,id).length?'교체':'구매',
        onBuy:()=>{if(market.replacements(game,id).length)shopSwap(id);else finishPurchase(id)}});
    }
 
@@ -647,7 +655,7 @@
    for(const old of market.replacements(game,id)){
      const prior=market.catalog[old];
      tradeRow(list,{name:prior.name+' → '+offered.name,image:old,effect:'해제 · '+prior.description,
-       change:'장착 · '+offered.description,cost:market.price(game,id),action:'교체',onBuy:()=>finishPurchase(id,old)});
+       change:'장착 · '+[offered.description,haste.notice(game,id)].filter(Boolean).join(' '),cost:market.price(game,id),blocked:market.blocked(game,id)?'효과 없음':'',action:'교체',onBuy:()=>finishPurchase(id,old)});
    }
    button(actions(),'취소',false,shop);giveFocus();
  }
@@ -694,9 +702,9 @@
      for(const q of entries){
        const max=q.rank===q.maxRank,before=smithValue(q.before,q.unit);
        const engraving=kind==='relic'&&engravings.active(game,q.id);
-       tradeRow(list,{engraved:!!engraving,name:q.name+' +'+q.rank,image:kind==='stat'?icons[q.id]:(engraving?.art??artKey(q.id)),effect:q.label,
+       tradeRow(list,{engraved:!!engraving,name:q.name+' +'+q.rank,image:kind==='stat'?icons[q.id]:(engraving?.art??artKey(q.id)),effect:[q.label,q.notice].filter(Boolean).join(' '),
          change:max?before:before+' → '+smithValue(q.after,q.unit),cost:q.cost,action:'강화',
-         blocked:max?'MAX':game.coins<q.cost?'코인 부족':'',onBuy:()=>{
+         blocked:max?'MAX':q.blocked?'효과 없음':game.coins<q.cost?'코인 부족':'',onBuy:()=>{
            const offset=list.scrollTop,bought=ThornSmith.buy(game,kind,q.id,q.rank);
            if(bought){unlockAudio();tone(400,650,.15);syncHUD();syncInventory();fastHUD()}
            smith(kind,bought?q.name+' +'+(q.rank+1)+' 강화 완료':'강화 조건을 다시 확인해 주세요.',offset);

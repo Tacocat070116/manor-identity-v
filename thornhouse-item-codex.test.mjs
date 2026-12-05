@@ -55,3 +55,18 @@ test('search combines the category with names, effects and ingredient names, ind
   assert.equal(codex.matches(all,'food','유리 빨대').length,0);
   assert.equal(codex.matches(all,'','').length,all.length);
 });
+
+test('haste guidance evaluates a complete fusion while preserving the current fixed weapon and active skill',()=>{
+  const g=new game.constructor(47);
+  g.inventory={toyShotgun:1,brokenMask:1};
+  const before=JSON.stringify(g.inventory);
+  const catalog=new Map(codex.entries(g).map(e=>[e.id,e]));
+  const notice=id=>catalog.get(id).rows.find(([key])=>key==='현재 공속 적용')?.[1];
+  assert.match(notice('utility06'),/현재 보유 기술에도 적용되지 않습니다/);
+  assert.match(notice('utility06:utility24'),/찬사받는 피날레 타수에는 적용됩니다/);
+  assert.match(notice('utility21:utility22'),/찬사받는 피날레 타수에는 적용됩니다/);
+  assert.equal(JSON.stringify(g.inventory),before);
+  g.inventory={dovlin:1};
+  const fusion=codex.entries(g).find(e=>e.id==='utility06:utility24');
+  assert.match(fusion.rows.find(([key])=>key==='현재 공속 적용')[1],/현재 보유 기술에도 적용되지 않습니다/);
+});

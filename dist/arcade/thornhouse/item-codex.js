@@ -124,6 +124,13 @@ const ThornCodex=(()=>{
       ['relicDrop','유물 보상','bloom','주우면 보상 후보 중 1개를 선택해 획득합니다.']
     ];
     for(const [id,name,art,effect] of supplies)all.push(entry(id,name,'supplies',[art],effect));
+    for(const e of all){
+      const ingredients=e.id.split(':');
+      const preview=e.group==='fusion'?{...game,inventory:{...game.inventory,...Object.fromEntries(ingredients.map(id=>[id,1]))}}:game;
+      const notice=e.id==='dovlin'||e.id===ThornShotgun.id?ThornHaste.status(game).notice:
+        [...new Set(ingredients.map(id=>ThornHaste.notice(preview,id)).filter(Boolean))].join(' ');
+      if(notice)e.rows.push(['현재 공속 적용',notice]);
+    }
     return all.sort((a,b)=>a.name.localeCompare(b.name,'ko'));
   }
   function matches(entries,group,query){

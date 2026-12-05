@@ -27,6 +27,7 @@ const ThornGame=(()=>{
   const W=480,H=300,STAIRS={x:240,y:150},ENTRY=[[240,48],[439,150],[240,252],[41,150]];
   const Shotgun=typeof module==='undefined'?ThornShotgun:require('./toy-shotgun.js');
   const Dovlin=typeof module==='undefined'?ThornDovlin:require('./dovlin.js');
+  const Haste=typeof module==='undefined'?ThornHaste:require('./attack-speed.js');
   const RELICS={
     [Shotgun.id]:Shotgun.relic,
     ...Grafts.newRelics,...Field.relics,...Utility.relics,...Survival.relics,...Survivors.exclusives,...Engravings.catalog,
@@ -103,7 +104,7 @@ const ThornGame=(()=>{
       this.seed=seed;const roll=seeded(seed);this.floorSeeds=FLOORS.map(()=>Math.floor(roll()*0xffffffff));this.rng=seeded(Math.floor(roll()*0xffffffff));
       this.bossRoster=Court.roster(seed);this.floor=0;this.visited=0;this.shards=0;this.crafted=0;this.broken=0;this.guardians=0;
       this.player={x:240,y:150,hp:4,max:4,power:BASE_ATTACK,interval:this.baseAttackInterval,shots:1,pierce:0,cooldown:5,invul:0,dashCD:0,dashTime:0,dx:0,dy:1,face:1,shoot:0,moving:false,toolCD:0,toolTime:0,volley:0,toolboxStacks:0,toolboxUntil:0,toolboxReady:0,ward:0,wardUntil:0};
-      this.level=1;this.overflowLevel=0;this.xp=0;this.points=0;this.talents={};this.fightsWon=0;
+      this.level=1;this.overflowLevel=0;this.xp=0;this.points=0;this.talents={};this.fightsWon=0;this.dovlinCoinsGenerated=0;
       this.fieldSlots=[];this.bellReady=0;this.forkHasteUntil=0;this.forkHaste=0;this.inventory={seed:1};this.engraving=null;this.trinkets={};this.book=null;this.phase='title';this.clock=0;this.elapsed=0;this.kills=0;this.events=[];this.offers=[];this.enemySerial=0;this.repairAllies=[];this.repair=null;
       Passives.init(this);Market.init(this);Smith.init(this);Survivors.init(this);Mercenary.init(this);this.makeFloor();this.resetArena();
     }
@@ -166,6 +167,7 @@ const ThornGame=(()=>{
     }
     learn(key){
       if(this.preparingMime||this.reloading||this.swapping||this.phase!=='play'||this.points<=0||!Object.hasOwn(Grafts.talents,key))return false;
+      if(key==='focus'&&!Haste.status(this).useful)return false;
       const before=this.cooldownFactor;
       this.talents[key]=(this.talents[key]||0)+1;this.points--;this.adjustKnightCooldown(before);return true;
     }
@@ -609,6 +611,7 @@ const ThornGame=(()=>{
       return this.inventory[base]?undefined:base;
     }
     canChoose(key){
+      if(Haste.blocked(this,key))return false;
       if(Object.hasOwn(Engravings.catalog,key))return false;
       if(Object.hasOwn(Books.catalog,key))return Books.canTake(this,key);
       if(Object.hasOwn(Trinkets.catalog,key))return (this.trinkets[key]||0)<Trinkets.catalog[key].limit;

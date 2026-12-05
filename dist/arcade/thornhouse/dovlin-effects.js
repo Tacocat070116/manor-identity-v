@@ -295,7 +295,7 @@ const ThornDovlinEffects=(()=>{
   }
   function status(c,g,e,barHalf,barY){
     if(!g.inventory.dovlin||e.hp<=0)return;
-    const heat=g.dovlin.heat.get(e),tipsy=e.tipsyUntil>g.clock;
+    const active=g.dovlin.heat.get(e),heat=active?.until>g.clock?active:null,tipsy=e.tipsyUntil>g.clock;
     if(!heat&&!tipsy)return;
     const stack=heat?ThornDovlin.burnTier(g.clock-heat.since):0;
     const burnWidth=heat?(stack===10?27:22):0,total=burnWidth+(heat&&tipsy?1:0)+(tipsy?14:0);
@@ -317,6 +317,11 @@ const ThornDovlinEffects=(()=>{
         }
         digitX+=5;
       }
+      // Reuse the badge's bottom rule so the renewal clock never covers the digits or health bar.
+      const remaining=clamp((heat.until-g.clock)/ThornDovlin.burnDuration),width=burnWidth-4;
+      c.fillStyle='#4e3a32';c.fillRect(x+2,y+11,width,1);
+      c.fillStyle=remaining<=1/3?drinks.fire.glass:drinks.fire.light;
+      c.fillRect(x+2,y+11,Math.ceil(width*remaining),1);
       x+=burnWidth+1;
     }
     if(tipsy){
