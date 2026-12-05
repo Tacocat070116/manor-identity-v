@@ -130,6 +130,7 @@ const ThornGame=(()=>{
     get bonusAttackPower(){return Math.max(0,this.attackPower-BASE_ATTACK)}
     get baseAttackInterval(){return .46}
     get attackInterval(){
+      if(this.inventory.dovlin)return 1/Dovlin.rate;
       const normal=this.player.interval*CoreTemper.intervalFactor(this,'feather')/Smith.factor(this,'haste')/(1+Trinkets.bonus(this,'haste'))/(1+Grafts.talents.focus.step/100*(this.talents.focus||0)+.06*(this.foods.food06||0))
         /(1+Passives.stat(this,'haste')/100+(this.clock<this.shearsUntil?.10:0)+(this.pendants.pendant01?.04:0)+(this.pendants.pendant06&&this.clock<this.passiveCastUntil?.08:0));
       return this.clock<this.forkHasteUntil?normal/(1+this.forkHaste):normal;
@@ -473,6 +474,7 @@ const ThornGame=(()=>{
       }
       if(this.repair&&(e.hp<=0||e.shield)&&!Repair.enoughTargets(this))Repair.finish(this);
       const dealt=before-e.hp;
+      if(dealt>0&&e.tipsyUntil>this.clock)Dovlin.dropCoins(this,e);
       if(dealt>0&&e.bellBurr&&source!=='joyShare'&&source!=='honorDuel')Field.damaged(this,e,source);
       const p=this.player;
       if(meleeHit&&this.inventory.toolbox&&dealt>0){

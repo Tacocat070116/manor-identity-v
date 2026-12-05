@@ -4,7 +4,7 @@ const ThornRanges=(()=>{
   // Metres to the enemy's near edge: first acquisition, then the outer limit.
   // Sustained, piercing and multi-target attacks use shorter bands than single shots.
   const metres={
-    dovlin:[4.5,5], seed:[4,5], toyShotgun:[2,2], split:[3.5,4.5], thorn:[4,5], feather:[3.75,4.75], bloom:[3.5,4.5],
+    dovlin:[3.5,4], seed:[4,5], toyShotgun:[2,2], split:[3.5,4.5], thorn:[4,5], feather:[3.75,4.75], bloom:[3.5,4.5],
     echo:[3.5,4.5], mirror:[3.5,4.5], prism:[3.5,4.5], ember:[3.5,4.5], coil:[3.5,4.5],
     crescent:[2.75,3.5], moon:[3.25,4.25], lens:[4.75,6], repairAlly:[2,2.75],
     field01:[3.5,5], field04:[4,5], field10:[3.25,4.25], field11:[3.25,4.25],

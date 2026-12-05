@@ -85,48 +85,9 @@ const ThornDovlinEffects=(()=>{
     path(c,[[x-2,y],[x-1,y-h*.34],[x+1+wind,y-h*.65],[x+1,y-h*.22],[x+2,y],[x,y+1]],'#ffba5d',true);
     c.fillStyle='#fff0ab';c.fillRect(Math.round(x),Math.round(y-2),1,2);
   }
-  function flambé(c,z,t,still){
-    const r=ThornDovlin.fireRadius,age=Math.max(0,t-z.start);
-    const fade=Math.min(1,(z.end-t)*3+.18);c.globalAlpha=clamp(fade);
-    for(let i=0;i<4;i++){
-      const a=i*tau/4+.22;
-      ring(c,z.x,z.y,r,'#ee9a69aa',a,a+.87);
-    }
-    // Curls and highlights stay within the real pool footprint.
-    const stage=still?0:t;
-    // Two ribbons of spilled liquor curl into low sheets of flame.
-    for(let strand=0;strand<2;strand++){
-      const lip=[],rim=[];
-      for(let j=0;j<=18;j++){
-        const a=j*.13+strand*Math.PI+.35,rr=r*(.29+.023*j);
-        const x=z.x+Math.cos(a)*rr,y=z.y+Math.sin(a)*rr*.68;
-        lip.push([x,y]);rim.push([x+2,y-(2+3*(1+Math.sin(j*1.2+stage*6)))]);
-      }
-      path(c,lip.concat(rim.reverse()),'#d85b3d8c',true);path(c,lip,'#f3a45eaa');
-    }
-    for(let i=0;i<9;i++){
-      const a=i*2.39996+z.x*.02,rad=Math.sqrt((i+.6)/10)*r*.86;
-      const x=z.x+Math.cos(a)*rad,y=z.y+Math.sin(a)*rad;
-      const wave=.5+.5*Math.sin(stage*7+i*2.3);
-      flame(c,x,y,7+wave*8,Math.sin(stage*5+i)*2);
-      if(!still&&wave>.8){c.fillStyle='#ffd78d';c.fillRect(Math.round(x+2),Math.round(y-14),1,2)}
-    }
-    if(age<.28)ring(c,z.x,z.y,r*clamp(age/.28),'#ffd092',.1,5.65);
-    c.globalAlpha=1;
-  }
   function floor(c,g,still){
     if(!g.inventory.dovlin)return;
     const s=g.dovlin,t=g.clock;c.save();
-    if(s.zones.length){
-      // Fill the actual union once so coincident puddles cannot build an opaque overlay.
-      c.beginPath();for(const z of s.zones){c.moveTo(z.x+ThornDovlin.fireRadius,z.y);c.arc(z.x,z.y,ThornDovlin.fireRadius,0,tau)}
-      c.fillStyle='#c95e4829';c.fill();
-      const drawn=[];
-      for(let i=s.zones.length-1;i>=0;i--){const z=s.zones[i];
-        if(drawn.some(v=>Math.hypot(v.x-z.x,v.y-z.y)<5))continue;
-        drawn.push(z);flambé(c,z,t,still);
-      }
-    }
     for(const b of s.bottles){
       if(b.landed){
         if(b.mode!=='blast')continue;
@@ -210,10 +171,19 @@ const ThornDovlinEffects=(()=>{
       bottle(c,p.x,p.y,still?-.3:u*5.3+b.angle,b.mode);
     }
     for(const [e,h] of s.heat){
-      const tier=Math.min(5,Math.floor((t-h.since)/2));if(!tier)continue;
-      const x=Math.round(e.x-tier*2),y=Math.round(e.y+e.r+2);
-      c.fillStyle='#482c32';c.fillRect(x-1,y-1,tier*4+1,5);
-      for(let j=0;j<tier;j++){c.fillStyle='#ffae64';c.fillRect(x+j*4,y,2,3);c.fillStyle='#ffe3a4';c.fillRect(x+j*4,y,1,1)}
+      const tier=ThornDovlin.burnTier(t-h.since),spread=Math.min(8,e.r);
+      const phase=still?0:t*7;
+      for(const side of [-1,1]){
+        flame(c,e.x+side*spread*.65,e.y-1,6+tier*.65+Math.sin(phase+side),side*Math.sin(phase));
+      }
+    }
+    for(const e of g.enemies){
+      if(!(e.tipsyUntil>t)||e.hp<=0)continue;
+      const top=e.y-e.r-6,phase=still?0:t*4;
+      for(let i=0;i<3;i++){
+        const a=phase+i*tau/3;
+        ring(c,e.x+Math.cos(a)*6,top+Math.sin(a)*2,1.5,'#edb4ed');
+      }
     }
     if(s.effects.length)impacts(c,g,still);
     c.restore();
