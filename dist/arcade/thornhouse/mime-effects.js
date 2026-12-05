@@ -105,6 +105,7 @@ const ThornMimeEffects=(()=>{
     pool.addColorStop(.49,joy?'#ffffffad':'#eeeeeeb0');
     pool.addColorStop(.78,joy?'#ffffff80':'#ededed7d');
     pool.addColorStop(.87,'#f7f7f76b');pool.addColorStop(.94,'#ececec21');pool.addColorStop(1,'#ffffff00');
+    c.globalAlpha*=.60;
     c.fillStyle=pool;c.fillRect(-1.12,-1.12,2.24,2.24);c.restore();
   }
   function wingParticles(c,t,joy){
