@@ -1115,7 +1115,13 @@ const ThornScene=(()=>{
     const action=ThornDovlinEffects.pose(game,still);
     const signaling=ThornMercenary.signalRemaining(game)>0;
     if(signaling)ThornMercenaryEffects.signalPose(c,game,pose,false,survivor,still);
-    else survivor(c,game.character,p.x,p.y-4,pose,p.face,false,action);
+    else{
+      survivor(c,game.character,p.x,p.y-4,pose,p.face,false,action);
+      if(game.inventory.dovlin&&action===null){
+        const sheet=sprites['bartender-motion'];
+        ThornDovlinEffects.held(c,game,sheet.complete&&sheet.width===poseCount*survivorCell&&sheet.height===2*survivorCell?pose:0);
+      }
+    }
     c.globalAlpha=1;
     if(p.ward>0){
       c.save();c.strokeStyle='#b8dcff';c.lineWidth=1.4;c.beginPath();c.ellipse(p.x,p.y-3,13,15,0,0,Math.PI*2);c.stroke();c.restore();

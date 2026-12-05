@@ -30,31 +30,53 @@ const ThornDovlinEffects=(()=>{
     if(mode==='blast'){c.fillStyle='#fff0d5';c.fillRect(1,1,1,1);c.fillRect(0,3,1,1)}
     c.restore();
   }
+  // Centre of the glass in each painted 28px idle/walk cell, relative to the player's feet.
+  const grips=[[6,-7],[7,-7],[7,-8],[6,-9],[6,-9],[6,-8],[6,-7],[6,-6],
+    [7,-7],[8,-8],[9,-9],[8,-8],[7,-8],[6,-8],[5,-8],[6,-6]];
+  function held(c,g,frame){
+    const ink=drinks[g.dovlin.mode],[dx,dy]=grips[frame];
+    c.save();c.translate(Math.round(g.player.x),Math.round(g.player.y));c.scale(g.player.face,1);
+    // Recolour just the four glass pixels. Preserve the cork, cuff and fingers in the sprite.
+    c.fillStyle=ink.glass;c.fillRect(dx-1,dy,2,1);c.fillRect(dx,dy+1,1,1);c.fillRect(dx+1,dy-1,1,1);
+    c.fillStyle=ink.light;c.fillRect(dx,dy,1,1);c.restore();
+  }
+  function flightX(b,u){
+    const start=b.attack.origin.x+6*b.face;
+    return start+(b.x-start)*u;
+  }
   function flight(b,u){
     u=clamp(u);
     const o=b.attack.origin,arc=Math.sin(Math.PI*u);
-    return {x:o.x+(b.x-o.x)*u+(1-u)*6*Math.cos(b.angle),
-      y:o.y+(b.y-o.y)*u-8*(1-u)-33*arc};
+    return {x:flightX(b,u),
+      y:o.y+(b.y-o.y)*u-10*(1-u)-33*arc};
   }
   function pose(g,still){
     if(!g.inventory.dovlin)return null;
     const s=g.dovlin;
-    if(s.swapEnd)return still?1:Math.min(3,Math.floor(4*clamp(1-(s.swapEnd-g.clock)/ThornDovlin.swapTime)));
+    if(s.swapEnd)return still?3:Math.min(3,Math.floor(4*clamp(1-(s.swapEnd-g.clock)/ThornDovlin.swapTime)));
     const last=s.bottles.at(-1),age=last?g.clock-last.start:Infinity;
     return age<.20?(still?5:4+Math.floor(clamp(age/.20)*4)):null;
+  }
+  // Release and catch sockets of the four swap poses, in ground-relative coordinates.
+  function mixPoint(u,still){
+    if(still)return [5,-7];
+    const lift=Math.sin(u*Math.PI);
+    return [3+2*u+4*lift,-5-2*u-15*lift];
   }
   function mix(c,g,still){
     const p=g.player,s=g.dovlin,u=clamp(1-(s.swapEnd-g.clock)/ThornDovlin.swapTime);
     const next=ThornDovlin.modes[(ThornDovlin.modes.indexOf(s.mode)+1)%3];
     const mode=u<.5?s.mode:next,colour=drinks[mode];
     c.save();c.translate(Math.round(p.x),Math.round(p.y));c.scale(p.face,1);
-    const x=3+8*u,y=-6-(still?4:Math.sin(u*Math.PI)*15);
+    const [x,y]=mixPoint(u,still);
     if(!still){
       const trail=[];
-      for(let j=0;j<5;j++){const q=Math.max(0,u-j*.048);trail.push([3+8*q,-6-Math.sin(q*Math.PI)*15])}
+      for(let j=0;j<5;j++){const q=Math.max(0,u-j*.048);trail.push(mixPoint(q,false))}
       path(c,trail,colour.glass,false,2);
     }
-    bottle(c,x,y,still?.3:u*tau,mode);
+    c.save();c.translate(Math.round(x),Math.round(y));
+    const size=still?.65:.65+.35*Math.sin(u*Math.PI);
+    c.scale(size,size);bottle(c,0,0,still?0:u*tau,mode);c.restore();
     if(u>.35&&u<.68)glint(c,x+5,y-5,3,colour.light);
     c.restore();
   }
@@ -119,7 +141,7 @@ const ThornDovlinEffects=(()=>{
         for(let i=0;i<3;i++){const lift=(u+i/3)%1;ring(c,b.x+Math.sin(i*4+lift)*4,b.y-9-lift*8,1+lift,'#edc0ef')}
       }else{
         const u=clamp((t-b.start)/(b.lands-b.start)),o=b.attack.origin;
-        c.fillStyle='#201a2766';c.fillRect(Math.round(o.x+(b.x-o.x)*u)-3,Math.round(o.y+(b.y-o.y)*u)+1,7,2);
+        c.fillStyle='#201a2766';c.fillRect(Math.round(flightX(b,u))-3,Math.round(o.y+(b.y-o.y)*u)+1,7,2);
       }
     }
     c.restore();
@@ -193,13 +215,35 @@ const ThornDovlinEffects=(()=>{
       c.fillStyle='#482c32';c.fillRect(x-1,y-1,tier*4+1,5);
       for(let j=0;j<tier;j++){c.fillStyle='#ffae64';c.fillRect(x+j*4,y,2,3);c.fillStyle='#ffe3a4';c.fillRect(x+j*4,y,1,1)}
     }
-    for(const f of s.effects){
-      const u=clamp((t-f.at)/.24);c.globalAlpha=(1-u)**.62;
-      if(f.kind==='arc')lightning(c,f,u,still);
-      else if(f.kind==='blast')champagne(c,f,u,still);
-      else shatter(c,f,u);
-    }
+    if(s.effects.length)impacts(c,g,still);
     c.restore();
   }
-  return {floor,air,pose,mix};
+  let impactLayer;
+  function impacts(c,g,still){
+    const hazards=g.hazards.filter(h=>!(h.delay>0)&&h.live>0);
+    let layer=c;
+    if(hazards.length){
+      if(!impactLayer){
+        const canvas=document.createElement('canvas');
+        canvas.width=ThornGame.W;canvas.height=ThornGame.H;impactLayer=canvas.getContext('2d');
+      }
+      layer=impactLayer;layer.clearRect(0,0,layer.canvas.width,layer.canvas.height);
+    }
+    layer.save();
+    for(const f of g.dovlin.effects){
+      const u=clamp((g.clock-f.at)/.24);layer.globalAlpha=(1-u)**.62;
+      if(f.kind==='arc')lightning(layer,f,u,still);
+      else if(f.kind==='blast')champagne(layer,f,u,still);
+      else shatter(layer,f,u);
+    }
+    if(hazards.length){
+      // Remove only the flash pixels across a threat's outline, leaving the scene below intact.
+      layer.globalAlpha=1;layer.globalCompositeOperation='destination-out';
+      layer.strokeStyle='#000';layer.lineWidth=4;
+      for(const h of hazards)layer.stroke(ThornBossEffects.footprint(h));
+    }
+    layer.restore();
+    if(hazards.length)c.drawImage(layer.canvas,0,0);
+  }
+  return {floor,air,pose,mix,held};
 })();

@@ -37,9 +37,10 @@ const ThornDovlin=(()=>{
     const attack=Attack.volley(false,++p.volley);
     Object.assign(attack,{origin:{x:p.x,y:p.y},range,bookHeading:angle});
     const lands=g.clock+.22+.18*length/range.max;
-    s.bottles.push({mode:s.mode,x:p.x+dx*length,y:p.y+dy*length,angle,lands,
+    if(Math.abs(dx)>.05)p.face=Math.sign(dx);
+    s.bottles.push({mode:s.mode,face:p.face,x:p.x+dx*length,y:p.y+dy*length,angle,lands,
       burst:lands+.25+.2*length/range.max,start:g.clock,attack,power:g.attackPower,landed:false});
-    p.shoot=g.attackInterval;if(Math.abs(dx)>.05)p.face=Math.sign(dx);
+    p.shoot=g.attackInterval;
     g.event('shot');
   }
   function mark(g,kind,point,at,r=0,end=point){

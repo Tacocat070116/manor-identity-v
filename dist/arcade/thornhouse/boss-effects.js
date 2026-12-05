@@ -256,5 +256,5 @@ const ThornBossEffects = (() => {
     arrow(c,w.x,w.y,e.x,e.y,s,false);
     stamp(c,s,w.x,w.y,9);c.restore();
   }
-  return {style,area,cast,missile,burst,wake,arrow,stamp};
+  return {style,footprint,area,cast,missile,burst,wake,arrow,stamp};
 })();

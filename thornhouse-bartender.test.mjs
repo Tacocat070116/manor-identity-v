@@ -100,3 +100,14 @@ test('bottles land where aimed even if the target moves; rooms clear attacks whi
   assert.equal(g.dovlin.mode,'fire');for(const key of ['bottles','zones','shocks','effects'])assert.equal(g.dovlin[key].length,0);
   assert.equal(g.dovlin.heat.size,0);assert.equal(arena().dovlin.mode,'shock');
 });
+test('vertical Dovlin throws keep the release hand after the bartender turns, and land on the original aim line',()=>{
+  for(const face of [-1,1])for(const direction of [-1,1]){
+    const g=arena(),p=g.player;p.face=face;
+    const b=launch(g,'blast',{x:0,y:direction});
+    assert.equal(b.face,face);
+    p.face=-face;
+    assert.equal(b.face,face);
+    near(b.x,p.x);assert.ok((b.y-p.y)*direction>0);
+    near(b.attack.origin.x,100);near(b.attack.origin.y,150);
+  }
+});
