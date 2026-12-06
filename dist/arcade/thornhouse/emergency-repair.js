@@ -96,13 +96,23 @@ const ThornRepair=(()=>{
   function allies(g,dt){
     g.repairAllies=g.repairAllies.filter(a=>a.until>g.clock+1e-9);
     for(const a of g.repairAllies){
+      if(a.body?.court)a.stepping=false;
       const range=g.attackRange('repairAlly');
       const e=g.autoCandidates(a,range,a.target)[0];
       a.target=e;
       if(!e)continue;
       const d=gap(a,e);
-      if(d>45){const stride=Math.min(d-45,80*dt);g.move(a,(e.x-a.x)*stride/d,(e.y-a.y)*stride/d,6)}
+      if(d>45){
+        const x=a.x,y=a.y,stride=Math.min(d-45,80*dt);
+        g.move(a,(e.x-x)*stride/d,(e.y-y)*stride/d,6);
+        if(a.body?.court){
+          const travel=Math.hypot(a.x-x,a.y-y);
+          a.stepping=travel>.01;a.strideTravel=(a.strideTravel||0)+travel;
+          if(a.stepping&&Math.abs(a.x-x)>travel*.12)a.courtFacing=Math.sign(a.x-x);
+        }
+      }
       if(g.clock>=a.next&&g.clearPath(a,e,1)){
+        if(a.body?.court){a.courtHitAt=g.clock;if(Math.abs(e.x-a.x)>d*.12)a.courtFacing=Math.sign(e.x-a.x)}
         a.next=g.clock+.75;g.heroEffect('ally',a,e,.18);g.damage(e,1,false,0,'repairAlly');
       }
     }

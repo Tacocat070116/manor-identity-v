@@ -514,8 +514,10 @@ const ThornGame=(()=>{
           p.shoot=Math.max(0,p.shoot)*this.attackInterval/prev;
           this.burst(e.x,e.y,'#cae9ff',7);this.event('execute');
         }
+        const markerFacing=Math.cos(e.cast?.aim??e.angle);
+        const facing=e.court&&(e.cast||e.wind>0)&&Math.abs(markerFacing)>.12?Math.sign(markerFacing):e.courtFacing;
         Court.interrupt(this,e);
-        this.defeatMarks.push({x:e.x,y:e.y-4,life:e.court?.design ? .6 : .19,radius:e.r,big:e.r>9,design:e.court,mimeInk});
+        this.defeatMarks.push({x:e.x,y:e.y-4,life:e.court?.design ? .6 : .19,radius:e.r,big:e.r>9,design:e.court,courtFacing:facing,mimeInk});
         this.kills++;Passives.award(this,'kill',e);this.event('kill',{enemy:e});
         const xp=e.xp+Market.kill(this,e);
         if(settlement)settlement.xp+=xp;else this.gainXP(xp);
@@ -856,6 +858,7 @@ const ThornGame=(()=>{
           if(!e.courtWake||this.clock-e.courtWake.at>.085)e.courtWake={x,y,at:this.clock};
         }
         e.stepping=travel>.01;
+        if(e.court&&e.stepping&&Math.abs(e.x-x)>travel*.12)e.courtFacing=Math.sign(e.x-x);
         if(e.stepping){e.heading=Math.atan2(e.y-y,e.x-x);e.strideTravel=(e.strideTravel||0)+travel}
         else if(e.wind>0)e.heading=e.angle;
         if(this.phase!=='play')return;
