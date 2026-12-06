@@ -13,6 +13,7 @@ const ThornMime=(()=>{
   const sections=[
     ['기쁨 · '+titles.joy,'0.75초간 등 뒤에서 접은 우산을 꺼낸 뒤 9.25초간 몸을 회전시키며 우산으로 주변 적을 후려칩니다. 회전 중 이동 속도가 9% 증가하고 적과의 몸통 충돌 피해를 무시합니다. 3m 안의 적을 초당 1m씩 끌어당기며, 반경 1m 안의 적에게 공격력의 160% 피해를 7회 줍니다. 보스방에 보스급 적 한 기만 남으면 타격당 피해가 300%로 증가합니다. 공격 속도로 타수가 늘수록 더 빠르게 회전하며, 최대 25회 타격합니다.'],
     ['슬픔 · '+titles.sorrow,'방의 장애물이 금 간 석고상으로 바뀌고 벽으로 적을 밀어 부딪히기 쉬운 경로에 최대 9개가 더 생깁니다. 공연 시작 2초 후부터 버튼을 다시 눌러 종료할 수 있습니다. 직접 종료하면 쿨타임이 전부 적용됩니다. 0.75초간 장갑을 낀 뒤 바로 옆에 방의 세로 길이만 한 단단한 석고벽을 세웁니다. 그 자리에 선 채 좌우 입력으로 벽을 초당 최대 '+wallSpeed/meter+'m씩 밉니다. 작은 적은 아티스트와 같은 높이의 통로로 걸어올 수 있습니다. 적의 투사체와 돌진은 통로를 포함해 벽 전체에서 막힙니다.'],
+    ['우울','슬픔을 발동하는 순간 초당 공격 횟수의 200%만큼 보호막을 얻습니다. 초당 1.5회라면 하트 3칸의 피해를 막습니다. 준비 동작 중에도 적용되며, 보호막을 넘는 피해만 체력에 적용됩니다. 남은 보호막은 공연이 끝나면 사라집니다.'],
     ['금 간 석고상','석고벽이나 벽에 밀린 적이 닿으면 석고상이 깨집니다. 부딪힌 적과 석고상 중심 반경 0.75m 안의 적은 1.25초간 기절하고 공격력의 110% + 초당 공격 횟수의 5배만큼 피해를 받습니다. 같은 석고상에는 한 번만 피해를 받습니다. 공연이 끝나면 방의 원래 지형이 돌아옵니다.']
   ];
   const relic={name:'부서진 가면',limit:1,description:[summary,...sections.map(([k,v])=>k+' · '+v)].join('\n')};
@@ -81,9 +82,17 @@ const ThornMime=(()=>{
     const z=g.emotion;
     return z?.kind==='sorrow'&&g.clock+epsilon>=z.start+2&&g.clock<z.until;
   }
+  function attacksPerSecond(g){
+    return g.inventory.toyShotgun?Shotgun.rate(g):1/g.attackInterval;
+  }
+  function sorrowWard(g){
+    const z=g.emotion;
+    return z?.kind==='sorrow'&&z.room===g.room&&g.clock+epsilon<z.until?z.ward:0;
+  }
   function start(g){
     const kind=prepareNext(g);
     const z={kind,room:g.room,start:g.clock,ready:g.clock+warmup,until:g.clock+duration,hits:0};
+    if(kind==='sorrow')z.ward=2*attacksPerSecond(g);
     g.emotion=z;g.lastEmotion=kind;g.nextEmotion=null;prepareNext(g);
     g.event('emotion',{kind});
     if(!g.enemies.some(e=>e.hp>0)){finish(g);return}
@@ -274,8 +283,7 @@ const ThornMime=(()=>{
     }
     if(!broken.size)return;
     g.beds=g.beds.filter(b=>!broken.has(b));g.nav=null;g.room.revision++;
-    const attacksPerSecond=g.inventory.toyShotgun?Shotgun.rate(g):1/g.attackInterval;
-    const damage=g.attackPower*1.1+5*attacksPerSecond,enemies=[...g.enemies];
+    const damage=g.attackPower*1.1+5*attacksPerSecond(g),enemies=[...g.enemies];
     for(const b of broken){
       const base={x:b.x+b.w/2,y:b.y+b.h};
       const fx=g.heroEffect('plasterBreak',base,base,.94);
@@ -305,6 +313,6 @@ const ThornMime=(()=>{
     }
     if(g.clock+epsilon>=z.until)finish(g,z.until);
   }
-  return {relic,summary,sections,titles,gapHalf,wallHalf,wallTop,wallBottom,wallSpeed,dustLife,spinTurns,active,prepareNext,canEndSorrow,start,finish,finishIfEmpty,tick,blockCrossing,stopRush,interceptProjectile};
+  return {relic,summary,sections,titles,gapHalf,wallHalf,wallTop,wallBottom,wallSpeed,dustLife,spinTurns,active,sorrowWard,prepareNext,canEndSorrow,start,finish,finishIfEmpty,tick,blockCrossing,stopRush,interceptProjectile};
 })();
 if(typeof module!=='undefined')module.exports=ThornMime;

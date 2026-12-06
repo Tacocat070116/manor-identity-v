@@ -295,8 +295,9 @@ const ThornGame=(()=>{
       if(this.inventory.toolbox){Passives.cast(this);return true}
       if(this.inventory.brokenMask){
         Grafts.aimAndFire(this,{x:0,y:0},true);
+        Mime.start(this);
         p.moving=false;p.toolTime=0;
-        Mime.start(this);Passives.cast(this);return true;
+        Passives.cast(this);return true;
       }
       Passives.cast(this);
       if(this.inventory.perfume){this.heroEffect('perfume',p,p,.95);Survivors.cast(this);return true}
@@ -409,6 +410,8 @@ const ThornGame=(()=>{
       if(loss>0&&this.pendants.pendant05&&!this.room.clear&&!this.room.bucklerUsed){this.room.bucklerUsed=true;loss=Math.max(0,loss-.5)}
       if(loss>0)loss=Passives.absorb(this,loss);
       if(loss>0)loss=Passives.mitigate(this,kind,loss);
+      const sorrowAbsorbed=Math.min(loss,Mime.sorrowWard(this));
+      if(sorrowAbsorbed>0){this.emotion.ward-=sorrowAbsorbed;loss-=sorrowAbsorbed}
       if(loss>0&&Survivors.blockPerfume(this))loss=0;
       const guarded=Knight.guard(this,loss);
       loss-=guarded;
@@ -417,7 +420,7 @@ const ThornGame=(()=>{
       p.ward=0;p.wardUntil=0;
       const taken=Math.min(p.hp,loss);
       p.hp=Math.max(0,p.hp-loss);p.hitTone=taken>0?'health':'guard';
-      if(!guarded||taken>0)this.burst(p.x,p.y,taken>0?'#ff625f':'#a0deff',8);
+      if(!guarded||taken>0)this.burst(p.x,p.y,taken>0?'#ff625f':sorrowAbsorbed>0?'#595560':'#a0deff',8);
       this.event('hurt',{honorGuarded:guarded>0&&loss===0});
       if(taken>0){
         if(this.inventory.hood)this.combatHealAt=this.clock+Mercenary.profile(this).recovery;

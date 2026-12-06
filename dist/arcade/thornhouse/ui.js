@@ -205,21 +205,32 @@
  for(const tab of document.querySelectorAll('.bag-tabs [data-bag]'))tab.onclick=()=>{category=tab.dataset.bag;syncInventory()};
  function syncHearts(){
    const p=game.player,h=$('hearts'),will=!!game.inventory.hood;
-   const stamp=[p.max,p.hp.toFixed(4),will,p.ward].join('/');
+   const sorrow=ThornMime.sorrowWard(game);
+   const stamp=[p.max,p.hp.toFixed(4),will,p.ward,sorrow].join('/');
    if(stamp===healthStamp)return;healthStamp=stamp;h.replaceChildren();
    const label=will?'굳은 의지':'체력';
-   $('health-label').textContent=label;
-   h.setAttribute('aria-label',label+' '+Number(p.hp.toFixed(2))+' / '+p.max);
+   const wardText=sorrow>0?'우울 '+(sorrow<.01?'0.01칸 미만':Number(sorrow.toFixed(2))+'칸'):'';
+   $('health-label').textContent=wardText?label+' · '+wardText:label;
+   h.setAttribute('aria-label',label+' '+Number(p.hp.toFixed(2))+' / '+p.max+(wardText?' · '+wardText+' 보호막':''));
    for(let i=0;i<Math.ceil(p.max);i++){
      const fraction=Math.max(0,Math.min(1,p.hp-i));
      const im=document.createElement('img');im.src='art/heart.png';im.alt='';
      if(will)im.dataset.will='true';
-     if(fraction===1){h.append(im);continue}
-     im.className='off';
-     if(!fraction){h.append(im);continue}
-     const slot=document.createElement('span');slot.className='heart-slot';
-     const fill=im.cloneNode();fill.className='';slot.style.setProperty('--missing',(100-100*fraction)+'%');
-     slot.append(im,fill);h.append(slot);
+     if(fraction<1)im.className='off';
+     const wardFill=Math.min(1,Math.max(0,sorrow-i));
+     if(!wardFill&&(fraction===0||fraction===1)){h.append(im);continue}
+     const slot=document.createElement('span');slot.className='heart-slot';slot.append(im);
+     if(fraction>0&&fraction<1){
+       const fill=im.cloneNode();fill.className='';slot.style.setProperty('--missing',(100-100*fraction)+'%');
+       slot.append(fill);
+     }
+     if(wardFill>0){
+       const shield=document.createElement('span');shield.className='sorrow-ward';
+       shield.setAttribute('aria-hidden','true');
+       shield.style.setProperty('--ward-missing',((1-wardFill)*100)+'%');
+       slot.append(shield);
+     }
+     h.append(slot);
    }
    if(p.ward){
      const shield=document.createElement('span');shield.className='ward-icon';shield.title='보호막 ½칸';h.append(shield);

@@ -287,6 +287,53 @@ test('an empty room ends either performance immediately, without a room-clear re
   }
 });
 
+test('sorrow snapshots the equipped attack rate on cast, including movement haste and fixed magazines',()=>{
+  const g=performer(.9);
+  g.inventory.utility42=1;g.player.moving=true;
+  const rate=1/g.attackInterval;
+  assert.ok(rate>1/g.player.interval);assert.ok(g.dash());
+  near(g.emotion.ward,2*rate);assert.equal(g.player.moving,false);
+  delete g.inventory.utility42;g.player.interval=.8;advanceMime(g,.8);
+  near(g.emotion.ward,2*rate);
+  for(const [color,expected] of [[null,1.5],['red',2.42]]){
+    const fixed=performer(.9);
+    fixed.inventory.toyShotgun=1;fixed.shotgunColor=color;fixed.player.interval=.1;
+    assert.ok(fixed.dash());near(fixed.emotion.ward,expected);
+  }
+  const joy=performer(.1);assert.ok(joy.dash());assert.equal(joy.emotion.ward,undefined);
+});
+
+test('sorrow absorbs residual damage across hits, retaining fractions and existing invulnerability',()=>{
+  const g=performer(.9),p=g.player;
+  p.interval=.8;assert.ok(g.dash());near(g.emotion.ward,2.5);
+  const hp=p.hp,lossAt=g.lastHealthLoss,enemy=g.enemies[0];
+  p.invul=.1;g.hurt('projectile',enemy);near(g.emotion.ward,2.5);
+  p.invul=0;g.castWard=.25;g.castWardUntil=g.clock+1;
+  g.hurt('hazard',enemy,1);near(g.castWard,0);near(g.emotion.ward,1.75);
+  near(p.hp,hp);assert.equal(g.lastHealthLoss,lossAt);
+  p.invul=0;g.hurt('contact',enemy,2);near(g.emotion.ward,0);near(p.hp,hp-.25);
+  near(g.lastHealthLoss,g.clock);
+  p.invul=0;g.hurt('projectile',enemy,.5);near(p.hp,hp-.75);
+});
+
+test('unused sorrow ward ends with the performance and does not carry into another cast',()=>{
+  for(const end of ['cancel','clear','leave','timeout']){
+    const g=performer(.9),p=g.player;
+    p.interval=.25;assert.ok(g.dash());near(g.emotion.ward,8);assert.ok(g.emotion.ward>p.max);
+    g.enemyStep=()=>{};
+    if(end==='cancel'){advanceMime(g,2);assert.ok(g.dash())}
+    if(end==='clear')g.damage(g.enemies[0],10000);
+    if(end==='leave')g.enter(g.rooms.find(r=>r!==g.room).id);
+    if(end==='timeout')advanceMime(g,10);
+    assert.equal(g.emotion,null);
+    const hp=p.hp;p.invul=0;g.hurt('hazard',p);near(p.hp,hp-1);
+    if(end==='cancel'){
+      p.dashCD=0;p.interval=1;g.nextEmotion='sorrow';
+      assert.ok(g.dash());near(g.emotion.ward,2);
+    }
+  }
+});
+
 test('the last living enemy ends the performance even during preparation or between waves',()=>{
   for(const roll of [.2,.9])for(const elapsed of [.4,4,9.8]){
     const g=runWith('mime','brokenMask','amber'),p=g.player;
@@ -498,7 +545,10 @@ test('both mime preparations stop player actions for exactly 0.75 seconds while 
     Grafts.fire(g,{x:1,y:0});near(p.volley,before);g.collect();near(g.coins,coins);
     advanceMime(g,.35,{x:1});advanceMime(g,.39,{x:1,ax:1,tool:true});
     near(p.x,x);near(p.y,y);near(p.volley,before);near(p.shoot,-.75);near(p.toolTime,0);near(g.coins,coins);
-    const hp=p.hp;g.hurt('contact',enemy);near(p.hp,hp-1);
+    const hp=p.hp,ward=g.emotion.ward;
+    g.hurt('contact',enemy);
+    near(p.hp,roll<.5?hp-1:hp);
+    if(roll>=.5)near(g.emotion.ward,ward-1);
     advanceMime(g,.01,{x:1,ax:1});
     assert.equal(g.preparingMime,false);near(p.x,x);near(p.volley,before);assert.ok(g.coins>coins);
     advanceMime(g,.02,{x:1,ax:1});assert.ok(roll<.5?p.x>x:p.x===x);
@@ -524,17 +574,17 @@ function wallArena(playerX=180){
 test('the full wall intercepts fast hostile shots before damage, bounce or splitting',()=>{
   for(const direction of [-1,1])for(const input of [-1,0,1]){
     const game=wallArena(direction===1?180:300);
-    const p=game.player,w=game.emotion.wall,hp=p.hp;
+    const p=game.player,w=game.emotion.wall,hp=p.hp,ward=game.emotion.ward;
     const options=[{}, {rail:true}, {curve:.9}, {bounces:2}, {forkAfter:.005}, {radius:8}];
     for(const [i,opts] of options.entries()){
       game.hostile.push({x:p.x-direction*30,y:p.y+(i%2?0:40),vx:direction*1000,vy:0,life:3,...opts});
     }
     game.step(.03,{x:input});
-    assert.equal(game.hostile.length,0);near(p.hp,hp);near(p.invul,0);
+    assert.equal(game.hostile.length,0);near(p.hp,hp);near(p.invul,0);near(game.emotion.ward,ward);
     // Shots already on the artist's side can still hit.
     game.hostile.push({x:p.x+direction*10,y:p.y,vx:-direction*300,vy:0,life:3});
     game.step(.03);
-    near(p.hp,hp-1);
+    near(p.hp,hp);near(game.emotion.ward,ward-1);
     assert.ok(Math.abs(w.x-p.x)>6);
   }
 });
@@ -597,8 +647,9 @@ test('blocked hops and boss charges cannot leave their landing or lane damage be
     assert.ok(tied.glide.blocked,name);assert.ok(boss.x<=wall.x-boss.r-3);
     near(g.player.hp,g.player.max);
     // Independent floor attacks still resolve behind the wall.
+    const ward=g.emotion.ward;
     g.hazards.push({x:g.player.x,y:g.player.y,r:8,wait:0,live:.1});
-    g.step(.01);near(g.player.hp,g.player.max-1);
+    g.step(.01);near(g.player.hp,g.player.max);near(g.emotion.ward,ward-1);
   }
 });
 
@@ -609,10 +660,11 @@ test('hostile shots can hit during preparation and after the wall expires',()=>{
     g.hostile.push({x:p.x+29,y:p.y,vx:-900,vy:0,life:2});
     g.step(.032);
   }
-  fireThrough();near(p.hp,p.max-1);
+  const ward=g.emotion.ward;
+  fireThrough();near(p.hp,p.max);near(g.emotion.ward,ward-1);
   advanceMime(g,10);
   assert.equal(g.emotion,null);
-  fireThrough();near(p.hp,p.max-2);
+  fireThrough();near(p.hp,p.max-1);
 });
 
 test('emotion preparation disengages a held water stream or straw even when aim stays held',()=>{
