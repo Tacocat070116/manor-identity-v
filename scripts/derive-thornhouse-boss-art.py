@@ -7,12 +7,13 @@ import zlib
 from PIL import Image
 
 ART = Path(__file__).resolve().parents[1] / 'dist/arcade/thornhouse/art'
-CELL = 84
+CELL = 52
+NATIVE = {'mini': 40, 'mid': 42, 'main': 52}
 RANKS = ('mini', 'mid', 'main')
 
 
-def framed(cel, size, padding, grounded=False):
-    """Fit just the painted pixels into a portrait or older fixed-size tile."""
+def framed(cel, size, padding):
+    """Fit the painted pixels into a codex portrait."""
     bounds = cel.getchannel('A').getbbox()
     if bounds is None:
         raise ValueError('Cannot frame an empty boss cel')
@@ -20,8 +21,16 @@ def framed(cel, size, padding, grounded=False):
     scale = (size - padding * 2) / max(body.size)
     body = body.resize(tuple(max(1, round(n * scale)) for n in body.size), Image.Resampling.NEAREST)
     tile = Image.new('RGBA', (size, size))
-    top = size - padding - body.height if grounded else (size - body.height) // 2
+    top = (size - body.height) // 2
     tile.paste(body, ((size - body.width) // 2, top))
+    return tile
+
+
+def mounted(cel, size):
+    """Register neutral and compatibility sprites to the same foot as combat."""
+    n = cel.width
+    tile = Image.new('RGBA', (size, size))
+    tile.paste(cel, ((size - n) // 2, size - n))
     return tile
 
 
@@ -46,28 +55,31 @@ def build():
         'guardian-regalia': (3 * 80, 80),
     }.items()}
     for rank_index, rank in enumerate(RANKS):
+        n = NATIVE[rank]
         with Image.open(ART / f'court-motion-{rank}.png') as atlas:
-            if atlas.size != (44 * CELL, 13 * CELL):
+            if atlas.size != (44 * n, 39 * n):
                 raise ValueError(f'Unexpected motion sheet dimensions for {rank}')
             atlas = atlas.convert('RGBA')
         visitors = Image.new('RGBA', (400, 320))
         for row in range(13):
-            top = row * CELL
+            top = row * n
             slot = rank_index * 10 + row if row < 10 else 30 + 3 * rank_index + row - 10
-            neutral = atlas.crop((0, top, CELL, top + CELL))
+            neutral = atlas.crop((0, top, n, top + n))
             col, band = slot % 8, slot // 8
-            outputs['court-neutral'].paste(neutral, (col * CELL, band * CELL))
+            outputs['court-neutral'].paste(mounted(neutral, CELL), (col * CELL, band * CELL))
             outputs['court-finale'].paste(framed(neutral, 60, 3), (col * 60, band * 60))
-            attacks = atlas.crop((14 * CELL, top, 28 * CELL, top + CELL))
-            outputs['court-strikes'].paste(attacks, (0, slot * CELL))
+            for frame in range(14):
+                x = (14 + frame) * n
+                pose = atlas.crop((x, top, x + n, top + n))
+                outputs['court-strikes'].paste(mounted(pose, CELL), (frame * CELL, slot * CELL))
             if row < 10:
-                walk = atlas.crop((9 * CELL, top, 10 * CELL, top + CELL))
+                walk = atlas.crop((9 * n, top, 10 * n, top + n))
                 for phase, cel in enumerate((neutral, walk)):
-                    visitors.paste(framed(cel, 80, 5, True), (row % 5 * 80, (row // 5 + 2 * phase) * 80))
+                    visitors.paste(mounted(cel, 80), (row % 5 * 80, (row // 5 + 2 * phase) * 80))
             elif rank == 'main':
-                outputs['guardian-regalia'].paste(framed(neutral, 80, 4, True), ((row - 10) * 80, 0))
+                outputs['guardian-regalia'].paste(mounted(neutral, 80), ((row - 10) * 80, 0))
             else:
-                outputs['champions'].paste(framed(neutral, 48, 3, True), ((row - 10) * 48, rank_index * 48))
+                outputs['champions'].paste(mounted(neutral, 48), ((row - 10) * 48, rank_index * 48))
         outputs[f'boss-{rank}-court'] = visitors
     return outputs
 

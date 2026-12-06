@@ -10,7 +10,7 @@ const ThornScene=(()=>{
   const heroes=Object.keys(gait),sprites={};
   const survivorArt=new Set(heroes.flatMap(hero=>[hero,hero+'-motion']));
   const worldArt=new Set(['menagerie','champions','guardian-regalia','boss-mini-court','boss-mid-court','boss-main-court','greenhouse-smith','shop-jar','root-bud']);
-  const artRevisions={"court-finale":"1ed5e0472d0b","mime-turn":"1b3721a50b6c","bartender-action":"7740d5570c31","bartender-motion":"bb56cf7a0a2f","bartender-portrait":"20a5de2467c2","bartender":"7f886ad1e11c","dovlin":"8abbd66057eb","toyShotgun":"43797a75ab49","mag-red":"0473d8260421","mag-yellow":"ec7c2270e7b9","mag-blue":"0c7d4ee44d9b","court-neutral":"d5558cc1981e","champions":"a6e5976f22ac","guardian-regalia":"e62cf196aa44","boss-mini-court":"6e47b19c192f","boss-mid-court":"a7aeedbe46d4","boss-main-court":"df9614fac59f","court-strikes":"9fe19a7cb2e4"};
+  const artRevisions={"court-finale":"be001ab7dde6","mime-turn":"1b3721a50b6c","bartender-action":"7740d5570c31","bartender-motion":"bb56cf7a0a2f","bartender-portrait":"20a5de2467c2","bartender":"7f886ad1e11c","dovlin":"8abbd66057eb","toyShotgun":"43797a75ab49","mag-red":"0473d8260421","mag-yellow":"ec7c2270e7b9","mag-blue":"0c7d4ee44d9b","court-neutral":"08f8270b642b","champions":"b5f1d1d8600e","guardian-regalia":"b2309cdad338","boss-mini-court":"0f133cfc8b15","boss-mid-court":"61150c817072","boss-main-court":"6484b22053fc","court-strikes":"08a145cff0a7"};
   const artUrl=id=>'art/'+id+'.png?v='+(artRevisions[id]||(id==='hood'?'1ed63dc42afc':survivorArt.has(id)?'bc9c07d5f43f':worldArt.has(id)?'e8267614dc57':'3b12de08cda2'));
   const courtSheets=['court-neutral',...['mini','mid','main'].map(rank=>'fx-'+rank+'-court')];
   for(const id of [...courtSheets,'mime-turn','bartender-action',...heroes,...heroes.map(id=>id+'-motion'),'shop-jar','greenhouse-smith','coin','guardian-regalia','heart','bloom','root-bud','spark','menagerie','champions','toolbox']){
@@ -183,7 +183,7 @@ const ThornScene=(()=>{
   const shadowRows=new Map();
   let shadowReader;
   function courtShadowCell(sheet,p){
-    const n=84,key=p.profile;
+    const n=p.cell,key=p.profile;
     if(!shadowRows.has(key)){
       if(shadowRows.size>=4)shadowRows.delete(shadowRows.keys().next().value);
       shadowRows.set(key,[]);
@@ -194,8 +194,9 @@ const ThornScene=(()=>{
       const source=document.createElement('canvas');source.width=source.height=n;
       shadowReader=source.getContext('2d',{willReadFrequently:true});
     }
+    if(shadowReader.canvas.width!==n)shadowReader.canvas.width=shadowReader.canvas.height=n;
     shadowReader.clearRect(0,0,n,n);
-    shadowReader.drawImage(sheet,p.frame*n,p.row*n,n,n,0,0,n,n);
+    shadowReader.drawImage(sheet,...ThornBossMotion.source(p),0,0,n,n);
     const rgba=shadowReader.getImageData(0,0,n,n).data;
     const toes=new Int16Array(n).fill(-1);
     let bottom=-1;
@@ -206,16 +207,16 @@ const ThornScene=(()=>{
     const height=20,base=9;
     const stamp=document.createElement('canvas');stamp.width=n;stamp.height=height;
     const ctx=stamp.getContext('2d'),ink=ctx.createImageData(n,height);
-    const air=p.profile.support==='air',lift=Math.max(0,71-bottom);
+    const air=p.profile.support==='air',lift=Math.max(0,n-2-bottom);
     const [w,h]=p.profile.shadow;
     const rx=Math.max(3,w*.5/(1+lift*.013)),ry=Math.max(1.7,h*.5);
     for(let y=0;y<height;y++)for(let x=0;x<n;x++){
-      const dx=(x-43)/rx,dy=(y-base-1)/ry;
+      const dx=(x-(n-1)/2)/rx,dy=(y-base-1)/ry;
       const soft=Math.max(0,1-dx*dx-dy*dy)*(air?41:65)/(1+lift*.085);
       let contact=0;
       if(!air&&y>=base-1&&y<=base+4){
         const edge=Math.max(toes[x],(toes[x-1]??-1)-2,(toes[x+1]??-1)-2);
-        const gap=Math.max(0,71-edge);
+        const gap=Math.max(0,n-2-edge);
         contact=Math.max(0,1-gap/8)*Math.max(0,1-Math.abs(y-base-.4)/3.3)*115;
       }
       const i=(y*n+x)*4;
@@ -225,6 +226,23 @@ const ThornScene=(()=>{
     ctx.putImageData(ink,0,0);cells[p.frame]=stamp;
     return stamp;
   }
+  // At touching distance the near edge of the boss's physical footprint can
+  // extend past a raised arm or slim waist. Pick out that edge in the floor dust.
+  function courtContact(c,e,game){
+    if(e.age<ThornCourt.entranceTime||e.mimeStunUntil>game.clock||e.hp<=0)return;
+    const dx=game.player.x-e.x,dy=game.player.y-e.y;
+    const gap=Math.hypot(dx,dy)-e.r;
+    if(gap>24)return;
+    const facing=Math.atan2(dy,dx),style=ThornBossEffects.style(e.court);
+    c.save();c.globalAlpha*=Math.min(1,(24-gap)/14)*.82;
+    for(let i=-6;i<=6;i++){
+      const a=facing+i*.095;
+      const x=Math.round(e.x+Math.cos(a)*e.r),y=Math.round(e.y+Math.sin(a)*e.r);
+      rect(c,x-1,y,3,2,style.shade);
+      if(i%2===0)rect(c,x,y,1,1,style.light);
+    }
+    c.restore();
+  }
   function courtShadow(c,id,p){
     if(!p)return;
     const sheet=ThornBossMotion.sheet(id);
@@ -233,10 +251,9 @@ const ThornScene=(()=>{
       contactShadow(c,p.footX,p.footY,w*p.scale,Math.max(3,h*p.scale),p.profile.support==='air');
       return;
     }
-    const stamp=courtShadowCell(sheet,p),extent=Math.round(84*p.scale),s=extent/84;
+    const stamp=courtShadowCell(sheet,p);
     c.save();c.translate(p.footX,p.footY);if(p.flip)c.scale(-1,1);
-    c.drawImage(stamp,-Math.round(42*p.scale),-Math.round(72*p.scale)+Math.round(63*s),
-      extent,Math.round(stamp.height*s));c.restore();
+    c.drawImage(stamp,-p.cell/2,-9);c.restore();
   }
   function enemyShadow(c,e,x,y){
     const size=royalSizes[e.type],hover=e.profile?.gait==='fly';
@@ -259,7 +276,10 @@ const ThornScene=(()=>{
     for(const item of game.room.drops)contactShadow(c,item.x,item.y+5,item.kind==='relic'?13:9,3,true);
     const t=game.clock,still=!!reducedMotion?.matches;
     for(const e of game.enemies){
-      if(e.court?.design)courtShadow(c,e.court,ThornBossMotion.sample(e,t,still));
+      if(e.court?.design){
+        courtShadow(c,e.court,ThornBossMotion.sample(e,t,still));
+        courtContact(c,e,game);
+      }
       else enemyShadow(c,e,e.x,e.y);
     }
     for(const a of game.repairAllies||[]){
@@ -1311,8 +1331,9 @@ const ThornScene=(()=>{
       }else this.trail.length=0;
       const {run,phase,pose}=nextPose(this.lastPoint,game);
       this.lastPoint={x:p.x,y:p.y,t,face:p.face,run,phase,pose};
-      const overlapsBoss=boss?.court.design&&Math.abs(p.x-boss.x)<boss.court.design.size*.47+6&&
-        p.y>=boss.y+boss.r*.75-boss.court.design.size-5&&p.y<=boss.y+boss.r*.75+12;
+      const bossSize=boss?.court.design?ThornBossStage.nativeCell(boss.court):0;
+      const overlapsBoss=bossSize>0&&Math.abs(p.x-boss.x)<bossSize*.5+6&&
+        p.y>=boss.y+boss.r*.75-bossSize-5&&p.y<=boss.y+boss.r*.75+12;
       world.push({air:!!overlapsBoss,foot:overlapsBoss?H+1:p.y+8,draw:()=>playerBody(c,game,pose,still)});
       world.sort((a,b)=>Number(!!a.air)-Number(!!b.air)||a.foot-b.foot);
       for(const entry of world)entry.draw();

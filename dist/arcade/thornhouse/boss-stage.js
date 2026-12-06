@@ -5,7 +5,9 @@ const ThornBossStage=(()=>{
   const arrivalBeats=[.54,.68,.65,.56,.57,.69,.59,.52,.53,.73,.68,.52,.72,
     .58,.64,.72,.55,.61,.57,.68,.74,.69,.58,.64,.57,.56,.65,.62,.59,.72,
     .61,.59,.56,.52,.65,.68,.57,.62,.58];
-  const strikeCell=84,framesPerStrike=7,atlasColumns=14;
+  const nativeCells={mini:40,mid:42,boss:52};
+  const nativeCell=id=>nativeCells[id.rank];
+  const strikeCell=52,framesPerStrike=7,atlasColumns=14;
   // Windup and recovery are measured either side of the actual damage/launch
   // beat. A heavy windup holds the raised weapon; contact is a distinct drawing.
   const timing={
@@ -85,17 +87,13 @@ const ThornBossStage=(()=>{
     if(cast?.replied)alternate=beatIndex===cast.beats.length-1;
     return frame+(alternate?framesPerStrike:0);
   }
-  // Painted extents exclude transparent padding around each 60px square.
-  const cell=60,ink={mini:40,mid:45,boss:54};
-  const spriteSize=id=>id.design.size*(cell*15/16)/ink[id.rank];
   // Highest painted pixel above the foot pivot across all poses, in court slot order.
-  const strikeHeadroom=[51,57,52,47,47,65,50,45,53,56,58,61,62,67,54,63,50,56,57,64,65,69,69,64,65,62,63,63,56,67,45,41,55,52,58,53,65,59,61];
+  const strikeHeadroom=[35,38,38,38,38,37,37,30,38,35,40,37,37,36,36,39,35,37,34,36,49,49,44,44,45,44,44,47,44,48,36,31,38,32,38,38,45,46,50];
   function headroom(id){
-    const head=typeof ThornBossMotion==='undefined'?strikeHeadroom[id.slot]:ThornBossMotion.profile(id).head;
-    return Math.ceil(head*spriteSize(id)/cell);
+    return typeof ThornBossMotion==='undefined'?strikeHeadroom[id.slot]:ThornBossMotion.profile(id).head;
   }
   function body(c,e,t,still,sheet,strikes,frame=-1,flip=false){
-    const id=e.court,scale=spriteSize(id)/cell;
+    const id=e.court;
     let source=sheet,x=(id.slot%8)*strikeCell,y=Math.floor(id.slot/8)*strikeCell;
     if(frame>=0&&strikes?.complete!==false&&(strikes?.width===atlasColumns*strikeCell||strikes?.width===strikeCell)){
       source=strikes;
@@ -104,9 +102,8 @@ const ThornBossStage=(()=>{
     }else if(!sheet||sheet.complete===false||sheet.width!==8*strikeCell||sheet.height!==5*strikeCell)return;
     // The compact neutral sheet is an exact copy of the first playable cel.
     // Loading a rank must not move a planted foot or lower a floating body.
-    const extent=Math.round(strikeCell*scale);
     c.save();c.translate(Math.round(e.x),Math.round(e.y+e.r*.75));if(flip)c.scale(-1,1);
-    c.drawImage(source,x,y,strikeCell,strikeCell,-Math.round(42*scale),-Math.round(72*scale),extent,extent);
+    c.drawImage(source,x,y,strikeCell,strikeCell,-strikeCell/2,1-strikeCell,strikeCell,strikeCell);
     c.restore();
   }
   function line(c,points,color,width){
@@ -118,7 +115,7 @@ const ThornBossStage=(()=>{
     const p=cap(e.age/ThornCourt.entranceTime);
     if(p>=1)return;
     const id=e.court,{ink,light}=ThornBossEffects.style(id),act=id.design.entrance;
-    const s=ThornBossEffects.style(id),r=id.design.size*.48,beat=arrivalBeats[id.slot];
+    const s=ThornBossEffects.style(id),r=nativeCell(id)*.52,beat=arrivalBeats[id.slot];
     const beatWave=cap((p-beat)/(.98-beat)),t=still?.64:p;
     c.save();c.translate(e.x,e.y+e.r*.65);c.lineJoin='round';c.globalAlpha=.79*(1-cap((p-.77)/.23));
     c.scale(1,.52);
@@ -160,18 +157,18 @@ const ThornBossStage=(()=>{
     // the effects layer, above spells and terrain.
     const id=mark.design,p=cap(1-mark.life/.6),foot=mark.y+4+mark.radius*.75;
     c.save();c.globalAlpha=(1-p)*.7;
-    seal(c,ThornBossEffects.style(id),mark.x,foot-id.design.size*.34,14+7*p,0);c.restore();
+    seal(c,ThornBossEffects.style(id),mark.x,foot-headroom(id)*.47,14+7*p,0);c.restore();
   }
   function rim(c,h,id,player,boss){
     // Only redraw the section the combatants could have covered in the foreground.
     const occluded=new Path2D();
     occluded.ellipse(player.x,player.y-7,13,19,0,0,tau);
     if(boss){
-      const size=boss.court.design.size;
+      const size=nativeCell(boss.court);
       occluded.moveTo(boss.x+size*.54,boss.y-size*.31);
       occluded.ellipse(boss.x,boss.y-size*.31,size*.54,size*.58,0,0,tau);
     }
     c.save();c.clip(occluded);ThornBossEffects.rim(c,h,id,true);c.restore();
   }
-  return {strikeFrame,bodyBeats,headroom,body,arrival,curtain,rim};
+  return {nativeCell,strikeFrame,bodyBeats,headroom,body,arrival,curtain,rim};
 })();
