@@ -10,9 +10,9 @@ const ThornScene=(()=>{
   const heroes=Object.keys(gait),sprites={};
   const survivorArt=new Set(heroes.flatMap(hero=>[hero,hero+'-motion']));
   const worldArt=new Set(['menagerie','champions','guardian-regalia','boss-mini-court','boss-mid-court','boss-main-court','greenhouse-smith','shop-jar','root-bud']);
-  const artRevisions={"court-finale":"f3a8445aa56a","mime-turn":"1b3721a50b6c","bartender-action":"7740d5570c31","bartender-motion":"bb56cf7a0a2f","bartender-portrait":"20a5de2467c2","bartender":"7f886ad1e11c","dovlin":"8abbd66057eb","toyShotgun":"43797a75ab49","mag-red":"0473d8260421","mag-yellow":"ec7c2270e7b9","mag-blue":"0c7d4ee44d9b"};
+  const artRevisions={"court-strikes":"3d9ed82d5abd","court-finale":"f3a8445aa56a","mime-turn":"1b3721a50b6c","bartender-action":"7740d5570c31","bartender-motion":"bb56cf7a0a2f","bartender-portrait":"20a5de2467c2","bartender":"7f886ad1e11c","dovlin":"8abbd66057eb","toyShotgun":"43797a75ab49","mag-red":"0473d8260421","mag-yellow":"ec7c2270e7b9","mag-blue":"0c7d4ee44d9b"};
   const artUrl=id=>'art/'+id+'.png?v='+(artRevisions[id]||(id==='hood'?'1ed63dc42afc':survivorArt.has(id)?'bc9c07d5f43f':worldArt.has(id)?'e8267614dc57':'3b12de08cda2'));
-  const courtSheets=['court-finale',...['mini','mid','main'].map(rank=>'fx-'+rank+'-court')];
+  const courtSheets=['court-finale','court-strikes',...['mini','mid','main'].map(rank=>'fx-'+rank+'-court')];
   for(const id of [...courtSheets,'mime-turn','bartender-action',...heroes,...heroes.map(id=>id+'-motion'),'shop-jar','greenhouse-smith','coin','guardian-regalia','heart','bloom','root-bud','spark','menagerie','champions','toolbox']){
     const im=new Image();im.src=artUrl(id);sprites[id]=im;
   }
@@ -31,6 +31,57 @@ const ThornScene=(()=>{
       ctx.fillStyle='#ff494c';ctx.fillRect(0,0,mask.width,mask.height);redSheets.set(key,mask);
     }
     return redSheets.get(key);
+  }
+  // Only a single encounter row needs a hit mask. Rasterizing a full 39-boss
+  // sheet on the first hit would stall a phone and keep a large canvas alive.
+  let maskedStrikeRow,maskedSlot=-1;
+  // Pick out the exposed rim and existing painted ridges in the striking limb.
+  // Only the contact drawing is lit. Alpha and the source pixel grid stay intact.
+  let litSlot=-1;
+  const litContacts=[];
+  function contactCell(im,id,frame){
+    if(litSlot!==id.slot){litContacts.length=0;litSlot=id.slot}
+    const variant=frame===4?0:1;
+    if(litContacts[variant])return litContacts[variant];
+    const n=84,cell=document.createElement('canvas');cell.width=cell.height=n;
+    const ctx=cell.getContext('2d');
+    ctx.drawImage(im,n*frame,n*id.slot,n,n,0,0,n,n);
+    const image=ctx.getImageData(0,0,n,n),px=image.data;
+    const light=parseInt(ThornBossEffects.style(id).light.slice(1),16);
+    const color=[light>>16,(light>>8)&255,light&255];
+    const side=variant?1:-1,centered=[5,8,17,25,27,37,38].includes(id.slot);
+    const cx=centered?42:42+side*17,cy=id.slot===8?47:43;
+    for(let y=1;y<n-1;y++)for(let x=1;x<n-1;x++){
+      const k=(y*n+x)*4;
+      if(!px[k+3])continue;
+      const dist=((x-cx)/20)**2+((y-cy)/21)**2;
+      if(dist>=1)continue;
+      const edge=px[k-4*n+3]<80||px[k+4*side+3]<80;
+      const brightness=(px[k]*3+px[k+1]*6+px[k+2])/10;
+      if(!edge&&brightness<90)continue;
+      // Three discrete bands retain the sprite's original light and shadow clusters.
+      const amount=(edge?.62:brightness>146?.51:.24)*(dist<.28?1:dist<.60?.67:.31);
+      for(let ch=0;ch<3;ch++)px[k+ch]+=Math.max(0,color[ch]-px[k+ch])*amount;
+    }
+    ctx.putImageData(image,0,0);litContacts[variant]=cell;
+    return cell;
+  }
+  function strikeSheet(id,frame,red){
+    const im=sprites['court-strikes'];
+    if(!im.complete||!im.naturalWidth)return im;
+    if(!red)return frame%7===4?contactCell(im,id,frame):im;
+    const slot=id.slot;
+    if(!maskedStrikeRow){
+      maskedStrikeRow=document.createElement('canvas');
+      maskedStrikeRow.width=im.naturalWidth;maskedStrikeRow.height=84;
+    }
+    if(maskedSlot!==slot){
+      const ctx=maskedStrikeRow.getContext('2d'),w=maskedStrikeRow.width,h=maskedStrikeRow.height;
+      ctx.clearRect(0,0,w,h);ctx.drawImage(im,0,h*slot,w,h,0,0,w,h);
+      ctx.globalCompositeOperation='source-atop';ctx.fillStyle='#ff494c';ctx.fillRect(0,0,w,h);
+      ctx.globalCompositeOperation='source-over';maskedSlot=slot;
+    }
+    return maskedStrikeRow;
   }
   function sprite(c,key,x,y,w,h=w,flip=false,red=false){
     const im=imageFor(key,red);if(!im?.width||im.complete===false)return;
@@ -244,12 +295,13 @@ const ThornScene=(()=>{
     }
     c.restore();
   }
-  function tell(c,e,floor){
+  function tell(c,e,game){
+    const floor=game.floor;
     const area=['mine','hop','mortar','flare','bloom','lattice','furrow'].includes(e.action);
     const royal=!!royalSizes[e.type],fx=e.court&&ThornBossEffects.style(e.court);
     if(fx){
-      ThornBossEffects.paintObject(c,fx,e.x,e.y-e.r*.85,13,e.angle||0);
       if(e.action==='hop'&&e.target)ThornBossEffects.arrow(c,e.x,e.y,e.target.x,e.target.y,fx);
+      if(e.action==='hook'){ThornBossEffects.hook(c,e,game);return}
     }
     if(area)return;
     if(e.action==='pincer'||(e.action==='fork'&&!royal)){
@@ -276,7 +328,7 @@ const ThornScene=(()=>{
     if(e.action==='charge')offsets=[e.angle];
     for(const a of offsets){
       const length=rush?105:royal?70:42;
-      if(fx&&e.action!=='hook'){
+      if(fx){
         ThornBossEffects.arrow(c,e.x+Math.cos(a)*10,e.y+Math.sin(a)*10,e.x+Math.cos(a)*length,e.y+Math.sin(a)*length,fx);
         continue;
       }
@@ -520,7 +572,11 @@ const ThornScene=(()=>{
     }
   }
   function barTop(e){
-    if(e.court?.design)return Math.max(3,Math.round(e.y+e.r*.75-e.court.design.size-3));
+    if(e.court?.design){
+      const foot=e.y+e.r*.75,above=Math.round(foot-ThornBossStage.headroom(e.court)-7);
+      // Keep both the bar and target mark clear of raised weapons against the north wall.
+      return above>=3?above:Math.round(foot+13);
+    }
     return Math.max(3,Math.round(e.y-(royalSizes[e.type]?royalSizes[e.type]/2+6:23)));
   }
   function healthBar(c,e,game){
@@ -1032,6 +1088,10 @@ const ThornScene=(()=>{
     else creature(c,e,e.x,y,false);
     c.restore();
   }
+  // These bosses have a three-quarter profile in the drawn art. Turn the whole
+  // performance toward its locked aim, including the mask on a simultaneous hit.
+  const leftProfiles=new Set([6,7,14,16,17,20,25,28,29,33]);
+  const rightProfiles=new Set([2,36]);
   function enemyBody(c,e,game,t,still){
     const gait=e.profile?.gait,wing=gait==='fly',phase=t*6+e.offset;
     const stride=e.stepping?Math.sin((e.strideTravel||0)*.36+e.offset):0;
@@ -1056,8 +1116,12 @@ const ThornScene=(()=>{
     // Only deform the painted body. Tells, bars, shields and contact shadows use world coordinates.
     const pivotX=Math.round(e.x),pivotY=Math.round(e.y+e.r*.6);
     if(!e.court?.design){c.translate(pivotX,pivotY+bob);c.transform(1-squash*.45,0,-lean,1+squash,0,0);c.translate(-pivotX,-pivotY)}
+    const frame=e.court?.design?ThornBossStage.strikeFrame(e,still):-1;
+    const direction=e.cast?Math.cos(e.cast.aim):frame>=0?Math.cos(e.angle):game.player.x-e.x;
+    const flip=e.court&&(leftProfiles.has(e.court.slot)?direction>0:rightProfiles.has(e.court.slot)&&direction<0);
     const drawEnemy=red=>{
-      if(e.court?.design)ThornBossStage.body(c,e,t,still,imageFor('court-finale',red));
+      if(e.court?.design)ThornBossStage.body(c,e,t,still,imageFor('court-finale',red),
+        frame>=0?strikeSheet(e.court,frame,red):null,frame,flip);
       else if(e.profile&&e.type!=='bud')creature(c,e,e.x,e.y-4,red,flap,step);
       else if(e.type==='boss')guardian(c,e,game.floor,e.y-4,red);
       else sprite(c,'root-bud',e.x,e.y-4,25,undefined,false,red);
@@ -1081,7 +1145,7 @@ const ThornScene=(()=>{
   }
   function enemyFloor(c,e,game,t,still){
     if(e.court?.design){
-      ThornBossStage.arrival(c,e,still);ThornBossStage.mantle(c,e,still);
+      ThornBossStage.arrival(c,e,still);
     }else if(royalSizes[e.type])royalPresence(c,e,game.floor,t);
     if(!e.court&&e.age<.6){
       c.save();c.globalAlpha=.5+e.age*.7;
@@ -1093,7 +1157,7 @@ const ThornScene=(()=>{
   function enemySignals(c,e,game,still){
     const royal=!!royalSizes[e.type];
     if(e.cast)ThornBossEffects.cast(c,e,still);
-    else if(e.wind>0||e.aftershot||e.echo>0||(royal&&e.repeat>0))tell(c,e,game.floor);
+    else if(e.wind>0||e.aftershot||e.echo>0||(royal&&e.repeat>0))tell(c,e,game);
     if(e.flash>0){
       hitMark(c,e.x,e.y-4,e.flash,royal,e.mimeInk);
       if(e.court)emblem(c,e.court,e.x+e.r*.8,e.y-e.r*.55,18,game.clock);
@@ -1155,7 +1219,8 @@ const ThornScene=(()=>{
       if(room.smith)merchantMarkings(c,room.smith,true);
       if(room.jar)merchantMarkings(c,room.jar,false);
       if(game.roomEmotion)ThornMimeEffects.stage(c,game,still);
-      for(const f of game.faults)ThornBossStage.fissure(c,f,t,still);
+      for(const r of game.courtResidue)ThornBossEffects.residue(c,r.shape,r.design,t-r.at,still);
+      for(const f of game.faults)ThornBossGeology.fissure(c,f,t,still,this.bg);
       groundShadows(c,game);
       ThornDovlinEffects.floor(c,game,still);
       ThornMercenaryEffects.floor(c,game,still);
@@ -1176,7 +1241,7 @@ const ThornScene=(()=>{
 
       // Sort each elevation by its ground contact. Flying bodies clear scenery; their shadows stay on the floor.
       const world=[];
-      for(const b of game.beds)world.push({foot:b.y+b.h,draw:()=>b.courtShelf&&b.kind==='stone'?ThornBossStage.shelf(c,b,t,still):drawProp(c,b)});
+      for(const b of game.beds)world.push({foot:b.y+b.h,draw:()=>b.courtShelf&&b.kind==='stone'?ThornBossGeology.shelf(c,b,t,still,this.bg):drawProp(c,b)});
       if(room.smith)world.push({foot:room.smith.y,draw:()=>smith(c,room.smith,t)});
       if(room.jar)world.push({foot:room.jar.y+9,draw:()=>sprite(c,'shop-jar',room.jar.x,room.jar.y-4,32)});
       for(const item of room.drops)world.push({foot:item.y+5,draw:()=>dropBody(c,item,t)});
@@ -1236,7 +1301,7 @@ const ThornScene=(()=>{
       // Re-ink only warnings covered by a large body or the player. The floor retains the full artwork.
       if(boss)for(const h of game.hazards){
         const design=designFor(h);
-        if(design&&(game.hazardTouches(h,p,14)||game.hazardTouches(h,{x:boss.x,y:boss.y-22},36)))ThornBossStage.rim(c,h,design);
+        if(design&&(game.hazardTouches(h,p,14)||game.hazardTouches(h,{x:boss.x,y:boss.y-22},36)))ThornBossStage.rim(c,h,design,p,boss);
       }
       for(const e of game.enemies)enemySignals(c,e,game,still);
       for(const trace of game.traces)magicTrace(c,trace);
@@ -1245,7 +1310,7 @@ const ThornScene=(()=>{
       for(const flash of game.courtImpacts)ThornBossEffects.burst(c,flash,t,still);
       for(const b of game.hostile){
         const design=designFor(b);
-        if(design)ThornBossEffects.missile(c,b,design);
+        if(design)ThornBossEffects.missile(c,b,design,t,still);
         else hostileShot(c,b);
       }
       ThornKnightEffects.focus(c,game,still);
@@ -1264,9 +1329,10 @@ const ThornScene=(()=>{
       const marked=game.attackTarget;
       if(marked&&marked.hp>0&&!marked.shield){
         const x=Math.round(marked.x),elite=marked.r>9,barY=barTop(marked);
-        const tip=barY>=10?barY-2:barY+(elite?4:3)+8;
-        path(c,[[x-5,tip-6],[x+5,tip-6],[x,tip+1]],'#311922',true);
-        path(c,[[x-3,tip-5],[x+3,tip-5],[x,tip-1]],'#ff4b58',true);
+        const below=marked.court?.design&&barY>marked.y;
+        const tip=below?barY+6:barY>=10?barY-2:barY+(elite?4:3)+8,dir=below?-1:1;
+        path(c,[[x-5,tip-dir*6],[x+5,tip-dir*6],[x,tip+dir]],'#311922',true);
+        path(c,[[x-3,tip-dir*5],[x+3,tip-dir*5],[x,tip-dir]],'#ff4b58',true);
       }
       if(p.hurtFlash>0)playerImpact(c,p,still);
     }
