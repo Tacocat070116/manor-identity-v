@@ -243,7 +243,7 @@ const ThornCourt=(()=>{
   function lift(g,h){
     if(g.roomEmotion==='sorrow'||g.beds.filter(b=>b.courtShelf).length>=2)return;
     const b={kind:'stone',x:h.x-12,y:h.y-8,w:24,h:16,hp:Infinity,max:Infinity,content:null,
-      seed:h.owner,owner:h.owner,courtShelf:true,until:g.clock+4.2};
+      seed:h.owner,owner:h.owner,design:h.design,courtShelf:true,until:g.clock+4.2};
     const near=(p,r)=>Math.hypot(Math.max(b.x-p.x,0,p.x-b.x-b.w),Math.max(b.y-p.y,0,p.y-b.y-b.h))<r;
     if(near(g.player,17)||g.enemies.some(e=>near(e,e.r+5))||g.beds.some(p=>
       p.x<b.x+b.w+19&&p.x+p.w>b.x-19&&p.y<b.y+b.h+19&&p.y+p.h>b.y-19))return;
@@ -258,7 +258,7 @@ const ThornCourt=(()=>{
         if(Number.isFinite(p.hp)&&touches(h,{x:p.x+p.w/2,y:p.y+p.h/2},Math.min(p.w,p.h)*.45))g.breakProp(p,p.hp);
       }
     }
-    g.faults.push({x:h.x,y:h.y,x2:h.x2,y2:h.y2,at:g.clock,owner:h.owner,design:h.design});
+    g.faults.push({x:h.x,y:h.y,x2:h.x2,y2:h.y2,width:h.width,duration:h.duration,at:g.clock,owner:h.owner,design:h.design});
     if(g.faults.length>8)g.faults.shift();
   }
   function interrupt(g,e){

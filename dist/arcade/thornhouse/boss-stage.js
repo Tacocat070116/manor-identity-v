@@ -13,15 +13,53 @@ const ThornBossStage=(()=>{
     [-8,21,-.23,.61],[19,26,.37,.68],[3,29,-.19,.59],[22,18,-.36,.52],[-23,18,.36,.65],
     [3,21,-.29,.68],[-10,35,-.19,.72],[0,27,.24,.63],[0,18,.08,.58]
   ];
-  function attackBeat(e){
-    const cast=e.cast;
-    if(!cast)return {wind:e.wind>0?.72:0,release:e.charge>0?.85:0};
-    let next=Infinity,last=-Infinity;
-    for(const at of cast.beats||[]){
-      if(at>cast.time){next=at;break}
-      last=at;
+  const strikeCell=84,framesPerStrike=7,atlasColumns=14;
+  // Windup and recovery are measured either side of the actual damage/launch
+  // beat. A heavy windup holds the raised weapon; contact is a distinct drawing.
+  const timing={
+    heavy:[.68,.36],quick:[.47,.26],wing:[.56,.32],cast:[.59,.31]
+  };
+  const timingByPose={hammer:'heavy',cleave:'heavy',charge:'heavy',antlers:'heavy',
+    bite:'quick',pincer:'quick',twirl:'quick',wing:'wing',bound:'wing',stilt:'wing'};
+  const secondaryActions=new Set(['fan','lattice','spiral','ring','cross','fork','recoil','wheel','bank','flare']);
+  function strikeFrame(e,still){
+    if(!e.court?.design||e.age<ThornCourt.entranceTime)return -1;
+    const cast=e.cast,[gather,recover]=timing[timingByPose[e.court.design.pose]||'cast'];
+    let until=Infinity,since=Infinity,alternate=false,releaseIndex=-1;
+    if(cast){
+      for(const [i,at] of (cast.beats||[]).entries()){
+        if(at>cast.time+1e-8){until=at-cast.time;break}
+        since=Math.max(0,cast.time-at);releaseIndex=i;
+      }
+      const move=e.court.moves.findIndex(([name])=>name===cast.name);
+      alternate=move>=0&&move%2===1;
+    }else{
+      if(e.wind>0)until=e.wind;
+      else if(e.echo>0)until=e.echo;
+      else if(e.aftershot)until=e.aftershot.wait;
+      else if(e.repeat>0)until=e.volleyWait;
+      since=e.age-(e.legacyStrikeAge??-Infinity);
+      alternate=secondaryActions.has(e.action);
     }
-    return {wind:cap(1-(next-cast.time)/.46),release:cap(1-(cast.time-last)/.25)};
+    // Give a close-spaced combo both a contact and a fresh anticipation; do
+    // not restart the entire long windup on every note of a rapid volley.
+    const gap=since+until,recovery=Math.min(recover,gap*.43);
+    const windup=Math.min(gather,gap-recovery);
+    let frame=-1,beatIndex=releaseIndex;
+    if(since<=recovery&&recovery>0){
+      const f=since/recovery;
+      frame=still?4:f<.28?4:f<.62?5:6;
+    }else if(until<=windup&&windup>0){
+      const f=1-until/windup;
+      frame=still?2:f<.22?0:f<.52?1:f<.87?2:3;
+      beatIndex++;
+    }else if(e.charge>0||e.slide>0||cast?.motion){
+      frame=5;
+    }
+    if(frame<0)return -1;
+    // The marked counter and the freshly aimed volley are distinct gestures.
+    if(cast?.replied)alternate=beatIndex===cast.beats.length-1;
+    return frame+(alternate?framesPerStrike:0);
   }
   function pose(e,t,still){
     const id=e.court,kind=id.design.pose,act=id.design.entrance;
@@ -29,23 +67,20 @@ const ThornBossStage=(()=>{
     const approach=1-ease(cap(p/beat)),landing=pulse(p,beat+.055,.115),arrival=p<1;
     const cycle=still?0:t*(e.stepping?7:3.6)+id.slot*.76;
     const step=still?0:Math.sin(cycle),swim=still?0:Math.sin(cycle*.62);
-    const {wind,release}=attackBeat(e);
-    const side=e.side||1;
     let x=0,y=0,sx=1,sy=1,roll=0,bend=0,spread=0;
     switch(kind){
-      case 'wing':spread=.13*step+.14*wind;bend=.045*swim;y=-2*Math.abs(step);break;
-      case 'float':case 'bloom':spread=.055*swim+.12*release;y=-2-2*swim;sy+=.024*step;break;
-      case 'coil':bend=.12*step+.16*side*release;roll=.04*swim;break;
+      case 'wing':spread=.13*step;bend=.045*swim;y=-2*Math.abs(step);break;
+      case 'float':case 'bloom':spread=.055*swim;y=-2-2*swim;sy+=.024*step;break;
+      case 'coil':bend=.12*step;roll=.04*swim;break;
       case 'stilt':bend=.06*swim;spread=.055*step;y=-Math.abs(step)*2;break;
-      case 'twirl':roll=.09*swim+.24*side*release;sx-=.14*Math.abs(step)*wind;break;
-      case 'swing':roll=.055*swim-.13*side*wind+.18*side*release;break;
-      case 'pincer':case 'antlers':spread=.045*step+.22*wind-.15*release;bend=.04*side*release;break;
-      case 'charge':case 'bite':x=side*(7*release-3*wind);bend=side*(.14*release-.07*wind);break;
-      case 'bound':y=-Math.abs(step)*(e.stepping?6:2)-5*wind;sy-=.08*release;break;
-      case 'pulse':sx+=.04*Math.max(0,step);sy+=.04*Math.max(0,step);spread=.11*release;break;
-      default:roll=side*(-.10*wind+.14*release);y=3*release;spread=.035*step;
+      case 'twirl':roll=.09*swim;break;
+      case 'swing':roll=.055*swim;break;
+      case 'pincer':case 'antlers':spread=.045*step;break;
+      case 'charge':case 'bite':x=step;bend=.025*step;break;
+      case 'bound':y=-Math.abs(step)*(e.stepping?6:2);break;
+      case 'pulse':sx+=.04*Math.max(0,step);sy+=.04*Math.max(0,step);break;
+      default:spread=.035*step;
     }
-    sy+=.07*wind-.085*release;sx+=.05*release;
     if(arrival){
       x+=travel*approach;roll+=twist*approach;
       if(['grow','burrow','ember','pulse'].includes(act)){sy*=1-.85*approach;y+=3*approach}
@@ -60,12 +95,26 @@ const ThornBossStage=(()=>{
   // Painted extents exclude transparent padding around each 60px square.
   const cell=60,ink={mini:40,mid:45,boss:54};
   const spriteSize=id=>id.design.size*(cell*15/16)/ink[id.rank];
-  function body(c,e,t,still,sheet){
+  // Highest painted pixel above the foot pivot across both attack tracks in this atlas row.
+  const strikeHeadroom=[46,44,45,38,45,48,55,48,52,48,56,51,50,51,54,51,45,51,50,47,62,60,62,61,58,65,62,65,57,62,41,42,44,49,52,46,71,61,61];
+  function headroom(id){return Math.max(id.design.size,Math.ceil(strikeHeadroom[id.slot]*spriteSize(id)/cell))}
+  function body(c,e,t,still,sheet,strikes,frame=-1,flip=false){
+    const id=e.court,size=spriteSize(id);
+    if(frame>=0&&strikes?.complete!==false&&(strikes?.width===atlasColumns*strikeCell||strikes?.width===strikeCell)){
+      // The source illustration is 60px, with 12px of overdraw on all sides.
+      // The feet use the same anchor as the idle sprite even in a wide swing.
+      const row=strikes.height===strikeCell?0:id.slot,column=strikes.width===strikeCell?0:frame,scale=size/cell;
+      const extent=Math.round(strikeCell*scale);
+      c.save();c.translate(Math.round(e.x),Math.round(e.y+e.r*.75));if(flip)c.scale(-1,1);
+      c.drawImage(strikes,column*strikeCell,row*strikeCell,strikeCell,strikeCell,
+        -Math.round(42*scale),-Math.round(72*scale),extent,extent);
+      c.restore();return;
+    }
     if(!sheet?.width||sheet.complete===false)return;
-    const id=e.court,size=spriteSize(id),ax=id.slot%8*cell,ay=Math.floor(id.slot/8)*cell;
+    const ax=id.slot%8*cell,ay=Math.floor(id.slot/8)*cell;
     const q=pose(e,t,still);
     c.save();c.globalAlpha*=q.alpha;c.translate(Math.round(e.x+q.x),Math.round(e.y+e.r*.75+q.y));
-    c.rotate(q.roll);c.scale(q.sx,q.sy);
+    if(flip)c.scale(-1,1);c.rotate(q.roll);c.scale(q.sx,q.sy);
     // Contiguous scan bands keep the feet planted while the upper silhouette twists or opens.
     for(let j=0;j<12;j++){
       const y0=Math.round((j/12-1)*size),y1=Math.round(((j+1)/12-1)*size);
@@ -120,18 +169,6 @@ const ThornBossStage=(()=>{
     seal(c,s,e.x,e.y+e.r*.74,Math.round(12+7*Math.sin(t*pi)),0);
     c.restore();
   }
-  // The implement pulls back before each scored impact and follows through on its release.
-  function mantle(c,e,still){
-    if(!e.cast||!e.court?.design)return;
-    const {wind,release}=attackBeat(e);
-    if(!wind&&!release)return;
-    const id=e.court,s=ThornBossEffects.style(id),a=e.cast.aim??0;
-    const reach=id.design.size*(.26+(still?0:.10*release-.07*wind));
-    const x=e.x+Math.cos(a)*reach,y=e.y-id.design.size*.29+Math.sin(a)*reach;
-    c.save();c.globalAlpha=still?.78:.52+.38*Math.max(wind,release);
-    ThornBossEffects.paintObject(c,s,x,y,id.design.size*.24,a+(still?0:(e.side||1)*(.48*wind-.24*release)));
-    c.restore();
-  }
   function curtain(c,mark,still,sheet,hitMask){
     const id=mark.design,p=cap(1-mark.life/.6),size=spriteSize(id);
     const sx=(id.slot%8)*cell,sy=Math.floor(id.slot/8)*cell;
@@ -150,47 +187,16 @@ const ThornBossStage=(()=>{
     }
     c.globalAlpha=1-p;seal(c,s,mark.x,foot-size*.39,14+7*p,0);c.restore();
   }
-  function fissure(c,f,t,still){
-    const age=t-f.at,dx=f.x2-f.x,dy=f.y2-f.y,len=Math.hypot(dx,dy)||1;
-    const nx=-dy/len,ny=dx/len,points=[],n=Math.max(3,Math.ceil(len/14));
-    const style=ThornBossEffects.style(f.design);
-    c.save();c.lineJoin='bevel';c.globalAlpha=Math.min(1,(2.6-age)*1.7);
-    for(let i=0;i<=n;i++){const k=i/n,offset=i===0||i===n?0:Math.sin(i*7.8+f.owner)*2.5;
-      points.push([f.x+dx*k+nx*offset,f.y+dy*k+ny*offset])}
-    if(!still&&age<.48){
-      const k=age/.48;
-      for(let i=1;i<n;i+=2){
-        const [x,y]=points[i],side=i%4===1?1:-1,lift=Math.sin(pi*k)*(5+i%4);
-        c.fillStyle=style.ink;c.beginPath();c.moveTo(x-4,y+1);
-        c.lineTo(x-3+nx*side*4,y-lift-2);c.lineTo(x+4+nx*side*5,y-lift);
-        c.lineTo(x+5,y+1);c.closePath();c.fill();
-        line(c,[[x-3+nx*side*4,y-lift-2],[x+4+nx*side*5,y-lift]],style.light,1.2);
-      }
+  function rim(c,h,id,player,boss){
+    // Only redraw the section the combatants could have covered in the foreground.
+    const occluded=new Path2D();
+    occluded.ellipse(player.x,player.y-7,13,19,0,0,tau);
+    if(boss){
+      const size=boss.court.design.size;
+      occluded.moveTo(boss.x+size*.54,boss.y-size*.31);
+      occluded.ellipse(boss.x,boss.y-size*.31,size*.54,size*.58,0,0,tau);
     }
-    line(c,points,'#201926',4);line(c,points,age<.34?style.light:'#736469',1);
-    for(let i=1;i<n;i+=3){
-      const [x,y]=points[i],side=i%2?1:-1;
-      line(c,[[x,y],[x+nx*side*6+dx/len*4,y+ny*side*6+dy/len*4],[x+nx*side*11,y+ny*side*11]],'#493e46',1);
-      if(!still&&age<.42){const k=age/.42,lift=Math.sin(pi*k)*10;
-        c.fillStyle=style.ink;c.fillRect(Math.round(x+nx*side*k*9),Math.round(y-lift+ny*side*k*9),3,2)}
-    }
-    c.restore();
+    c.save();c.clip(occluded);ThornBossEffects.rim(c,h,id,true);c.restore();
   }
-  function shelf(c,b,t,still){
-    const age=4.2-(b.until-t),k=still?1:Math.min(ease(cap(age/.22)),cap((b.until-t)/.26));
-    c.save();c.translate(b.x,b.y+b.h);c.scale(1,Math.max(.20,k));
-    const poly=(points,fill)=>{c.beginPath();c.moveTo(...points[0]);for(const v of points.slice(1))c.lineTo(...v);c.closePath();c.fillStyle=fill;c.fill()};
-    poly([[0,-10],[5,-19],[15,-22],[24,-14],[22,-2],[7,0]],'#342c39');
-    poly([[2,-11],[6,-17],[15,-20],[21,-14],[16,-10],[8,-8]],'#aa9390');
-    poly([[2,-10],[9,-7],[16,-9],[15,-3],[7,-2]],'#75626c');
-    line(c,[[6,-16],[12,-13],[11,-9],[15,-7]],'#504554',1.5);
-    c.restore();
-  }
-  function rim(c,h,id){
-    if(h.delay>0||h.live<=0)return;
-    const path=ThornBossEffects.footprint(h);
-    c.save();c.lineWidth=1.2;c.strokeStyle=h.wait>0?'#ffe2a9':ThornBossEffects.style(id).light;
-    if(h.wait>0)c.setLineDash([4,4]);c.stroke(path);c.restore();
-  }
-  return {body,arrival,mantle,curtain,fissure,shelf,rim};
+  return {strikeFrame,headroom,body,arrival,curtain,rim};
 })();

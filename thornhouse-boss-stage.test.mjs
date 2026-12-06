@@ -142,3 +142,76 @@ test('the moon and conductor leave a visible opening through both outer rings',(
     }
   }
 });
+
+test('both illustrated attacks of every boss prepare before the scored hit and contact on the hit frame',()=>{
+  const base=new URL('./dist/arcade/thornhouse/',import.meta.url);
+  const atlas=readFileSync(new URL('art/court-strikes.png',base));
+  assert.deepEqual([atlas.readUInt32BE(16),atlas.readUInt32BE(20)],[14*84,39*84]);
+  const frame=loadThornhouse(readFileSync(new URL('boss-stage.js',base),'utf8')+'\nThornBossStage.strikeFrame');
+  for(const rank of ['mini','mid','boss']){
+    for(const [index,floor] of [...Array.from({length:10},(_,i)=>[i,i%3]),[-1,0],[-1,1],[-1,2]]){
+      const {g,e}=arena(rank,index,floor);e.age=3;
+      for(const [variant,move] of e.court.moves.slice(0,2).entries()){
+        e.cast=Court.createCast(g,e,move);
+        const hit=e.cast.beats[0],offset=variant*7;
+        e.cast.time=hit-.16;
+        assert.equal(frame(e,true),offset+2);
+        assert.ok(frame(e,false)>=offset&&frame(e,false)<offset+4,e.court.name+' '+move[0]);
+        e.cast.time=hit;
+        assert.equal(frame(e,false),offset+4);
+        assert.equal(frame(e,true),offset+4);
+      }
+    }
+  }
+});
+
+test('cropped contact art and red hit masks register to the same feet and use the matching strike pose',()=>{
+  const stage=loadThornhouse(readFileSync(new URL('./dist/arcade/thornhouse/boss-stage.js',import.meta.url),'utf8')+'\nThornBossStage');
+  const {e}=arena('boss',-1);e.age=3;
+  const still={width:480,height:300},strikes={width:1176,height:3276},mask={width:1176,height:84},lit={width:84,height:84};
+  function draw(sheet,frame){
+    const ops=[];
+    const ctx={save(){},restore(){},translate(...args){ops.push(args)},scale(...args){ops.push(args)},
+      drawImage(source,...coords){assert.equal(source,sheet);ops.push(coords)}};
+    stage.body(ctx,e,0,false,still,sheet,frame,true);
+    return ops;
+  }
+  for(const frame of [2,4,10,11]){
+    const [pos,flip,full]=draw(strikes,frame),[maskPos,maskFlip,cropped]=draw(mask,frame);
+    assert.deepEqual(pos,maskPos);assert.deepEqual(flip,maskFlip);
+    assert.deepEqual(full.slice(0,4),[84*frame,84*e.court.slot,84,84]);
+    assert.deepEqual(cropped.slice(0,4),[84*frame,0,84,84]);
+    assert.deepEqual(full.slice(4),cropped.slice(4));
+    if(frame%7===4){
+      const illuminated=draw(lit,frame)[2];assert.deepEqual(illuminated.slice(0,4),[0,0,84,84]);
+      assert.deepEqual(illuminated.slice(4),full.slice(4));
+    }
+  }
+});
+
+test('a native guardian release keeps its contact and recovery drawings after the windup expires',()=>{
+  const {g,e}=arena('boss',-1),frame=loadThornhouse(readFileSync(
+    new URL('./dist/arcade/thornhouse/boss-stage.js',import.meta.url),'utf8')+'\nThornBossStage.strikeFrame');
+  e.age=3;e.fire=99;g.beds=[];g.player.shoot=999;
+  g.warnGuardian(e,'charge');e.wind=.07;
+  assert.ok(frame(e,false)>=0&&frame(e,false)<4);
+  for(let i=0;i<5;i++)g.step(1/60,{});
+  assert.equal(e.legacyStrikeAge,e.age);assert.equal(frame(e,false),4);
+  for(let i=0;i<8;i++)g.step(1/60,{});
+  assert.equal(frame(e,false),5);
+});
+
+test('only a completed floor hit leaves cosmetic debris, which cannot damage the player or occupy a spike slot',()=>{
+  const {g,e}=arena('mini',8);
+  Object.assign(g.player,{x:165,y:150,shoot:999,invul:0});e.age=3;e.fire=99;
+  const floor=(x,wait,live)=>({x,y:150,r:13,shape:'disc',owner:e.id,design:e.court,delay:0,wait,live});
+  const hit=floor(165,.01,.06),cancel=floor(210,1,.1);
+  g.hazards=[cancel];Court.interrupt(g,e);
+  assert.equal(g.courtResidue.length,0);
+  g.hazards.push(hit);
+  const hp=g.player.hp;for(let i=0;i<5;i++)g.step(.02,{});
+  assert.equal(g.player.hp,hp-1);assert.equal(g.hazards.length,0);
+  assert.equal(g.courtResidue.length,1);assert.equal(g.courtResidue[0].shape,hit);
+  g.player.invul=0;for(let i=0;i<18;i++)g.step(.02,{});
+  assert.equal(g.player.hp,hp-1);assert.equal(g.courtResidue.length,0);
+});
