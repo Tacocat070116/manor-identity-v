@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
 
-const dungeon=loadThornhouse('ThornDungeon');
+const {dungeon,Run,Foes}=loadThornhouse('({dungeon:ThornDungeon,Run:ThornGame.Run,Foes:ThornFoes})');
 const kinds=['start','fight','fight','store','rest','vault','mini','mid','boss'];
 function layout(seed,level,type){
   const clear=['start','store','rest','vault'].includes(type);
@@ -16,21 +16,29 @@ function contacts(a,b){
 }
 test('seeded room cover mixes solid groups and isolated props while preserving the hoard',()=>{
   let groups=0,solos=0;
-  for(let seed=1;seed<=180;seed++){
-    const params=[seed,seed%3,kinds[seed%kinds.length]],p=layout(...params);
+  const cases=Array.from({length:180},(_,i)=>[i+1,(i+1)%3,kinds[(i+1)%kinds.length]]);
+  cases.push([1243014955,2,'fight']);
+  for(const params of cases){
+    const [seed]=params,p=layout(...params);
     assert.deepEqual(p,layout(...params));
     if(params[2]==='fight')assert.equal(p.filter(b=>b.content==='relic').length,1);
     const links=p.map(()=>[]);
     for(let i=0;i<p.length;i++)for(let j=0;j<i;j++)if(contacts(p[i],p[j])){links[i].push(j);links[j].push(i)}
-    const seen=new Set();
+    const seen=new Set(),components=[];
     for(let i=0;i<p.length;i++){
       if(seen.has(i))continue;
-      const stack=[i];seen.add(i);let size=0;
+      const stack=[i],group=[];seen.add(i);
       while(stack.length){
-        const idx=stack.pop();size++;
+        const idx=stack.pop();group.push(p[idx]);
         for(const n of links[idx])if(!seen.has(n)){seen.add(n);stack.push(n)}
       }
-      assert.ok(size<=3);if(size===1)solos++;else groups++;
+      assert.ok(group.length<=3);if(group.length===1)solos++;else groups++;
+      for(const previous of components)for(const a of group)for(const b of previous){
+        const dx=Math.max(a.x-b.x-b.w,b.x-a.x-a.w);
+        const dy=Math.max(a.y-b.y-b.h,b.y-a.y-a.h);
+        assert.ok(Math.max(dx,dy)>=16,`less than 16px between cover groups in seed ${seed}`);
+      }
+      components.push(group);
     }
   }
   assert.ok(groups>100&&solos>100);
@@ -60,4 +68,21 @@ function verifyPaths(props){
 }
 test('doors, floor rewards, shops and workshops share a walkable route',()=>{
   for(let seed=1;seed<=90;seed++)verifyPaths(layout(seed,Math.floor(seed/9)%3,kinds[seed%9]));
+});
+
+test('a grounded stalker reroutes when it can see the player but its body catches on cover',()=>{
+  for(const dt of [1/30,1/60,1/120]){
+    const g=new Run(50),room={seed:3785344,depth:6,type:'fight',clear:false,drops:[]};
+    g.room.depth=room.depth;g.beds=dungeon.furnish(room,0);
+    Object.assign(g.player,{x:87.0699549280107,y:201.59265208244324});
+    const e=g.spawn('mob',269.75336687639356,172.15006533451378,Foes.species.find(p=>p.gait==='stalk'));
+    e.id=1;e.fire=1000;
+    let rerouted=false;
+    while(g.clock<8&&Math.hypot(e.x-g.player.x,e.y-g.player.y)>100){
+      g.clock+=dt;Foes.step(g,e,dt);
+      if(e.bodyRouteUntil>g.clock)rerouted=true;
+    }
+    if(dt===1/30)assert.ok(rerouted);
+    assert.ok(Math.hypot(e.x-g.player.x,e.y-g.player.y)<=100);
+  }
 });

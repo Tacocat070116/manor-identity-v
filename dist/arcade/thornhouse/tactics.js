@@ -11,7 +11,8 @@ const ThornTactics=(()=>{
   function direction(game,e){
     const p=game.player,gait=e.profile.gait,dist=Math.hypot(p.x-e.x,p.y-e.y)||1;
     const forward={x:(p.x-e.x)/dist,y:(p.y-e.y)/dist};
-    const shotLane=game.reaches(e),fly=gait==='fly',side=e.id%2?1:-1;
+    const shotLane=e.bodyRouteUntil>game.clock?game.clearPath(e,p,e.r):game.reaches(e);
+    const fly=gait==='fly',side=e.id%2?1:-1;
     const range={perch:143,skate:90,flank:70,fly:76,stalk:12,guard:32}[gait];
     const radial=dist>range+16?1:dist<range-14?-.85:0;
     const flanking=['fly','skate','flank'].includes(gait);

@@ -127,7 +127,23 @@ const ThornFoes=(()=>{
     const base=movement[gait]+(game.floor===0&&game.room.depth<=2?1:5)+game.floor*5;
     const pace=game.enemySpeed(e,base)*(e.type==='mid'?1.56:e.type==='mini'?1.45:1)*dt;
     if(flying){e.x=clamp(e.x+ux*pace,20,460);e.y=clamp(e.y+uy*pace,27,277)}
-    else game.move(e,ux*pace,uy*pace,e.r);
+    else{
+      const x=e.x,y=e.y;
+      game.move(e,ux*pace,uy*pace,e.r);
+      if(e.type!=='mob'||gait!=='stalk')return;
+      if(!(ux||uy)){e.pursuitSample=null;return}
+      // Count only consecutive frames spent trying to walk. A windup or
+      // deliberate stop at melee range is not a blocked approach.
+      let sample=e.pursuitSample;
+      if(!sample||game.clock-sample.last>dt+1e-7){
+        sample=e.pursuitSample={last:game.clock,elapsed:0,travel:0};
+      }
+      sample.last=game.clock;sample.elapsed+=dt;sample.travel+=Math.hypot(e.x-x,e.y-y);
+      if(sample.elapsed>=.4-1e-7){
+        if(sample.travel<1){e.bodyRouteUntil=game.clock+.8;e.route=null}
+        sample.elapsed=0;sample.travel=0;
+      }
+    }
   }
   function step(game,e,dt){
     const p=game.player;

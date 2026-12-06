@@ -157,36 +157,73 @@ const ThornDungeon = (() => {
         return dx*dx+dy*dy>=r*r;
       });
     }
-    // Reserve a safe home for every prop before making groups in the free space.
-    const homes=cells.filter(([x,y])=>usable(x-20,y-11,40,22));
-    props.forEach((p,i)=>{p.x=homes[i][0]-p.w/2;p.y=homes[i][1]-p.h/2});
+    function tooClose(p,x,y,other,gap){
+      return x<other.x+other.w+gap&&x+p.w+gap>other.x&&y<other.y+other.h+gap&&y+p.h+gap>other.y;
+    }
     function place(p,x,y,group){
       if(!usable(x,y,p.w,p.h))return false;
       for(const other of props){
         if(other===p)continue;
         const gap=group.includes(other)?0:16;
-        if(x<other.x+other.w+gap&&x+p.w+gap>other.x&&y<other.y+other.h+gap&&y+p.h+gap>other.y)return false;
+        if(tooClose(p,x,y,other,gap))return false;
       }
       p.x=x;p.y=y;return true;
     }
-    const loose=shuffled(props,rng),joinChance=.25+.48*rng();
-    while(loose.length){
-      const anchor=loose.pop(),group=[anchor];
-      place(anchor,anchor.x+Math.round(rng()*18-9),anchor.y+Math.round(rng()*14-7),[]);
-      if(loose.length<2||rng()>=joinChance)continue;
-      const size=rng()<.45?3:2;
-      while(group.length<size&&loose.length>1){
-        const p=loose[loose.length-1],edge=group[group.length-1];
-        let joined=false;
-        for(const d of shuffled(DIRS,rng)){
-          const off=Math.round(rng()*8-4);
-          const x=d.x>0?edge.x+edge.w:d.x<0?edge.x-p.w:edge.x+(edge.w-p.w)/2+off;
-          const y=d.y>0?edge.y+edge.h:d.y<0?edge.y-p.h:edge.y+(edge.h-p.h)/2+off;
-          if(place(p,x,y,group)){group.push(loose.pop());joined=true;break}
+    function pack(homes){
+      props.forEach((p,i)=>{p.x=homes[i][0]-p.w/2;p.y=homes[i][1]-p.h/2});
+      const groups=[];
+      const loose=shuffled(props,rng),joinChance=.25+.48*rng();
+      while(loose.length){
+        const anchor=loose.pop(),group=[anchor];
+        groups.push(group);
+        place(anchor,anchor.x+Math.round(rng()*18-9),anchor.y+Math.round(rng()*14-7),[]);
+        if(loose.length<2||rng()>=joinChance)continue;
+        const size=rng()<.45?3:2;
+        while(group.length<size&&loose.length>1){
+          const p=loose[loose.length-1],edge=group[group.length-1];
+          let joined=false;
+          for(const d of shuffled(DIRS,rng)){
+            const off=Math.round(rng()*8-4);
+            const x=d.x>0?edge.x+edge.w:d.x<0?edge.x-p.w:edge.x+(edge.w-p.w)/2+off;
+            const y=d.y>0?edge.y+edge.h:d.y<0?edge.y-p.h:edge.y+(edge.h-p.h)/2+off;
+            if(place(p,x,y,group)){group.push(loose.pop());joined=true;break}
+          }
+          if(!joined)break;
         }
-        if(!joined)break;
       }
+      return groups;
     }
+    // A rejected anchor move can leave two original homes too close. Translate
+    // the group as a unit, trying the shortest displacements first.
+    function repair(group,limit,step){
+      const others=props.filter(p=>!group.includes(p));
+      const fits=(dx,dy)=>group.every(p=>usable(p.x+dx,p.y+dy,p.w,p.h)&&
+        others.every(other=>!tooClose(p,p.x+dx,p.y+dy,other,16)));
+      if(fits(0,0))return true;
+      for(let distance=step;distance<=limit;distance+=step){
+        for(let a=distance,b=0;a>0;a-=step,b+=step){
+          for(const [dx,dy] of [[a,b],[-b,a],[-a,-b],[b,-a]]){
+            if(!fits(dx,dy))continue;
+            for(const p of group){p.x+=dx;p.y+=dy}
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+    const homes=cells.filter(([x,y])=>usable(x-20,y-11,40,22));
+    const groups=pack(homes);
+    const pinned=groups.filter(group=>!repair(group,12,1));
+    // Give both sides of a narrow passage a local adjustment before looking
+    // elsewhere in the room. Every accepted move clears all other groups.
+    if(pinned.every(group=>repair(group,576,4)))return;
+    // Dense layouts can pin both groups. The 6×5 reserve has 64×44px
+    // spacing for pieces at most 40×22px; pack only accepts legal moves.
+    const reserve=[];
+    for(let y=63;y<=239;y+=44)for(let x=80;x<=400;x+=64){
+      if(usable(x-20,y-11,40,22))reserve.push([x,y]);
+    }
+    pack(shuffled(reserve,rng));
   }
   function furnish(room,level){
     const rng=seeded(room.seed),quiet=room.clear;

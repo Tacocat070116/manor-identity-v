@@ -1209,6 +1209,14 @@
         "무언극 아티스트가 슬픔 발동 시 초당 공격 횟수의 200%만큼 우울 보호막을 얻습니다. 공연 중 남은 보호막은 하트 위에 검은 방패로 표시됩니다."
       ],
       "announcement": "pending"
+    },
+    {
+      "date": "2026-12-06",
+      "scope": "thornhouse-cover-clearance-and-pursuit",
+      "summary": [
+        "서로 다른 엄폐물 무리 사이에 16px 이상의 통로를 확보하고, 장애물에 걸린 지상 추적형 적이 몸 크기에 맞는 우회로를 다시 찾도록 개선했습니다."
+      ],
+      "announcement": "pending"
     }
   ]
 }
