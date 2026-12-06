@@ -6,6 +6,7 @@
  const {roster}=ThornSurvivors,market=ThornMarket,items={...RELICS,...ThornTrinkets.catalog,...ThornBooks.catalog,...market.catalog};
  const expandedItems=new Set();
  let category='relic',healthStamp='';
+ let fallingGuardian=null;
  let game=new Run(),selected='seed',dialogKind='',last=0,acc=0,toastTime=0,pendingDash=0,pendingTool=false,stickPointer=null;
  const vec={x:0,y:0},keys=new Set();
  const modal=$('modal'),inner=$('modal-inner'),stage=$('stage');
@@ -465,7 +466,7 @@
    if(matchMedia('(max-height:520px) and (orientation:landscape)').matches)window.scrollTo(0,0);
    events();paint.draw(game);fastHUD();
  }
- function home(){game=new Run();closeDialog();score.offset=0;expandedItems.clear();category='relic';filter.value='all';selected='seed';screen(false);syncHUD();syncInventory();$('start').focus({preventScroll:true})}
+ function home(){fallingGuardian=null;game=new Run();closeDialog();score.offset=0;expandedItems.clear();category='relic';filter.value='all';selected='seed';screen(false);syncHUD();syncInventory();$('start').focus({preventScroll:true})}
  function retry(){home();characters()}
  function picker(options,confirmLabel,onConfirm,cancel,previous){
    let chosen=options.some(entry=>entry.id===previous&&!entry.disabled)?previous:null;
@@ -823,7 +824,15 @@
      if(e.type==='shot')tone(430,160,.065,.013,'triangle');
      if(e.type==='enemyShot')tone(165,90,.10,.025);
      if(e.type==='reward'){tone(480,700,.19,.05);rewards()}
-     if(e.type==='end'){syncHUD();tone(game.phase==='won'?330:190,game.phase==='won'?660:75,.35,.05);end()}
+     if(e.type==='end'){
+       syncHUD();tone(game.phase==='won'?330:190,game.phase==='won'?660:75,.35,.05);
+       const fall=game.phase==='won'&&game.defeatMarks.find(m=>m.design?.rank==='boss'&&m.life>0);
+       if(fall&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)fallingGuardian=fall;
+       else{
+         if(fall){fall.life=.25;paint.draw(game)}
+         end();
+       }
+     }
    }
  }
  $('start').onclick=characters;
@@ -879,7 +888,16 @@
      }
      if(toastTime>0){toastTime-=delta;if(toastTime<=0)$('notice').hidden=true}
      paint.draw(game);fastHUD();
-   }else acc=0;
+   }else{
+     acc=0;
+     // The final room already won. Render only its remaining death cels
+     // before the ending covers them, without ticking combat or rewards.
+     if(fallingGuardian&&foreground&&!document.hidden){
+       fallingGuardian.life=Math.max(0,fallingGuardian.life-delta);
+       paint.draw(game);
+       if(fallingGuardian.life<=0){fallingGuardian=null;end()}
+     }
+   }
    requestAnimationFrame(tick);
  }
  soundButton();screen(false);syncInventory();syncHUD();requestAnimationFrame(tick);
