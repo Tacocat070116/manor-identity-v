@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
 
 const {Court,Run}=loadThornhouse('({Court:ThornCourt,Run:ThornGame.Run})');
@@ -9,6 +10,23 @@ function arena(rank='mini',i=0,f=0){
   g.enter(room.id);g.player.x=65;g.player.y=195;
   return {g,e:g.enemies[0]};
 }
+
+test('the boss hit mask uses the same atlas coordinates and pose as the normal sprite',()=>{
+  const stage=readFileSync(new URL('./dist/arcade/thornhouse/boss-stage.js',import.meta.url),'utf8');
+  const drawBody=loadThornhouse(stage+'\nThornBossStage.body');
+  const {e}=arena('boss',8);
+  function draws(sheet){
+    const calls=[];
+    const ctx={globalAlpha:1,save(){},restore(){},translate(){},rotate(){},scale(){},
+      drawImage(source,...coords){assert.equal(source,sheet);calls.push(coords)}};
+    drawBody(ctx,e,2,false,sheet);
+    return calls;
+  }
+  const normal=draws({complete:true,naturalWidth:480,width:480,height:300});
+  assert.ok(normal.length>0);
+  assert.deepEqual(draws({width:480,height:300}),normal);
+  assert.deepEqual(draws({complete:false,width:480,naturalWidth:0}),[]);
+});
 
 test('39 distinct introductions and 78 scored skills have warnings, legal phases and individual portraits',()=>{
   const slots=new Set(),moves=new Set(),calls=new Set();

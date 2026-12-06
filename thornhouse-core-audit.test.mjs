@@ -287,51 +287,46 @@ test('an empty room ends either performance immediately, without a room-clear re
   }
 });
 
-test('sorrow snapshots the equipped attack rate on cast, including movement haste and fixed magazines',()=>{
-  const g=performer(.9);
-  g.inventory.utility42=1;g.player.moving=true;
-  const rate=1/g.attackInterval;
-  assert.ok(rate>1/g.player.interval);assert.ok(g.dash());
-  near(g.emotion.ward,2*rate);assert.equal(g.player.moving,false);
-  delete g.inventory.utility42;g.player.interval=.8;advanceMime(g,.8);
-  near(g.emotion.ward,2*rate);
-  for(const [color,expected] of [[null,1.5],['red',2.42]]){
-    const fixed=performer(.9);
-    fixed.inventory.toyShotgun=1;fixed.shotgunColor=color;fixed.player.interval=.1;
-    assert.ok(fixed.dash());near(fixed.emotion.ward,expected);
+test('truth or lie grants two separate plaster hearts at cast regardless of emotion or attack speed',()=>{
+  for(const roll of [.2,.9])for(const weapon of ['seed','toyShotgun']){
+    const g=performer(roll),p=g.player;
+    g.inventory[weapon]=1;p.interval=weapon==='seed'?.9:.1;p.hp=1.5;
+    const max=p.max;assert.ok(g.dash());near(g.emotion.plasterHp,2);
+    near(p.hp,1.5);near(p.max,max);
+    g.hurt('projectile',g.enemies[0],.5);
+    near(g.emotion.plasterHp,1.5);near(p.hp,1.5);assert.equal(p.hitTone,'plaster');
+    g.enemyStep=()=>{};advanceMime(g,.8);
+    g.room.drops.push({kind:'heart',x:p.x,y:p.y});g.collect();
+    near(p.hp,2.5);near(p.max,max);near(g.emotion.plasterHp,1.5);
   }
-  const joy=performer(.1);joy.player.interval=.8;assert.ok(joy.dash());near(joy.emotion.ward,2.5);
-  joy.hurt('projectile',joy.enemies[0]);near(joy.emotion.ward,1.5);
-  joy.damage(joy.enemies[0],10000);assert.equal(joy.emotion,null);
 });
 
-test('sorrow absorbs residual damage across hits, retaining fractions and existing invulnerability',()=>{
+test('damage passes through other defenses, then plaster hearts, then base health',()=>{
   const g=performer(.9),p=g.player;
-  p.interval=.8;assert.ok(g.dash());near(g.emotion.ward,2.5);
-  const hp=p.hp,lossAt=g.lastHealthLoss,enemy=g.enemies[0];
-  p.invul=.1;g.hurt('projectile',enemy);near(g.emotion.ward,2.5);
+  assert.ok(g.dash());const hp=p.hp,enemy=g.enemies[0];
+  p.invul=.1;g.hurt('projectile',enemy);near(g.emotion.plasterHp,2);
   p.invul=0;g.castWard=.25;g.castWardUntil=g.clock+1;
-  g.hurt('hazard',enemy,1);near(g.castWard,0);near(g.emotion.ward,1.75);
-  near(p.hp,hp);assert.equal(g.lastHealthLoss,lossAt);
-  p.invul=0;g.hurt('contact',enemy,2);near(g.emotion.ward,0);near(p.hp,hp-.25);
+  g.hurt('hazard',enemy,1);near(g.castWard,0);near(g.emotion.plasterHp,1.25);near(p.hp,hp);
   near(g.lastHealthLoss,g.clock);
-  p.invul=0;g.hurt('projectile',enemy,.5);near(p.hp,hp-.75);
+  p.invul=0;g.hurt('contact',enemy,2);near(g.emotion.plasterHp,0);near(p.hp,hp-.75);
+  assert.equal(p.hitTone,'health');
+  p.invul=0;g.hurt('projectile',enemy,.5);near(p.hp,hp-1.25);
 });
 
-test('unused sorrow ward ends with the performance and does not carry into another cast',()=>{
-  for(const end of ['cancel','clear','leave','timeout']){
-    const g=performer(.9),p=g.player;
-    p.interval=.25;assert.ok(g.dash());near(g.emotion.ward,8);assert.ok(g.emotion.ward>p.max);
-    g.enemyStep=()=>{};
+test('unused plaster health vanishes on every performance exit and the next cast starts full',()=>{
+  for(const roll of [.2,.9])for(const end of ['cancel','clear','leave','timeout']){
+    if(roll<.5&&end==='cancel')continue;
+    const g=performer(roll),p=g.player;g.enemyStep=()=>{};
+    p.hp=1.5;assert.ok(g.dash());g.hurt('projectile',g.enemies[0],.75);near(g.emotion.plasterHp,1.25);
     if(end==='cancel'){advanceMime(g,2);assert.ok(g.dash())}
     if(end==='clear')g.damage(g.enemies[0],10000);
     if(end==='leave')g.enter(g.rooms.find(r=>r!==g.room).id);
     if(end==='timeout')advanceMime(g,10);
-    assert.equal(g.emotion,null);
-    const hp=p.hp;p.invul=0;g.hurt('hazard',p);near(p.hp,hp-1);
+    assert.equal(g.emotion,null);near(p.hp,1.5);
+    p.invul=0;g.hurt('hazard',p);near(p.hp,.5);
     if(end==='cancel'){
-      p.dashCD=0;p.interval=1;g.nextEmotion='sorrow';
-      assert.ok(g.dash());near(g.emotion.ward,2);
+      p.dashCD=0;g.nextEmotion='joy';
+      assert.ok(g.dash());near(g.emotion.plasterHp,2);near(p.hp,.5);
     }
   }
 });
@@ -414,12 +409,12 @@ test('each umbrella strike checks the entire room for a sole champion before dea
     const g=performer(.2);g.room.type=type;g.enemyStep=()=>{};
     const add=g.enemies[0],champ=g.spawn('bud',g.player.x+10,g.player.y);
     champ.type=type==='mob'?'boss':type;champ.hp=champ.max=1000;
-    g.dash();advanceMime(g,.75);near(1000-champ.hp,1.6*g.attackPower);
+    g.dash();advanceMime(g,.75);near(1000-champ.hp,1.4*g.attackPower);
     g.damage(add,999);
-    const hp=champ.hp;advanceMime(g,1.33);
-    near(hp-champ.hp,(type==='mob'?1.6:3)*g.attackPower);
+    const hp=champ.hp;advanceMime(g,9.25/15);
+    near(hp-champ.hp,(type==='mob'?1.4:2.8)*g.attackPower);
     g.spawn('bud',440,240);const again=champ.hp;
-    advanceMime(g,1.33);near(again-champ.hp,1.6*g.attackPower);
+    advanceMime(g,9.25/15);near(again-champ.hp,1.4*g.attackPower);
   }
 });
 test('nine extra statues cover push routes to the left and right without overlapping actors',()=>{
@@ -447,21 +442,33 @@ test('visible ground spike warnings and hitboxes share three slots across attack
   Foes.warning(g,e,'mine');assert.equal(visible().length,1);
 });
 test('the umbrella has separate wind and strike radii, timed contact protection and capped attack speed scaling',()=>{
-  for(const [factor,count] of [[1,7],[2,14],[8,25]]){
+  for(const [factor,count] of [[.7,15],[1,15],[2,30],[8,45]]){
     const g=performer(.2);g.player.interval=g.baseAttackInterval/factor;
     const e=g.spawn('bud',g.player.x+28,g.player.y);e.hp=e.max=1000;
-    const far=g.spawn('bud',g.player.x+97,g.player.y);far.hp=far.max=1000;
-    const distant=g.spawn('bud',g.player.x+128,g.player.y);distant.hp=distant.max=1000;
+    const far=g.spawn('bud',g.player.x+68,g.player.y);far.hp=far.max=1000;
+    const distant=g.spawn('bud',g.player.x+80,g.player.y);distant.hp=distant.max=1000;
     const originalX=far.x;g.enemyStep=()=>{};
     const speed=g.movementSpeed;
     assert.ok(g.dash());advanceMime(g,.74);near(g.movementSpeed,speed);near(e.hp,1000);
-    advanceMime(g,.01);near(g.movementSpeed,speed*1.09);near(1000-e.hp,g.attackPower*1.6);near(far.hp,1000);
+    advanceMime(g,.01);near(g.movementSpeed,speed*1.09);near(1000-e.hp,g.attackPower*1.4);near(far.hp,1000);
     const hp=g.player.hp;g.hurt('contact',e);near(g.player.hp,hp);near(g.player.invul,0);
-    const ward=g.emotion.ward;g.hurt('projectile',e);near(g.player.hp,hp);near(g.emotion.ward,ward-1);
-    advanceMime(g,1);near(originalX-far.x,34);near(far.hp,1000);
-    advanceMime(g,8.25);near(1000-e.hp,count*g.attackPower*1.6);near(distant.hp,1000);near(g.movementSpeed,speed);near(g.player.dashCD,25);
+    const plaster=g.emotion.plasterHp;g.hurt('projectile',e);near(g.player.hp,hp);near(g.emotion.plasterHp,plaster-1);
+    advanceMime(g,.20);near(originalX-far.x,6.8);near(far.hp,1000);
+    advanceMime(g,9.05);near(1000-e.hp,count*g.attackPower*1.4);near(distant.hp,1000);near(g.movementSpeed,speed);near(g.player.dashCD,25);
   }
 });
+test('joy measures its 1.5m hit and 2m pull to the target edge',()=>{
+  const g=performer(.2),p=g.player;g.enemyStep=()=>{};
+  function targetAt(edge){
+    const e=g.spawn('bud',p.x,p.y);e.x=p.x+edge+e.r;e.hp=e.max=100;return e;
+  }
+  const hit=targetAt(51),miss=targetAt(51.1),wind=targetAt(68),outside=targetAt(68.1);
+  const x=wind.x,outerX=outside.x;
+  assert.ok(g.dash());advanceMime(g,.75);
+  near(hit.hp,100-1.4*g.attackPower);near(miss.hp,100);near(wind.hp,100);
+  advanceMime(g,.02);near(wind.x,x-.68);near(outside.x,outerX);
+});
+
 test('the mime controls the wall from a fixed point; its opening passes small enemies and a shattered statue fires once',()=>{
   const g=performer(.9),p=g.player;
   p.x=180;p.y=150;
@@ -547,9 +554,9 @@ test('both mime preparations stop player actions for exactly 0.75 seconds while 
     Grafts.fire(g,{x:1,y:0});near(p.volley,before);g.collect();near(g.coins,coins);
     advanceMime(g,.35,{x:1});advanceMime(g,.39,{x:1,ax:1,tool:true});
     near(p.x,x);near(p.y,y);near(p.volley,before);near(p.shoot,-.75);near(p.toolTime,0);near(g.coins,coins);
-    const hp=p.hp,ward=g.emotion.ward;
+    const hp=p.hp,plaster=g.emotion.plasterHp;
     g.hurt('contact',enemy);
-    near(p.hp,hp);near(g.emotion.ward,ward-1);
+    near(p.hp,hp);near(g.emotion.plasterHp,plaster-1);
     advanceMime(g,.01,{x:1,ax:1});
     assert.equal(g.preparingMime,false);near(p.x,x);near(p.volley,before);assert.ok(g.coins>coins);
     advanceMime(g,.02,{x:1,ax:1});assert.ok(roll<.5?p.x>x:p.x===x);
@@ -575,17 +582,17 @@ function wallArena(playerX=180){
 test('the full wall intercepts fast hostile shots before damage, bounce or splitting',()=>{
   for(const direction of [-1,1])for(const input of [-1,0,1]){
     const game=wallArena(direction===1?180:300);
-    const p=game.player,w=game.emotion.wall,hp=p.hp,ward=game.emotion.ward;
+    const p=game.player,w=game.emotion.wall,hp=p.hp,plaster=game.emotion.plasterHp;
     const options=[{}, {rail:true}, {curve:.9}, {bounces:2}, {forkAfter:.005}, {radius:8}];
     for(const [i,opts] of options.entries()){
       game.hostile.push({x:p.x-direction*30,y:p.y+(i%2?0:40),vx:direction*1000,vy:0,life:3,...opts});
     }
     game.step(.03,{x:input});
-    assert.equal(game.hostile.length,0);near(p.hp,hp);near(p.invul,0);near(game.emotion.ward,ward);
+    assert.equal(game.hostile.length,0);near(p.hp,hp);near(p.invul,0);near(game.emotion.plasterHp,plaster);
     // Shots already on the artist's side can still hit.
     game.hostile.push({x:p.x+direction*10,y:p.y,vx:-direction*300,vy:0,life:3});
     game.step(.03);
-    near(p.hp,hp);near(game.emotion.ward,ward-1);
+    near(p.hp,hp);near(game.emotion.plasterHp,plaster-1);
     assert.ok(Math.abs(w.x-p.x)>6);
   }
 });
@@ -648,9 +655,9 @@ test('blocked hops and boss charges cannot leave their landing or lane damage be
     assert.ok(tied.glide.blocked,name);assert.ok(boss.x<=wall.x-boss.r-3);
     near(g.player.hp,g.player.max);
     // Independent floor attacks still resolve behind the wall.
-    const ward=g.emotion.ward;
+    const plaster=g.emotion.plasterHp;
     g.hazards.push({x:g.player.x,y:g.player.y,r:8,wait:0,live:.1});
-    g.step(.01);near(g.player.hp,g.player.max);near(g.emotion.ward,ward-1);
+    g.step(.01);near(g.player.hp,g.player.max);near(g.emotion.plasterHp,plaster-1);
   }
 });
 
@@ -661,8 +668,8 @@ test('hostile shots can hit during preparation and after the wall expires',()=>{
     g.hostile.push({x:p.x+29,y:p.y,vx:-900,vy:0,life:2});
     g.step(.032);
   }
-  const ward=g.emotion.ward;
-  fireThrough();near(p.hp,p.max);near(g.emotion.ward,ward-1);
+  const plaster=g.emotion.plasterHp;
+  fireThrough();near(p.hp,p.max);near(g.emotion.plasterHp,plaster-1);
   advanceMime(g,10);
   assert.equal(g.emotion,null);
   fireThrough();near(p.hp,p.max-1);
@@ -695,7 +702,7 @@ test('holding a door direction during the mime windup cannot leave the room',()=
 
 test('the mime turns in proportion to actual hit count and leaves pivot dust on the floor',()=>{
   const Mime=loadThornhouse('ThornMime');
-  for(const [factor,hits] of [[1,7],[2,14],[5,25]]){
+  for(const [factor,hits] of [[1,15],[2,30],[5,45]]){
     const g=performer(.2);g.player.interval=g.baseAttackInterval/factor;
     g.dash();const z=g.emotion;
     advanceMime(g,.74);near(Mime.spinTurns(z,g.clock),0);assert.equal(z.scuffs.length,0);
@@ -716,16 +723,16 @@ test('the mime turns in proportion to actual hit count and leaves pivot dust on 
 
 test('every joy strike crosses its displayed beat once at 30, 60 and 120 fps',()=>{
   const Mime=loadThornhouse('ThornMime');
-  for(const fps of [30,60,120])for(let count=7;count<=25;count++){
+  for(const fps of [30,60,120])for(let count=15;count<=45;count++){
     const g=performer(.2);g.enemyStep=()=>{};
-    g.player.interval=g.baseAttackInterval*7/count;
+    g.player.interval=g.baseAttackInterval*15/count;
     const target=g.spawn('bud',g.player.x+8,g.player.y);target.hp=target.max=10000;
     g.dash();const z=g.emotion;
     while(g.emotion){
       const prev=g.clock,hits=z.hits,hp=target.hp;
       g.step(1/fps);
       if(z.hits===hits){near(target.hp,hp);continue}
-      assert.equal(z.hits,hits+1);near(hp-target.hp,g.attackPower*1.6);
+      assert.equal(z.hits,hits+1);near(hp-target.hp,g.attackPower*1.4);
       const beatAt=z.ready+hits*(z.until-z.ready)/count;
       assert.ok(prev<beatAt+1e-8&&g.clock>=beatAt-1e-8);
       near(Mime.spinTurns(z,beatAt),hits);

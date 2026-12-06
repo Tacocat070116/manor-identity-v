@@ -10,7 +10,7 @@ const ThornScene=(()=>{
   const heroes=Object.keys(gait),sprites={};
   const survivorArt=new Set(heroes.flatMap(hero=>[hero,hero+'-motion']));
   const worldArt=new Set(['menagerie','champions','guardian-regalia','boss-mini-court','boss-mid-court','boss-main-court','greenhouse-smith','shop-jar','root-bud']);
-  const artRevisions={"court-finale":"ea26e0a094d4","mime-turn":"1b3721a50b6c","bartender-action":"7740d5570c31","bartender-motion":"bb56cf7a0a2f","bartender-portrait":"20a5de2467c2","bartender":"7f886ad1e11c","dovlin":"8abbd66057eb","toyShotgun":"43797a75ab49","mag-red":"0473d8260421","mag-yellow":"ec7c2270e7b9","mag-blue":"0c7d4ee44d9b"};
+  const artRevisions={"court-finale":"f3a8445aa56a","mime-turn":"1b3721a50b6c","bartender-action":"7740d5570c31","bartender-motion":"bb56cf7a0a2f","bartender-portrait":"20a5de2467c2","bartender":"7f886ad1e11c","dovlin":"8abbd66057eb","toyShotgun":"43797a75ab49","mag-red":"0473d8260421","mag-yellow":"ec7c2270e7b9","mag-blue":"0c7d4ee44d9b"};
   const artUrl=id=>'art/'+id+'.png?v='+(artRevisions[id]||(id==='hood'?'1ed63dc42afc':survivorArt.has(id)?'bc9c07d5f43f':worldArt.has(id)?'e8267614dc57':'3b12de08cda2'));
   const courtSheets=['court-finale',...['mini','mid','main'].map(rank=>'fx-'+rank+'-court')];
   for(const id of [...courtSheets,'mime-turn','bartender-action',...heroes,...heroes.map(id=>id+'-motion'),'shop-jar','greenhouse-smith','coin','guardian-regalia','heart','bloom','root-bud','spark','menagerie','champions','toolbox']){
@@ -567,9 +567,9 @@ const ThornScene=(()=>{
     c.restore();
   }
   function playerImpact(c,p,still){
-    const guard=p.hitTone==='guard';
-    const color=guard?'#a6e1ff':'#ff6576';
-    const ink=guard?'#243849':'#451d34';
+    const guard=p.hitTone==='guard',plaster=p.hitTone==='plaster';
+    const color=guard?'#a6e1ff':plaster?'#e2ddd5':'#ff6576';
+    const ink=guard?'#243849':plaster?'#48454a':'#451d34';
     const progress=1-Math.min(1,p.hurtFlash/.48);
     const radius=still?16:15+3*Math.min(1,progress*3);
     const x=Math.round(p.x),y=Math.round(p.y-4);

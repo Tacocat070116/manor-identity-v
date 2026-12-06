@@ -366,7 +366,8 @@ const ThornMimeEffects=(()=>{
     const [x,y,offX,offY,angle,lean]=sample(drawUmbrella,u);
     const shift=bodyShift(lean,Math.sin(u*Math.PI)*.8);
     const at=wrist(armCuts[0],shift,x,y),grip=[at.x,at.y];
-    const tip=[at.x+25*Math.sin(angle),at.y-25*Math.cos(angle)];
+    const length=25+(ThornMime.strikeRadius-8-25)*ease((u-.58)/.42);
+    const tip=[at.x+length*Math.sin(angle),at.y-length*Math.cos(angle)];
     if(u<.56)furledUmbrella(c,grip,tip);
     nativeBody(c,art,pose,shift);
     sleeve(c,art,armCuts[1],wrist(armCuts[1],shift,offX,offY));
@@ -421,15 +422,16 @@ const ThornMimeEffects=(()=>{
     const z=g.emotion,left=z.until-g.clock,turns=ThornMime.spinTurns(z,g.clock);
     const a=still?.30:.18+tau*turns;
     // Sample the weapon's real travel over a short exposure. Faster turns leave
-    // a longer, layered streak; the 1m outer tip stays on the same strike plane.
+    // a longer, layered streak; the outer tip stays on the same strike plane.
     const sweep=still?0:tau*(turns-ThornMime.spinTurns(z,g.clock-.035));
     const turnsPerSecond=sweep/(tau*.035);
-    const rate=(z.count??7)/(z.until-z.ready);
+    const count=z.count??ThornMime.minStrikes,rate=count/(z.until-z.ready);
+    const speedTier=(count-ThornMime.minStrikes)/(ThornMime.maxStrikes-ThornMime.minStrikes);
     const motion=clamp(turnsPerSecond/rate);
-    const medium=ease((rate-.85)/.75)*motion,fast=ease((rate-1.8)/.85)*motion;
+    const medium=ease(speedTier*2)*motion,fast=ease(speedTier*2-1)*motion;
     const strike=clamp(1-(g.clock-(z.lastHit??-1))/Math.min(.12,.23/rate));
     const contact=still?0:clamp(1-(g.clock-(z.lastContact??-1))/.13);
-    const reach=31+3*strike-4*(1-ease(left/.25)),grip=orbit(a,8),tip=orbit(a,reach);
+    const reach=ThornMime.strikeRadius-3+3*strike-4*(1-ease(left/.25)),grip=orbit(a,8),tip=orbit(a,reach);
     const opposite=orbit(a+2.48,6.6),body=a+.45,w=2.8*Math.sin(body),h=1.25*Math.cos(body);
     function spinArm(index,x,y,end){
       const dx=end[0]-x,dy=end[1]-y;
