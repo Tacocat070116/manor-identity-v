@@ -53,7 +53,7 @@ const ThornBossStage=(()=>{
   const cell=60,ink={mini:40,mid:45,boss:54};
   const spriteSize=id=>id.design.size*(cell*15/16)/ink[id.rank];
   function body(c,e,t,still,sheet){
-    if(!sheet?.naturalWidth)return;
+    if(!sheet?.width||sheet.complete===false)return;
     const id=e.court,size=spriteSize(id),ax=id.slot%8*cell,ay=Math.floor(id.slot/8)*cell;
     const q=pose(e,t,still);
     c.save();c.globalAlpha*=q.alpha;c.translate(Math.round(e.x+q.x),Math.round(e.y+e.r*.75+q.y));
