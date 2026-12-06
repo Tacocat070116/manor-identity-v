@@ -2,7 +2,7 @@
 const ThornBossMotion=(()=>{
   const cell=84,columns=44,rows=13;
   const ranks={mini:ThornMotionMini,mid:ThornMotionMid,main:ThornMotionMain};
-  const revisions={mini:'38faebc4344a',mid:'bc218e167fbc',main:'5c60b221fecd'};
+  const revisions={mini:'71ad42878a77',mid:'cafe3a80e359',main:'a637821a795c'};
   const images=new Map();
   const rankOf=id=>id.rank==='boss'?'main':id.rank;
   const rowOf=id=>id.index<0?10+id.floor:id.index;

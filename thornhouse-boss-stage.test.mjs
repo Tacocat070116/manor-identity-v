@@ -22,10 +22,31 @@ test('the boss hit mask uses the same atlas coordinates and pose as the normal s
     drawBody(ctx,e,2,false,sheet);
     return calls;
   }
-  const normal=draws({complete:true,naturalWidth:480,width:480,height:300});
+  const normal=draws({complete:true,naturalWidth:672,width:672,height:420});
   assert.ok(normal.length>0);
-  assert.deepEqual(draws({width:480,height:300}),normal);
+  assert.deepEqual(draws({width:672,height:420}),normal);
+  assert.deepEqual(normal[0].slice(0,4),[e.court.slot%8*84,Math.floor(e.court.slot/8)*84,84,84]);
+  assert.deepEqual(draws({width:480,height:300}),[]);
   assert.deepEqual(draws({complete:false,width:480,naturalWidth:0}),[]);
+});
+
+test('the loading sprite and an isolated native cel have the same world bounds for every boss',()=>{
+  const render=loadThornhouse(readFileSync(new URL('./dist/arcade/thornhouse/boss-stage.js',import.meta.url),'utf8')+'\nThornBossStage.body');
+  const neutral={width:672,height:420},single={width:84,height:84};
+  for(const rank of ['mini','mid','boss']){
+    for(const [index,floor] of [...Array.from({length:10},(_,i)=>[i,0]),[-1,0],[-1,1],[-1,2]]){
+      const id=Court.identity(rank,index,floor),e={court:id,x:207.4,y:131.6,r:19};
+      for(const flip of [true,false]){
+        const calls=[];
+        const ctx={save(){},restore(){},translate(...v){calls.push(v)},scale(...v){calls.push(v)},
+          drawImage(_sheet,...v){calls.push(v.slice(4))}};
+        render(ctx,e,0,false,neutral,null,-1,flip);
+        const idle=calls.splice(0);
+        render(ctx,e,0,false,neutral,single,0,flip);
+        assert.deepEqual(calls,idle,id.name);
+      }
+    }
+  }
 });
 
 test('39 distinct introductions and 78 scored skills have warnings, legal phases and individual portraits',()=>{
