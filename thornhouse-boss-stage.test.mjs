@@ -88,3 +88,57 @@ test('a marked fault is harmless until impact and interrupting the windup cancel
   for(let i=0;i<4;i++)g.step(.02,{});
   assert.ok(g.beds.includes(box));assert.equal(g.broken,0);
 });
+
+test('the chimney toad locks the warning where it appears and leaves walking time before the volley',()=>{
+  for(const floor of [0,1,2])for(const run of [true,false]){
+    const {g,e}=arena('mini',8,floor),p=g.player,dt=1/60;
+    g.beds=g.room.props=[];
+    Object.assign(p,{x:178,y:150,shoot:999,invul:0});
+    Object.assign(e,{x:101,y:74,age:3,cast:{time:0,end:0,events:[],name:e.court.design.skill}});
+    // It triggers mid-stride. Stop or keep holding right after the marker appears.
+    g.step(dt,{x:1});
+    const h=g.hazards[0],locked=h.x,full=p.hp;
+    assert.equal(locked,p.x);assert.equal(h.y,p.y);
+    assert.ok(h.lead>=.30+(h.r+4)/g.movementSpeed);
+    assert.equal(e.cast.events.length,0);
+    assert.ok(e.cast.volleyLock.when>=e.cast.time+h.lead+h.duration-1e-8);
+    while(g.hazards.includes(h)){
+      g.step(dt,run?{x:1}:{});
+      assert.equal(h.x,locked);assert.equal(g.hostile.length,0);
+    }
+    assert.equal(p.hp,run?full:full-1);
+    for(let i=0;i<3&&e.cast.volleyLock;i++)g.step(dt,run?{x:1}:{});
+    assert.equal(e.cast.events[0].kind,'shot');
+    assert.ok(e.cast.events[0].when-e.cast.time>.58);
+    const aim=e.cast.aim;
+    for(let i=0;i<40;i++)g.step(dt,run?{x:1}:{});
+    assert.equal(e.cast.aim,aim);
+    assert.ok(g.hostile.length>0);
+  }
+});
+
+test('a counter inside a sealed pocket keeps the warned volley and drops the inescapable floor hit',()=>{
+  const {g,e}=arena('mini',8),p=g.player;Object.assign(p,{x:100,y:100,shoot:999});
+  const wall=(x,y,w,h)=>({x,y,w,h,kind:'stone',hp:Infinity,max:Infinity});
+  g.beds=g.room.props=[wall(80,80,40,10),wall(80,110,40,10),wall(80,90,10,20),wall(110,90,10,20)];
+  Object.assign(e,{x:200,y:150,age:3,cast:{time:0,end:0,events:[],name:e.court.design.skill}});
+  g.step(1/60,{});
+  assert.equal(g.hazards.length,0);assert.ok(e.cast.events.length>=3);
+  assert.ok(e.cast.events.every(v=>v.kind==='shot'&&v.when-e.cast.time>=.8));
+});
+
+test('the moon and conductor leave a visible opening through both outer rings',()=>{
+  for(const [index,name] of [[7,'차고 기우는 달'],[9,'쉼표 뒤의 속주']]){
+    const {g,e}=arena('boss',index);
+    Object.assign(g.player,{x:240,y:155});Object.assign(e,{x:156,y:155,hp:e.max*.45});
+    const move=e.court.moves.find(([label])=>label===name);
+    const cast=Court.createCast(g,e,move);
+    const gates=index===7?g.hazards.slice(0,2):[g.hazards[0],g.hazards.at(-1)];
+    for(const h of gates){
+      assert.equal(h.shape,'arc');
+      assert.equal(Court.touches(h,{x:h.x+h.orbit,y:h.y},6),false);
+      assert.equal(Court.touches(h,{x:h.x-h.orbit,y:h.y},6),true);
+      assert.ok(cast.beats.some(t=>Math.abs(t-h.wait-h.delay)<1e-8));
+    }
+  }
+});

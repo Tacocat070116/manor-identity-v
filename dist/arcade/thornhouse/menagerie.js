@@ -61,6 +61,7 @@ const ThornFoes=(()=>{
     e.angle=Math.atan2(e.target.y-e.y,e.target.x-e.x);
     const long=['rail','hop','dash','hook','trail','mortar','flare'].includes(e.action);
     e.wind=Tactics.windup((long?.82:.58)+(opening?.25:0)-(elite?.12:0));
+    if(e.court&&['mortar','flare','hop'].includes(e.action))e.wind=Math.max(e.wind,.82);
     if(e.action==='hop'){const length=Math.min(d(e,p),elite?124:83);e.target={x:e.x+Math.cos(e.angle)*length,y:e.y+Math.sin(e.angle)*length}}
     if(['mortar','flare','hop','mine'].includes(e.action)){
       const center=e.action==='mine'?{x:(p.x+e.x)/2,y:(p.y+e.y)/2}:e.target;

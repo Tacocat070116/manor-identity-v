@@ -49,6 +49,7 @@ const ThornTactics=(()=>{
   }
   function groundSpike(game,h){
     if(!(h.delay>0)&&!spikeSlot(game))return null;
+    h.lead=h.wait;h.duration=h.live;
     h.groundSpike=true;game.hazards.push(h);return h;
   }
   // Time between a visible attack warning and its release.

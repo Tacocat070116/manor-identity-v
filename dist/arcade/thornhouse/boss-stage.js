@@ -13,15 +13,23 @@ const ThornBossStage=(()=>{
     [-8,21,-.23,.61],[19,26,.37,.68],[3,29,-.19,.59],[22,18,-.36,.52],[-23,18,.36,.65],
     [3,21,-.29,.68],[-10,35,-.19,.72],[0,27,.24,.63],[0,18,.08,.58]
   ];
+  function attackBeat(e){
+    const cast=e.cast;
+    if(!cast)return {wind:e.wind>0?.72:0,release:e.charge>0?.85:0};
+    let next=Infinity,last=-Infinity;
+    for(const at of cast.beats||[]){
+      if(at>cast.time){next=at;break}
+      last=at;
+    }
+    return {wind:cap(1-(next-cast.time)/.46),release:cap(1-(cast.time-last)/.25)};
+  }
   function pose(e,t,still){
     const id=e.court,kind=id.design.pose,act=id.design.entrance;
     const [travel,height,twist,beat]=cues[id.slot],p=cap(e.age/ThornCourt.entranceTime);
     const approach=1-ease(cap(p/beat)),landing=pulse(p,beat+.055,.115),arrival=p<1;
     const cycle=still?0:t*(e.stepping?7:3.6)+id.slot*.76;
     const step=still?0:Math.sin(cycle),swim=still?0:Math.sin(cycle*.62);
-    const cast=e.cast,phase=cast?.time||0;
-    const wind=cast?Math.sin(pi*cap(phase/.83)):e.wind>0?.72:0;
-    const release=cast?pulse(phase,.95,.22):e.charge>0?.85:0;
+    const {wind,release}=attackBeat(e);
     const side=e.side||1;
     let x=0,y=0,sx=1,sy=1,roll=0,bend=0,spread=0;
     switch(kind){
@@ -112,38 +120,16 @@ const ThornBossStage=(()=>{
     seal(c,s,e.x,e.y+e.r*.74,Math.round(12+7*Math.sin(t*pi)),0);
     c.restore();
   }
-  // A local crown of material follows the boss's attack beat. It stays behind the
-  // silhouette and never paints the center of a warning or the player's aim point.
+  // The implement pulls back before each scored impact and follows through on its release.
   function mantle(c,e,still){
-    const cast=e.cast,id=e.court;
-    if(!cast||cast.replied||!id?.design)return;
-    const big=cast.name===id.design.skill||cast.name===id.design.encore;
-    if(!big)return;
-    const q=still?.62:cast.time,arm=cap(q/.79),release=still?0:pulse(q,.98,.27);
-    const s=ThornBossEffects.style(id),r=id.design.size*(.39+.09*release);
-    const x=e.x,y=e.y-id.design.size*.29,n=cast.name===id.design.encore?7:5;
-    c.save();c.translate(x,y);c.globalAlpha=(.35+.38*arm)*(1-cap((q-1.25)/.55));
-    for(let i=0;i<n;i++){
-      const a=pi+(i+.5)*pi/n,px=Math.cos(a)*r,py=Math.sin(a)*r*.87;
-      c.save();c.translate(px,py);c.rotate(a+pi/2);const h=4+arm*7+(i%2?1:4)+release*4;
-      c.strokeStyle=s.light;c.fillStyle=s.ink;c.lineWidth=1.4;
-      c.beginPath();
-      switch(s.palette){
-        case 'root':case 'rose':
-          c.moveTo(0,2);c.quadraticCurveTo(-8,-h*.32,-2,-h);c.quadraticCurveTo(5,-h*.64,0,2);c.fill();c.stroke();break;
-        case 'water':case 'silk':
-          c.moveTo(-2,3);c.bezierCurveTo(-8,-h*.5,6,-h*.6,0,-h);c.stroke();break;
-        case 'brass':case 'iron':
-          c.moveTo(-3,2);c.lineTo(-4,-h*.53);c.lineTo(-2,-h*.52);c.lineTo(0,-h);c.lineTo(3,-h*.5);c.lineTo(2,2);c.fill();c.stroke();break;
-        case 'night':
-          c.ellipse(0,-h*.57,2.8,4.3,0,0,tau);c.fill();c.stroke();c.fillStyle=s.light;c.fillRect(-.5,-h-2,1,2);break;
-        case 'electric':
-          line(c,[[0,3],[-3,-4],[1,-4],[-1,-h]],s.light,1.6);break;
-        default:
-          c.moveTo(0,3);c.lineTo(-4,-h*.43);c.lineTo(1,-h);c.lineTo(3,-h*.34);c.closePath();c.fill();c.stroke();
-      }
-      c.restore();
-    }
+    if(!e.cast||!e.court?.design)return;
+    const {wind,release}=attackBeat(e);
+    if(!wind&&!release)return;
+    const id=e.court,s=ThornBossEffects.style(id),a=e.cast.aim??0;
+    const reach=id.design.size*(.26+(still?0:.10*release-.07*wind));
+    const x=e.x+Math.cos(a)*reach,y=e.y-id.design.size*.29+Math.sin(a)*reach;
+    c.save();c.globalAlpha=still?.78:.52+.38*Math.max(wind,release);
+    ThornBossEffects.paintObject(c,s,x,y,id.design.size*.24,a+(still?0:(e.side||1)*(.48*wind-.24*release)));
     c.restore();
   }
   function curtain(c,mark,still,sheet){

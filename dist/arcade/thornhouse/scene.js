@@ -248,7 +248,7 @@ const ThornScene=(()=>{
     const area=['mine','hop','mortar','flare','bloom','lattice','furrow'].includes(e.action);
     const royal=!!royalSizes[e.type],fx=e.court&&ThornBossEffects.style(e.court);
     if(fx){
-      ThornBossEffects.stamp(c,fx,e.x,e.y-e.r*.85,12);
+      ThornBossEffects.paintObject(c,fx,e.x,e.y-e.r*.85,13,e.angle||0);
       if(e.action==='hop'&&e.target)ThornBossEffects.arrow(c,e.x,e.y,e.target.x,e.target.y,fx);
     }
     if(area)return;

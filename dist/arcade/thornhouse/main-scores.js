@@ -254,8 +254,8 @@ const ThornMainScores=(()=>{
       ['차고 기우는 달',a=>{
         const cx=clamp(a.px,97,383),cy=clamp(a.py,95,205);
         // The dark center stays safe during the outer halo, then becomes the target.
-        a.ring(cx,cy,61,13,.88,.36);
-        a.ring(cx,cy,34,10,1.41,.27);
+        a.arc(cx,cy,61,a.aim+pi,pi*1.55,13,.88,.36);
+        a.arc(cx,cy,34,a.aim+pi,pi*1.55,10,1.41,.27);
         a.disc(cx,cy,21,1.95,.34);
         a.arc(cx,cy,49,a.aim+a.turn*pi/2,pi*1.11,12,2.50,.31);
         if(a.angry)a.arc(cx,cy,72,a.aim-a.turn*pi/2,pi*.91,10,3.03,.29);
@@ -300,12 +300,12 @@ const ThornMainScores=(()=>{
       }],
       ['쉼표 뒤의 속주',a=>{
         const x=clamp(a.px,120,360),y=clamp(a.py,89,211);
-        a.ring(x,y,55,11,.93,.43);
+        a.arc(x,y,55,a.aim+pi,pi*1.5,11,.93,.43);
         for(let i=0;i<3;i++){
           const cx=x+(i-1)*48*a.turn;
           a.arc(cx,y,32,i%2?pi/2:-pi/2,pi*1.24,11,2.12+i*.26,.24);
         }
-        if(a.angry){a.disc(x,y,17,3.07,.23);a.ring(x,y,45,8,3.52,.2)}
+        if(a.angry){a.disc(x,y,17,3.07,.23);a.arc(x,y,45,a.aim+pi,pi*1.5,8,3.52,.2)}
       }],
       ['폭풍의 합주',a=>{
         const left=[72,79],right=[408,86],bass=[240,249];
