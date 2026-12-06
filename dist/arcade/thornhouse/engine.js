@@ -117,7 +117,7 @@ const ThornGame=(()=>{
         if(r.type==='boss')r.name=r.bossIdentity.name;
       }
     }
-    resetArena(){Dovlin.reset(this);this.bossClearPending=false;this.courtImpacts=[];Repair.finish(this);this.bookQueue=[];this.bookMarkTarget=null;this.heroEffects=[];this.waterStream=null;this.fieldMemory=new WeakMap();this.attackTarget=null;this.velocity={x:0,y:0};this.patternStrokes=[];this.patternMarks=[];this.enemies=[];this.defeatMarks=[];this.bolts=[];this.swings=[];this.followSwings=[];this.traces=[];this.hostile=[];this.particles=[];this.hazards=[];this.beds=[];this.nav=null;this.navKey='';this.wave=0;this.nextWave=0;this.waveDelay=0;this.stairArmed=false;this.nextAttackCue=0}
+    resetArena(){Dovlin.reset(this);this.bossClearPending=false;this.courtImpacts=[];this.faults=[];Repair.finish(this);this.bookQueue=[];this.bookMarkTarget=null;this.heroEffects=[];this.waterStream=null;this.fieldMemory=new WeakMap();this.attackTarget=null;this.velocity={x:0,y:0};this.patternStrokes=[];this.patternMarks=[];this.enemies=[];this.defeatMarks=[];this.bolts=[];this.swings=[];this.followSwings=[];this.traces=[];this.hostile=[];this.particles=[];this.hazards=[];this.beds=[];this.nav=null;this.navKey='';this.wave=0;this.nextWave=0;this.waveDelay=0;this.stairArmed=false;this.nextAttackCue=0}
     get room(){return this.rooms[this.roomId]}
     get theme(){return FLOORS[this.floor]}
     get shardCost(){return 7+this.crafted*3}
@@ -182,6 +182,7 @@ const ThornGame=(()=>{
     start(character='gardener'){if(this.phase==='title'&&Object.hasOwn(Survivors.roster,character)){this.character=character;this.phase='play';this.enter(this.roomId);this.draft(true)}}
     enter(id,from){
       Mime.finish(this);Mercenary.clear(this);
+      for(const e of this.enemies)if(e.court)Court.retireShelves(this,e.id);
       this.resetArena();this.roomId=id;this.battleLevel=this.level;Passives.enter(this);const room=this.room,p=this.player;
       if(this.branchPlan&&this.floorRoomCount===NORMAL_ROOM_LIMIT-2&&!room.countedForGuardian&&this.branchPlan.exits[id]&&!isBossRoom(room)){
         finishBranch(this.branchPlan,room);this.branchPlan=null;
@@ -196,7 +197,9 @@ const ThornGame=(()=>{
         if(isBossRoom(room)){
           const identity=room.bossIdentity;
           const enemy=this.spawn(room.type,240,room.type==='boss'?130:136,identity.profile);
-          enemy.court=identity;
+          enemy.court=identity;enemy.fire=.10;
+          // The tall regalia rises above the ground. Contact uses only the planted body's footprint.
+          enemy.r=Math.round(identity.design.size*.24);
         }else{
           const early=this.floor===0&&room.depth<=2;
           this.nextWave=early?0:(room.seed%5<2+this.floor?1:0);
@@ -510,14 +513,14 @@ const ThornGame=(()=>{
           this.burst(e.x,e.y,'#cae9ff',7);this.event('execute');
         }
         Court.interrupt(this,e);
-        this.defeatMarks.push({x:e.x,y:e.y-4,life:.19,big:e.r>9,design:e.court,mimeInk});
+        this.defeatMarks.push({x:e.x,y:e.y-4,life:e.court?.design ? .6 : .19,radius:e.r,big:e.r>9,design:e.court,mimeInk});
         this.kills++;Passives.award(this,'kill',e);this.event('kill',{enemy:e});
         const xp=e.xp+Market.kill(this,e);
         if(settlement)settlement.xp+=xp;else this.gainXP(xp);
         this.burst(e.x,e.y,mimeInk||'#ff535f',8);
         if(e.type==='bud'&&!this.enemies.some(other=>other.type==='bud'&&other.hp>0)){
           const boss=this.enemies.find(other=>other.type==='boss');
-          if(boss){boss.shield=false;boss.fire=Math.max(boss.fire,.65);this.event('unshield')}
+          if(boss){boss.shield=false;boss.fire=Math.max(boss.fire,boss.court?.index===-1?1.2:.65);this.event('unshield')}
         }
         Mime.finishIfEmpty(this);
       }
@@ -535,7 +538,7 @@ const ThornGame=(()=>{
     }
     chooseEnemyAttack(e,moves){
       const options=e.court?.index===-1&&!e.shield?[...moves,...e.court.moves]:moves;
-      const action=Tactics.choose(this,options);
+      const action=e.court?.design&&!e.shield?Court.choose(this,e,options):Tactics.choose(this,options);
       if(typeof action==='string')return action;
       Court.startCast(this,e,action);
       return null;
@@ -574,7 +577,7 @@ const ThornGame=(()=>{
     enemyStep(e,dt){
       const p=this.player;e.age+=dt;e.flash=Math.max(0,e.flash-dt);
       if(e.flash<.10)e.barHp=Math.max(e.hp,e.barHp-e.max*.72*dt);
-      if(e.age<.68||e.hp<=0||e.mimeStunUntil>this.clock)return;
+      if(e.age<(e.court?.design?Court.entranceTime:.68)||e.hp<=0||e.mimeStunUntil>this.clock)return;
       if(Court.step(this,e,dt))return;
       if(e.profile){Foes.step(this,e,dt);return}
       const dist=distance(e,p),angry=e.hp<=e.max*.5;
@@ -598,7 +601,7 @@ const ThornGame=(()=>{
               e.echo=Tactics.windup(angry?.37:.45);
             }
           }
-          e.fire=(angry?.32:.49)-this.floor*.045;if(e.shield)e.fire+=.65;
+          e.fire=(angry?.32:.49)-this.floor*.045;if(this.floor===2&&e.court?.index===-1&&angry)e.fire+=.13;if(e.shield)e.fire+=.65;
         }
       }else{
         e.fire-=dt;
@@ -848,6 +851,8 @@ const ThornGame=(()=>{
         else if(e.wind>0)e.heading=e.angle;
         if(this.phase!=='play')return;
       }
+      if(this.beds.some(b=>b.courtShelf)||this.emotion?.original?.some(b=>b.courtShelf))Court.retireShelves(this);
+      if(this.faults.length)this.faults=this.faults.filter(f=>this.clock-f.at<2.6);
       Repair.allies(this,dt);this.heroEffects=this.heroEffects.filter(f=>this.clock<f.start+f.duration);
       for(const h of this.hazards){
         if(h.delay>0){
@@ -855,7 +860,7 @@ const ThornGame=(()=>{
           if(h.delay<=0&&h.groundSpike&&!Tactics.spikeSlot(this,h))h.live=0;
           continue;
         }
-        h.wait-=dt;if(h.wait<=0){h.live-=dt;if(this.hazardTouches(h,p))this.hurt('hazard',h)}
+        h.wait-=dt;if(h.wait<=0){h.live-=dt;if(h.terrain)Court.impactTerrain(this,h);if(this.hazardTouches(h,p))this.hurt('hazard',h)}
       }
       if(this.phase!=='play')return;
       this.hazards=this.hazards.filter(h=>h.live>0);

@@ -10,9 +10,9 @@ const ThornScene=(()=>{
   const heroes=Object.keys(gait),sprites={};
   const survivorArt=new Set(heroes.flatMap(hero=>[hero,hero+'-motion']));
   const worldArt=new Set(['menagerie','champions','guardian-regalia','boss-mini-court','boss-mid-court','boss-main-court','greenhouse-smith','shop-jar','root-bud']);
-  const artRevisions={"mime-turn":"1b3721a50b6c","bartender-action":"7740d5570c31","bartender-motion":"bb56cf7a0a2f","bartender-portrait":"20a5de2467c2","bartender":"7f886ad1e11c","dovlin":"8abbd66057eb","toyShotgun":"43797a75ab49","mag-red":"0473d8260421","mag-yellow":"ec7c2270e7b9","mag-blue":"0c7d4ee44d9b"};
+  const artRevisions={"court-finale":"ea26e0a094d4","mime-turn":"1b3721a50b6c","bartender-action":"7740d5570c31","bartender-motion":"bb56cf7a0a2f","bartender-portrait":"20a5de2467c2","bartender":"7f886ad1e11c","dovlin":"8abbd66057eb","toyShotgun":"43797a75ab49","mag-red":"0473d8260421","mag-yellow":"ec7c2270e7b9","mag-blue":"0c7d4ee44d9b"};
   const artUrl=id=>'art/'+id+'.png?v='+(artRevisions[id]||(id==='hood'?'1ed63dc42afc':survivorArt.has(id)?'bc9c07d5f43f':worldArt.has(id)?'e8267614dc57':'3b12de08cda2'));
-  const courtSheets=['mini','mid','main'].flatMap(rank=>['boss-'+rank+'-court','fx-'+rank+'-court']);
+  const courtSheets=['court-finale',...['mini','mid','main'].map(rank=>'fx-'+rank+'-court')];
   for(const id of [...courtSheets,'mime-turn','bartender-action',...heroes,...heroes.map(id=>id+'-motion'),'shop-jar','greenhouse-smith','coin','guardian-regalia','heart','bloom','root-bud','spark','menagerie','champions','toolbox']){
     const im=new Image();im.src=artUrl(id);sprites[id]=im;
   }
@@ -108,12 +108,6 @@ const ThornScene=(()=>{
     {metal:'#8e8980',light:'#d5c0a3'},
     {metal:'#a47680',light:'#e9afb1'}
   ];
-  function courtBody(c,e,y,t,red){
-    const id=e.court,sheet=imageFor('boss-'+(id.rank==='boss'?'main':id.rank)+'-court',red);
-    const size=royalSizes[e.type],frame=reducedMotion?.matches?0:Math.floor((e.cast?t*5:t*2)+e.offset)%2;
-    if(sheet?.width&&sheet.complete!==false)c.drawImage(sheet,id.index%5*80,(Math.floor(id.index/5)+frame*2)*80,
-      80,80,Math.round(e.x-size/2),Math.round(y-size/2),size,size);
-  }
   function emblem(c,id,x,y,size,t){
     if(id.index>=0){
       const sheet=sprites['fx-'+(id.rank==='boss'?'main':id.rank)+'-court'],frame=reducedMotion?.matches?0:Math.floor(t*8)%4;
@@ -526,6 +520,7 @@ const ThornScene=(()=>{
     }
   }
   function barTop(e){
+    if(e.court?.design)return Math.max(3,Math.round(e.y+e.r*.75-e.court.design.size-3));
     return Math.max(3,Math.round(e.y-(royalSizes[e.type]?royalSizes[e.type]/2+6:23)));
   }
   function healthBar(c,e,game){
@@ -1031,7 +1026,7 @@ const ThornScene=(()=>{
   function repairedAlly(c,a,g,t){
     const e={...a.body,x:a.x,y:a.y,cast:null,wind:0},y=e.y-4;
     c.save();c.globalAlpha=Math.min(.78,(a.until-t)*3);
-    if(e.court?.index>=0)courtBody(c,e,y,t,false);
+    if(e.court?.design)ThornBossStage.body(c,e,t,reducedMotion?.matches,imageFor('court-finale',false));
     else if(e.type==='boss')guardian(c,e,g.floor,y,false);
     else if(e.type==='bud')sprite(c,'root-bud',e.x,y,25);
     else creature(c,e,e.x,y,false);
@@ -1060,9 +1055,9 @@ const ThornScene=(()=>{
     if(e.age<.6)c.globalAlpha=.5+e.age*.7;
     // Only deform the painted body. Tells, bars, shields and contact shadows use world coordinates.
     const pivotX=Math.round(e.x),pivotY=Math.round(e.y+e.r*.6);
-    c.translate(pivotX,pivotY+bob);c.transform(1-squash*.45,0,-lean,1+squash,0,0);c.translate(-pivotX,-pivotY);
+    if(!e.court?.design){c.translate(pivotX,pivotY+bob);c.transform(1-squash*.45,0,-lean,1+squash,0,0);c.translate(-pivotX,-pivotY)}
     const drawEnemy=red=>{
-      if(e.court?.index>=0)courtBody(c,e,e.y-4,t,red);
+      if(e.court?.design)ThornBossStage.body(c,e,t,still,imageFor('court-finale',red));
       else if(e.profile&&e.type!=='bud')creature(c,e,e.x,e.y-4,red,flap,step);
       else if(e.type==='boss')guardian(c,e,game.floor,e.y-4,red);
       else sprite(c,'root-bud',e.x,e.y-4,25,undefined,false,red);
@@ -1085,10 +1080,10 @@ const ThornScene=(()=>{
     if(e.shield){c.save();c.strokeStyle='#dcc2a3';c.setLineDash([3,3]);c.beginPath();c.arc(e.x,e.y-3,royalSizes.boss*.44,0,Math.PI*2);c.stroke();c.restore()}
   }
   function enemyFloor(c,e,game,t,still){
-    if(e.court?.index>=0){
-      if(e.age<1||e.cast)emblem(c,e.court,e.x,e.y+e.r+1,e.age<1?20:14,t);
+    if(e.court?.design){
+      ThornBossStage.arrival(c,e,still);ThornBossStage.mantle(c,e,still);
     }else if(royalSizes[e.type])royalPresence(c,e,game.floor,t);
-    if(e.age<.6){
+    if(!e.court&&e.age<.6){
       c.save();c.globalAlpha=.5+e.age*.7;
       path(c,[[e.x-11,e.y],[e.x,e.y-7],[e.x+11,e.y],[e.x,e.y+7],[e.x-11,e.y]],'#c994a2');
       c.restore();
@@ -1160,6 +1155,7 @@ const ThornScene=(()=>{
       if(room.smith)merchantMarkings(c,room.smith,true);
       if(room.jar)merchantMarkings(c,room.jar,false);
       if(game.roomEmotion)ThornMimeEffects.stage(c,game,still);
+      for(const f of game.faults)ThornBossStage.fissure(c,f,t,still);
       groundShadows(c,game);
       ThornDovlinEffects.floor(c,game,still);
       ThornMercenaryEffects.floor(c,game,still);
@@ -1180,7 +1176,7 @@ const ThornScene=(()=>{
 
       // Sort each elevation by its ground contact. Flying bodies clear scenery; their shadows stay on the floor.
       const world=[];
-      for(const b of game.beds)world.push({foot:b.y+b.h,draw:()=>drawProp(c,b)});
+      for(const b of game.beds)world.push({foot:b.y+b.h,draw:()=>b.courtShelf&&b.kind==='stone'?ThornBossStage.shelf(c,b,t,still):drawProp(c,b)});
       if(room.smith)world.push({foot:room.smith.y,draw:()=>smith(c,room.smith,t)});
       if(room.jar)world.push({foot:room.jar.y+9,draw:()=>sprite(c,'shop-jar',room.jar.x,room.jar.y-4,32)});
       for(const item of room.drops)world.push({foot:item.y+5,draw:()=>dropBody(c,item,t)});
@@ -1212,7 +1208,9 @@ const ThornScene=(()=>{
       }else this.trail.length=0;
       const {run,phase,pose}=nextPose(this.lastPoint,game);
       this.lastPoint={x:p.x,y:p.y,t,face:p.face,run,phase,pose};
-      world.push({foot:p.y+8,draw:()=>playerBody(c,game,pose,still)});
+      const overlapsBoss=boss?.court.design&&Math.abs(p.x-boss.x)<boss.court.design.size*.47+6&&
+        p.y>=boss.y+boss.r*.75-boss.court.design.size-5&&p.y<=boss.y+boss.r*.75+12;
+      world.push({air:!!overlapsBoss,foot:overlapsBoss?H+1:p.y+8,draw:()=>playerBody(c,game,pose,still)});
       world.sort((a,b)=>Number(!!a.air)-Number(!!b.air)||a.foot-b.foot);
       for(const entry of world)entry.draw();
       ThornDovlinEffects.air(c,game,still);
@@ -1227,11 +1225,16 @@ const ThornScene=(()=>{
       ThornKnightEffects.action(c,game,still,survivor);
       ThornRelicEffects.tips(c,weaponHeads,t);
       for(const mark of game.defeatMarks){
+        if(mark.design?.design){ThornBossStage.curtain(c,mark,still,imageFor('court-finale',false));continue}
         hitMark(c,mark.x,mark.y,mark.life,mark.big,mark.mimeInk);
         if(mark.design)emblem(c,mark.design,mark.x,mark.y,26,t);
         else if(mark.big)royalImpact(c,mark.x,mark.y,mark.life,72,game.floor);
       }
-      // Attack tells, missiles and status markers must remain legible across overlapping bodies.
+      // Re-ink only warnings covered by a large body or the player. The floor retains the full artwork.
+      if(boss)for(const h of game.hazards){
+        const design=designFor(h);
+        if(design&&(game.hazardTouches(h,p,14)||game.hazardTouches(h,{x:boss.x,y:boss.y-22},36)))ThornBossStage.rim(c,h,design);
+      }
       for(const e of game.enemies)enemySignals(c,e,game,still);
       for(const trace of game.traces)magicTrace(c,trace);
       for(const f of game.particles)rect(c,f.x,f.y,2,1,f.color);

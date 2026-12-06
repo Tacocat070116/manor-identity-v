@@ -374,6 +374,7 @@
    if(passage.textContent!==msg){passage.textContent=msg;passage.hidden=!msg}
    const boss=game.enemies.find(e=>['boss','mini','mid'].includes(e.type));
    $('boss-hud').hidden=!boss;
+   $('boss-hud').classList.toggle('boss-arrival',!!boss?.court&&boss.age<ThornCourt.entranceTime);
    if(boss){const rank=e=>e.type==='mini'?'미니보스':e.type==='mid'?'중간보스':'보스';
      const hp=Math.max(0,Math.ceil(boss.hp)),maxHP=Math.ceil(boss.max);
      const name=boss.court?.name||boss.profile?.name||game.theme.guardian;
@@ -769,7 +770,12 @@
        syncHUD();syncMusic();if(e.fresh)tone(300,380,.12,.025);
        if(game.room.type==='start')notify(e.fresh?(game.floor?'낯선 바람이 계단 아래에서 불어옵니다.':'열린 문으로 이동하세요. 화분 곁에서 제거를 누르세요.'):'지나온 발자국이 남아 있습니다.',3.5);
        else if(game.room.type==='rest')notify(game.room.drops.some(d=>d.kind==='well')?'샘에 다가가면 잃은 체력을 회복해요.':'달빛 샘은 잠잠합니다.');
-       else if(['mini','mid'].includes(game.room.type)&&!game.room.clear)notify(game.room.name+' · '+game.enemies[0].profile.name,2.7);
+       else if(!game.room.clear&&game.enemies[0]?.court){
+         const id=game.enemies[0].court,root=id.rank==='boss'?73.42:id.rank==='mid'?87.31:98;
+         tone(root*1.5,root,.34,.041,'triangle');
+         tone(root*2,root*2.01,.36,.022,'sine',.15);
+         tone(root*(2.5+(id.slot%5)*.25),root*2,.31,.016,'triangle',.34);
+       }
        else if(game.room.type==='boss')notify(game.room.clear?'계단에서 아래층으로 내려갈 수 있어요.':game.room.name+' 등장',2.3);
        else if(game.room.type==='vault'&&game.room.drops.some(d=>d.kind==='relic'))notify('받침대에 씨앗 하나가 놓여 있습니다.');
        else if(game.room.type==='store'&&e.fresh)notify('금빛 항아리에 다가가 구매를 누르면 상점이 열립니다.');

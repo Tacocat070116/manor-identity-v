@@ -174,10 +174,8 @@ const ThornBossCodex=(()=>{
   function idFor({rank,index,floor}){
     return index<0?rank+'-native-'+floor:rank+'-'+index;
   }
-  function portrait({rank,index,floor,profile}){
-    if(index>=0)return {sheet:'boss-'+(rank==='boss'?'main':rank)+'-court',cols:5,rows:4,x:index%5,y:Math.floor(index/5)};
-    if(rank==='boss')return {sheet:'guardian-regalia',cols:3,rows:1,x:floor,y:0};
-    return {sheet:'champions',cols:3,rows:2,x:profile.index%3,y:Math.floor(profile.index/3)};
+  function portrait({slot}){
+    return {sheet:'court-finale',cols:8,rows:5,x:slot%8,y:Math.floor(slot/8)};
   }
   function entry(id,levels){
     const {rank,index,floor,name,profile}=id;
@@ -193,7 +191,12 @@ const ThornBossCodex=(()=>{
       return levels.length===1?String(hp):ThornGame.FLOORS[i].name+' '+hp;
     });
     rows.push(['기본 체력 · 레벨 1',health.join(' / ')]);
-    const sections=moves.map(title=>[title,notes[title]]);
+    const sections=moves.map(title=>[title,title===id.design.skill?id.design.guide:title===id.design.encore?'체력 절반 이하에서 사용합니다. '+id.design.encoreGuide:notes[title]]);
+    if(index>=0||rank!=='boss'||floor===0){
+      const cue={disc:'원 바깥으로 나가세요.',stroke:'길게 그어진 선을 옆으로 넘으세요.',arc:'굽은 선이 끊긴 쪽으로 움직이세요.'}[id.design.counter];
+      sections.push(['반격','고유 기술 뒤에 이동 방향을 예상해 바닥을 겨누고 탄환을 쏩니다. 경고가 뜨면 위치가 고정됩니다. '+cue+' 반격이 끝나면 다음 기술 전까지 공격할 틈이 생깁니다.']);
+    }
+    sections.unshift(['등장 · '+id.design.call,'등장 동작 동안 위치를 잡을 수 있습니다. 첫 기술은 '+id.design.skill+'입니다. 바닥의 점선이 실선이 되면 타격이 발생합니다. 균열은 부서지는 엄폐물을 무너뜨리고, 솟아난 돌은 잠시 엄폐물로 쓸 수 있습니다.']);
     if(rank==='boss'&&levels.includes(2)){
       const phase=index<0?'보호막이 켜진 동안에도 본체는 이동하고 일반 패턴을 사용합니다.':'보호막이 켜진 동안에는 본체가 새 고유 패턴을 시작하지 않습니다. 몸통 접촉과 봉오리의 공격은 계속 피해야 합니다.';
       sections.unshift(['뿌리 묘지 · 보호막','체력이 약 ⅔와 ⅓에 이르면 뿌리 봉오리가 두 기씩 나타납니다. 두 기를 모두 처치하면 보스에게 다시 피해를 줄 수 있습니다. '+phase]);

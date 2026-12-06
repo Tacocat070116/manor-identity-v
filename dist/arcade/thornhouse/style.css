@@ -34,6 +34,8 @@ dialog{color:var(--text);background:#24222b;border:1px solid #6b5666;border-radi
 .arena-frame{min-width:0;background:#211e29}
 .arena-frame>.stage{width:100%;min-width:0}
 .boss-hud{position:absolute;z-index:2;right:3px;bottom:4px;width:max-content;max-width:36%;pointer-events:none}
+.boss-arrival .boss-tag{border-color:#b69c78;background:linear-gradient(110deg,#382a34f0,#201d29f5);box-shadow:inset 2px 0 #e4be85}
+.boss-arrival #boss-name{font-size:clamp(12px,1.6vw,15px);color:#ffeacb}
 .boss-hud[hidden]{display:none}
 .stage:has(.boss-hud:not([hidden])) .notice{left:5px;transform:none;max-width:calc(64% - 12px)}
 .boss-tag{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 5px;align-items:center;padding:3px 5px;background:#2d222deb;color:#ffe2d2;border:1px solid #876860;border-right:2px solid #e1ad91;border-radius:3px 0 0 3px}

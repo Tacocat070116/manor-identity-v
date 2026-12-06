@@ -151,7 +151,7 @@ const ThornBossEffects = (() => {
       }
       const span=h.shape==='arc'?h.span:tau, start=h.shape==='arc'?h.angle-span/2:0;
       const length=arc?h.orbit*span:Math.hypot(dx,dy);
-      const count=Math.max(1,Math.min(12,Math.ceil(length/(active?38:60))));
+      const count=Math.max(1,Math.min(active?7:4,Math.ceil(length/(active?52:78))));
       for(let i=0;i<count;i++){
         const f=(i+.5+(active?.22*progress:0))/count, a=start+span*f;
         const px=arc?h.x+h.orbit*Math.cos(a):x+dx*f, py=arc?h.y+h.orbit*Math.sin(a):y+dy*f;

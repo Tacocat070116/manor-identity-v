@@ -25,8 +25,8 @@ const ThornFoes=(()=>{
     ['황혼까마귀','fly',7,'burst dash spiral'],['빈 갑옷','guard',11,'rail recoil hook'],['일식화','perch',9,'spiral ring cross']
   ];
   const CHAMPIONS=[
-    ['온실의 갑각왕','guard',54,'dash ring mortar fork trail'],['사슬집게 대장','guard',92,'pincer hook mine rail recoil'],['뿌리뿔 군주','stalk',145,'trail cross hop flare ring'],
-    ['전정의 사마귀','flank',78,'hook fork rail burst drift'],['수차뱀장어','skate',128,'bank spiral trail pincer dash'],['잿불 향로지기','perch',188,'flare mortar pincer cross recoil']
+    ['온실의 갑각왕','guard',148,'dash ring mortar fork trail'],['사슬집게 대장','guard',291,'pincer hook mine rail recoil'],['뿌리뿔 군주','stalk',434,'trail cross hop flare ring'],
+    ['전정의 사마귀','flank',153,'hook fork rail burst drift'],['수차뱀장어','skate',294,'bank spiral trail pincer dash'],['잿불 향로지기','perch',459,'flare mortar pincer cross recoil']
   ];
   const form=(row,index,rank='mob')=>({name:row[0],gait:row[1],hp:row[2],moves:row[3].split(' '),index,rank});
   const species=fieldGuide.map((r,i)=>form(r,i));
