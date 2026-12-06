@@ -49,11 +49,12 @@ const ThornBossStage=(()=>{
     if(still)return {x:0,y:0,sx:1,sy:1,roll:0,bend:0,spread:0,alpha:1};
     return {x,y,sx,sy,roll,bend,spread,alpha:arrival?.40+.60*ease(p):1};
   }
-  // The atlas keeps 32, 36 and 43 painted pixels for the three ranks.
-  const inkHeight={mini:32,mid:36,boss:43};
+  // Painted extents exclude transparent padding around each 60px square.
+  const cell=60,ink={mini:40,mid:45,boss:54};
+  const spriteSize=id=>id.design.size*(cell*15/16)/ink[id.rank];
   function body(c,e,t,still,sheet){
     if(!sheet?.naturalWidth)return;
-    const id=e.court,size=id.design.size*45/inkHeight[id.rank],ax=id.slot%8*96,ay=Math.floor(id.slot/8)*96;
+    const id=e.court,size=spriteSize(id),ax=id.slot%8*cell,ay=Math.floor(id.slot/8)*cell;
     const q=pose(e,t,still);
     c.save();c.globalAlpha*=q.alpha;c.translate(Math.round(e.x+q.x),Math.round(e.y+e.r*.75+q.y));
     c.rotate(q.roll);c.scale(q.sx,q.sy);
@@ -61,7 +62,7 @@ const ThornBossStage=(()=>{
     for(let j=0;j<12;j++){
       const y0=Math.round((j/12-1)*size),y1=Math.round(((j+1)/12-1)*size);
       const k=(j+.5)/12,w=Math.round(size*(1+q.spread*Math.sin(k*pi))),offset=q.bend*size*(1-k)**2;
-      c.drawImage(sheet,ax,ay+j*8,96,8,Math.round(-w/2+offset),y0,w,y1-y0);
+      c.drawImage(sheet,ax,ay+j*(cell/12),cell,cell/12,Math.round(-w/2+offset),y0,w,y1-y0);
     }
     c.restore();
   }
@@ -146,14 +147,15 @@ const ThornBossStage=(()=>{
     c.restore();
   }
   function curtain(c,mark,still,sheet){
-    const id=mark.design,p=cap(1-mark.life/.6),size=id.design.size*45/inkHeight[id.rank];
-    const sx=(id.slot%8)*96,sy=Math.floor(id.slot/8)*96;
+    const id=mark.design,p=cap(1-mark.life/.6),size=spriteSize(id);
+    const sx=(id.slot%8)*cell,sy=Math.floor(id.slot/8)*cell;
     const foot=mark.y+4+mark.radius*.75,s=ThornBossEffects.style(id);
     if(!sheet?.naturalWidth)return;
     c.save();c.globalAlpha=(1-p)*.72;
     if(!still)for(let k=0;k<5;k++){
       const v=(k-2)*p,off=v*7,top=foot-size+k*size/5;
-      c.drawImage(sheet,sx,sy+k*19,96,19,Math.round(mark.x-size/2+off),Math.round(top-p*8+v*v*3),size,Math.ceil(size/5));
+      const first=Math.round(k*cell/5),last=Math.round((k+1)*cell/5);
+      c.drawImage(sheet,sx,sy+first,cell,last-first,Math.round(mark.x-size/2+off),Math.round(top-p*8+v*v*3),size,Math.ceil(size/5));
     }
     c.globalAlpha=1-p;seal(c,s,mark.x,foot-size*.39,14+7*p,0);c.restore();
   }
