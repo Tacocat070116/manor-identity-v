@@ -2,7 +2,7 @@
 const ThornBossMotion=(()=>{
   const cell=84,columns=44,rows=13;
   const ranks={mini:ThornMotionMini,mid:ThornMotionMid,main:ThornMotionMain};
-  const revisions={mini:'abc10086d33b',mid:'b72ba9982dae',main:'6b7f918cac2e'};
+  const revisions={mini:'38faebc4344a',mid:'bc218e167fbc',main:'5c60b221fecd'};
   const images=new Map();
   const rankOf=id=>id.rank==='boss'?'main':id.rank;
   const rowOf=id=>id.index<0?10+id.floor:id.index;
@@ -76,7 +76,7 @@ const ThornBossMotion=(()=>{
         face=horizontal(e.cast?.aim??e.angle??e.heading,face);
       }else if(e.flash>0){
         state='hurt';frame=28+(still?1:phase(1-e.flash/.19,3));
-      }else if(!e.stepping&&(e.wind>0||e.cast?.beats?.some(at=>at>e.cast.time))){
+      }else if(!e.stepping&&(e.wind>0||(e.cast&&ThornBossStage.bodyBeats(e).some(at=>at>e.cast.time)))){
         // The boss has planted itself for a later beat. Keep its own opening
         // stance through the hold, then let the scored frames launch on time.
         const alt=e.cast?.name===id.design.second[0]?7:0;

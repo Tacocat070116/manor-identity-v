@@ -9,8 +9,8 @@ const source = name => readFileSync(new URL(name, base), 'utf8');
 const scripts = [...source('index.html').matchAll(/<script\s+src="([^"?]+)/g)].map(m=>m[1]);
 const motionScripts = scripts.slice(scripts.indexOf('engine.js')+1,scripts.indexOf('scene.js'))
   .filter(name=>name.includes('motion')||name==='boss-stage.js'||name==='boss-move-phrasing.js');
-const {Motion,Court,Run} = loadThornhouse(motionScripts.map(source).join('\n') +
-  '\n({Motion:ThornBossMotion,Court:ThornCourt,Run:ThornGame.Run})');
+const {Motion,Court,Run,Stage} = loadThornhouse(motionScripts.map(source).join('\n') +
+  '\n({Motion:ThornBossMotion,Court:ThornCourt,Run:ThornGame.Run,Stage:ThornBossStage})');
 const roster = ['mini','mid','boss'].flatMap(rank => [
   ...Array.from({length:10}, (_, i) => Court.identity(rank,i,i%3)),
   ...[0,1,2].map(floor => Court.identity(rank,-1,floor)),
@@ -153,6 +153,99 @@ test('supplementary skills follow their actual beats and let a moving boss use i
   while (enemy.cast.time<halfway) game.step(1/120,{});
   assert.ok(enemy.stepping&&enemy.cast.motion);
   assert.equal(Motion.sample(enemy,game.clock).state,'walk');
+});
+
+test('remote aftershocks leave a planted caster at rest while actual follow-up cuts get their own contact', () => {
+  for (const [name,move] of [['금 간 종달팽이','무너지는 종탑'],['접목지기','뒤집힌 접목대']]) {
+    const {game,enemy} = encounter(roster.find(id=>id.name===name));
+    enemy.age = 5;
+    enemy.cast = Court.createCast(game,enemy,enemy.court.moves.find(m=>m[0]===move));
+    const [release,...echoes] = enemy.cast.beats;
+    assert.ok(echoes.length>=2);
+    for(const still of [false,true]) {
+      enemy.cast.time = release;
+      assert.equal(Motion.sample(enemy,4,still).frame,18);
+      for(const at of echoes) {
+        enemy.cast.time = at;
+        assert.equal(Motion.sample(enemy,4,still).state,'idle',name+' '+at);
+      }
+    }
+  }
+  const {game,enemy} = encounter(roster.find(id=>id.name==='전정의 사마귀'));
+  enemy.age = 5;
+  enemy.cast = Court.createCast(game,enemy,enemy.court.design.move);
+  for(const at of enemy.cast.beats.slice(0,2)) {
+    enemy.cast.time=at;
+    assert.equal(Motion.sample(enemy,4).frame,18);
+  }
+});
+
+test('interleaved debris retains the original gesture of each launch and the damage score stays intact', () => {
+  for (const [name,skill,kept,gestures] of [
+    ['금 간 종달팽이','엇박 쇳소리',[0,2,4],'ABA'],
+    ['주판지네','윗알과 아랫알',[0,1,3,6],'ABBB'],
+    ['베틀거미','북이 오가는 길',[0,1,2,4],'ABAA'],
+    ['파이프오르간 올빼미','발건반 음계',[0,1,3,5,7],'AAAAA'],
+    ['거울뿔 사슴','반사 도약',[0,1,2,3],'BABA'],
+    ['전정의 사마귀','낫날의 빈틈',[0,1],'AB']
+  ]) {
+    const {game,enemy} = encounter(roster.find(id=>id.name===name));
+    enemy.age=4;
+    enemy.cast=Court.createCast(game,enemy,enemy.court.moves.find(m=>m[0]===skill));
+    const cast=enemy.cast, full=Array.from(cast.beats);
+    const body=Stage.bodyBeats(enemy);
+    assert.deepEqual(Array.from(body),kept.map(i=>full[i]),skill);
+    assert.equal(Stage.bodyBeats(enemy),body);
+    for(const [i,at] of body.entries()){
+      for(const reduced of [false,true]){
+        cast.time=at;
+        assert.equal(Motion.sample(enemy,game.clock,reduced).frame,gestures[i]==='A'?18:25,skill+' '+at);
+      }
+    }
+    assert.deepEqual(Array.from(cast.beats),full);
+  }
+});
+
+test('delayed splashes do not restart the body and the same cast switches to its fresh counter', () => {
+  const {game,enemy}=encounter(roster.find(id=>id.name==='구슬쥐'));
+  Object.assign(enemy,{x:140,y:140,age:4});
+  Object.assign(game.player,{x:290,y:140,shoot:999});
+  game.beds=game.room.props=[];
+  Court.startCast(game,enemy,enemy.court.moves.find(m=>m[0]==='흩어지는 구슬치기'));
+  const cast=enemy.cast;
+  assert.equal(Stage.bodyBeats(enemy).length,1);
+  for(const at of cast.beats.slice(1)){
+    cast.time=at;
+    assert.equal(Motion.sample(enemy,game.clock).state,'idle');
+  }
+  cast.time=cast.end;
+  Court.step(game,enemy,1/120);
+  assert.equal(cast.replied,true);
+  assert.equal(cast.beats.length,2);
+  assert.equal(Stage.bodyBeats(enemy),cast.beats);
+  for(const [i,at] of cast.beats.entries()){
+    cast.time=at;
+    assert.equal(Motion.sample(enemy,game.clock).frame,i===0?18:25);
+  }
+});
+
+test('the enraged buttress debris and reverse sand rings keep their own hazard times', () => {
+  for(const [name,skill] of [['가시 대성당의 여왕','버팀벽 행렬'],['모래시계 해룡','뒤집힌 낙사']]){
+    const {game,enemy}=encounter(roster.find(id=>id.name===name));
+    enemy.age=4;
+    for(const enraged of [false,true]){
+      enemy.hp=enemy.max*(enraged?.4:.8);
+      enemy.cast=Court.createCast(game,enemy,enemy.court.moves.find(m=>m[0]===skill));
+      const cast=enemy.cast;
+      enemy.hp=enemy.max*.1; // crossing the threshold after scheduling cannot change the cast
+      const indices=skill==='버팀벽 행렬'?(enraged?[0,2,4,6]:[0,1,2,3]):[0,1,2,3,4];
+      assert.deepEqual(Array.from(Stage.bodyBeats(enemy)),indices.map(i=>cast.beats[i]));
+      if(skill==='뒤집힌 낙사'){
+        cast.time=cast.beats.at(-1);
+        assert.equal(Motion.sample(enemy,game.clock).state,'idle');
+      }
+    }
+  }
 });
 
 test('motion atlas cells decode with a transparent margin and 44 frames for all 13 rows', () => {
