@@ -22,17 +22,17 @@ test('the boss hit mask uses the same atlas coordinates and pose as the normal s
     drawBody(ctx,e,2,false,sheet);
     return calls;
   }
-  const normal=draws({complete:true,naturalWidth:672,width:672,height:420});
+  const normal=draws({complete:true,naturalWidth:416,width:416,height:260});
   assert.ok(normal.length>0);
-  assert.deepEqual(draws({width:672,height:420}),normal);
-  assert.deepEqual(normal[0].slice(0,4),[e.court.slot%8*84,Math.floor(e.court.slot/8)*84,84,84]);
+  assert.deepEqual(draws({width:416,height:260}),normal);
+  assert.deepEqual(normal[0].slice(0,4),[e.court.slot%8*52,Math.floor(e.court.slot/8)*52,52,52]);
   assert.deepEqual(draws({width:480,height:300}),[]);
   assert.deepEqual(draws({complete:false,width:480,naturalWidth:0}),[]);
 });
 
 test('the loading sprite and an isolated native cel have the same world bounds for every boss',()=>{
   const render=loadThornhouse(readFileSync(new URL('./dist/arcade/thornhouse/boss-stage.js',import.meta.url),'utf8')+'\nThornBossStage.body');
-  const neutral={width:672,height:420},single={width:84,height:84};
+  const neutral={width:416,height:260},single={width:52,height:52};
   for(const rank of ['mini','mid','boss']){
     for(const [index,floor] of [...Array.from({length:10},(_,i)=>[i,0]),[-1,0],[-1,1],[-1,2]]){
       const id=Court.identity(rank,index,floor),e={court:id,x:207.4,y:131.6,r:19};
@@ -167,7 +167,7 @@ test('the moon and conductor leave a visible opening through both outer rings',(
 test('both illustrated attacks of every boss prepare before the scored hit and contact on the hit frame',()=>{
   const base=new URL('./dist/arcade/thornhouse/',import.meta.url);
   const atlas=readFileSync(new URL('art/court-strikes.png',base));
-  assert.deepEqual([atlas.readUInt32BE(16),atlas.readUInt32BE(20)],[14*84,39*84]);
+  assert.deepEqual([atlas.readUInt32BE(16),atlas.readUInt32BE(20)],[14*52,39*52]);
   const frame=loadThornhouse(readFileSync(new URL('boss-stage.js',base),'utf8')+'\nThornBossStage.strikeFrame');
   for(const rank of ['mini','mid','boss']){
     for(const [index,floor] of [...Array.from({length:10},(_,i)=>[i,i%3]),[-1,0],[-1,1],[-1,2]]){
@@ -189,7 +189,7 @@ test('both illustrated attacks of every boss prepare before the scored hit and c
 test('cropped contact art and red hit masks register to the same feet and use the matching strike pose',()=>{
   const stage=loadThornhouse(readFileSync(new URL('./dist/arcade/thornhouse/boss-stage.js',import.meta.url),'utf8')+'\nThornBossStage');
   const {e}=arena('boss',-1);e.age=3;
-  const still={width:480,height:300},strikes={width:1176,height:3276},mask={width:1176,height:84},lit={width:84,height:84};
+  const still={width:480,height:300},strikes={width:728,height:2028},mask={width:728,height:52},lit={width:52,height:52};
   function draw(sheet,frame){
     const ops=[];
     const ctx={save(){},restore(){},translate(...args){ops.push(args)},scale(...args){ops.push(args)},
@@ -200,11 +200,11 @@ test('cropped contact art and red hit masks register to the same feet and use th
   for(const frame of [2,4,10,11]){
     const [pos,flip,full]=draw(strikes,frame),[maskPos,maskFlip,cropped]=draw(mask,frame);
     assert.deepEqual(pos,maskPos);assert.deepEqual(flip,maskFlip);
-    assert.deepEqual(full.slice(0,4),[84*frame,84*e.court.slot,84,84]);
-    assert.deepEqual(cropped.slice(0,4),[84*frame,0,84,84]);
+    assert.deepEqual(full.slice(0,4),[52*frame,52*e.court.slot,52,52]);
+    assert.deepEqual(cropped.slice(0,4),[52*frame,0,52,52]);
     assert.deepEqual(full.slice(4),cropped.slice(4));
     if(frame%7===4){
-      const illuminated=draw(lit,frame)[2];assert.deepEqual(illuminated.slice(0,4),[0,0,84,84]);
+      const illuminated=draw(lit,frame)[2];assert.deepEqual(illuminated.slice(0,4),[0,0,52,52]);
       assert.deepEqual(illuminated.slice(4),full.slice(4));
     }
   }

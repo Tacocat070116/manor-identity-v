@@ -10,7 +10,7 @@ const ThornBossImpactArt=(()=>{
   }
   const impacts=sheet('court-impact-pixels','52bf8bc1e7e1',72,72);
   const channels=sheet('court-channel-pixels','228001a75386',36,18);
-  const weapons=sheet('court-ordnance-pixels','77befd51ad23',36,26);
+  const weapons=sheet('court-ordnance-pixels','7b5a732d0551',36,26);
   function loaded(atlas){
     return !!atlas.image&&atlas.image.complete!==false&&atlas.image.width===atlas.width*frames;
   }

@@ -45,7 +45,8 @@ test('each boss has a painted row with a named physical support and an independe
     rows.add(pose.rank + '/' + pose.row);
     assert.equal(pose.footX,Math.round(enemy.x),id.name);
     assert.equal(pose.footY,Math.round(enemy.y + enemy.r * .75),id.name);
-    assert.ok(pose.scale > 0,id.name);
+    assert.equal(pose.scale,1,id.name);
+    assert.equal(pose.cell,{mini:40,mid:42,boss:52}[id.rank]);
   }
   assert.equal(rows.size,39);
   assert.equal(Motion.profile(roster.find(b=>b.name==='주판지네')).support,'ground');
@@ -97,6 +98,49 @@ test('both signature moves resolve to different whole-body contact frames on the
   }
 });
 
+test('each named skill, native release and counter selects its own registered contact cel', () => {
+  let moves=0,counters=0;
+  for(const id of roster){
+    const {game,enemy}=encounter(id);
+    enemy.age=5;
+    const frames=new Set();
+    const take=(start,label)=>{
+      for(const reduced of [false,true]){
+        const pose=Motion.sample(enemy,game.clock,reduced);
+        assert.equal(pose.frame,start+4,id.name+' '+label);
+        const [x,y,w,h]=Motion.source(pose);
+        assert.equal(w,pose.cell);assert.equal(h,pose.cell);
+        assert.equal(x/pose.cell,(start+4)%44);
+        assert.equal(y/pose.cell,pose.row+13*Math.floor((start+4)/44));
+      }
+      assert.ok(!frames.has(start),label);frames.add(start);
+    };
+    let next=44;
+    for(const [index,move] of id.moves.entries()){
+      enemy.cast=Court.createCast(game,enemy,move);
+      enemy.cast.time=Stage.bodyBeats(enemy)[0];
+      take(index<2?14+index*7:next,move[0]);
+      if(index>=2)next+=7;
+      moves++;
+    }
+    const cast=enemy.cast;enemy.cast=null;
+    if(id.index<0){
+      const guardian=[
+        ['fan','charge','ring','scissors','furrow'],
+        ['ring','bloom','fan','wheel','scissors','charge'],
+        ['bloom','ring','charge','furrow','wheel','scissors','lattice']
+      ];
+      for(const action of id.profile?.moves||guardian[id.floor]){
+        enemy.action=action;enemy.wind=0;enemy.legacyStrikeAge=enemy.age;
+        take(next,action);next+=7;moves++;
+      }
+    }
+    enemy.cast=cast;cast.replied=true;cast.time=cast.beats[0];
+    take(next,'counter');counters++;
+  }
+  assert.equal(moves,225);assert.equal(counters,39);
+});
+
 test('entrance, real damage, stun, defeat and repaired allies preserve the boss floor anchor', () => {
   for (const id of roster) {
     const {game,enemy} = encounter(id);
@@ -139,9 +183,9 @@ test('supplementary skills follow their actual beats and let a moving boss use i
   centipede.cast = Court.createCast(abacusRoom,centipede,centipede.court.moves.find(m=>m[0]==='윗알과 아랫알'));
   for(const reduced of [false,true]) {
     centipede.cast.time = centipede.cast.beats[0];
-    assert.equal(Motion.sample(centipede,abacusRoom.clock,reduced).frame,18);
+    assert.equal(Motion.sample(centipede,abacusRoom.clock,reduced).state,'castA');
     centipede.cast.time = centipede.cast.beats[1];
-    assert.equal(Motion.sample(centipede,abacusRoom.clock,reduced).frame,25);
+    assert.equal(Motion.sample(centipede,abacusRoom.clock,reduced).state,'castB');
   }
   const {game,enemy} = encounter(roster.find(e=>e.name==='거울뿔 사슴'));
   Object.assign(enemy,{x:140,y:140,age:4});
@@ -199,7 +243,7 @@ test('interleaved debris retains the original gesture of each launch and the dam
     for(const [i,at] of body.entries()){
       for(const reduced of [false,true]){
         cast.time=at;
-        assert.equal(Motion.sample(enemy,game.clock,reduced).frame,gestures[i]==='A'?18:25,skill+' '+at);
+        assert.equal(Motion.sample(enemy,game.clock,reduced).state,'cast'+gestures[i],skill+' '+at);
       }
     }
     assert.deepEqual(Array.from(cast.beats),full);
@@ -225,7 +269,7 @@ test('delayed splashes do not restart the body and the same cast switches to its
   assert.equal(Stage.bodyBeats(enemy),cast.beats);
   for(const [i,at] of cast.beats.entries()){
     cast.time=at;
-    assert.equal(Motion.sample(enemy,game.clock).frame,i===0?18:25);
+    assert.equal(Motion.sample(enemy,game.clock).state,i===0?'castA':'castB');
   }
 });
 
@@ -248,7 +292,7 @@ test('the enraged buttress debris and reverse sand rings keep their own hazard t
   }
 });
 
-test('motion atlas cells decode with a transparent margin and 44 frames for all 13 rows', () => {
+test('rank atlases decode with native cells, three banks and a transparent margin', () => {
   for(const rank of ['mini','mid','main']) {
     const png = readFileSync(new URL('art/court-motion-'+rank+'.png',base));
     const chunks = new Map(), data=[];
@@ -260,7 +304,8 @@ test('motion atlas cells decode with a transparent margin and 44 frames for all 
       at+=length+12;
     }
     const header=chunks.get('IHDR');
-    assert.deepEqual([header.readUInt32BE(0),header.readUInt32BE(4)],[84*44,84*13]);
+    const n={mini:40,mid:42,main:52}[rank];
+    assert.deepEqual([header.readUInt32BE(0),header.readUInt32BE(4)],[44*n,39*n]);
     // Left and upper predictors both equal zero at the first pixel, for every PNG filter.
     const first=inflateSync(Buffer.concat(data)), depth=header[8], format=header[9];
     if(format===3) {
