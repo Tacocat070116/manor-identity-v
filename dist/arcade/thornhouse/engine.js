@@ -414,17 +414,19 @@ const ThornGame=(()=>{
       if(loss>0&&this.pendants.pendant05&&!this.room.clear&&!this.room.bucklerUsed){this.room.bucklerUsed=true;loss=Math.max(0,loss-.5)}
       if(loss>0)loss=Passives.absorb(this,loss);
       if(loss>0)loss=Passives.mitigate(this,kind,loss);
-      const sorrowAbsorbed=Math.min(loss,Mime.sorrowWard(this));
-      if(sorrowAbsorbed>0){this.emotion.ward-=sorrowAbsorbed;loss-=sorrowAbsorbed}
       if(loss>0&&Survivors.blockPerfume(this))loss=0;
       const guarded=Knight.guard(this,loss);
       loss-=guarded;
       if(!self)p.invul=.85+.12*(this.foods.food03||0)+(this.pendants.pendant09?.22:0)+Passives.stat(this,'invul');
       p.hitAngle=angle;p.hurtFlash=guarded&&loss===0?0:.48;
       p.ward=0;p.wardUntil=0;
-      const taken=Math.min(p.hp,loss);
-      p.hp=Math.max(0,p.hp-loss);p.hitTone=taken>0?'health':'guard';
-      if(!guarded||taken>0)this.burst(p.x,p.y,taken>0?'#ff625f':sorrowAbsorbed>0?'#595560':'#a0deff',8);
+      const plasterLost=Math.min(loss,Mime.plasterHealth(this));
+      if(plasterLost>0)this.emotion.plasterHp-=plasterLost;
+      const baseLost=Math.min(p.hp,loss-plasterLost);
+      p.hp-=baseLost;
+      const taken=baseLost+plasterLost;
+      p.hitTone=baseLost>0?'health':plasterLost>0?'plaster':'guard';
+      if(!guarded||taken>0)this.burst(p.x,p.y,baseLost>0?'#ff625f':plasterLost>0?'#e2ddd5':'#a0deff',8);
       this.event('hurt',{honorGuarded:guarded>0&&loss===0});
       if(taken>0){
         if(this.inventory.hood)this.combatHealAt=this.clock+Mercenary.profile(this).recovery;

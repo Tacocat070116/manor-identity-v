@@ -567,9 +567,9 @@ const ThornScene=(()=>{
     c.restore();
   }
   function playerImpact(c,p,still){
-    const guard=p.hitTone==='guard';
-    const color=guard?'#a6e1ff':'#ff6576';
-    const ink=guard?'#243849':'#451d34';
+    const guard=p.hitTone==='guard',plaster=p.hitTone==='plaster';
+    const color=guard?'#a6e1ff':plaster?'#e2ddd5':'#ff6576';
+    const ink=guard?'#243849':plaster?'#48454a':'#451d34';
     const progress=1-Math.min(1,p.hurtFlash/.48);
     const radius=still?16:15+3*Math.min(1,progress*3);
     const x=Math.round(p.x),y=Math.round(p.y-4);

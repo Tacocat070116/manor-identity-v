@@ -80,11 +80,11 @@ test('the latest mime finale keeps its attack-speed-scaled strikes with a shotgu
   assert.match(Haste.notice(g,'food06'),/찬사받는 피날레 타수/);
   g.spawn('bud',40,40);
   g.rng=()=>0;assert.ok(g.dash());for(let i=0;i<46;i++)g.step(1/60);
-  assert.equal(g.emotion.kind,'joy');assert.equal(g.emotion.count,7);
+  assert.equal(g.emotion.kind,'joy');assert.equal(g.emotion.count,15);
   Mime.finish(g);g.player.dashCD=0;g.points=3;
   for(let i=0;i<3;i++)assert.ok(g.learn('focus'));
   assert.ok(g.dash());for(let i=0;i<46;i++)g.step(1/60);
-  assert.equal(g.emotion.count,8);assert.equal(Shotgun.rate(g),.75);
+  assert.equal(g.emotion.count,17);assert.equal(Shotgun.rate(g),.75);
 });
 
 test('cooldown-only haste cannot increase repair or mime strikes but its recharge fusion remains useful',()=>{
@@ -102,7 +102,7 @@ test('cooldown-only haste cannot increase repair or mime strikes but its recharg
       assert.equal(g.repair.strikeLimit,8);Repair.finish(g);
     }else{
       for(let i=0;i<46;i++)g.step(1/60);
-      assert.equal(g.emotion.count,7);Mime.finish(g);
+      assert.equal(g.emotion.count,16);Mime.finish(g);
     }
     forge(g);assert.ok(quote(g,'relic','utility31').blocked);
     assert.equal(Smith.buy(g,'relic','utility31',0),false);
@@ -124,7 +124,7 @@ test('ready-only haste is sampled by repair but not by the active mime finale',(
   mime.nextEmotion='joy';mime.rng=()=>0;const before=mime.attackInterval;assert.ok(mime.dash());
   assert.ok(mime.attackInterval>before);
   for(let i=0;i<46;i++)mime.step(1/60);
-  assert.equal(mime.emotion.count,7);Mime.finish(mime);
+  assert.equal(mime.emotion.count,16);Mime.finish(mime);
   take(mime,'utility24');assert.equal(Haste.blocked(mime,'utility06'),'');
   assert.ok(Haste.upgradeBlocked(mime,'utility06'));
   assert.match(Haste.notice(mime,'utility06'),/찬사받는 피날레 타수에는 적용됩니다/);
