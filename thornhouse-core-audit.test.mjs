@@ -300,7 +300,9 @@ test('sorrow snapshots the equipped attack rate on cast, including movement hast
     fixed.inventory.toyShotgun=1;fixed.shotgunColor=color;fixed.player.interval=.1;
     assert.ok(fixed.dash());near(fixed.emotion.ward,expected);
   }
-  const joy=performer(.1);assert.ok(joy.dash());assert.equal(joy.emotion.ward,undefined);
+  const joy=performer(.1);joy.player.interval=.8;assert.ok(joy.dash());near(joy.emotion.ward,2.5);
+  joy.hurt('projectile',joy.enemies[0]);near(joy.emotion.ward,1.5);
+  joy.damage(joy.enemies[0],10000);assert.equal(joy.emotion,null);
 });
 
 test('sorrow absorbs residual damage across hits, retaining fractions and existing invulnerability',()=>{
@@ -455,7 +457,7 @@ test('the umbrella has separate wind and strike radii, timed contact protection 
     assert.ok(g.dash());advanceMime(g,.74);near(g.movementSpeed,speed);near(e.hp,1000);
     advanceMime(g,.01);near(g.movementSpeed,speed*1.09);near(1000-e.hp,g.attackPower*1.6);near(far.hp,1000);
     const hp=g.player.hp;g.hurt('contact',e);near(g.player.hp,hp);near(g.player.invul,0);
-    g.hurt('projectile',e);near(g.player.hp,hp-1);
+    const ward=g.emotion.ward;g.hurt('projectile',e);near(g.player.hp,hp);near(g.emotion.ward,ward-1);
     advanceMime(g,1);near(originalX-far.x,34);near(far.hp,1000);
     advanceMime(g,8.25);near(1000-e.hp,count*g.attackPower*1.6);near(distant.hp,1000);near(g.movementSpeed,speed);near(g.player.dashCD,25);
   }
@@ -547,8 +549,7 @@ test('both mime preparations stop player actions for exactly 0.75 seconds while 
     near(p.x,x);near(p.y,y);near(p.volley,before);near(p.shoot,-.75);near(p.toolTime,0);near(g.coins,coins);
     const hp=p.hp,ward=g.emotion.ward;
     g.hurt('contact',enemy);
-    near(p.hp,roll<.5?hp-1:hp);
-    if(roll>=.5)near(g.emotion.ward,ward-1);
+    near(p.hp,hp);near(g.emotion.ward,ward-1);
     advanceMime(g,.01,{x:1,ax:1});
     assert.equal(g.preparingMime,false);near(p.x,x);near(p.volley,before);assert.ok(g.coins>coins);
     advanceMime(g,.02,{x:1,ax:1});assert.ok(roll<.5?p.x>x:p.x===x);
@@ -694,14 +695,15 @@ test('holding a door direction during the mime windup cannot leave the room',()=
 
 test('the mime turns in proportion to actual hit count and leaves pivot dust on the floor',()=>{
   const Mime=loadThornhouse('ThornMime');
-  for(const [factor,hits,rps] of [[1,7,2.8],[2,14,5.6],[5,25,10]]){
+  for(const [factor,hits] of [[1,7],[2,14],[5,25]]){
     const g=performer(.2);g.player.interval=g.baseAttackInterval/factor;
     g.dash();const z=g.emotion;
     advanceMime(g,.74);near(Mime.spinTurns(z,g.clock),0);assert.equal(z.scuffs.length,0);
     advanceMime(g,.01);assert.equal(z.count,hits);
-    near(Mime.spinTurns(z,z.ready+2)-Mime.spinTurns(z,z.ready+1),rps);
+    for(let i=0;i<hits;i++)near(Mime.spinTurns(z,z.ready+i*(z.until-z.ready)/hits),i);
+    assert.ok(Mime.spinTurns(z,z.until)<hits);
     const x=g.player.x,y=g.player.y;
-    advanceMime(g,.34);
+    advanceMime(g,.20*(z.until-z.ready)/hits);
     const mark=z.scuffs.at(-1);
     assert.ok(mark&&Math.abs(mark.x-x)<=2.2&&Math.abs(mark.y-y-6)<=.95);
     const stamp=[mark.x,mark.y,mark.at];
@@ -709,6 +711,26 @@ test('the mime turns in proportion to actual hit count and leaves pivot dust on 
     assert.deepEqual([mark.x,mark.y,mark.at],stamp);
     advanceMime(g,.28,{x:1});assert.ok(!z.scuffs.includes(mark));
     assert.ok(z.scuffs.length<=4);
+  }
+});
+
+test('every joy strike crosses its displayed beat once at 30, 60 and 120 fps',()=>{
+  const Mime=loadThornhouse('ThornMime');
+  for(const fps of [30,60,120])for(let count=7;count<=25;count++){
+    const g=performer(.2);g.enemyStep=()=>{};
+    g.player.interval=g.baseAttackInterval*7/count;
+    const target=g.spawn('bud',g.player.x+8,g.player.y);target.hp=target.max=10000;
+    g.dash();const z=g.emotion;
+    while(g.emotion){
+      const prev=g.clock,hits=z.hits,hp=target.hp;
+      g.step(1/fps);
+      if(z.hits===hits){near(target.hp,hp);continue}
+      assert.equal(z.hits,hits+1);near(hp-target.hp,g.attackPower*1.6);
+      const beatAt=z.ready+hits*(z.until-z.ready)/count;
+      assert.ok(prev<beatAt+1e-8&&g.clock>=beatAt-1e-8);
+      near(Mime.spinTurns(z,beatAt),hits);
+    }
+    assert.equal(z.hits,count);
   }
 });
 

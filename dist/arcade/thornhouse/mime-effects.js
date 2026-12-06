@@ -424,9 +424,12 @@ const ThornMimeEffects=(()=>{
     // a longer, layered streak; the 1m outer tip stays on the same strike plane.
     const sweep=still?0:tau*(turns-ThornMime.spinTurns(z,g.clock-.035));
     const turnsPerSecond=sweep/(tau*.035);
-    const medium=ease((turnsPerSecond-4.4)/1.1),fast=ease((turnsPerSecond-7.6)/1.5);
+    const rate=(z.count??7)/(z.until-z.ready);
+    const motion=clamp(turnsPerSecond/rate);
+    const medium=ease((rate-.85)/.75)*motion,fast=ease((rate-1.8)/.85)*motion;
+    const strike=clamp(1-(g.clock-(z.lastHit??-1))/Math.min(.12,.23/rate));
     const contact=still?0:clamp(1-(g.clock-(z.lastContact??-1))/.13);
-    const reach=33-4*(1-ease(left/.25)),grip=orbit(a,8),tip=orbit(a,reach);
+    const reach=31+3*strike-4*(1-ease(left/.25)),grip=orbit(a,8),tip=orbit(a,reach);
     const opposite=orbit(a+2.48,6.6),body=a+.45,w=2.8*Math.sin(body),h=1.25*Math.cos(body);
     function spinArm(index,x,y,end){
       const dx=end[0]-x,dy=end[1]-y;
@@ -436,7 +439,7 @@ const ThornMimeEffects=(()=>{
     const lean=-1.45*Math.cos(body);
     function pass(front){
       if(!still){
-        const power=ease(left/.20),span=Math.min(3.35,1.05+sweep+.45*contact)*power;
+        const power=ease(left/.20),span=Math.min(3.35,.5*motion+sweep+.55*strike+.45*contact)*power;
         if(span>.03){
           crescent(c,a-.04,reach,span,3.5+1.9*medium+3.1*fast+2*contact,front,'#f4f4f4ce');
           crescent(c,a-.32,reach+1.1,span*.46,1.15,front,'#ffffffcd');
