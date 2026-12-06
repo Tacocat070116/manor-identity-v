@@ -10,9 +10,9 @@ const ThornScene=(()=>{
   const heroes=Object.keys(gait),sprites={};
   const survivorArt=new Set(heroes.flatMap(hero=>[hero,hero+'-motion']));
   const worldArt=new Set(['menagerie','champions','guardian-regalia','boss-mini-court','boss-mid-court','boss-main-court','greenhouse-smith','shop-jar','root-bud']);
-  const artRevisions={"court-finale":"f3a8445aa56a","mime-turn":"1b3721a50b6c","bartender-action":"7740d5570c31","bartender-motion":"bb56cf7a0a2f","bartender-portrait":"20a5de2467c2","bartender":"7f886ad1e11c","dovlin":"8abbd66057eb","toyShotgun":"43797a75ab49","mag-red":"0473d8260421","mag-yellow":"ec7c2270e7b9","mag-blue":"0c7d4ee44d9b"};
+  const artRevisions={"court-finale":"1ed5e0472d0b","mime-turn":"1b3721a50b6c","bartender-action":"7740d5570c31","bartender-motion":"bb56cf7a0a2f","bartender-portrait":"20a5de2467c2","bartender":"7f886ad1e11c","dovlin":"8abbd66057eb","toyShotgun":"43797a75ab49","mag-red":"0473d8260421","mag-yellow":"ec7c2270e7b9","mag-blue":"0c7d4ee44d9b","court-neutral":"d5558cc1981e","champions":"a6e5976f22ac","guardian-regalia":"e62cf196aa44","boss-mini-court":"6e47b19c192f","boss-mid-court":"a7aeedbe46d4","boss-main-court":"df9614fac59f","court-strikes":"9fe19a7cb2e4"};
   const artUrl=id=>'art/'+id+'.png?v='+(artRevisions[id]||(id==='hood'?'1ed63dc42afc':survivorArt.has(id)?'bc9c07d5f43f':worldArt.has(id)?'e8267614dc57':'3b12de08cda2'));
-  const courtSheets=['court-finale',...['mini','mid','main'].map(rank=>'fx-'+rank+'-court')];
+  const courtSheets=['court-neutral',...['mini','mid','main'].map(rank=>'fx-'+rank+'-court')];
   for(const id of [...courtSheets,'mime-turn','bartender-action',...heroes,...heroes.map(id=>id+'-motion'),'shop-jar','greenhouse-smith','coin','guardian-regalia','heart','bloom','root-bud','spark','menagerie','champions','toolbox']){
     const im=new Image();im.src=artUrl(id);sprites[id]=im;
   }
@@ -1112,9 +1112,8 @@ const ThornScene=(()=>{
   }
   function drawRoyal(c,e,pose,red){
     if(!ThornBossMotion.draw(c,pose,red)){
-      // A newly entered rank is still decoding. Use the already-loaded portrait
-      // at its *painted* feet until the individual animation is ready.
-      ThornBossStage.body(c,e,0,true,imageFor('court-finale',red),null,-1,pose.flip);
+      // The compact sheet has this boss's native resting cel while its rank decodes.
+      ThornBossStage.body(c,e,0,true,imageFor('court-neutral',red),null,-1,pose.flip);
     }
   }
   function enemyBody(c,e,game,t,still){

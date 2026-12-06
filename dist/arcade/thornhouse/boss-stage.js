@@ -88,33 +88,25 @@ const ThornBossStage=(()=>{
   // Painted extents exclude transparent padding around each 60px square.
   const cell=60,ink={mini:40,mid:45,boss:54};
   const spriteSize=id=>id.design.size*(cell*15/16)/ink[id.rank];
-  // Highest painted pixel above the foot pivot across both attack tracks in this atlas row.
-  const strikeHeadroom=[46,44,45,38,45,48,55,48,52,48,56,51,50,51,54,51,45,51,50,47,62,60,62,61,58,65,62,65,57,62,41,42,44,49,52,46,71,61,61];
+  // Highest painted pixel above the foot pivot across all poses, in court slot order.
+  const strikeHeadroom=[51,57,52,47,47,65,50,45,53,56,58,61,62,67,54,63,50,56,57,64,65,69,69,64,65,62,63,63,56,67,45,41,55,52,58,53,65,59,61];
   function headroom(id){
     const head=typeof ThornBossMotion==='undefined'?strikeHeadroom[id.slot]:ThornBossMotion.profile(id).head;
     return Math.ceil(head*spriteSize(id)/cell);
   }
   function body(c,e,t,still,sheet,strikes,frame=-1,flip=false){
-    const id=e.court,size=spriteSize(id);
+    const id=e.court,scale=spriteSize(id)/cell;
+    let source=sheet,x=(id.slot%8)*strikeCell,y=Math.floor(id.slot/8)*strikeCell;
     if(frame>=0&&strikes?.complete!==false&&(strikes?.width===atlasColumns*strikeCell||strikes?.width===strikeCell)){
-      // The source illustration is 60px, with 12px of overdraw on all sides.
-      // The feet use the same anchor as the idle sprite even in a wide swing.
-      const row=strikes.height===strikeCell?0:id.slot,column=strikes.width===strikeCell?0:frame,scale=size/cell;
-      const extent=Math.round(strikeCell*scale);
-      c.save();c.translate(Math.round(e.x),Math.round(e.y+e.r*.75));if(flip)c.scale(-1,1);
-      c.drawImage(strikes,column*strikeCell,row*strikeCell,strikeCell,strikeCell,
-        -Math.round(42*scale),-Math.round(72*scale),extent,extent);
-      c.restore();return;
-    }
-    if(!sheet?.width||sheet.complete===false)return;
-    const ax=id.slot%8*cell,ay=Math.floor(id.slot/8)*cell;
-    const supported=typeof ThornBossMotion==='undefined'||ThornBossMotion.profile(id).support==='ground';
-    // The neutral artwork's lowest opaque row is 56 (55 for these five
-    // silhouettes). Anchor the painted sole, not the transparent cell border.
-    const bottom=[1,11,12,33,34].includes(id.slot)?56:57;
-    const y=Math.round(e.y+e.r*.75-(supported?0:7));
-    c.save();c.translate(Math.round(e.x),y);if(flip)c.scale(-1,1);
-    c.drawImage(sheet,ax,ay,cell,cell,-Math.round(size/2),-Math.round(bottom*size/cell),Math.round(size),Math.round(size));
+      source=strikes;
+      x=strikes.width===strikeCell?0:frame*strikeCell;
+      y=strikes.height===strikeCell?0:id.slot*strikeCell;
+    }else if(!sheet||sheet.complete===false||sheet.width!==8*strikeCell||sheet.height!==5*strikeCell)return;
+    // The compact neutral sheet is an exact copy of the first playable cel.
+    // Loading a rank must not move a planted foot or lower a floating body.
+    const extent=Math.round(strikeCell*scale);
+    c.save();c.translate(Math.round(e.x),Math.round(e.y+e.r*.75));if(flip)c.scale(-1,1);
+    c.drawImage(source,x,y,strikeCell,strikeCell,-Math.round(42*scale),-Math.round(72*scale),extent,extent);
     c.restore();
   }
   function line(c,points,color,width){
