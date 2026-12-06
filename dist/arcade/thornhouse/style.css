@@ -277,15 +277,17 @@ dialog[data-kind=reward] .reward-btn{align-items:flex-start;padding:12px}
 @media(max-width:490px){dialog[data-kind=reward] #modal-inner{padding:18px}dialog[data-kind=reward] .reward-btn{gap:9px;padding:10px}}
 
 /* Item compendium */
-#item-codex,.codex-action,.codex-filters :is(input,select){font:inherit;color:#f3e9ec;background:#29252e;border:1px solid #605361;border-radius:5px}
-#item-codex{margin-left:auto;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 10px;font-size:13px;cursor:pointer}
-#item-codex img{width:18px;height:18px;image-rendering:pixelated}
+.trail{flex-wrap:wrap}.codex-links{margin-left:auto;display:flex;gap:5px}
+.codex-links button,.codex-action,.codex-filters :is(input,select){font:inherit;color:#f3e9ec;background:#29252e;border:1px solid #605361;border-radius:5px}
+.codex-links button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 10px;font-size:13px;cursor:pointer}
+.codex-links img{width:18px;height:18px;image-rendering:pixelated}
 dialog[data-kind=codex]{width:min(660px,calc(100% - 20px));max-height:90vh;max-height:90dvh;overflow:hidden}
 dialog[data-kind=codex] #modal-inner{display:flex;flex-direction:column;max-height:88vh;max-height:88dvh;box-sizing:border-box;padding:clamp(12px,3vw,22px);gap:10px}
 .codex-head,.codex-intro,.codex-filters{display:flex;align-items:center;gap:10px}
 .codex-head{justify-content:space-between}.codex-head h2{margin:0;min-width:0;overflow-wrap:anywhere}
 .codex-action{font-size:13px;min-height:38px;padding:5px 12px;white-space:nowrap;cursor:pointer}
 .codex-filters{display:grid;grid-template-columns:minmax(92px,1fr) minmax(0,2fr)}
+.boss-filters{grid-template-columns:minmax(82px,.8fr) minmax(125px,1.2fr) minmax(0,1.6fr)}
 .codex-filters :is(input,select){min-width:0;width:100%;height:40px;padding:5px 8px;font-size:14px;box-sizing:border-box}
 .codex-count,.codex-card small,.codex-page small,.codex-intro>span{font-size:12px;color:#c4b2c0}
 .codex-grid,.codex-page{overflow-y:auto;min-height:0;overscroll-behavior:contain;scrollbar-color:#716372 #28252d}
@@ -294,6 +296,7 @@ dialog[data-kind=codex] #modal-inner{display:flex;flex-direction:column;max-heig
 .codex-card:hover,.codex-card:focus-visible{border-color:#c99aab;background:#352d36}
 .codex-card small,.codex-card strong{display:block}.codex-card strong{font-size:14px;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere}
 .codex-art{flex:none;display:inline-grid;grid-template-columns:1fr;align-items:center;justify-items:center;width:40px;height:40px;background:#201d24;border-radius:4px}
+.boss-art>span{display:block;width:100%;height:100%;background-repeat:no-repeat;image-rendering:pixelated}.codex-intro .boss-art{width:72px;height:72px}
 .codex-art img{grid-area:1/1;image-rendering:pixelated;object-fit:contain}
 .codex-art img:not(:only-child){width:23px;height:23px}.codex-art img:first-child:not(:only-child){transform:translate(-6px,-5px)}.codex-art img+img{transform:translate(6px,5px)}
 .codex-intro{padding-bottom:10px;border-bottom:1px solid #49414b}.codex-intro button{margin-left:auto}
@@ -305,7 +308,7 @@ dialog[data-kind=codex] #modal-inner{display:flex;flex-direction:column;max-heig
 .codex-facts dt,.codex-facts dd{margin:0;padding:8px;font-size:13px;line-height:1.55;overflow-wrap:anywhere}
 .codex-facts dt{background:#302a33;color:#dccbd6}.codex-facts dt:not(:first-child),.codex-facts dd:not(:nth-child(2)){border-top:1px solid #413944}
 .codex-empty{grid-column:1/-1;text-align:center;padding:18px}
-@media(max-width:480px){.codex-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.codex-card{gap:5px;padding:5px}.codex-art{width:32px;height:34px}.codex-head h2{font-size:20px}.codex-card strong{font-size:13px}}
+@media(max-width:480px){.trail{column-gap:5px}.codex-links button{padding:4px 6px;gap:3px}.boss-filters{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)}.boss-filters input{grid-column:1/-1}.codex-card .boss-art{width:34px;height:34px}.codex-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.codex-card{gap:5px;padding:5px}.codex-art{width:32px;height:34px}.codex-head h2{font-size:20px}.codex-card strong{font-size:13px}}
 
 .hud #shotgun-ammo{margin:2px 0 0;color:#a5e9d2;white-space:nowrap;font-variant-numeric:tabular-nums}
 .hud #shotgun-ammo[hidden]{display:none}

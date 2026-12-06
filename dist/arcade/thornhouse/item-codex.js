@@ -100,19 +100,19 @@ const ThornCodex=(()=>{
     }
     return all.sort((a,b)=>a.name.localeCompare(b.name,'ko'));
   }
-  function matches(entries,group,query){
+  function matches(entries,group,query,labels=groups){
     const compact=s=>s.normalize('NFC').toLocaleLowerCase('ko').replace(/\s+/g,'');
     const term=compact(query);
-    return entries.filter(e=>(!group||e.group===group)&&(!term||compact([e.name,groups[e.group],e.effect,...e.rows.flat(),...e.sections.flat(),...e.forge.flat()].join(' ')).includes(term)));
+    return entries.filter(e=>(!group||e.group===group)&&(!term||compact([e.name,labels[e.group],e.effect,...e.rows.flat(),...e.sections.flat(),...e.forge.flat()].join(' ')).includes(term)));
   }
-  return {groups,entries,matches};
+  return {title:'아이템 도감',filterLabel:'아이템 분류',searchLabel:'이름 또는 효과 검색',detailLabel:'효과',groups,entries,matches};
 })();
 
 // The shared game dialog pauses simulation and owns Escape. Keep navigation local to each visit.
-function showThornCodex({game,inner,openDialog,giveFocus,selection,done}){
-  const catalog=ThornCodex.entries(game);
-  const pickedId=selection?.fusion?selection.fusion.a+':'+selection.fusion.b:selection?.id;
-  let group='',query='',scroll=0;
+function showThornCodex({game,inner,openDialog,giveFocus,selection,guide=ThornCodex,done}){
+  const catalog=guide.entries(game);
+  const pickedId=guide.current?.(game)??(selection?.fusion?selection.fusion.a+':'+selection.fusion.b:selection?.id);
+  let group='',floor='',query='',scroll=0;
   function node(tag,className,text){
     const el=document.createElement(tag);
     if(className)el.className=className;
@@ -124,6 +124,14 @@ function showThornCodex({game,inner,openDialog,giveFocus,selection,done}){
   }
   function artwork(entry,lazy=false){
     const wrap=node('span','codex-art');
+    if(entry.portrait){
+      const {sheet,cols,rows,x,y}=entry.portrait;
+      const sprite=node('span');sprite.setAttribute('aria-hidden','true');
+      sprite.style.backgroundImage='url("'+ThornScene.artUrl(sheet)+'")';
+      sprite.style.backgroundSize=cols*100+'% '+rows*100+'%';
+      sprite.style.backgroundPosition=x/(cols-1)*100+'% '+(rows>1?y/(rows-1)*100:0)+'%';
+      wrap.classList.add('boss-art');wrap.append(sprite);return wrap;
+    }
     for(const art of entry.arts){
       const img=node('img');if(lazy)img.loading='lazy';img.src=ThornScene.artUrl(art);img.alt='';img.width=30;img.height=30;wrap.append(img);
     }
@@ -154,12 +162,12 @@ function showThornCodex({game,inner,openDialog,giveFocus,selection,done}){
     const back=action('‹ 목록',()=>list(e.id));heading(back);
     const body=node('div','codex-page');
     const intro=node('div','codex-intro');
-    intro.append(artwork(e),node('span',null,ThornCodex.groups[e.group]),back);body.append(intro);
-    if(e.id===pickedId){
+    intro.append(artwork(e),node('span',null,guide.groups[e.group]),back);body.append(intro);
+    if(selection&&e.id===pickedId){
       body.append(node('h3',null,'선택 시 효과와 수치'));
       const current=node('p','codex-mechanics');current.append(rich(selection.mechanics));body.append(current);
     }
-    body.append(node('h3',null,'효과'));
+    body.append(node('h3',null,guide.detailLabel));
     const p=node('p');p.append(rich(e.effect));body.append(p);
     if(e.rows.length)body.append(facts(e.rows));
     for(const [title,description] of e.sections){
@@ -172,22 +180,32 @@ function showThornCodex({game,inner,openDialog,giveFocus,selection,done}){
     inner.append(body);giveFocus();
   }
   function list(focusId){
-    openDialog('codex','아이템 도감');heading();
+    openDialog('codex',guide.title);heading();
     const filters=node('div','codex-filters');
-    const select=node('select'),search=node('input');select.setAttribute('aria-label','아이템 분류');
+    const select=node('select'),search=node('input');select.setAttribute('aria-label',guide.filterLabel);
     select.add(new Option('전체 분류',''));
-    for(const [id,label] of Object.entries(ThornCodex.groups))select.add(new Option(label,id));
-    select.value=group;search.type='search';search.placeholder='이름 또는 효과 검색';search.setAttribute('aria-label',search.placeholder);search.value=query;
-    filters.append(select,search);
+    for(const [id,label] of Object.entries(guide.groups))select.add(new Option(label,id));
+    select.value=group;search.type='search';search.placeholder=guide.searchLabel;search.setAttribute('aria-label',search.placeholder);search.value=query;
+    filters.append(select);
+    if(guide.floors){
+      const floorSelect=node('select');floorSelect.setAttribute('aria-label','등장 층');
+      floorSelect.add(new Option('전체 층',''));
+      guide.floors.forEach((label,i)=>floorSelect.add(new Option(label,String(i))));
+      floorSelect.value=floor;
+      floorSelect.onchange=()=>{floor=floorSelect.value;render()};
+      filters.classList.add('boss-filters');filters.append(floorSelect);
+    }
+    filters.append(search);
     const count=node('div','codex-count');count.setAttribute('role','status');
     const grid=node('div','codex-grid');inner.append(filters,count,grid);
     function render(){
-      const subset=ThornCodex.matches(catalog,group,query);
-      count.textContent=(group?ThornCodex.groups[group]:'전체')+' · '+subset.length+'종';
+      const matches=ThornCodex.matches(catalog,group,query,guide.groups);
+      const subset=floor===''?matches:matches.filter(e=>e.levels.includes(Number(floor)));
+      count.textContent=(group?guide.groups[group]:'전체')+' · '+subset.length+'종';
       const result=document.createDocumentFragment();
       for(const e of subset){
         const b=node('button','codex-card');b.type='button';b.dataset.id=e.id;
-        const label=node('span');label.append(node('small',null,ThornCodex.groups[e.group]),node('strong',null,e.name));
+        const label=node('span');label.append(node('small',null,guide.groups[e.group]),node('strong',null,e.name));
         b.append(artwork(e,true),label);b.onclick=()=>{scroll=grid.scrollTop;detail(e)};result.append(b);
       }
       if(!subset.length)result.append(node('p','codex-empty','검색 결과가 없습니다.'));

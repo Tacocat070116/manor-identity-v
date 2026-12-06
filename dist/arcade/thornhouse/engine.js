@@ -64,6 +64,7 @@ const ThornGame=(()=>{
     const dy=source.y+(source.shape==='lane'?source.h/2:0)-p.y;
     return Math.hypot(dx,dy)>.5?Math.atan2(dy,dx):null;
   }
+  const guardianHealth=[84,173,340].map(hp=>hp*1.75);
   const guardianMoves=[
     ['fan','charge','ring','scissors','furrow'],
     ['ring','bloom','fan','wheel','scissors','charge'],
@@ -246,7 +247,7 @@ const ThornGame=(()=>{
       const floor=this.floor,early=floor===0&&this.room.depth<=2;
       if(type==='bud')profile=Foes.bud;
       const scale=(early?1:1.22)+floor*.55;
-      const baseMax=type==='boss'?[84,173,340][floor]*1.75:type==='mob'?Math.ceil(profile.hp*scale):type==='bud'?15:profile.hp;
+      const baseMax=type==='boss'?guardianHealth[floor]:type==='mob'?Math.ceil(profile.hp*scale):type==='bud'?15:profile.hp;
       const hp=scaledEnemyHP(baseMax,this.room.clear?this.level:(this.battleLevel??this.level));
       const xp=type==='boss'?[45,80,128][floor]:type==='mid'?35+floor*14:type==='mini'?23+floor*10:type==='bud'?4:3+floor*2+Number(profile.hp>=8);
       this.enemies.push({id:++this.enemySerial,type,profile,xp,x,y,hp,baseMax,max:hp,r:type==='boss'?21:type==='mid'?18:type==='mini'?16:7,age:0,
@@ -898,6 +899,6 @@ const ThornGame=(()=>{
       if(this.phase==='play'&&!this.repair&&!this.swapping)this.collect();
     }
   }
-  return {Run,RELICS,categoryLabels,FLOORS,DIRS,W,H,seeded,angles,overlaps};
+  return {Run,RELICS,categoryLabels,FLOORS,DIRS,W,H,seeded,angles,overlaps,guardianHealth,guardianMoves};
 })();
 if(typeof module!=='undefined')module.exports=ThornGame;
