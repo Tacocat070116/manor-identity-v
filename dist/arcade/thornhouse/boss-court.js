@@ -68,13 +68,15 @@ const ThornCourt=(()=>{
     return Math.hypot(radius*Math.cos(excess)-h.orbit,radius*Math.sin(excess))<=half;
   }
   function createCast(g,e,move){
-    const cast={time:0,end:0,events:[],motion:null,name:move[0]};
+    const cast={time:0,end:0,events:[],beats:[],motion:null,name:move[0]};
     const angry=e.hp<=e.max*.5,tempo=1-.035*g.floor;
     const api={x:e.x,y:e.y,px:g.player.x,py:g.player.y,aim:Math.atan2(g.player.y-e.y,g.player.x-e.x),
       floor:g.floor,turn:e.side,angry};
+    cast.aim=api.aim;
     function area(shape,geo,at,live){
       const hit=at*tempo,lead=Math.min(hit,.73+(g.floor===0?.09:0));
-      g.hazards.push({shape,...geo,design:e.court,owner:e.id,wait:lead,delay:hit-lead,live,lead});
+      cast.beats.push(hit);
+      g.hazards.push({shape,...geo,design:e.court,owner:e.id,wait:lead,delay:hit-lead,live,duration:live,lead});
       cast.end=Math.max(cast.end,hit+live);
     }
     api.rupture=(x,y,x2,y2,width,at)=>area('stroke',{x,y,x2,y2,width,terrain:'fault'},at,.33);
@@ -97,6 +99,7 @@ const ThornCourt=(()=>{
     };
     move[1](api);
     cast.events.sort((a,b)=>a.when-b.when);
+    cast.beats=[...new Set([...cast.beats,...cast.events.map(v=>v.when)])].sort((a,b)=>a-b);
     return cast;
   }
   function launch(g,e,v){
@@ -121,31 +124,67 @@ const ThornCourt=(()=>{
     const next=tactics.choose(g,candidates.length?candidates:ordinary);
     e.lastCourtMove=next;return next;
   }
-  // Announce a final volley from the boss's current position. Its facing is then locked.
+  // Reserve enough ground to walk out after reading the tell. Test physical walls,
+  // cover and the boss body using the same sliding collision as player movement.
+  function hasWalkingExit(g,e,shape,distance){
+    const p=g.player;
+    for(let i=0;i<16;i++){
+      const angle=i*Math.PI/8,dx=Math.cos(angle),dy=Math.sin(angle),probe={x:p.x,y:p.y};
+      for(let moved=0;moved<distance;moved+=3){
+        const step=Math.min(3,distance-moved);
+        g.move(probe,dx*step,dy*step,6);
+        if(Math.hypot(probe.x-e.x,probe.y-e.y)<e.r+6)break;
+        if(!touches(shape,probe,8))return true;
+      }
+    }
+    return false;
+  }
   function riposte(g,e,cast){
-    const a=Math.atan2(g.player.y-e.y,g.player.x-e.x),lead=.64;
-    const mirrored=e.side,pose=e.court.design.pose;
-    const p=g.player,dir=g.velocity||{x:0,y:0};
-    const x=clamp(p.x+dir.x*.34,25,455),y=clamp(p.y+dir.y*.34,30,270);
-    const aim=Math.atan2(y-e.y,x-e.x),ux=Math.cos(aim),uy=Math.sin(aim);
+    const {x,y}=g.player,a=Math.atan2(y-e.y,x-e.x);
+    const design=e.court.design;
+    const ux=Math.cos(a),uy=Math.sin(a);
     const floorBias=e.type==='boss'?0:g.floor===0?-3:g.floor===1?2:4;
-    const size=e.court.design.reach+floorBias;
+    const size=design.reach+floorBias;
     let shape;
-    if(e.court.design.counter==='stroke'){
+    if(design.counter==='stroke'){
       shape={shape:'stroke',x:x-ux*85,y:y-uy*85,x2:x+ux*85,y2:y+uy*85,width:size*1.8};
-    }else if(e.court.design.counter==='arc'){
-      shape={shape:'arc',x:x-32*ux,y:y-32*uy,orbit:35,angle:aim,span:Math.PI*1.55,width:size*1.65};
+    }else if(design.counter==='arc'){
+      shape={shape:'arc',x:x-32*ux,y:y-32*uy,orbit:35,angle:a,span:Math.PI*1.55,width:size*1.65};
     }else shape={shape:'disc',x,y,r:size};
-    g.hazards.push({...shape,design:e.court,owner:e.id,wait:.85,lead:.85,delay:0,live:.30});
-    const angles=['pincer','cleave','antlers'].includes(pose)?[-.48,-.23,0,.23,.48]:
+    // Keep the original reach in open rooms. In pockets, narrow the marked
+    // attack before it is shown; if no exit exists, only the aimed volley fires.
+    const walk=Math.min(87,g.movementSpeed),thickness=shape.r||shape.width/2;
+    const lead=Math.max(.85,.30+(thickness+10)/walk);
+    const distance=walk*(lead-.30);
+    let placed=hasWalkingExit(g,e,shape,distance);
+    if(!placed){
+      if(shape.r)shape.r*=.6;else shape.width*=.6;
+      placed=hasWalkingExit(g,e,shape,distance);
+    }
+    if(placed)g.hazards.push({...shape,design:e.court,owner:e.id,wait:lead,lead,delay:0,live:.28,duration:.28});
+    const volleyAt=cast.time+(placed?lead+.28+.62:.86);
+    cast.aim=a;
+    cast.beats=placed?[cast.time+lead,volleyAt]:[volleyAt];
+    // Acquire a fresh target only when the floor strike finishes. From that moment
+    // the arrows and the actual shots share the same fixed directions.
+    if(placed)cast.volleyLock={when:cast.time+lead+.28,fire:volleyAt};
+    else queueVolley(g,e,cast,volleyAt);
+    cast.end=volleyAt+.32;cast.replied=true;
+  }
+  function queueVolley(g,e,cast,when){
+    const pose=e.court.design.pose,angle=Math.atan2(g.player.y-e.y,g.player.x-e.x);
+    const offsets=['pincer','cleave','antlers'].includes(pose)?[-.48,-.23,0,.23,.48]:
       ['float','wing','bloom','twirl'].includes(pose)?[-.65,-.32,0,.32,.65]:[-.26,0,.26];
-    const curve=['coil','swing','wing'].includes(pose)?mirrored*.31:0;
-    for(const offset of angles)cast.events.push({kind:'shot',x:e.x,y:e.y,angle:a+offset,speed:185,
-      when:cast.time+lead,options:{life:1.55,curve}});
-    cast.end=cast.time+1.16;cast.replied=true;
+    const curve=['coil','swing','wing'].includes(pose)?e.side*.31:0;
+    cast.aim=angle;
+    for(const offset of offsets)cast.events.push({kind:'shot',x:e.x,y:e.y,angle:angle+offset,speed:185,
+      when,options:{life:1.55,curve}});
   }
   function advance(g,e,dt){
     const cast=e.cast;cast.time+=dt;
+    if(cast.volleyLock&&cast.time>=cast.volleyLock.when){
+      queueVolley(g,e,cast,cast.volleyLock.fire);cast.volleyLock=null;
+    }
     while(cast.events.length&&cast.events[0].when<=cast.time)launch(g,e,cast.events.shift());
     const motion=cast.motion;
     if(motion){
