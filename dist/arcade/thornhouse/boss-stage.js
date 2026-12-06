@@ -146,7 +146,7 @@ const ThornBossStage=(()=>{
     }
     c.restore();
   }
-  function curtain(c,mark,still,sheet){
+  function curtain(c,mark,still,sheet,hitMask){
     const id=mark.design,p=cap(1-mark.life/.6),size=spriteSize(id);
     const sx=(id.slot%8)*cell,sy=Math.floor(id.slot/8)*cell;
     const foot=mark.y+4+mark.radius*.75,s=ThornBossEffects.style(id);
@@ -156,6 +156,11 @@ const ThornBossStage=(()=>{
       const v=(k-2)*p,off=v*7,top=foot-size+k*size/5;
       const first=Math.round(k*cell/5),last=Math.round((k+1)*cell/5);
       c.drawImage(sheet,sx,sy+first,cell,last-first,Math.round(mark.x-size/2+off),Math.round(top-p*8+v*v*3),size,Math.ceil(size/5));
+    }
+    const flash=cap((mark.life-(.6-.19))/.19);
+    if(flash&&hitMask?.width){
+      c.globalAlpha=.82*flash;
+      c.drawImage(hitMask,sx,sy,cell,cell,Math.round(mark.x-size/2),Math.round(foot-size),size,size);
     }
     c.globalAlpha=1-p;seal(c,s,mark.x,foot-size*.39,14+7*p,0);c.restore();
   }
