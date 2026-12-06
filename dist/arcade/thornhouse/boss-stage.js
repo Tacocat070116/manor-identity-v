@@ -14,17 +14,49 @@ const ThornBossStage=(()=>{
   const timingByPose={hammer:'heavy',cleave:'heavy',charge:'heavy',antlers:'heavy',
     bite:'quick',pincer:'quick',twirl:'quick',wing:'wing',bound:'wing',stilt:'wing'};
   const secondaryActions=new Set(['fan','lattice','spiral','ring','cross','fork','recoil','wheel','bank','flare']);
+  // Indices of additional body strikes in the two signature scores. The first
+  // release always has a gesture. A travelling wave, ricochet or falling piece
+  // of scenery keeps its original warning and damage without rewinding the actor.
+  const followThroughs={
+    '해시계의 낙침':[2], '래칫 파쇄기':[1], '재단사의 가위질':[1,2],
+    '꺼진 가마 폭발':[3], '금 간 반사면':[1], '무너진 직조대':[3],
+    '산산이 부서진 무도장':[1,2,3], '탈선 전복':[2], '심해의 함몰구':[3],
+    '꺾인 부채뼈':[4], '추락하는 쌍성':[3], '끊어진 무대장치':[2],
+    '벼락의 종지부':[3], '쌍닻 견인':[2], '전정선 절개':[1],
+    '재의 진자':[1,2], '심실 전복':[3],
+    '역수 전정':[1,2], '회수되는 닻':[2], '최후의 체크':[3],
+    '마지막 포앵트':[2], '깨어진 음차':[3], '닫히는 갑문':[2]
+  };
+  const gestureCache=new WeakMap(),noBeats=[];
+  function bodyBeats(e){
+    const cast=e.cast;
+    if(!cast?.beats?.length)return noBeats;
+    if(cast.replied)return cast.beats;
+    const design=e.court.design;
+    if(cast.name!==design.move[0]&&cast.name!==design.second[0]){
+      return ThornBossPhrasing.bodyTrack(cast)?.beats||cast.beats;
+    }
+    const cached=gestureCache.get(cast);
+    if(cached)return cached;
+    const accents=followThroughs[cast.name]||[];
+    const beats=[cast.beats[0],...accents.filter(i=>i<cast.beats.length).map(i=>cast.beats[i])];
+    gestureCache.set(cast,beats);
+    return beats;
+  }
   function strikeFrame(e,still){
     if(!e.court?.design||e.age<ThornCourt.entranceTime)return -1;
     const cast=e.cast,[gather,recover]=timing[timingByPose[e.court.design.pose]||'cast'];
     let until=Infinity,since=Infinity,alternate=false,releaseIndex=-1;
     if(cast){
-      for(const [i,at] of (cast.beats||[]).entries()){
+      const beats=bodyBeats(e);
+      for(let i=0;i<beats.length;i++){
+        const at=beats[i];
         if(at>cast.time+1e-8){until=at-cast.time;break}
         since=Math.max(0,cast.time-at);releaseIndex=i;
       }
-      const move=e.court.moves.findIndex(([name])=>name===cast.name);
-      alternate=move>=0&&move%2===1;
+      for(let i=1;i<e.court.moves.length;i+=2){
+        if(e.court.moves[i][0]===cast.name){alternate=true;break}
+      }
     }else{
       if(e.wind>0)until=e.wind;
       else if(e.echo>0)until=e.echo;
@@ -149,5 +181,5 @@ const ThornBossStage=(()=>{
     }
     c.save();c.clip(occluded);ThornBossEffects.rim(c,h,id,true);c.restore();
   }
-  return {strikeFrame,headroom,body,arrival,curtain,rim};
+  return {strikeFrame,bodyBeats,headroom,body,arrival,curtain,rim};
 })();
