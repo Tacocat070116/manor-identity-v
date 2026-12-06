@@ -1063,7 +1063,7 @@ const ThornScene=(()=>{
       else sprite(c,'root-bud',e.x,e.y-4,25,undefined,false,red);
     };
     drawEnemy(false);
-    if(e.flash>0&&!e.mimeInk){c.globalAlpha=.82*e.flash/.19;drawEnemy(true)}
+    if(e.flash>0&&(e.court?.design||!e.mimeInk)){c.globalAlpha=.82*e.flash/.19;drawEnemy(true)}
     c.restore();
     if(e.mimeStunUntil>game.clock){
       for(let i=0;i<3;i++){
@@ -1225,7 +1225,10 @@ const ThornScene=(()=>{
       ThornKnightEffects.action(c,game,still,survivor);
       ThornRelicEffects.tips(c,weaponHeads,t);
       for(const mark of game.defeatMarks){
-        if(mark.design?.design){ThornBossStage.curtain(c,mark,still,imageFor('court-finale',false));continue}
+        if(mark.design?.design){
+          ThornBossStage.curtain(c,mark,still,imageFor('court-finale',false),imageFor('court-finale',true));
+          continue;
+        }
         hitMark(c,mark.x,mark.y,mark.life,mark.big,mark.mimeInk);
         if(mark.design)emblem(c,mark.design,mark.x,mark.y,26,t);
         else if(mark.big)royalImpact(c,mark.x,mark.y,mark.life,72,game.floor);

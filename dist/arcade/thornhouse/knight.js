@@ -24,6 +24,7 @@ const ThornKnight=(()=>{
   }
   function reserve(g,row,attack){
     row.damage+=(Math.max(0,row.enemy.hp-row.damage)*fraction+attack*attackRatio)*g.targetFactor(row.enemy);
+    if(row.enemy.court?.design){row.enemy.mimeInk=null;row.enemy.flash=.19}
   }
   function activeHere(g){
     return !!g.hall&&g.hall.room===g.room&&g.clock<g.hall.end;
