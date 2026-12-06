@@ -30,7 +30,9 @@ const ThornItemTooltips=(()=>{
     const name=ThornEngravings.active(preview,id)?.name??item.name;
     const owner=ThornSurvivors.roster[game.character]?.name||'자신';
     const clean=value=>String(value).replaceAll('정원사 주위',owner+' 주위');
-    return {name,role:text.role.replace(/\s*·\s*/g,' · '),summary:clean(text.summary),sections:sections.map(([title,body])=>[title,clean(body)])};
+    const brief=ThornRewardCopy.summary(preview,id,fusion);
+    if(!brief)throw new Error('Missing reward copy: '+id);
+    return {name,role:text.role.replace(/\s*·\s*/g,' · '),summary:clean(brief),mechanics:clean(text.summary),sections:sections.map(([title,body])=>[title,clean(body)])};
   }
   function reward(game,id){
     const book=!!ThornBooks.catalog[id],relic=!!ThornGame.RELICS[id];

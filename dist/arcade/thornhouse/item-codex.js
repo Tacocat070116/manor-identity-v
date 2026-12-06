@@ -109,8 +109,9 @@ const ThornCodex=(()=>{
 })();
 
 // The shared game dialog pauses simulation and owns Escape. Keep navigation local to each visit.
-function showThornCodex({game,inner,openDialog,giveFocus,done}){
+function showThornCodex({game,inner,openDialog,giveFocus,selection,done}){
   const catalog=ThornCodex.entries(game);
+  const pickedId=selection?.fusion?selection.fusion.a+':'+selection.fusion.b:selection?.id;
   let group='',query='',scroll=0;
   function node(tag,className,text){
     const el=document.createElement(tag);
@@ -154,6 +155,10 @@ function showThornCodex({game,inner,openDialog,giveFocus,done}){
     const body=node('div','codex-page');
     const intro=node('div','codex-intro');
     intro.append(artwork(e),node('span',null,ThornCodex.groups[e.group]),back);body.append(intro);
+    if(e.id===pickedId){
+      body.append(node('h3',null,'선택 시 효과와 수치'));
+      const current=node('p','codex-mechanics');current.append(rich(selection.mechanics));body.append(current);
+    }
     body.append(node('h3',null,'효과'));
     const p=node('p');p.append(rich(e.effect));body.append(p);
     if(e.rows.length)body.append(facts(e.rows));
@@ -193,5 +198,6 @@ function showThornCodex({game,inner,openDialog,giveFocus,done}){
     const prior=focusId&&grid.querySelector('[data-id="'+focusId+'"]');
     if(prior)prior.focus({preventScroll:true});else giveFocus();
   }
-  list();
+  const picked=catalog.find(e=>e.id===pickedId);
+  if(picked)detail(picked);else list();
 }

@@ -61,6 +61,40 @@ const ThornPassives=(()=>{
     if(stat==='revive')return '탐사당 한 번, 치명 피해를 받으면 체력 1칸으로 부활하고 '+base+'초간 무적이 됩니다.';
     throw Error('Unknown passive '+stat);
   }
+  // Short choice text uses the same trigger as the effect and leaves caps and timing in describe().
+  const briefActions={
+    attack:'공격력이 오릅니다.',haste:'일반 공격이 빨라집니다.',move:'이동 속도가 오릅니다.',
+    recharge:'기술 대기시간이 더 빠르게 줄어듭니다.',slow:'일반 적의 이동 속도가 느려집니다.',
+    invul:'피격 후 무적 시간이 늘어납니다.',boss:'보스급 적에게 더 큰 피해를 줍니다.',
+    finish:'체력이 얼마 남지 않은 적에게 더 큰 피해를 줍니다.',opener:'체력이 많이 남은 적에게 더 큰 피해를 줍니다.',
+    guard:'받는 피해를 줄입니다.',heal:'전투 중 체력을 조금씩 회복합니다.'
+  };
+  const briefEffects={
+    burn:'모든 화상이 더 강해지고 오래 지속됩니다.',
+    castPulse:'기술을 쓰면 엄폐물에 가려지지 않은 주변 적을 함께 공격합니다.',
+    deathPulse:'적을 처치하면 가까이 있는 다른 적에게도 피해를 줍니다.',
+    counter:'적에게 체력 피해를 받고 살아남으면 주변 적에게 반격합니다.',
+    castWard:'기술을 쓰면 잠시 피해를 막아 주는 보호막을 얻습니다.',
+    snare:'기술을 쓰면 주변 일반 적이 잠시 느려집니다.',
+    clearHeal:'전투 방을 여러 곳 클리어할 때마다 체력을 회복합니다.',
+    killHeal:'적을 여러 기 처치할 때마다 체력을 회복합니다.',
+    killRefund:'적을 처치할 때마다 기술의 남은 대기시간이 줄어듭니다.',
+    clearRefund:'전투 방을 클리어하면 기술의 남은 대기시간이 줄어듭니다.',
+    coin:'전투 방을 여러 곳 클리어할 때마다 코인을 얻습니다.',
+    revive:'탐사당 한 번, 치명적인 피해를 받으면 부활하고 잠시 무적이 됩니다.'
+  };
+  function brief(id,fusion){
+    const e=fusion?byId.get(fusion.a)?.find(effect=>effect.partner===fusion.b):all.get(id);
+    if(!e)return null;
+    let text;
+    if(briefActions[e.stat]){
+      const when=e.when==='always'?'':conditions[e.when][0]+' ';
+      text=when+briefActions[e.stat];
+    }else{
+      text=briefEffects[e.stat];
+    }
+    return fusion?'두 재료의 효과를 유지합니다. '+text:text;
+  }
   function catalog(category,rows,fusions){
     const relics={},specs={},pairs=[];
     function define(id,stat,when,base,step,partner){
@@ -200,6 +234,6 @@ const ThornPassives=(()=>{
     g.player.invul=Math.max(g.player.invul,all.get('survival15').base+all.get('survival15').step*(g.smithRanks.survival15||0));
     g.event('heal');return true;
   }
-  return {catalog,liveDescription,effectsFor,stat,burnDuration,burnDamage,init,enter,tick,cast,healthLost,absorb,mitigate,award,rescue};
+  return {catalog,brief,liveDescription,effectsFor,stat,burnDuration,burnDamage,init,enter,tick,cast,healthLost,absorb,mitigate,award,rescue};
 })();
 if(typeof module!=='undefined')module.exports=ThornPassives;

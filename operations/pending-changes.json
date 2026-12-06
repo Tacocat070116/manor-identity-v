@@ -1193,6 +1193,14 @@
         "지면 가시가 한 번에 최대 세 곳에서만 경고되거나 발동합니다."
       ],
       "announcement": "pending"
+    },
+    {
+      "date": "2026-12-06",
+      "scope": "thornhouse-compact-reward-copy",
+      "summary": [
+        "유물 선택 카드에 핵심 효과를 짧게 표시합니다. 선택한 카드에서 도감 상세보기를 열 수 있고, 인벤토리의 상세 설명에서 현재 장비와 강화 단계에 따른 수치를 확인할 수 있습니다."
+      ],
+      "announcement": "pending"
     }
   ]
 }

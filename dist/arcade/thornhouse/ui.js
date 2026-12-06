@@ -132,10 +132,14 @@
    const role=document.createElement('span');role.className='item-role';role.textContent=tooltip.role;el.append(role);
  }
  function itemDetails(parent,tooltip,id){
-   if(!tooltip.sections.length)return;
+   if(!tooltip.sections.length&&tooltip.summary===tooltip.mechanics)return;
    const panel=document.createElement('details');panel.className='item-rules';
    const summary=document.createElement('summary');summary.textContent='상세 설명 보기';panel.append(summary);
-   for(const [title,body] of tooltip.sections){
+   const sections=tooltip.sections.slice();
+   if(tooltip.mechanics!==tooltip.summary&&!sections.some(([,body])=>body===tooltip.mechanics)){
+     sections.unshift(['현재 효과와 수치',tooltip.mechanics]);
+   }
+   for(const [title,body] of sections){
      const head=document.createElement('strong'),para=document.createElement('p');
      head.textContent=title;para.textContent=body;panel.append(head,para);
    }
@@ -462,6 +466,7 @@
  function retry(){home();characters()}
  function picker(options,confirmLabel,onConfirm,cancel,previous){
    let chosen=options.some(entry=>entry.id===previous&&!entry.disabled)?previous:null;
+   let codexButton;
    const cards=[];
    for(const entry of options){
      const b=document.createElement('button');b.type='button';b.className='reward-btn';b.disabled=!!entry.disabled;
@@ -472,12 +477,20 @@
      copy.append(name,text);
      if(entry.note){const line=document.createElement('small');line.className='combo-note';line.textContent=entry.note;copy.append(line)}
      b.append(img,copy);inner.append(b);cards.push(b);
-     b.onclick=()=>{chosen=entry.id;for(const other of cards)other.setAttribute('aria-pressed',String(other===b));confirm.disabled=false};
+     b.onclick=()=>{
+       chosen=entry.id;
+       for(const other of cards)other.setAttribute('aria-pressed',String(other===b));
+       confirm.disabled=false;
+       if(codexButton)codexButton.textContent='도감에서 상세보기';
+     };
    }
    const row=actions();
    const confirm=button(row,confirmLabel,true,()=>{if(confirm.isConnected&&chosen!==null)onConfirm(chosen)});confirm.disabled=chosen===null;
    if(cancel)button(row,'닫기',false,cancel);
-   if(dialogKind==='reward')button(row,'아이템 도감',false,()=>openCodex(()=>rewards(chosen)));
+   if(dialogKind==='reward')codexButton=button(row,chosen===null?'아이템 도감':'도감에서 상세보기',false,()=>{
+     const selected=options.find(entry=>entry.id===chosen);
+     openCodex(()=>rewards(chosen),selected);
+   });
    giveFocus();
  }
  function characters(){
@@ -495,6 +508,7 @@
    }
    if(ThornTrinkets.catalog[id]){card.note=haste.notice(game,id);return card}
    const notes=[];
+   if(id==='dovlin')notes.push('획득 후 다른 공격 유물이 보상에 등장하지 않습니다.');
    if(plan.mode==='replace')notes.push('교체 대상 · '+plan.removed.map(key=>RELICS[key].name).join(' + '));
    if(fusion)notes.push(fusionLabel(fusion,game.inventory[id]?'합성':'획득 시 합성'));
    const preview={...game,inventory:bag};
@@ -545,7 +559,7 @@
    giveFocus();
  }
  function rewards(previous){
-   openDialog('reward',game.opening?'첫 보상을 고르세요':'보상을 고르세요','이름 옆은 유리한 상황입니다. 세부 규칙은 소지품에서 유물을 선택해 ‘상세 설명 보기’로 확인하세요.');
+   openDialog('reward',game.opening?'첫 보상을 고르세요':'보상을 고르세요','이름 옆에는 유리한 상황이 표시됩니다. 카드를 고른 뒤 ‘도감에서 상세보기’를 누르면 수치를 확인할 수 있습니다.');
    picker(game.offers.map(rewardCard),'획득 확인',id=>{
      const plan=ThornBooks.catalog[id]?ThornBooks.plan(game,id):ThornEquipment.plan(game,id);
      if(plan.mode==='replace'){confirmReplacement(id,plan);return}
@@ -685,9 +699,9 @@
  }
  function resume(){unlockAudio();closeDialog();$('status').textContent='탐사 중'}
  $('pause').onclick=pause;
- function openCodex(returnTo){
+ function openCodex(returnTo,selection){
    const trigger=document.activeElement;
-   showThornCodex({game,inner,openDialog,giveFocus,done:()=>{
+   showThornCodex({game,inner,openDialog,giveFocus,selection,done:()=>{
      closeDialog();
      if(returnTo)returnTo();
      else if(game.phase!=='play'&&trigger?.isConnected)trigger.focus({preventScroll:true});

@@ -293,6 +293,7 @@ dialog[data-kind=codex] #modal-inner{display:flex;flex-direction:column;max-heig
 .codex-art img{grid-area:1/1;image-rendering:pixelated;object-fit:contain}
 .codex-art img:not(:only-child){width:23px;height:23px}.codex-art img:first-child:not(:only-child){transform:translate(-6px,-5px)}.codex-art img+img{transform:translate(6px,5px)}
 .codex-intro{padding-bottom:10px;border-bottom:1px solid #49414b}.codex-intro button{margin-left:auto}
+.codex-mechanics{white-space:pre-line}
 .codex-page{padding:0 3px 3px 1px}.codex-page h3{font-size:15px;color:#efd1d9;margin:16px 0 6px}
 #modal-inner .codex-page p{margin:0;color:#e0d7df;font-size:14px;line-height:1.7;word-break:keep-all;overflow-wrap:anywhere}
 .codex-value{color:#f3d9a8;font-weight:650;font-variant-numeric:tabular-nums}
