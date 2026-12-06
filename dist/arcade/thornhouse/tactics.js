@@ -38,8 +38,20 @@ const ThornTactics=(()=>{
     }
     const n=Math.max(1,Math.hypot(x,y));return {x:x/n,y:y/n};
   }
+  // A telegraphed spike occupies its slot until its hitbox expires.
+  function spikeSlot(game,except){
+    let count=0;
+    for(const h of game.hazards){
+      if(h!==except&&h.groundSpike&&!(h.delay>0)&&h.live>0&&++count===3)return false;
+    }
+    return true;
+  }
+  function groundSpike(game,h){
+    if(!(h.delay>0)&&!spikeSlot(game))return null;
+    h.groundSpike=true;game.hazards.push(h);return h;
+  }
   // Time between a visible attack warning and its release.
   function windup(seconds){return Math.max(0,seconds-.2)}
-  return {choose,lead,direction,windup};
+  return {choose,lead,direction,windup,spikeSlot,groundSpike};
 })();
 if(typeof module!=='undefined')module.exports=ThornTactics;

@@ -20,7 +20,7 @@ const ThornSurvivors=(()=>{
     hood:{name:'녹색 두건',description:[Mercenary.summary,...Mercenary.sections().map(([title,body])=>title+' · '+body)].join('\n'),limit:1}
   };
   function init(g){
-    g.character='gardener';g.images=[];g.perfumeTrail=[];g.emotion=null;g.lastEmotion=null;g.perfumeUntil=0;
+    g.character='gardener';g.images=[];g.perfumeTrail=[];g.emotion=null;g.lastEmotion=null;g.nextEmotion=null;g.perfumeUntil=0;
   }
   const perfumeDuration=8,perfumeDelay=2;
   const Shotgun=typeof module==='undefined'?ThornShotgun:require('./toy-shotgun.js');

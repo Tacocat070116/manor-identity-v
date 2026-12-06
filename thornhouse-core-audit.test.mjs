@@ -241,7 +241,7 @@ test('emotion release starts its cooldown when either ten-second zone ends', () 
       const game = runWith('mime', 'brokenMask');
       game.spawn('bud',40,40);game.enemyStep=()=>{};
       game.smithRanks.brokenMask = rank;
-      game.rng = () => roll;
+      game.nextEmotion=kind;game.rng = () => roll;
       assert.ok(game.dash());
       assert.equal(game.roomEmotion, kind);
       near(game.emotion.until - game.clock, 10);
@@ -267,23 +267,23 @@ function advanceMime(g,seconds,input={}) {
   for (let t=0;t<seconds-1e-9;t+=.01) g.step(Math.min(.01,seconds-t),input);
 }
 function performer(roll){
-  const g=runWith('mime','brokenMask');g.rng=()=>roll;
+  const g=runWith('mime','brokenMask');g.nextEmotion=roll<.5?'joy':'sorrow';g.rng=()=>roll;
   g.spawn('bud',40,40);
   g.player.shoot=1000;g.player.invul=0;
   return g;
 }
-test('an empty room ends either performance immediately, with five seconds returned once',()=>{
+test('an empty room ends either performance immediately, without a room-clear refund',()=>{
   for(const roll of [.2,.9]){
     const g=runWith('mime','brokenMask');
-    g.rng=()=>roll;
+    g.nextEmotion=roll<.5?'joy':'sorrow';g.rng=()=>roll;
     const beds=g.beds;
     assert.ok(g.dash());
     assert.equal(g.emotion,null);assert.equal(g.beds,beds);
-    near(g.player.dashCD,20);
+    near(g.player.dashCD,25);
     assert.equal(g.dash(),false);
     g.step(.02);
-    near(g.player.dashCD,19.98);
-    assert.equal(g.events.filter(e=>e.type==='emotionEndedEarly').length,1);
+    near(g.player.dashCD,24.98);
+    assert.equal(g.events.filter(e=>e.type==='emotionEndedEarly').length,0);
   }
 });
 
@@ -293,7 +293,7 @@ test('the last living enemy ends the performance even during preparation or betw
     g.smithRanks.brokenMask=3;
     const first=g.spawn('bud',30,40),last=g.spawn('bud',420,230);
     const beds=g.beds;
-    g.enemyStep=()=>{};g.rng=()=>roll;g.room.clear=false;g.nextWave=1;
+    g.enemyStep=()=>{};g.nextEmotion=roll<.5?'joy':'sorrow';g.rng=()=>roll;g.room.clear=false;g.nextWave=1;
     assert.ok(g.dash());
     advanceMime(g,elapsed);
     g.phase='pause';g.step(.03);g.phase='play';
@@ -313,7 +313,7 @@ test('both finales lock manual and automatic basic fire until the performance en
   for(const roll of [.2,.9])for(const weapon of ['seed','toyShotgun','field01','atk06']){
     const g=runWith('mime','brokenMask',...(weapon==='seed'?[]:[weapon]));
     const p=g.player,e=g.spawn('bud',p.x+24,p.y);
-    e.hp=e.max=1000;g.rng=()=>roll;g.enemyStep=()=>{};
+    e.hp=e.max=1000;g.nextEmotion=roll<.5?'joy':'sorrow';g.rng=()=>roll;g.enemyStep=()=>{};
     assert.ok(g.dash());
     const volley=p.volley;
     advanceMime(g,3,{ax:1});advanceMime(g,6.99);
@@ -328,20 +328,74 @@ test('both finales lock manual and automatic basic fire until the performance en
 
 test('the umbrella can end its own performance on the first strike',()=>{
   const g=runWith('mime','brokenMask'),e=g.spawn('bud',g.player.x+12,g.player.y);
-  g.rng=()=>.2;g.enemyStep=()=>{};e.hp=1;
+  g.nextEmotion='joy';g.rng=()=>.2;g.enemyStep=()=>{};e.hp=1;
   g.dash();advanceMime(g,.75);
   near(e.hp,0);assert.equal(g.emotion,null);
   near(g.player.dashCD,25-9.25/2);
 });
 
-test('the next emotion is biased only by the last successful performance, across room changes',()=>{
-  const g=performer(.49);
-  for(const [roll,expected] of [[.49,'joy'],[.29,'joy'],[.31,'sorrow'],[.69,'joy'],[.55,'sorrow'],[.71,'sorrow']]){
-    if(!g.enemies.length)g.spawn('bud',40,40);
-    g.rng=()=>roll;assert.ok(g.dash());assert.equal(g.roomEmotion,expected);
-    assert.equal(g.dash(),false);
-    g.enter(g.roomId);assert.equal(g.emotion,null);near(g.player.dashCD,25);g.player.dashCD=0;
+test('the mask previews the first 50/50 roll and keeps each forecast until a successful cast',()=>{
+  for(const [first,initial,nextRoll,expected] of [
+    [.499,'joy',.299,'joy'],[.499,'joy',.3,'sorrow'],[.5,'sorrow',.699,'joy'],[.5,'sorrow',.7,'sorrow']
+  ]){
+    const g=runWith('mime');g.rng=()=>first;
+    g.phase='reward';g.offers=['brokenMask'];assert.ok(g.choose('brokenMask'));
+    assert.equal(g.nextEmotion,initial);
+    const other=g.rooms.find(r=>r.id!==g.roomId);g.enter(other.id);
+    assert.equal(g.nextEmotion,initial);g.spawn('bud',40,40);
+    g.rng=()=>nextRoll;g.player.dashCD=1;assert.equal(g.dash(),false);g.player.dashCD=0;
+    assert.ok(g.dash());assert.equal(g.roomEmotion,initial);assert.equal(g.nextEmotion,expected);
+    g.rng=()=>1-nextRoll;assert.equal(g.dash(),false);g.enter(g.rooms[0].id);
+    assert.equal(g.nextEmotion,expected);near(g.player.dashCD,25);
+    g.player.dashCD=0;g.spawn('bud',40,40);assert.ok(g.dash());assert.equal(g.roomEmotion,expected);
   }
+});
+test('sorrow can be dismissed at two seconds for the full cooldown and restores terrain',()=>{
+  const g=performer(.9),beds=g.beds;g.enemyStep=()=>{};
+  assert.ok(g.dash());const next=g.nextEmotion;
+  advanceMime(g,1.99);assert.equal(g.dash(),false);
+  advanceMime(g,.01);assert.ok(g.dash());assert.equal(g.emotion,null);
+  near(g.player.dashCD,25);assert.equal(g.nextEmotion,next);assert.equal(g.beds,beds);
+  assert.equal(g.events.filter(e=>e.type==='emotionEndedEarly').length,0);
+  const joy=performer(.2);joy.enemyStep=()=>{};joy.dash();advanceMime(joy,2);
+  assert.equal(joy.dash(),false);assert.equal(joy.roomEmotion,'joy');
+});
+test('each umbrella strike checks the entire room for a sole champion before dealing damage',()=>{
+  for(const type of ['mini','mid','boss','mob']){
+    const g=performer(.2);g.room.type=type;g.enemyStep=()=>{};
+    const add=g.enemies[0],champ=g.spawn('bud',g.player.x+10,g.player.y);
+    champ.type=type==='mob'?'boss':type;champ.hp=champ.max=1000;
+    g.dash();advanceMime(g,.75);near(1000-champ.hp,1.6*g.attackPower);
+    g.damage(add,999);
+    const hp=champ.hp;advanceMime(g,1.33);
+    near(hp-champ.hp,(type==='mob'?1.6:3)*g.attackPower);
+    g.spawn('bud',440,240);const again=champ.hp;
+    advanceMime(g,1.33);near(again-champ.hp,1.6*g.attackPower);
+  }
+});
+test('nine extra statues cover push routes to the left and right without overlapping actors',()=>{
+  const g=performer(.9);Object.assign(g.player,{x:240,y:150});g.enemies=[];
+  const enemies=[[145,88],[356,212]].map(([x,y])=>g.spawn('bud',x,y));
+  g.dash();assert.equal(g.beds.length,9);
+  for(const e of enemies){
+    const dir=Math.sign(e.x-254);
+    const matches=g.beds.filter(b=>(b.x+9-e.x)*dir>0&&Math.abs(b.y+8-e.y)<=8+e.r);
+    assert.ok(matches.some(b=>Math.abs(b.x+9-e.x)<55));
+    assert.ok(g.beds.every(b=>Math.abs(b.x+9-e.x)>e.r+9||Math.abs(b.y+8-e.y)>e.r+8));
+  }
+  assert.ok(g.beds.every((b,i)=>g.beds.slice(i+1).every(s=>Math.abs(b.x-s.x)>=22||Math.abs(b.y-s.y)>=20)));
+});
+test('visible ground spike warnings and hitboxes share three slots across attackers and delayed waves',()=>{
+  const g=runWith('gardener'),e=g.spawn('bud',40,40);
+  g.phase='play';g.player.shoot=1000;g.enemyStep=()=>{};g.player.invul=100;
+  const visible=()=>g.hazards.filter(h=>h.groundSpike&&!(h.delay>0)&&h.live>0);
+  const other={x:40,y:40,r:3,wait:4,live:.1};g.hazards.push(other);
+  for(let i=0;i<6;i++)Foes.warning(g,e,'flare');
+  assert.equal(visible().length,3);
+  g.warnGuardian(e,'furrow');g.warnGuardian(e,'lattice');
+  for(let i=0;i<250;i++){g.step(.01);assert.ok(visible().length<=3)}
+  assert.ok(g.hazards.includes(other));assert.equal(visible().length,0);
+  Foes.warning(g,e,'mine');assert.equal(visible().length,1);
 });
 test('the umbrella has separate wind and strike radii, timed contact protection and capped attack speed scaling',()=>{
   for(const [factor,count] of [[1,7],[2,14],[8,25]]){
@@ -365,8 +419,9 @@ test('the mime controls the wall from a fixed point; its opening passes small en
   const original=g.beds=[{x:214,y:71,w:20,h:18,kind:'crate',hp:3,max:3,content:'coin',seed:3}];
   const make=(x,y)=>{const e=g.spawn('bud',x,y);e.hp=e.max=100;e.r=5;return e};
   const pushed=make(193,80),second=make(193,81),through=make(191,150);g.enemyStep=()=>{};
-  assert.ok(g.dash());assert.equal(g.beds.length,6);
+  assert.ok(g.dash());assert.equal(g.beds.length,10);
   assert.ok(g.beds.every(b=>b.kind==='statue'));assert.equal(original[0].kind,'crate');
+  g.beds=g.beds.filter(b=>b.seed===3); // Isolate the original statue's collision and fragments.
   advanceMime(g,.74);assert.equal(g.emotion.wall,undefined);
   advanceMime(g,.01);near(g.emotion.wall.x,p.x-14);near(g.emotion.wall.gap,p.y);
   const start=p.x,startY=p.y,damage=g.attackPower*1.1+5/g.attackInterval;
@@ -378,7 +433,7 @@ test('the mime controls the wall from a fixed point; its opening passes small en
   const fragments=()=>breaks().filter(fx=>fx.x===224&&fx.y===89);
   assert.equal(fragments().length,1);
   const [crash]=fragments();near(crash.x,224);near(crash.y,89);near(crash.width,20);near(crash.direction,1);
-  assert.equal(g.beds.length,6-breaks().length);assert.equal(g.room.drops.filter(d=>d.kind==='coin').length,0);
+  assert.equal(g.beds.length,1-breaks().length);assert.equal(g.room.drops.filter(d=>d.kind==='coin').length,0);
   advanceMime(g,.32,{x:-1});advanceMime(g,.32,{x:1});near(100-pushed.hp,damage);
   assert.equal(fragments().length,1);assert.equal(fragments()[0],crash);
   advanceMime(g,7.87);assert.equal(fragments().length,0);assert.equal(g.emotion,null);assert.equal(g.beds,original);assert.equal(original[0].hp,3);

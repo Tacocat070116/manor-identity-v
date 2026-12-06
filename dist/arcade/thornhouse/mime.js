@@ -1,17 +1,18 @@
 'use strict';
 const ThornMime=(()=>{
-  const {TILE_WIDTH:meter,shuffled}=typeof module==='undefined'?ThornDungeon:require('./dungeon.js');
+  const {TILE_WIDTH:meter,shuffled,isBossRoom}=typeof module==='undefined'?ThornDungeon:require('./dungeon.js');
   const {inRange}=typeof module==='undefined'?ThornRanges:require('./attack-ranges.js');
+  const {champion}=typeof module==='undefined'?ThornMarket:require('./market.js');
   const Paths=typeof module==='undefined'?ThornPaths:require('./attack-paths.js');
   const Shotgun=typeof module==='undefined'?ThornShotgun:require('./toy-shotgun.js');
   const warmup=.75,duration=10,wallHalf=3,gapHalf=18,wallSpeed=2*meter,epsilon=1e-8;
   const wallTop=14,wallBottom=288;
   const dustLife=.27,shardRadius=.75*meter;
   const titles={joy:'찬사받는 피날레',sorrow:'혹평받는 피날레'};
-  const summary='데하가 감정 방출로 바뀝니다. 첫 공연은 기쁨과 슬픔이 각각 50% 확률로 발동합니다. 이후에는 직전과 다른 감정이 나올 확률이 70%입니다. 두 공연 모두 처음 0.75초 동안 준비 동작만 수행합니다. 준비 시간을 포함한 10초 동안 일반 공격이 중단됩니다. 공연이 끝나면 기본 쿨타임 25초가 시작됩니다. 방에 살아 있는 적이 없으면 즉시 공연을 끝내고 남은 공연 시간의 절반만큼 쿨타임을 줄입니다.';
+  const summary='데하가 감정 방출로 바뀝니다. 첫 공연은 기쁨과 슬픔이 각각 50% 확률로 발동합니다. 이후에는 직전과 다른 감정이 나올 확률이 70%입니다. 다음 감정은 버튼에 미리 표시되며 방을 옮겨도 유지됩니다. 두 공연 모두 처음 0.75초 동안 준비 동작만 수행합니다. 준비 시간을 포함한 10초 동안 일반 공격이 중단됩니다. 공연이 끝나면 기본 쿨타임 25초가 시작됩니다. 공연 중 마지막 적을 처치하면 즉시 공연을 끝내고 남은 공연 시간의 절반만큼 쿨타임을 줄입니다.';
   const sections=[
-    ['기쁨 · '+titles.joy,'0.75초간 등 뒤에서 접은 우산을 꺼낸 뒤 9.25초간 몸을 회전시키며 우산으로 주변 적을 후려칩니다. 회전 중 이동 속도가 9% 증가하고 적과의 몸통 충돌 피해를 무시합니다. 3m 안의 적을 초당 1m씩 끌어당기며, 반경 1m 안의 적에게 공격력의 160% 피해를 7회 줍니다. 공격 속도로 타수가 늘수록 더 빠르게 회전하며, 최대 25회 타격합니다.'],
-    ['슬픔 · '+titles.sorrow,'방의 장애물이 금 간 석고상으로 바뀌고 무작위 위치에 5개가 더 생깁니다. 0.75초간 장갑을 낀 뒤 바로 옆에 방의 세로 길이만 한 단단한 석고벽을 세웁니다. 그 자리에 선 채 좌우 입력으로 벽을 초당 최대 '+wallSpeed/meter+'m씩 밉니다. 작은 적은 아티스트와 같은 높이의 통로로 걸어올 수 있습니다. 적의 투사체와 돌진은 통로를 포함해 벽 전체에서 막힙니다.'],
+    ['기쁨 · '+titles.joy,'0.75초간 등 뒤에서 접은 우산을 꺼낸 뒤 9.25초간 몸을 회전시키며 우산으로 주변 적을 후려칩니다. 회전 중 이동 속도가 9% 증가하고 적과의 몸통 충돌 피해를 무시합니다. 3m 안의 적을 초당 1m씩 끌어당기며, 반경 1m 안의 적에게 공격력의 160% 피해를 7회 줍니다. 보스방에 보스급 적 한 기만 남으면 타격당 피해가 300%로 증가합니다. 공격 속도로 타수가 늘수록 더 빠르게 회전하며, 최대 25회 타격합니다.'],
+    ['슬픔 · '+titles.sorrow,'방의 장애물이 금 간 석고상으로 바뀌고 벽으로 적을 밀어 부딪히기 쉬운 경로에 최대 9개가 더 생깁니다. 공연 시작 2초 후부터 버튼을 다시 눌러 종료할 수 있습니다. 직접 종료하면 쿨타임이 전부 적용됩니다. 0.75초간 장갑을 낀 뒤 바로 옆에 방의 세로 길이만 한 단단한 석고벽을 세웁니다. 그 자리에 선 채 좌우 입력으로 벽을 초당 최대 '+wallSpeed/meter+'m씩 밉니다. 작은 적은 아티스트와 같은 높이의 통로로 걸어올 수 있습니다. 적의 투사체와 돌진은 통로를 포함해 벽 전체에서 막힙니다.'],
     ['금 간 석고상','석고벽이나 벽에 밀린 적이 닿으면 석고상이 깨집니다. 부딪힌 적과 석고상 중심 반경 0.75m 안의 적은 1.25초간 기절하고 공격력의 110% + 초당 공격 횟수의 5배만큼 피해를 받습니다. 같은 석고상에는 한 번만 피해를 받습니다. 공연이 끝나면 방의 원래 지형이 돌아옵니다.']
   ];
   const relic={name:'부서진 가면',limit:1,description:[summary,...sections.map(([k,v])=>k+' · '+v)].join('\n')};
@@ -24,24 +25,68 @@ const ThornMime=(()=>{
   function sculpt(g,z){
     z.original=g.beds;
     const statues=g.beds.map(b=>({...b,kind:'statue',hp:Infinity,max:Infinity,content:null}));
+    const wall=initialWall(g.player),bodies=[g.player,...g.enemies,g.room.jar,g.room.smith].filter(Boolean);
+    const targets=g.enemies.filter(e=>e.hp>0);
     const spots=[];
     for(let y=44;y<268;y+=28)for(let x=42;x<445;x+=31)spots.push({x,y});
-    let added=0;
+    for(const e of targets){
+      const dir=Math.sign(e.x-wall.x)||wall.direction;
+      for(const distance of [18,43,68]){
+        const x=clamp(e.x+dir*(e.r+distance),29,451);
+        const y=clamp(e.y,36,271);
+        spots.push({x,y});
+        if(!outsideGap(e,wall)){
+          // Just outside the opening the solid panel can break a statue beside this enemy.
+          spots.push({x,y:clamp(wall.gap+(Math.sign(e.y-wall.gap)||1)*(gapHalf+1),36,271)});
+        }
+      }
+    }
+    const overlaps=(b,s)=>s.x<b.x+b.w+4&&s.x+s.w>b.x-4&&s.y<b.y+b.h+4&&s.y+s.h>b.y-4;
+    function routeValue(b,e){
+      const x=b.x+b.w/2,y=b.y+b.h/2,dir=Math.sign(e.x-wall.x)||wall.direction;
+      const ahead=(x-e.x)*dir,dy=Math.abs(y-e.y);
+      if(ahead<0)return 0;
+      if(outsideGap(e,wall)&&dy<b.h/2+e.r)return 1/(1+ahead/meter);
+      const panel=b.y<wall.gap-gapHalf||b.y+b.h>wall.gap+gapHalf;
+      if(panel&&Math.hypot(x-e.x,y-e.y)<=shardRadius+e.r)return .5/(1+ahead/meter);
+      return 0;
+    }
+    const coverage=targets.map(e=>statues.reduce((sum,b)=>sum+routeValue(b,e),0));
+    let available=[];
     for(const {x,y} of shuffled(spots,g.rng)){
-      const b={x:x-9,y:y-8,w:18,h:16,kind:'statue',hp:Infinity,max:Infinity,seed:x+y};
-      if(statues.some(s=>s.x<b.x+b.w+4&&s.x+s.w>b.x-4&&s.y<b.y+b.h+4&&s.y+s.h>b.y-4)||
-        [g.player,...g.enemies,g.room.jar,g.room.smith].some(e=>e&&touches(e.x,e.y,(e.r||6)+4,b)))continue;
-      statues.push(b);if(++added===5)break;
+      const b={x:x-9,y:y-8,w:18,h:16,kind:'statue',hp:Infinity,max:Infinity,seed:Math.round(x+y)};
+      if(Math.abs(x-wall.x)<=9+wallHalf||statues.some(s=>overlaps(b,s))||
+        bodies.some(e=>touches(e.x,e.y,(e.r||6)+4,b)))continue;
+      available.push({b,routes:targets.map(e=>routeValue(b,e))});
+    }
+    // Prefer short, shared push routes and distribute later statues among uncovered enemies.
+    for(let added=0;added<9&&available.length;added++){
+      let best=available[0],highest=-1;
+      for(const spot of available){
+        const score=spot.routes.reduce((sum,value,i)=>sum+value/(1+coverage[i])**2,0);
+        if(score>highest){highest=score;best=spot}
+      }
+      statues.push(best.b);
+      best.routes.forEach((value,i)=>coverage[i]+=value);
+      available=available.filter(({b})=>!overlaps(b,best.b));
     }
     g.beds=statues;g.nav=null;g.room.revision++;
   }
-  function start(g){
+  function prepareNext(g){
+    if(g.nextEmotion)return g.nextEmotion;
     const chance=g.lastEmotion==='joy' ? .3 : g.lastEmotion==='sorrow' ? .7 : .5;
-    const kind=g.rng()<chance?'joy':'sorrow';
+    return g.nextEmotion=g.rng()<chance?'joy':'sorrow';
+  }
+  function canEndSorrow(g){
+    const z=g.emotion;
+    return z?.kind==='sorrow'&&g.clock+epsilon>=z.start+2&&g.clock<z.until;
+  }
+  function start(g){
+    const kind=prepareNext(g);
     const z={kind,room:g.room,start:g.clock,ready:g.clock+warmup,until:g.clock+duration,hits:0};
-    g.emotion=z;g.lastEmotion=kind;
+    g.emotion=z;g.lastEmotion=kind;g.nextEmotion=null;prepareNext(g);
     g.event('emotion',{kind});
-    if(finishIfEmpty(g))return;
+    if(!g.enemies.some(e=>e.hp>0)){finish(g);return}
     if(kind==='sorrow')sculpt(g,z);
     else{
       z.facing=g.player.face||1;
@@ -114,17 +159,21 @@ const ThornMime=(()=>{
     }
     while(z.hits<z.count&&g.clock+epsilon>=z.ready+z.hits*(duration-warmup)/z.count){
       z.hits++;z.lastHit=g.clock;
-      for(const e of [...g.enemies]){
+      const living=g.enemies.filter(e=>e.hp>0);
+      const power=isBossRoom(g.room)&&living.length===1&&champion(living[0])?3:1.6;
+      for(const e of living){
         if(e.hp>0&&Math.hypot(e.x-p.x,e.y-p.y)<=meter+e.r){
-          if(g.damage(e,g.attackPower*1.6,false,0,'umbrella')>0)z.lastContact=g.clock;
+          if(g.damage(e,g.attackPower*power,false,0,'umbrella')>0)z.lastContact=g.clock;
         }
       }
     }
   }
-  function formWall(g,z){
-    const p=g.player;
+  function initialWall(p){
     const side=p.x<240?-1:p.x>240?1:p.face||1;
-    z.wall={x:clamp(p.x+side*14,16,464),gap:p.y,rushing:new Set(),travel:0,direction:side,velocity:0,effort:0};
+    return {x:clamp(p.x+side*14,16,464),gap:p.y,direction:side};
+  }
+  function formWall(g,z){
+    z.wall={...initialWall(g.player),rushing:new Set(),travel:0,velocity:0,effort:0};
   }
   function outsideGap(e,w){return Math.abs(e.y-w.gap)+e.r>gapHalf}
   // Attacks meet the full-height wall, including the passage used by walking enemies.
@@ -256,6 +305,6 @@ const ThornMime=(()=>{
     }
     if(g.clock+epsilon>=z.until)finish(g,z.until);
   }
-  return {relic,summary,sections,titles,gapHalf,wallHalf,wallTop,wallBottom,wallSpeed,dustLife,spinTurns,active,start,finish,finishIfEmpty,tick,blockCrossing,stopRush,interceptProjectile};
+  return {relic,summary,sections,titles,gapHalf,wallHalf,wallTop,wallBottom,wallSpeed,dustLife,spinTurns,active,prepareNext,canEndSorrow,start,finish,finishIfEmpty,tick,blockCrossing,stopRush,interceptProjectile};
 })();
 if(typeof module!=='undefined')module.exports=ThornMime;

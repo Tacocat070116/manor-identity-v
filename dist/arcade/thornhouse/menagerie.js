@@ -68,8 +68,8 @@ const ThornFoes=(()=>{
       for(let i=0;i<count;i++){
         const x=clamp(center.x+(i?Math.cos(e.angle+i*2)*30:0),22,458),y=clamp(center.y+(i?Math.sin(e.angle+i*2)*30:0),29,275);
         const hazard={owner:e.id,x,y,r:elite?18:13,delay:i*.23,wait:e.wind+(e.action==='mine'?.45:0),live:e.action==='mine'?1.45:.29};
-        if(e.action==='hop')e.landing=hazard;
-        game.hazards.push(hazard);
+        const placed=Tactics.groundSpike(game,hazard);
+        if(e.action==='hop')e.landing=placed;
       }
     }
   }
@@ -137,7 +137,7 @@ const ThornFoes=(()=>{
       const old={x:e.x,y:e.y},speed=game.enemySpeed(e,(e.profile.rank==='mob'?166:e.type==='mid'?254:242)+game.floor*7);
       if(game.moveRush(e,Math.cos(e.dashAngle)*speed*dt,Math.sin(e.dashAngle)*speed*dt))return;
       if(d(old,e)<.1)e.charge=0;
-      if(e.action==='trail'&&(e.trailTick-=dt)<=0){e.trailTick=.18;game.hazards.push({owner:e.id,x:e.x,y:e.y,r:9,wait:Tactics.windup(.42),live:.7})}
+      if(e.action==='trail'&&(e.trailTick-=dt)<=0){e.trailTick=.18;Tactics.groundSpike(game,{owner:e.id,x:e.x,y:e.y,r:9,wait:Tactics.windup(.42),live:.7})}
     }else if(e.slide>0){e.slide-=dt;const travel=game.enemySpeed(e,88)*dt;game.moveRush(e,Math.cos(e.slideAngle)*travel,Math.sin(e.slideAngle)*travel)}
     else if(e.aftershot){
       const follow=e.aftershot;

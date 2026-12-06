@@ -76,7 +76,7 @@ test('shotgun haste remains useful for Emergency Repair even below the next inte
 
 test('the latest mime finale keeps its attack-speed-scaled strikes with a shotgun',()=>{
   const g=arena('mime','toyShotgun');assert.equal(Haste.status(g).useful,false);
-  take(g,'brokenMask');assert.equal(Haste.status(g).useful,true);
+  g.rng=()=>0;take(g,'brokenMask');assert.equal(Haste.status(g).useful,true);
   assert.match(Haste.notice(g,'food06'),/찬사받는 피날레 타수/);
   g.spawn('bud',40,40);
   g.rng=()=>0;assert.ok(g.dash());for(let i=0;i<46;i++)g.step(1/60);
@@ -96,6 +96,7 @@ test('cooldown-only haste cannot increase repair or mime strikes but its recharg
     const readyInterval=g.attackInterval;g.player.dashCD=1;
     assert.ok(g.attackInterval<readyInterval);g.player.dashCD=0;
     const target=g.spawn('bud',g.player.x+40,g.player.y);target.hp=target.max=1000;
+    if(skill==='brokenMask')g.nextEmotion='joy';
     g.rng=()=>0;assert.ok(g.dash());
     if(skill==='toolbox'){
       assert.equal(g.repair.strikeLimit,8);Repair.finish(g);
@@ -120,7 +121,7 @@ test('ready-only haste is sampled by repair but not by the active mime finale',(
   assert.ok(Haste.blocked(mime,'utility06'));
   assert.match(Haste.notice(mime,'utility06'),/현재 보유 기술에도 적용되지 않습니다/);
   mime.spawn('bud',40,40);
-  mime.rng=()=>0;const before=mime.attackInterval;assert.ok(mime.dash());
+  mime.nextEmotion='joy';mime.rng=()=>0;const before=mime.attackInterval;assert.ok(mime.dash());
   assert.ok(mime.attackInterval>before);
   for(let i=0;i<46;i++)mime.step(1/60);
   assert.equal(mime.emotion.count,7);Mime.finish(mime);

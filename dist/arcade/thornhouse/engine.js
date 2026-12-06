@@ -286,15 +286,19 @@ const ThornGame=(()=>{
         if(opening&&used){Passives.cast(this)}
         return used;
       }
-      if(this.phase!=='play'||p.dashCD>0||this.perfumeUntil||this.emotion||this.repair)return false;
+      if(this.phase==='play'&&this.emotion){
+        if(!Mime.canEndSorrow(this))return false;
+        Mime.finish(this);return true;
+      }
+      if(this.phase!=='play'||p.dashCD>0||this.perfumeUntil||this.repair)return false;
       if(this.inventory.toolbox&&!Repair.start(this))return false;
-      Passives.cast(this);
-      if(this.inventory.toolbox)return true;
+      if(this.inventory.toolbox){Passives.cast(this);return true}
       if(this.inventory.brokenMask){
         Grafts.aimAndFire(this,{x:0,y:0},true);
         p.moving=false;p.toolTime=0;
-        Mime.start(this);return true;
+        Mime.start(this);Passives.cast(this);return true;
       }
+      Passives.cast(this);
       if(this.inventory.perfume){this.heroEffect('perfume',p,p,.95);Survivors.cast(this);return true}
       Field.stopWater(this);p.dashCD=this.skillCooldown;p.dashTime=.20;p.invul=Math.max(p.invul,.26);p.dashHits=new Set();p.toolTime=0;this.swings=[];this.event('dash');return true;
     }
@@ -541,20 +545,26 @@ const ThornGame=(()=>{
       if(e.action==='lattice'){
         e.wind=Tactics.windup(1.93);
         const vertical=this.rng()<.5,span=vertical?W:H,offset=10+Math.floor(this.rng()*26);
-        for(let pass=0;pass<2;pass++)for(let n=offset-48+24*pass;n<span;n+=48){
-          const box=vertical?{x:n,y:22,w:15,h:H-37}:{x:13,y:n,w:W-26,h:15};
-          this.hazards.push({owner:e.id,...box,shape:'lane',delay:pass*.88,wait:Tactics.windup(1.02),live:.28});
+        const aim=vertical?target.x:target.y;
+        for(let pass=0;pass<2;pass++){
+          const lanes=[];
+          for(let n=offset-48+24*pass;n<span-13;n+=48)if(n>=13)lanes.push(n);
+          lanes.sort((a,b)=>Math.abs(a+7.5-aim)-Math.abs(b+7.5-aim));
+          for(const n of lanes.slice(0,2)){
+            const box=vertical?{x:n,y:22,w:15,h:H-37}:{x:13,y:n,w:W-26,h:15};
+            Tactics.groundSpike(this,{owner:e.id,...box,shape:'lane',delay:pass*.88,wait:Tactics.windup(1.02),live:.28});
+          }
         }
       }else if(e.action==='furrow'){
         const dir=e.angle+Math.PI/2;
         for(let i=-2;i<=2;i++){
-          this.hazards.push({owner:e.id,x:cap(target.x+Math.cos(dir)*i*31,24,456),y:cap(target.y+Math.sin(dir)*i*31,29,272),r:13,delay:Math.abs(i)*.14,wait:Tactics.windup(.66),live:.31});
+          Tactics.groundSpike(this,{owner:e.id,x:cap(target.x+Math.cos(dir)*i*31,24,456),y:cap(target.y+Math.sin(dir)*i*31,29,272),r:13,delay:Math.abs(i)*.14,wait:Tactics.windup(.66),live:.31});
         }
         e.wind=Tactics.windup(.94);
       }else if(e.action==='bloom'){
         const marks=[[p.x,p.y],[p.x+p.dx*43,p.y+p.dy*43],[p.x-p.dy*42,p.y+p.dx*42]];
         if(angry)marks.push([p.x+p.dy*43,p.y-p.dx*43]);
-        for(const [x,y] of marks)this.hazards.push({owner:e.id,x:cap(x,24,456),y:cap(y,30,272),r:19,wait:e.wind,live:.36});
+        for(const [x,y] of marks)Tactics.groundSpike(this,{owner:e.id,x:cap(x,24,456),y:cap(y,30,272),r:19,wait:e.wind,live:.36});
       }
     }
     enemyStep(e,dt){
@@ -701,6 +711,7 @@ const ThornGame=(()=>{
         if(key==='field41'||key==='toolbox')Field.stopWater(this);
         if(key==='toolbox'){this.bookQueue=[];this.swings=[];this.patternStrokes=[];this.patternMarks=[];this.bolts=[];this.traces=[];this.followSwings=[];p.shoot=0}
         if(key==='split')p.shots++;if(key==='thorn')p.power++;if(key==='feather')p.interval*=.85;
+        if(key==='brokenMask')Mime.prepareNext(this);
         if(key==='dovlin'){p.shoot=0;p.dashCD=0;p.dashTime=0;p.toolTime=0}
         if(key==='hood'){p.max+=2;p.hp=Math.min(p.max,p.hp+2)}
         if(key==='vial'){p.max+=.5;p.hp=Math.min(p.max,p.hp+.5)}if(key==='bloom')p.pierce++;if(key==='amber')p.cooldown*=.91;
@@ -835,7 +846,11 @@ const ThornGame=(()=>{
       }
       Repair.allies(this,dt);this.heroEffects=this.heroEffects.filter(f=>this.clock<f.start+f.duration);
       for(const h of this.hazards){
-        if(h.delay>0){h.delay-=dt;continue}
+        if(h.delay>0){
+          h.delay-=dt;
+          if(h.delay<=0&&h.groundSpike&&!Tactics.spikeSlot(this,h))h.live=0;
+          continue;
+        }
         h.wait-=dt;if(h.wait<=0){h.live-=dt;if(this.hazardTouches(h,p))this.hurt('hazard',h)}
       }
       if(this.phase!=='play')return;
