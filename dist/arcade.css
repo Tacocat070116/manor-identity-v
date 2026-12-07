@@ -33,3 +33,5 @@ html[data-arcade] #main .page {animation:none;padding-top:clamp(18px,3vw,36px);p
 .px-wipe i:nth-child(2){--delay:38ms}.px-wipe i:nth-child(3){--delay:76ms}.px-wipe i:nth-child(4){--delay:114ms}.px-wipe i:nth-child(5){--delay:152ms}
 @keyframes night-swish {from{transform:translateX(-105%)}to{transform:translateX(82%)}}
 @media(prefers-reduced-motion:reduce){.px-wipe{display:none}}
+
+html[data-arcade] .theme-dialog{--surface:rgba(var(--surface-rgb),.58);--surface-soft:rgba(var(--inset-rgb),.46);--surface-hover:rgba(var(--surface-rgb),.82)}
