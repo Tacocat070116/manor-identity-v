@@ -1,5 +1,6 @@
 'use strict';
 const ThornGrafts=(()=>{
+  const {points:healthPoints}=typeof module==='undefined'?ThornHealth:require('./health-display.js');
   const Books=typeof module==='undefined'?ThornBooks:require('./spellbooks.js');
   const Temper=typeof module==='undefined'?ThornCoreTempering:require('./core-tempering.js');
   const Attack=typeof module==='undefined'?ThornAttacks:require('./attacks.js');
@@ -18,7 +19,7 @@ const ThornGrafts=(()=>{
     return '이동 속도 +5%. 날아가는 씨앗은 '+formatMeters(homingReach*factor)+' 안의 적을 향해 초당 최대 '+Number(turn.toFixed(3))+'라디안까지 휘어집니다. 추적할 수 있는 적은 남은 비행 거리와 발사 지점 기준 최대 사거리 안에 있어야 합니다.';
   }
   const newRelics={
-    toolbox:{name:'공구함...?',description:'다 부숴버려요! 모든 기본 공격이 정면 70도로 공구함을 휘두르는 근접 공격이 됩니다. 적중하면 2초간 이동 속도가 3%씩 오릅니다(최대 3중첩). 적중 시 25 HP를 회복하고, 체력이 가득 차 있으면 2초간 피해를 최대 50 HP 막는 보호막을 얻습니다. 일반 공격과 긴급 수리는 회복·보호막 재사용 시간 1.5초를 공유하며, 보호막은 중첩되거나 연장되지 않습니다. 데하가 긴급 수리로 바뀝니다. 긴급 수리의 기본 쿨타임은 스킬 종료 후 20초입니다. 무적 상태로 적 뒤로 빠르게 이동해 기본 8회 공격합니다. 한 번 타격할 때마다 공격력의 114%만큼 피해를 줍니다. 공격 횟수는 사용 시점의 공격 속도에 비례해 최대 16회까지 늘어납니다. 표적으로 삼을 수 있는 적이 1기 이상이면 사용할 수 있습니다. 최근 두 번의 공격에서 맞히지 않은 적 중 가장 가까운 적을 우선 공격합니다. 다른 표적이 없어 최근 두 번 안에 맞힌 적을 다시 공격하면 접목 가위의 추가 피해를 포함한 타격 피해가 70%로 줄어듭니다. 공격할 수 있는 적이 없으면 즉시 종료됩니다. 긴급 수리로 처치한 적은 4초간 아군이 되어 적을 공격한 뒤 사라집니다.'},
+    toolbox:{name:'공구함...?',description:`다 부숴버려요! 모든 기본 공격이 정면 70도로 공구함을 휘두르는 근접 공격이 됩니다. 적중하면 2초간 이동 속도가 3%씩 오릅니다(최대 3중첩). 적중 시 ${healthPoints(0.25)} HP를 회복하고, 체력이 가득 차 있으면 2초간 피해를 최대 ${healthPoints(0.5)} HP 막는 보호막을 얻습니다. 일반 공격과 긴급 수리는 회복·보호막 재사용 시간 1.5초를 공유하며, 보호막은 중첩되거나 연장되지 않습니다. 데하가 긴급 수리로 바뀝니다. 긴급 수리의 기본 쿨타임은 스킬 종료 후 20초입니다. 무적 상태로 적 뒤로 빠르게 이동해 기본 8회 공격합니다. 한 번 타격할 때마다 공격력의 114%만큼 피해를 줍니다. 공격 횟수는 사용 시점의 공격 속도에 비례해 최대 16회까지 늘어납니다. 표적으로 삼을 수 있는 적이 1기 이상이면 사용할 수 있습니다. 최근 두 번의 공격에서 맞히지 않은 적 중 가장 가까운 적을 우선 공격합니다. 다른 표적이 없어 최근 두 번 안에 맞힌 적을 다시 공격하면 접목 가위의 추가 피해를 포함한 타격 피해가 70%로 줄어듭니다. 공격할 수 있는 적이 없으면 즉시 종료됩니다. 긴급 수리로 처치한 적은 4초간 아군이 되어 적을 공격한 뒤 사라집니다.`},
     compass:{name:'길잡이 꽃술',description:compassDescription({},0)},
     mirror:{name:'거울잎',description:'씨앗이 벽이나 장애물에 두 번까지 튕깁니다.'},
     prism:{name:'갈라진 수정',description:'씨앗이 처음 맞힌 지점에서 적 뒤쪽으로 수정 파편 세 개가 각각 최대 2m 날아갑니다.'},

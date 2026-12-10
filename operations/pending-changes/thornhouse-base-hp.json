@@ -1,0 +1,8 @@
+{
+  "date": "2026-12-10",
+  "scope": "thornhouse-base-hp",
+  "summary": [
+    "가시온실 탐사자의 기본 체력을 100 HP로 조정하고 피격·회복·보호 효과와 장비 설명에 기존 1칸당 25 HP를 적용했습니다."
+  ],
+  "announcement": "pending"
+}

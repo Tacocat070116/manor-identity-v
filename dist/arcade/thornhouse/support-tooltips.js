@@ -2,6 +2,7 @@
 // Selection text shares the live catalogs with combat. Longer rules remain
 // available to the inventory without hiding conditions or shared caps.
 const ThornSupportTooltips=(()=>{
+  const {points:healthPoints}=ThornHealth;
   const situations={
     opening:'전투 초반',long:'장기 교전',healthy:'고체력 유지',injured:'체력 손실 후',
     low:'저체력 위기',moving:'이동 전투',still:'정지 전투',cast:'기술 후 연계',
@@ -65,10 +66,10 @@ const ThornSupportTooltips=(()=>{
       .replace(/^두 재료의 효과를 유지합니다\.\s*/,'')
       .replace(/ 같은 종류의 전투 보너스는 합계 ([\d.]+)(%|초)까지 적용됩니다\./g,' (같은 전투 보너스 합계 상한 $1$2).')
       .replace(' 조건을 만족한 시간만 세며 방 이동·체력 완충 시 진척을 비웁니다.',' 조건 충족 시간만 누적.')
-      .replace(' 주기 회복 유물 전체에서 6초당 최대 25 HP입니다.',' 주기 회복 유물 공통 상한 6초당 25 HP.')
+      .replace(` 주기 회복 유물 전체에서 6초당 최대 ${healthPoints(0.25)} HP입니다.`,` 주기 회복 유물 공통 상한 6초당 ${healthPoints(0.25)} HP.`)
       .replace(' 한 피격당 한 유물만 적용되며 피해 경감 유물은 3초의 공통 대기시간을 가집니다.',' 피격당 1개 적용·경감 유물 공통 대기 3초.')
-      .replace(' 한 방에서 방 클리어 회복은 최대 50 HP입니다.',' 방 클리어 회복 유물 합계 상한 방당 50 HP.')
-      .replace(' 한 처치로 발동하는 회복은 최대 25 HP입니다.',' 처치 회복 유물 합계 상한 처치당 25 HP.')
+      .replace(` 한 방에서 방 클리어 회복은 최대 ${healthPoints(0.5)} HP입니다.`,` 방 클리어 회복 유물 합계 상한 방당 ${healthPoints(0.5)} HP.`)
+      .replace(` 한 처치로 발동하는 회복은 최대 ${healthPoints(0.25)} HP입니다.`,` 처치 회복 유물 합계 상한 처치당 ${healthPoints(0.25)} HP.`)
       .replace(' 처치 단축은 1초마다 합계 최대 1초입니다.',' 처치 단축 합계 상한 1초당 1초.')
       .replace(' 클리어 단축은 합계 최대 3초입니다.',' 클리어 단축 합계 상한 3초.')
       .trim();
@@ -89,7 +90,7 @@ const ThornSupportTooltips=(()=>{
   }
   function combined(parts){
     const common=[];
-    const rules=/피격당 1개 적용·경감 유물 공통 대기 3초\.|주기 회복 유물 공통 상한 6초당 25 HP\.|방 클리어 회복 유물 합계 상한 방당 50 HP\.|처치 회복 유물 합계 상한 처치당 25 HP\.|처치 단축 합계 상한 1초당 1초\.|클리어 단축 합계 상한 3초\./g;
+    const rules=/피격당 1개 적용·경감 유물 공통 대기 3초\.|주기 회복 유물 공통 상한 6초당 \d+(?:\.\d+)? HP\.|방 클리어 회복 유물 합계 상한 방당 \d+(?:\.\d+)? HP\.|처치 회복 유물 합계 상한 처치당 \d+(?:\.\d+)? HP\.|처치 단축 합계 상한 1초당 1초\.|클리어 단축 합계 상한 3초\./g;
     const effects=parts.map(text=>compact(text).replace(rules,rule=>{
       if(!common.includes(rule))common.push(rule);
       return '';
@@ -165,10 +166,10 @@ const ThornSupportTooltips=(()=>{
       return {role,summary,sections:[['대기시간 계산','개별 꽃가루의 감소율을 곱해서 적용합니다. '+full]]};
     }
     if(id==='vial'){
-      const count=Math.max(1,bag[id]||0),health=ThornHealth.points(ThornCoreTempering.value({...preview,inventory:{...bag,[id]:count}},id));
+      const count=Math.max(1,bag[id]||0),health=healthPoints(ThornCoreTempering.value({...preview,inventory:{...bag,[id]:count}},id));
       role='최대 체력·저체력 회복';
-      summary='최대 체력 총 +'+health+' HP('+count+'개 보유 기준). 획득 즉시 50 HP 회복. 전투 방 클리어 시 체력이 절반 이하면 25 HP 회복(보유 개수와 무관하게 1회).';
-      return {role,summary,sections:[['장착·회복 규칙',ThornGame.RELICS[id].description],['중복과 강화','최대 '+ThornGame.RELICS[id].limit+'개. 한 개당 최대 체력 +50 HP, 강화 단계당 최대 체력 +'+ThornHealth.points(ThornCoreTempering.specs.vial.step)+' HP.']]};
+      summary=`최대 체력 총 +${health} HP(${count}개 보유 기준). 획득 즉시 ${healthPoints(0.5)} HP 회복. 전투 방 클리어 시 체력이 절반 이하면 ${healthPoints(0.25)} HP 회복(보유 개수와 무관하게 1회).`;
+      return {role,summary,sections:[['장착·회복 규칙',ThornGame.RELICS[id].description],['중복과 강화',`최대 ${ThornGame.RELICS[id].limit}개. 한 개당 최대 체력 +${healthPoints(0.5)} HP, 강화 단계당 최대 체력 +${healthPoints(ThornCoreTempering.specs.vial.step)} HP.`]]};
     }
     if(id==='shears'){
       role='긴급 수리·공격 연계';

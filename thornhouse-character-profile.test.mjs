@@ -14,7 +14,7 @@ test('each survivor previews starting equipment and usable, separate specialty s
     const data=profile.read(id);
     assert.equal(data.name,hero.name);
     assert.equal(data.live,false);
-    assert.equal(rows(data.stats)['체력'],'400 / 400 HP');
+    assert.equal(rows(data.stats)['체력'],'100 / 100 HP');
     assert.equal(data.skills[0].name,'가시 씨앗');
     assert.equal(rows(data.skills[0].facts)['다음 공격의 자동 조준'],'4m');
     assert.equal(rows(data.skills[0].facts)['다음 공격의 최대 사거리'],'5m');
@@ -28,6 +28,14 @@ test('each survivor previews starting equipment and usable, separate specialty s
       }
     }
   }
+  const facts=(id,skill)=>rows(profile.read(id).skills.find(card=>card.name===skill).facts);
+  assert.equal(facts('gardener','회복과 보호막')['체력 회복'],'6.25 HP');
+  assert.match(facts('gardener','회복과 보호막')['보호막'],/^12\.5 HP/);
+  assert.equal(facts('mercenary','굳은 의지')['두건 획득 시'],'최대 체력 +50 HP · 50 HP 회복');
+  assert.match(facts('mercenary','굳은 의지')['전투 중 회복'],/마다 6\.25 HP$/);
+  assert.match(facts('mercenary','폭발과 화상')['자신이 폭발에 맞으면'],/^기본 피해 12\.5 HP/);
+  assert.match(facts('knight','명예로운 심장')['방어량'],/최대 25 HP/);
+  assert.equal(facts('mime','진실 혹은 거짓')['석고 체력'],'50 HP');
   assert.equal(profile.read('__proto__'),null);
 });
 
@@ -40,7 +48,7 @@ test('a current profile uses the same resources, modifiers, range and exclusive 
   game.shotgunColor='red';
   const data=profile.read('mercenary',game),stats=rows(data.stats);
   assert.ok(data.live);
-  assert.equal(stats['체력'],'262.5 / 600 HP');
+  assert.equal(stats['체력'],'65.625 / 150 HP');
   assert.equal(stats['공격력'],String(Number(game.attackPower.toFixed(2))));
   assert.equal(stats['일반 공격 속도'],'1.21회/초 · 장전 제외');
   assert.equal(stats['이동 속도'],'약 2.66m/초');
@@ -48,7 +56,7 @@ test('a current profile uses the same resources, modifiers, range and exclusive 
   assert.equal(rows(data.skills[0].facts)['다음 공격의 최대 사거리'],'3m');
   assert.equal(data.skills[1].unlock,'전용 유물로 대체됨');
   assert.equal(profile.read('knight',game).live,false);
-  assert.equal(rows(profile.read('knight',game).stats)['체력'],'400 / 400 HP');
+  assert.equal(rows(profile.read('knight',game).stats)['체력'],'100 / 100 HP');
   game.phase='title';
   assert.equal(profile.read('mercenary',game).live,false);
   assert.equal(game.player.hp,2.625);

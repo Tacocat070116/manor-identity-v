@@ -1,5 +1,6 @@
 'use strict';
 const ThornSkillGuideA=(()=>{
+  const {points}=typeof module==='undefined'?ThornHealth:require('./health-display.js');
   const Temper=typeof module==='undefined'?ThornCoreTempering:require('./core-tempering.js');
   const Mercenary=typeof module==='undefined'?ThornMercenary:require('./mercenary.js');
   const Engravings=typeof module==='undefined'?ThornEngravings:require('./engravings.js');
@@ -39,7 +40,7 @@ const ThornSkillGuideA=(()=>{
         facts:[['타격 범위','정면 70°'],['근접 적중','2초간 이동 속도 +3% · 최대 3중첩'],['산탄총 장착 시','공구함을 든 채 산탄 4발 발사']]},
       {name:'회복과 보호막',kind:'적중 효과',unlock:toolUnlock,
         description:'공구함 근접 공격이나 긴급 수리로 피해를 주면 체력을 회복합니다. 체력이 가득 찼을 때는 보호막을 얻습니다.',
-        facts:[['체력 회복','25 HP'],['보호막','50 HP · 2초 지속, 중첩·연장 불가'],['공유 재사용 대기시간','회복 또는 보호막 발동 후 1.5초']]},
+        facts:[['체력 회복',points(.25)+' HP'],['보호막',points(.5)+' HP · 2초 지속, 중첩·연장 불가'],['공유 재사용 대기시간','회복 또는 보호막 발동 후 1.5초']]},
       {name:'긴급 수리',kind:'사용 기술',unlock:toolUnlock+' · 데하 대체',
         description:'무적 상태로 적 뒤에 이동해 연속 타격합니다. 최근 두 번의 타격에서 맞히지 않은 적 중 가장 가까운 적을 우선합니다. 공격할 적이 사라지면 기술이 끝납니다.',
         facts:[['사용 조건','뒤로 이동해 공격할 수 있는 적 1기 이상'],['타격 횟수',repairCount],['한 타 피해',repairDamage],['최근 두 타 안에 같은 적 재타격','추가 피해를 포함한 한 타 피해의 70%'],['재사용 대기시간',game=>'기술 종료 후 '+cooldown(game,20)]]},
@@ -61,7 +62,7 @@ const ThornSkillGuideA=(()=>{
     mercenary:[
       {name:'굳은 의지',kind:'지속 효과',unlock:hoodUnlock,
         description:'살아 있는 적이 남아 있고 체력이 부족하면 일정 시간마다 회복합니다. 적의 공격이나 자신의 폭격으로 체력이 줄면 처음부터 다시 셉니다.',
-        facts:[['두건 획득 시','최대 체력 +200 HP · 200 HP 회복'],['전투 중 회복',game=>seconds(rules(game).recovery)+'마다 25 HP'],['회복 대기 초기화','체력 피해를 받거나 체력이 가득 찼을 때, 전투 종료 또는 방 이동 시']]},
+        facts:[['두건 획득 시',`최대 체력 +${points(2)} HP · ${points(2)} HP 회복`],['전투 중 회복',game=>seconds(rules(game).recovery)+`마다 ${points(.25)} HP`],['회복 대기 초기화','체력 피해를 받거나 체력이 가득 찼을 때, 전투 종료 또는 방 이동 시']]},
       {name:'지원 요청',kind:'사용 기술',unlock:hoodUnlock+' · 데하 대체',
         description:'신호총을 쏘면 폭격기가 신호탄 높이를 가로질러 포격합니다. 신호를 보낸 뒤에는 폭격 중에도 이동하고 공격할 수 있습니다. 방을 떠나면 남은 폭격이 취소됩니다.',
         facts:[['신호 발사',seconds(Mercenary.lead)+' 동안 이동·일반 공격 정지'],['포격 구역','방 가로 전체 · 신호탄 위아래 '+formatMeters(60)],['첫 착탄부터 마지막까지',game=>seconds(rules(game).bombardment)+' 동안 '+rules(game).count+'회'],['표적 선택',game=>'처음 '+rules(game).precision+'회는 직전 표적 외의 적을 조준 · 다른 적이 없거나 이후에는 무작위 지점'],['위치 예고','착탄 '+seconds(Mercenary.lead)+' 전 고정'],['재사용 대기시간',game=>'공습 종료 후 '+cooldown(game,Temper.value(game||empty,'hood'))]]},
@@ -70,10 +71,10 @@ const ThornSkillGuideA=(()=>{
         facts:[['폭발 피해','반경 '+formatMeters(Mercenary.radius)+' · 공격력의 120%'],['화상 피해',game=>{
           const effect=burn(game);
           return seconds(effect.duration)+' 동안 0.5초마다 공격력의 '+number(effect.percent)+'% · 총 '+number(effect.total)+'%';
-        }],['자신이 폭발에 맞으면','기본 피해 50 HP · 최소 0.6초 간격, 화상·피격 무적 없음']]},
+        }],['자신이 폭발에 맞으면',`기본 피해 ${points(.5)} HP · 최소 0.6초 간격, 화상·피격 무적 없음`]]},
       {name:engraving.name,kind:'전용 각인',unlock:'녹색 두건 보유 · 대장장이 '+Engravings.cost+'코인',
         description:'녹색 두건을 각인하면 굳은 의지의 회복 간격이 짧아지고, 지원 요청의 포격 횟수와 화상 피해가 증가합니다. 탐사당 한 번 각인할 수 있습니다.',
-        facts:[['굳은 의지',seconds(engraving.recovery)+'마다 25 HP 회복'],['지원 요청',seconds(engraving.bombardment)+' 동안 '+engraving.count+'회 · 처음 '+engraving.precision+'회 적 조준'],['기본 화상','0.5초마다 공격력의 '+engraving.burnPercent+'%']]},
+        facts:[['굳은 의지',seconds(engraving.recovery)+`마다 ${points(.25)} HP 회복`],['지원 요청',seconds(engraving.bombardment)+' 동안 '+engraving.count+'회 · 처음 '+engraving.precision+'회 적 조준'],['기본 화상','0.5초마다 공격력의 '+engraving.burnPercent+'%']]},
     ],
   };
 })();

@@ -1,5 +1,6 @@
 'use strict';
 const ThornKnight=(()=>{
+  const {points:healthPoints}=typeof module==='undefined'?ThornHealth:require('./health-display.js');
   const Engravings=typeof module==='undefined'?ThornEngravings:require('./engravings.js');
   const duration=7,cooldown=20,beats=6,fraction=.03,attackRatio=1.35;
   const capacity=2;
@@ -8,7 +9,7 @@ const ThornKnight=(()=>{
     ['명예의 검','데하가 승부로 변경됩니다. 풍요의 전당을 펼쳐 공격과 방어에 함께 사용하는 명예로운 심장을 얻습니다.'],
     ['승부','현재 방에 최대 7초 동안 풍요의 전당을 펼치고, 실제 체력과 별개인 명예로운 심장 2개를 얻습니다. 전당이 유지되는 동안 승부가 대결투로 변경됩니다. 전당이 끝나면 기록한 피해를 정산하고 기본 쿨타임 20초가 시작됩니다.'],
     ['대결투','명예로운 심장 1개를 소비해 방 안에서 최대 체력이 가장 높은 공격 가능한 적에게 자동으로 6회 연속 공격합니다. '+hitRules],
-    ['명예로운 심장','대결투에 사용하거나 방어를 위해 남겨둘 수 있습니다. 전당 안에서 실제 체력 피해를 받을 때 자동으로 1개를 소비해 한 번의 피해를 최대 100 HP 막습니다. 다른 방어 효과로 피해를 모두 막으면 심장은 그대로 남습니다. 전당 중에는 처치, 체력 회복, 최대 체력 증가로도 충전되지 않으며, 전당이 끝나면 남은 심장은 사라집니다.']
+    ['명예로운 심장',`대결투에 사용하거나 방어를 위해 남겨둘 수 있습니다. 전당 안에서 실제 체력 피해를 받을 때 자동으로 1개를 소비해 한 번의 피해를 최대 ${healthPoints(1)} HP 막습니다. 다른 방어 효과로 피해를 모두 막으면 심장은 그대로 남습니다. 전당 중에는 처치, 체력 회복, 최대 체력 증가로도 충전되지 않으며, 전당이 끝나면 남은 심장은 사라집니다.`]
   ];
   function details(engraving){
     if(!engraving)return sections;

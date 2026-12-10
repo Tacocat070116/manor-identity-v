@@ -1,5 +1,6 @@
 'use strict';
 const ThornSkillGuideB=(()=>{
+  const {points}=typeof module==='undefined'?ThornHealth:require('./health-display.js');
   const Dovlin=typeof module==='undefined'?ThornDovlin:require('./dovlin.js');
   const Knight=typeof module==='undefined'?ThornKnight:require('./knight.js');
   const Mime=typeof module==='undefined'?ThornMime:require('./mime.js');
@@ -89,7 +90,7 @@ const ThornSkillGuideB=(()=>{
       {name:'명예로운 심장',kind:'승부 · 방어 자원',unlock:'풍요의 전당을 열 때',
         description:'대결투와 방어에 같은 심장을 씁니다. 다른 방어 효과를 적용하고도 체력 피해가 남으면 심장 하나를 자동으로 소모합니다.',
         facts:[
-          ['방어량','심장 1개당 한 번의 피해를 최대 100 HP 방어'],
+          ['방어량',`심장 1개당 한 번의 피해를 최대 ${points(1)} HP 방어`],
           ['보유 기간','전당 안에서 재충전되지 않으며, 전당이 닫히면 남은 심장 소멸']
         ]},
       {name:roseSword.name,kind:'명예의 검 · 각인',unlock:engrave,
@@ -111,7 +112,7 @@ const ThornSkillGuideB=(()=>{
       {name:'진실 혹은 거짓',kind:'감정 분출 · 패시브',unlock:'감정 분출 사용 시',
         description:'기쁨과 슬픔 모두 준비 동작부터 석고 체력을 얻습니다. 피해를 받으면 기본 HP보다 먼저 석고 체력이 줄어듭니다.',
         facts:[
-          ['석고 체력',Mime.plasterHearts*100+' HP'],
+          ['석고 체력',points(Mime.plasterHearts)+' HP'],
           ['지속 시간','공연 종료·중단 시 남은 석고 체력 소멸']
         ]},
       {name:Mime.titles.joy,kind:'감정 분출 · 기쁨',unlock:'다음 감정이 기쁨일 때',

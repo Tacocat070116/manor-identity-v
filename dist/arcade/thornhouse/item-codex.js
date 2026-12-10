@@ -1,5 +1,6 @@
 'use strict';
 const ThornCodex=(()=>{
+  const {points:healthPoints}=ThornHealth;
   const groups={equipment:'기본 장비',attack:'공격 유물',utility:'유틸 유물',survival:'생존 유물',character:'전용 유물',engraving:'각인',fusion:'합성 유물',item:'잡동사니',book:'마법서',food:'음식',pendant:'팬던트',magazine:'색 탄창',supplies:'소모품·획득물'};
   const {hits,fusionHits}=ThornRewardGuide;
   function entry(id,name,group,arts,effect){
@@ -12,7 +13,7 @@ const ThornCodex=(()=>{
       for(let rank=0;rank<=offer.maxRank;rank++){
         preview.smithRanks[offer.id]=rank;
         const before=ThornSmith.options(preview,'relic').find(q=>q.id===offer.id).before;
-        values.push(offer.unit==='칸'?ThornHealth.points(before)+' HP':before+offer.unit);
+        values.push(offer.unit==='칸'?healthPoints(before)+' HP':before+offer.unit);
       }
       return [Object.keys(inventory).length>1?offer.name+' · '+offer.label:offer.label,values.join(' → ')];
     });
@@ -84,9 +85,9 @@ const ThornCodex=(()=>{
     }
     const potion=ThornSmith.potion({player:{hp:0,max:2}});
     const supplies=[
-      ['smithPotion',potion.name,'smithPotion','대장장이에게 '+potion.cost+'코인을 지불하면 즉시 최대 '+ThornHealth.points(potion.after)+' HP를 회복합니다.'],
-      ['heart','회복 하트','heart','100 HP를 회복합니다. 체력이 가득 차 있으면 바닥에 남습니다.'],
-      ['well','휴식방 회복 하트','heart','200 HP를 회복합니다. 체력이 가득 차 있으면 바닥에 남습니다.'],
+      ['smithPotion',potion.name,'smithPotion','대장장이에게 '+potion.cost+'코인을 지불하면 즉시 최대 '+healthPoints(potion.after)+' HP를 회복합니다.'],
+      ['heart','회복 하트','heart',`${healthPoints(1)} HP를 회복합니다. 체력이 가득 차 있으면 바닥에 남습니다.`],
+      ['well','휴식방 회복 하트','heart',`${healthPoints(2)} HP를 회복합니다. 체력이 가득 차 있으면 바닥에 남습니다.`],
       ['coin','코인','coin','주우면 1코인을 얻습니다. 상점과 대장장이에서 사용할 수 있습니다.'],
       ['shard','유물 조각','spark','한 번에 1개씩 줍습니다. 처음 7개를 모으면 보상을 고릅니다. 조각으로 보상을 받을 때마다 다음 필요량이 3개씩 늘어납니다.'],
       ['relicDrop','유물 보상','bloom','주우면 보상 후보 중 1개를 선택해 획득합니다.']

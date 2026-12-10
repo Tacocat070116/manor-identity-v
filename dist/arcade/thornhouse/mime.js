@@ -1,5 +1,6 @@
 'use strict';
 const ThornMime=(()=>{
+  const {points:healthPoints}=typeof module==='undefined'?ThornHealth:require('./health-display.js');
   const {TILE_WIDTH:meter,shuffled,isBossRoom}=typeof module==='undefined'?ThornDungeon:require('./dungeon.js');
   const {inRange}=typeof module==='undefined'?ThornRanges:require('./attack-ranges.js');
   const {champion}=typeof module==='undefined'?ThornMarket:require('./market.js');
@@ -14,7 +15,7 @@ const ThornMime=(()=>{
   const sections=[
     ['기쁨 · '+titles.joy,'0.75초간 등 뒤에서 접은 우산을 꺼낸 뒤 9.25초간 몸을 회전시키며 우산으로 주변 적을 후려칩니다. 회전 중 이동 속도가 9% 증가하고 적과의 몸통 충돌 피해를 무시합니다. 2m 안의 적을 초당 1m씩 끌어당기며, 반경 1.5m 안의 적에게 공격력의 140% 피해를 기본 15회 줍니다. 보스방에 보스급 적 한 기만 남으면 타격당 피해가 280%로 증가합니다. 준비가 끝나면 첫 타격을 가하고, 이후 한 바퀴마다 한 번씩 타격합니다. 공격 속도가 높을수록 회전 간격이 짧아지며 최대 45회 타격합니다.'],
     ['슬픔 · '+titles.sorrow,'방의 장애물이 금 간 석고상으로 바뀌고 벽으로 적을 밀어 부딪히기 쉬운 경로에 최대 9개가 더 생깁니다. 공연 시작 2초 후부터 버튼을 다시 눌러 종료할 수 있습니다. 직접 종료하면 쿨타임이 전부 적용됩니다. 0.75초간 장갑을 낀 뒤 바로 옆에 방의 세로 길이만 한 단단한 석고벽을 세웁니다. 그 자리에 선 채 좌우 입력으로 벽을 초당 최대 '+wallSpeed/meter+'m씩 밉니다. 작은 적은 아티스트와 같은 높이의 통로로 걸어올 수 있습니다. 적의 투사체와 돌진은 통로를 포함해 벽 전체에서 막힙니다.'],
-    ['진실 혹은 거짓','감정 분출을 사용하면 석고 체력 200 HP를 얻습니다. 기쁨과 슬픔 모두 준비 동작부터 적용되며 피해를 받으면 석고 체력이 먼저 줄어듭니다. 공연이 끝나거나 중단되면 남은 석고 체력은 즉시 사라집니다.'],
+    ['진실 혹은 거짓',`감정 분출을 사용하면 석고 체력 ${healthPoints(plasterHearts)} HP를 얻습니다. 기쁨과 슬픔 모두 준비 동작부터 적용되며 피해를 받으면 석고 체력이 먼저 줄어듭니다. 공연이 끝나거나 중단되면 남은 석고 체력은 즉시 사라집니다.`],
     ['금 간 석고상','석고벽이나 벽에 밀린 적이 닿으면 석고상이 깨집니다. 부딪힌 적과 석고상 중심 반경 0.75m 안의 적은 1.25초간 기절하고 공격력의 110% + 초당 공격 횟수의 5배만큼 피해를 받습니다. 같은 석고상에는 한 번만 피해를 받습니다. 공연이 끝나면 방의 원래 지형이 돌아옵니다.']
   ];
   const relic={name:'부서진 가면',limit:1,description:[summary,...sections.map(([k,v])=>k+' · '+v)].join('\n')};
