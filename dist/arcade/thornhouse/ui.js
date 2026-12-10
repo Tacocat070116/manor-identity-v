@@ -7,8 +7,7 @@
  const expandedItems=new Set();
  let category='relic',healthStamp='';
  let fallingGuardian=null;
- let game=new Run(),selected='seed',dialogKind='',last=0,acc=0,toastTime=0,pendingDash=0,pendingTool=false,stickPointer=null;
- const vec={x:0,y:0},keys=new Set();
+ let game=new Run(),selected='seed',dialogKind='',last=0,acc=0,toastTime=0;
  const modal=$('modal'),inner=$('modal-inner'),stage=$('stage');
  const artKey=id=>items[id]?.art??id;
  const relicArt=id=>ThornScene.artUrl(artKey(id));
@@ -67,11 +66,8 @@
  }
  $('music').onclick=musicSettings;
  $('sound').onclick=()=>{sound=!sound;storage.set('sound',sound?'on':'off');soundButton();unlockAudio();tone(420,550)};
- function resetStick(){stickPointer=null;vec.x=vec.y=0;$('stick').firstElementChild.style.transform=''}
- function requestSkill(){pendingDash=1}
- function clearInput(){keys.clear();pendingDash=0;pendingTool=false;resetStick()}
  function openDialog(kind,title,detail=''){
-   clearInput();dialogKind=kind;modal.dataset.kind=kind;inner.replaceChildren();
+   controls.clear();dialogKind=kind;modal.dataset.kind=kind;inner.replaceChildren();
    const h=document.createElement('h2');h.id='modal-title';h.textContent=title;
    if(['reward','replace','talents','shop','smith','codex','character-profile'].includes(kind)){h.tabIndex=-1;h.autofocus=true}
    inner.append(h);
@@ -82,7 +78,7 @@
    const initial=inner.querySelector('h2[tabindex]')||inner.querySelector('button:not(:disabled)');
    initial?.focus({preventScroll:true});
  }
- function closeDialog(){if(modal.open)modal.close();dialogKind='';last=0;acc=0;clearInput();if(game.phase==='play')stage.focus({preventScroll:true});syncMusic()}
+ function closeDialog(){if(modal.open)modal.close();dialogKind='';last=0;acc=0;controls.clear();if(game.phase==='play')stage.focus({preventScroll:true});syncMusic()}
  function actions(){const el=document.createElement('div');el.className='modal-actions';inner.append(el);return el}
  function button(parent,text,primary,fn){
    const b=document.createElement('button');b.className=primary?'primary':'secondary';b.textContent=text;b.onclick=fn;parent.append(b);return b;
@@ -455,14 +451,16 @@
  $('minimap-button').onclick=minimap;
  function screen(active){
    document.body.classList.toggle('playing',active);
-   $('field-map').hidden=!active;$('zone').hidden=!active;$('growth').hidden=!active;$('title-screen').hidden=active;$('world').hidden=!active;$('touch-controls').hidden=!active;
+   $('field-map').hidden=!active;$('zone').hidden=!active;$('growth').hidden=!active;$('title-screen').hidden=active;$('world').hidden=!active;$('game-controls').hidden=!active;
    $('battle-hud').hidden=!active;$('pause').hidden=!active;$('status').textContent=active?'탐사 중':'탐사 대기';
    if(!active){syncHonorStock(null);toolButton.hidden=true;$('utility-hint').hidden=true;$('boss-hud').hidden=true;$('notice').hidden=true}
 
  }
  function begin(character){
    closeDialog();unlockAudio();screen(true);game.start(character);stage.focus({preventScroll:true});
-   if(matchMedia('(max-height:520px) and (orientation:landscape)').matches)window.scrollTo(0,0);
+   const cabinet=stage.closest('.cabinet');
+   if(cabinet.getBoundingClientRect().top<0||$('game-controls').getBoundingClientRect().bottom>document.documentElement.clientHeight)
+     cabinet.scrollIntoView({block:'start'});
    events();paint.draw(game);fastHUD();
  }
  function home(){fallingGuardian=null;game=new Run();closeDialog();score.offset=0;expandedItems.clear();category='relic';filter.value='all';selected='seed';screen(false);syncHUD();syncInventory();$('start').focus({preventScroll:true})}
@@ -738,9 +736,11 @@
    if(modal.open)return;
    openDialog('guide','게임 안내','씨앗과 유물로 마지막 층의 수문장을 쓰러뜨리세요.');
    const list=document.createElement('ul');list.className='guide-list';
-   for(const line of ['바닥 벽돌 한 장의 가로 길이는 1m입니다. 적정 사거리 안의 적을 자동으로 조준하고, 이미 조준한 적은 최대 사거리까지 공격합니다. 두 거리는 적 몸통의 가장자리까지 잽니다. 수정처럼 명중 뒤에 갈라지는 파편은 처음 맞힌 자리에서 최대 2m까지 날아갑니다. 고정된 돌과 철골은 조준을 막습니다. 바텐더의 수상한 도블린은 장애물 너머의 적도 조준합니다.','열린 문으로 걸어가세요. 이미 다녀온 방의 입구에는 밝은 민트색 발자국이 빛납니다.','공격은 유물에 따라 색과 모양이 달라집니다. 지면 가시는 경고를 포함해 한 번에 최대 세 곳에서 솟습니다. 바닥이 갈라지면 자리를 옮기고, 날아오는 가시탄은 엄폐물 뒤에서 피하세요. 왕관이 새겨진 문 너머에는 수문장이 있습니다.','가까이 다가가 공구로 화분과 나무 상자, 통, 마른 가지를 부수세요. 숨겨진 조각과 유물은 다가가면 줍습니다. 바닥에 고정된 석재와 철골 받침대는 엄폐물로 쓸 수 있어요.','적을 처치하거나 장애물을 부수면 코인이 나올 수 있어요. 금빛 항아리 옆에서 구매(E)를 눌러 음식과 팬던트를 구매하세요. 같은 상점에서 다시 살 수 있고, 음식 3개·팬던트 1개를 채운 뒤에도 기존 장비를 골라 교체할 수 있습니다.','탐험 중 대장장이를 만나면 가까이에서 구매(E)를 누르세요. 코인으로 유물과 기본 능력치를 강화하거나, 20코인에 회복 물약을 사서 최대 '+ThornHealth.points(1)+' HP를 회복할 수 있어요. 기사의 명예의 검, 용병의 녹색 두건, 바텐더의 수상한 도블린 중 하나를 보유했다면 '+engravings.cost+'코인으로 탐사당 한 번 각인할 수 있어요. 기존 강화 단계는 이어집니다.', '유물 조각을 모으거나 종자고를 발견하면 보상을 고릅니다. 기본 보상 후보는 잡동사니 64%, 수상한 마법책 9%, 유물 27% 확률로 등장합니다. 마법책은 한 번에 한 종류만 장착합니다. 같은 책은 3권까지 모아 효과를 강화할 수 있어요. 다른 책을 고르고 교체를 확인하면 기존 책을 모두 내려놓고 새 책 1권으로 시작합니다. 획득 가능한 전용 유물이 있으면 유물 후보 중 한 자리에 우선 등장합니다. 잡동사니는 모을 때마다 이번 탐사의 능력치를 조금씩 높여요. 회복 아이템은 체력이 가득 차면 남겨 두었다가 돌아와도 돼요.','공격 유물과 유틸 유물은 각각 51종, 생존 유물은 50종입니다. 합성되는 두 유물을 모으면 두 유물의 작동 방식이 하나로 바뀝니다. 첫 공격 유물은 기본 씨앗을 대신합니다. 장착 중인 공격 유물과 짝을 이루면 한 무기로 합쳐지고, 다른 공격 유물을 장착하려면 기존 유물을 버릴지 다시 확인해야 합니다. 전용 유물은 해당 생존자에게만 등장합니다.','레벨마다 기본 공격력이 0.05 오릅니다. 20레벨까지는 특성 포인트를 1 얻고 다음 전투에서 적의 최대 체력이 1레벨 기준으로 5%씩 늘어납니다. 진행 중인 전투는 증원과 보스 소환물까지 입장 당시 레벨을 사용합니다. 이후에는 빨간 경험치 게이지를 채울 때마다 초과 레벨과 공격력이 계속 오릅니다.','왼쪽 위 미니맵은 현재 방과 연결된 길을 보여줘요. 눌러 펼치면 클리어한 방으로 돌아갈 수 있어요. 갈림길은 다른 길과 다시 만나기도 해요. 한 층에서 보스방을 제외한 '+ThornDungeon.NORMAL_ROOM_LIMIT+'번째 방을 지나면 바로 옆에 수문장 방이 있습니다. 수문장을 쓰러뜨리고 계단에 서면 다음 층으로 내려갈 수 있습니다. 내려가기 전까지는 돌아다닐 수 있어요.','PC는 WASD로 이동하고 방향키로 조준합니다. E는 상호작용, Space는 데하·긴급 수리·지원 요청·향수·감정 분출·승부·대결투·다음!, Esc는 일시 정지입니다. 휴대폰에서는 이동 패드와 기술 버튼을 사용합니다. 장애물 곁에서는 제거, 상점·대장장이 곁에서는 구매가 표시됩니다.']){
+   for(const line of ['바닥 벽돌 한 장의 가로 길이는 1m입니다. 적정 사거리 안의 적을 자동으로 조준하고, 이미 조준한 적은 최대 사거리까지 공격합니다. 두 거리는 적 몸통의 가장자리까지 잽니다. 수정처럼 명중 뒤에 갈라지는 파편은 처음 맞힌 자리에서 최대 2m까지 날아갑니다. 고정된 돌과 철골은 조준을 막습니다. 바텐더의 수상한 도블린은 장애물 너머의 적도 조준합니다.','열린 문으로 걸어가세요. 이미 다녀온 방의 입구에는 밝은 민트색 발자국이 빛납니다.','공격은 유물에 따라 색과 모양이 달라집니다. 지면 가시는 경고를 포함해 한 번에 최대 세 곳에서 솟습니다. 바닥이 갈라지면 자리를 옮기고, 날아오는 가시탄은 엄폐물 뒤에서 피하세요. 왕관이 새겨진 문 너머에는 수문장이 있습니다.','가까이 다가가 공구로 화분과 나무 상자, 통, 마른 가지를 부수세요. 숨겨진 조각과 유물은 다가가면 줍습니다. 바닥에 고정된 석재와 철골 받침대는 엄폐물로 쓸 수 있어요.','적을 처치하거나 장애물을 부수면 코인이 나올 수 있어요. 금빛 항아리 옆에서 구매 버튼을 눌러 음식과 팬던트를 구매하세요. 같은 상점에서 다시 살 수 있고, 음식 3개·팬던트 1개를 채운 뒤에도 기존 장비를 골라 교체할 수 있습니다.','탐험 중 대장장이를 만나면 가까이에서 구매 버튼을 누르세요. 코인으로 유물과 기본 능력치를 강화하거나, 20코인에 회복 물약을 사서 최대 '+ThornHealth.points(1)+' HP를 회복할 수 있어요. 기사의 명예의 검, 용병의 녹색 두건, 바텐더의 수상한 도블린 중 하나를 보유했다면 '+engravings.cost+'코인으로 탐사당 한 번 각인할 수 있어요. 기존 강화 단계는 이어집니다.', '유물 조각을 모으거나 종자고를 발견하면 보상을 고릅니다. 기본 보상 후보는 잡동사니 64%, 수상한 마법책 9%, 유물 27% 확률로 등장합니다. 마법책은 한 번에 한 종류만 장착합니다. 같은 책은 3권까지 모아 효과를 강화할 수 있어요. 다른 책을 고르고 교체를 확인하면 기존 책을 모두 내려놓고 새 책 1권으로 시작합니다. 획득 가능한 전용 유물이 있으면 유물 후보 중 한 자리에 우선 등장합니다. 잡동사니는 모을 때마다 이번 탐사의 능력치를 조금씩 높여요. 회복 아이템은 체력이 가득 차면 남겨 두었다가 돌아와도 돼요.','공격 유물과 유틸 유물은 각각 51종, 생존 유물은 50종입니다. 합성되는 두 유물을 모으면 두 유물의 작동 방식이 하나로 바뀝니다. 첫 공격 유물은 기본 씨앗을 대신합니다. 장착 중인 공격 유물과 짝을 이루면 한 무기로 합쳐지고, 다른 공격 유물을 장착하려면 기존 유물을 버릴지 다시 확인해야 합니다. 전용 유물은 해당 생존자에게만 등장합니다.','레벨마다 기본 공격력이 0.05 오릅니다. 20레벨까지는 특성 포인트를 1 얻고 다음 전투에서 적의 최대 체력이 1레벨 기준으로 5%씩 늘어납니다. 진행 중인 전투는 증원과 보스 소환물까지 입장 당시 레벨을 사용합니다. 이후에는 빨간 경험치 게이지를 채울 때마다 초과 레벨과 공격력이 계속 오릅니다.','왼쪽 위 미니맵은 현재 방과 연결된 길을 보여줘요. 눌러 펼치면 클리어한 방으로 돌아갈 수 있어요. 갈림길은 다른 길과 다시 만나기도 해요. 한 층에서 보스방을 제외한 '+ThornDungeon.NORMAL_ROOM_LIMIT+'번째 방을 지나면 바로 옆에 수문장 방이 있습니다. 수문장을 쓰러뜨리고 계단에 서면 다음 층으로 내려갈 수 있습니다. 내려가기 전까지는 돌아다닐 수 있어요.']){
      const li=document.createElement('li');li.textContent=line;list.append(li)
-   }inner.append(list);if(game.character==='knight')swordDetails(inner);if(game.character==='mercenary')hoodDetails(inner);button(actions(),'확인',true,()=>{closeDialog();if(game.phase==='play')$('status').textContent='탐사 중'});giveFocus();
+   }inner.append(list);
+   const controlsHeading=document.createElement('h3');controlsHeading.textContent='조작법';
+   inner.append(controlsHeading,ThornControls.guide());if(game.character==='knight')swordDetails(inner);if(game.character==='mercenary')hoodDetails(inner);button(actions(),'확인',true,()=>{closeDialog();if(game.phase==='play')$('status').textContent='탐사 중'});giveFocus();
  }
  $('guide').onclick=guide;
  function journeyStats(){
@@ -860,14 +860,9 @@
  $('character-profile').onclick=()=>{
    if(!modal.open&&(game.phase==='title'||game.phase==='play'))openCharacterProfile(game.character);
  };
- const used=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowLeft','ArrowDown','ArrowRight','Space','KeyE']);
- window.addEventListener('keydown',e=>{
-   if(e.code==='Escape'&&!modal.open&&game.phase==='play'){e.preventDefault();pause();return}
-   if(game.phase!=='play'||modal.open||!used.has(e.code)||e.metaKey||e.ctrlKey||e.altKey)return;
-   if(e.code==='Space'&&e.target instanceof HTMLButtonElement&&e.target!==$('dash'))return;
-   e.preventDefault();if(e.code==='Space'&&!e.repeat&&!keys.has(e.code)&&!dashButton.disabled)requestSkill();keys.add(e.code);if(e.code==='KeyE'&&!e.repeat)pendingTool=true;
- });
- window.addEventListener('keyup',e=>keys.delete(e.code));
+ const controls=ThornControls.bind({world:$('world'),stick:$('stick'),skill:dashButton,interact:toolButton,
+   playing:()=>game.phase==='play'&&!modal.open,pause,focusField:()=>stage.focus({preventScroll:true})});
+ document.querySelector('.controls-panel').append(ThornControls.guide());
  modal.addEventListener('cancel',e=>{
    e.preventDefault();
    if(dialogKind==='codex'){inner.querySelector('[data-codex-back]').click();return}
@@ -880,36 +875,17 @@
    if(dialogKind==='characters'||dialogKind==='guide'||dialogKind==='talents')closeDialog();
    if(dialogKind==='stairs'){game.stay();closeDialog()}
  });
- function quiet(){foreground=false;syncMusic();if(game.phase==='play'&&!modal.open)pause();clearInput()}
+ function quiet(){foreground=false;syncMusic();if(game.phase==='play'&&!modal.open)pause();controls.clear()}
  function foregrounded(){foreground=true;syncMusic()}
  window.addEventListener('blur',quiet);window.addEventListener('focus',foregrounded);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)quiet();else foregrounded()});
  window.addEventListener('pagehide',quiet);window.addEventListener('pageshow',foregrounded);
- const stick=$('stick');
- function setStick(e){
-   const box=stick.getBoundingClientRect(),radius=box.width*.40;
-   const x=(e.clientX-box.left-box.width/2)/radius,y=(e.clientY-box.top-box.height/2)/radius;
-   const n=Math.hypot(x,y);vec.x=n<.15?0:x/Math.max(1,n);vec.y=n<.15?0:y/Math.max(1,n);
-   stick.firstElementChild.style.transform='translate('+vec.x*radius*.73+'px,'+vec.y*radius*.73+'px)';
- }
- stick.addEventListener('pointerdown',e=>{if(stickPointer!==null||modal.open)return;e.preventDefault();stickPointer=e.pointerId;stick.setPointerCapture(e.pointerId);setStick(e)});
- stick.addEventListener('pointermove',e=>{if(e.pointerId===stickPointer)setStick(e)});
- for(const name of ['pointerup','pointercancel','lostpointercapture'])stick.addEventListener(name,e=>{if(e.pointerId===stickPointer)resetStick()});
- function bindAction(button,request){
-   const press=()=>{if(!button.disabled&&!button.hidden&&!modal.open&&game.phase==='play')request()};
-   button.addEventListener('pointerdown',e=>{e.preventDefault();press()});
-   button.addEventListener('click',e=>{if(e.detail===0&&!e.pointerType)press()});
- }
- bindAction(dashButton,requestSkill);
- bindAction(toolButton,()=>{pendingTool=true});
-
  function tick(now){
    if(!last)last=now;const delta=Math.min((now-last)/1000,.1);last=now;
    if(game.phase==='play'&&!modal.open){
      acc+=delta;
      while(acc>=1/60&&game.phase==='play'&&!modal.open){
-       game.step(1/60,{x:vec.x+Number(keys.has('KeyD'))-Number(keys.has('KeyA')),y:vec.y+Number(keys.has('KeyS'))-Number(keys.has('KeyW')),ax:Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')),ay:Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp')),dash:pendingDash,tool:pendingTool});
-       pendingDash=Math.max(0,pendingDash-1);pendingTool=false;acc-=1/60;events();
+       game.step(1/60,controls.read(game.player));acc-=1/60;events();
      }
      if(toastTime>0){toastTime-=delta;if(toastTime<=0)$('notice').hidden=true}
      paint.draw(game);fastHUD();
