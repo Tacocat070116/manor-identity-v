@@ -35,7 +35,7 @@ const ThornCharacterTooltips=(()=>{
     const divider='데하가 긴급 수리로 바뀝니다.',parts=original.split(divider);
     const summary=[
       '일반 공격을 정면 70° 근접 공격으로 변경. '+range+'.',
-      '적중 시 2초간 이동 속도 +3%, 최대 3중첩. 적중으로 체력 ¼칸 회복, 만피면 ½칸 보호막/2초(중첩·연장 불가). 회복·보호막은 일반 공격·긴급 수리 공용 쿨타임 1.5초.',
+      '적중 시 2초간 이동 속도 +3%, 최대 3중첩. 적중 시 25 HP 회복, 체력이 가득 차면 2초간 50 HP 보호막(중첩·연장 불가). 회복·보호막은 일반 공격·긴급 수리 공용 쿨타임 1.5초.',
       '긴급 수리: 공격 가능한 적 1기 이상일 때 방 안 적 뒤로 이동하며 무적 8타(공속 비례 최대 16타). 1타 '+damage+'. 최근 2타 내 같은 적 재타격은 총 피해 ×70%. 종료 후 기본 쿨타임 20초.',
       '처치한 적은 4초간 아군: 0.75초마다 고정 1 피해. '+allyRange+'.'
     ].join('\n');
@@ -60,10 +60,10 @@ const ThornCharacterTooltips=(()=>{
     const rules=Mercenary.profile(preview),cooldown=number(Temper.value(preview,'hood'));
     const burn=Mercenary.burnStats(preview,rules);
     return {role:'다수 적·장기 생존',summary:[
-      '녹색 두건 최초 획득 시 최대 체력 +2칸·체력 2칸 회복. 적이 남은 방에서 체력 피해 없이 '+rules.recovery+'초마다 ¼칸 회복.',
+      '녹색 두건 최초 획득 시 최대 체력 +200 HP·200 HP 회복. 적이 남은 방에서 체력 피해 없이 '+rules.recovery+'초마다 25 HP 회복.',
       '지원 요청: '+Mercenary.lead+'초간 이동·일반 공격 정지 후 '+rules.bombardment+'초간 '+rules.count+'회 폭격. 첫 '+rules.precision+'회는 적 조준(연속 동일 표적 제외), 이후 '+(rules.count-rules.precision)+'회 무작위. 구역은 방 가로 전체·신호탄 위아래 '+metres(60)+'.',
       '착탄 '+Mercenary.lead+'초 전 위치 고정. 반경 '+metres(Mercenary.radius)+'에 공격력 120% + 화상 '+burn.duration+'초(0.5초마다 '+burn.percent+'%, 총 '+burn.total+'%·재명중 시 지속시간 갱신).',
-      '오폭으로 자신도 ½칸 피해(최소 0.6초 간격·피격 무적 미부여). 종료 후 기본 쿨타임 '+cooldown+'초. 방을 떠나면 남은 공습 취소.'
+      '오폭으로 자신도 50 HP 피해(최소 0.6초 간격·피격 무적 미부여). 종료 후 기본 쿨타임 '+cooldown+'초. 방을 떠나면 남은 공습 취소.'
     ].join('\n'),sections:[['녹색 두건',Mercenary.summary],...copy(Mercenary.sections(cooldown,rules,preview))]};
   }
   function sword(preview){
@@ -73,7 +73,7 @@ const ThornCharacterTooltips=(()=>{
       '승부: 방 전체에 최대 '+Knight.duration+'초간 전당을 펼쳐 명예로운 심장 '+Knight.capacity+'개 획득. 종료 후 기본 쿨타임 '+Knight.cooldown+'초.',
       '대결투: '+(engraving?'첫 1회 무료, 이후 ':'')+'심장 1개를 소비해 최대 체력이 가장 높은 공격 가능한 적에게 '+count+'연타. 각 타격은 (적 현재 체력 − 이미 기록한 피해, 최소 0)의 3% + 공격력 135%를 기록하고 전당 종료 시 일괄 정산.',
       engraving?'마지막 타격은 표적 주변 반경 '+metres(engraving.sweepRadius)+'의 엄폐되지 않은 적에게도 한 타분을 기록.':'결투 대상은 일반 공격에서 제외되며 정산 전에는 다른 피해로 처치되지 않음.',
-      '심장 1개로 체력 피해 1회를 최대 1칸 방어(공격과 공유·재충전 불가). 방에 적 1기만 남고 기록 피해로 처치 가능하면 1초 뒤 정산.'
+      '심장 1개로 체력 피해 1회를 최대 100 HP 방어(공격과 공유·재충전 불가). 방에 적 1기만 남고 기록 피해로 처치 가능하면 1초 뒤 정산.'
     ];
     if(engraving)summary.push('결투 대상은 일반 공격에서 제외·정산 전 다른 피해로 처치 불가.');
     const sections=copy(Knight.details(engraving));
@@ -85,7 +85,7 @@ const ThornCharacterTooltips=(()=>{
     const original=Mime.summary.replace('기본 쿨타임 '+Temper.specs.brokenMask.base+'초','기본 쿨타임 '+cooldown+'초');
     return {role:'다수 적·광역 제어',summary:[
       '감정 분출: 행동이 멈추는 준비 0.75초 포함 10초, 공연 중 일반 공격 중단. 종료 후 기본 쿨타임 '+cooldown+'초. 공연 중 적 전멸 시 즉시 종료하고 남은 공연 시간의 50%만큼 쿨타임 단축. 다음 감정은 버튼에 예고되며 방 이동 시 유지. 첫 기쁨/슬픔 각 50%, 이후 직전과 다른 감정 확률 70%.',
-      '진실 혹은 거짓: 감정 분출 시 석고 체력 2칸 획득. 기본 체력보다 먼저 소모되며 공연 종료·중단 즉시 소멸.',
+      '진실 혹은 거짓: 감정 분출 시 석고 체력 200 HP 획득. 기본 체력보다 먼저 소모되며 공연 종료·중단 즉시 소멸.',
       '기쁨: 이동 +9%·몸통 충돌 피해 무시. 2m 안 적을 초당 1m로 끌어당기고, 반경 1.5m에 공격력 140% ×15타(첫 타격 후 한 바퀴마다 1타, 공속 비례 최대 45타). 보스방에 보스급 적 한 기만 남으면 타격당 280%.',
       '슬픔: 기존 장애물을 석고상으로 바꾸고 벽으로 적을 밀 경로에 최대 9개 추가. 시작 2초 후 재입력으로 종료 가능. 직접 종료 시 쿨타임 전부 적용. 이동 불가, 방 세로 전체 석고벽을 좌우 최대 '+metres(Mime.wallSpeed)+'/초로 조작. 작은 적은 통로로 이동 가능. 적 투사체와 돌진은 통로에서도 차단.',
       '벽이나 밀린 적이 석고상에 닿으면 충돌한 적과 반경 0.75m에 공격력 110% + 초당 공격 횟수 ×5 피해·1.25초 기절(석고상당 1회). 종료 시 원래 지형 복구.'

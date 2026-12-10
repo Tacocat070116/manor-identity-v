@@ -10,7 +10,7 @@ const ThornEngravings=(()=>{
     },
     immortalHood:{
       base:'hood',name:'불멸자의 두건',recovery:4,bombardment:10,count:34,precision:21,burnPercent:7,
-      describe(){return `굳은 의지가 ${this.recovery}초마다 ¼칸을 회복합니다. 지원 요청은 ${this.bombardment}초 동안 ${this.count}회 폭격하며 처음 ${this.precision}회는 적을 겨냥합니다. 화상은 0.5초마다 공격력의 ${this.burnPercent}% 피해를 줍니다.`}
+      describe(){return `굳은 의지가 ${this.recovery}초마다 25 HP를 회복합니다. 지원 요청은 ${this.bombardment}초 동안 ${this.count}회 폭격하며 처음 ${this.precision}회는 적을 겨냥합니다. 화상은 0.5초마다 공격력의 ${this.burnPercent}% 피해를 줍니다.`}
     },
     roseSword:{
       base:'honorSword',name:'장미 서약의 검',beats:7,sweepRadius:36,

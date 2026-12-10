@@ -49,16 +49,16 @@ const ThornPassives=(()=>{
     if(stat==='castPulse')return '기술을 발동하면 ' + formatMeters(ranges.castPulse) + ' 안의 경로가 열린 적에게 공격력의 '+base+'% 피해를 줍니다. 재사용 7초.';
     if(stat==='deathPulse')return '처치한 적 주위 ' + formatMeters(ranges.deathPulse) + ' 안의 다른 적에게 공격력의 '+base+'% 피해를 줍니다. 재사용 4초이며 연쇄 발동하지 않습니다.';
     if(stat==='counter')return '적에게 체력을 잃고 살아남으면 ' + formatMeters(ranges.counter) + ' 안의 적에게 공격력의 '+base+'% 피해를 줍니다. 재사용 8초. 자기 폭격으로는 발동하지 않습니다.';
-    if(stat==='castWard')return '기술 발동 시 '+base+'초 동안 피해 ¼칸을 막는 보호막을 얻습니다. 중첩되지 않으며 재사용 9초입니다.';
+    if(stat==='castWard')return '기술 발동 시 '+base+'초 동안 피해를 최대 25 HP 막는 보호막을 얻습니다. 중첩되지 않으며 재사용 9초입니다.';
     if(stat==='snare')return '기술을 사용하면 ' + formatMeters(ranges.snare) + ' 안의 일반 적 이동 속도를 '+base+'초간 30% 낮춥니다. 재사용 8초입니다.';
-    if(stat==='guard')return c+' 받을 피해를 최대 ¼칸 줄입니다. 재사용 '+base+'초. 한 피격당 한 유물만 적용되며 피해 경감 유물은 3초의 공통 대기시간을 가집니다.';
-    if(stat==='heal')return c+' 부족한 체력을 전투 중 '+base+'초마다 ¼칸 회복합니다. 조건을 만족한 시간만 세며 방 이동·체력 완충 시 진척을 비웁니다. 주기 회복 유물 전체에서 6초당 최대 ¼칸입니다.';
-    if(stat==='clearHeal')return '전투 방을 '+base+'곳 클리어할 때마다 체력 ½칸을 회복합니다. 한 방에서 방 클리어 회복은 최대 ½칸입니다.';
-    if(stat==='killHeal')return '적을 '+base+'기 처치할 때마다 체력 ¼칸을 회복합니다. 한 처치로 발동하는 회복은 최대 ¼칸입니다.';
+    if(stat==='guard')return c+' 받을 피해를 최대 25 HP 줄입니다. 재사용 '+base+'초. 한 피격당 한 유물만 적용되며 피해 경감 유물은 3초의 공통 대기시간을 가집니다.';
+    if(stat==='heal')return c+' 부족한 체력을 전투 중 '+base+'초마다 25 HP씩 회복합니다. 조건을 만족한 시간만 세며 방 이동·체력 완충 시 진척을 비웁니다. 주기 회복 유물 전체에서 6초당 최대 25 HP입니다.';
+    if(stat==='clearHeal')return '전투 방을 '+base+'곳 클리어할 때마다 50 HP를 회복합니다. 한 방에서 방 클리어 회복은 최대 50 HP입니다.';
+    if(stat==='killHeal')return '적을 '+base+'기 처치할 때마다 25 HP를 회복합니다. 한 처치로 발동하는 회복은 최대 25 HP입니다.';
     if(stat==='killRefund')return '적을 처치하면 진행 중인 기술 대기시간을 '+base+'초 줄입니다. 처치 단축은 1초마다 합계 최대 1초입니다.';
     if(stat==='clearRefund')return '전투 방 클리어 시 진행 중인 기술 대기시간을 '+base+'초 줄입니다. 클리어 단축은 합계 최대 3초입니다.';
     if(stat==='coin')return '전투 방을 '+base+'곳 클리어할 때마다 3코인을 받습니다.';
-    if(stat==='revive')return '탐사당 한 번, 치명 피해를 받으면 체력 1칸으로 부활하고 '+base+'초간 무적이 됩니다.';
+    if(stat==='revive')return '탐사당 한 번, 치명 피해를 받으면 100 HP로 부활하고 '+base+'초간 무적이 됩니다.';
     throw Error('Unknown passive '+stat);
   }
   // Short choice text uses the same trigger as the effect and leaves caps and timing in describe().

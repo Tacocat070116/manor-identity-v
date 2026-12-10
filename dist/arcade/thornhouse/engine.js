@@ -35,7 +35,7 @@ const ThornGame=(()=>{
     split:{name:'쌍떡잎',description:'씨앗을 한 발 더 쏩니다. 피해가 나뉘어 모든 씨앗을 맞히면 기본 사격보다 유물 하나당 34% 더 강합니다.',limit:2},
     thorn:{name:'붉은 가시',description:'씨앗 한 발의 공격력이 1 증가합니다.',limit:3},
     feather:{name:'밤나방의 날개',description:'씨앗을 쏘는 간격이 15% 짧아집니다.',limit:3},
-    vial:{name:'새벽 이슬',description:'최대 체력 +½칸, 획득 즉시 체력 ½칸을 회복합니다. 전투 방 클리어 시 체력이 절반 이하면 ¼칸 회복합니다. 클리어 회복은 보유 개수와 무관하게 한 번입니다.',limit:3},
+    vial:{name:'새벽 이슬',description:'최대 체력이 50 HP 늘고, 획득 즉시 50 HP를 회복합니다. 전투 방 클리어 시 체력이 절반 이하면 25 HP를 회복합니다. 클리어 회복은 보유 개수와 무관하게 한 번입니다.',limit:3},
     bloom:{name:'회귀화',description:'씨앗이 적을 한 번 더 관통합니다.',limit:2},
     amber:{name:'호박빛 꽃가루',description:'한 개당 기술 대기시간이 9%씩 곱연산으로 줄고, 기술 사용 후 4초간 한 개당 이동 속도 +3%를 얻습니다.',limit:3},
     shears:{name:'접목 가위',description:'정원사 전용 조합. 데하 종료 시 스친 적에게 공격력 100% + 1 피해를 줍니다. 이 타격이나 긴급 수리가 적에게 피해를 주면 3초간 일반 공격 속도 +10%를 얻습니다.',limit:1},

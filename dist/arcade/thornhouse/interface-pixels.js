@@ -144,10 +144,6 @@
       const x=align(rect.left+bl+left+(width-cssW)/2,field.left)-rect.left-bl;
       const y=align(rect.top+bt+top+(height-cssH)/2,field.top)-rect.top-bt;
       style.setProperty('--pixel-at',x+'px '+y+'px');
-      if(el.matches('.heart-slot img+img')){
-        const remaining=1-px('--missing')/100;
-        style.setProperty('--heart-cut',Math.max(0,width-x-Math.round(remaining*w)*pitch)+'px');
-      }
       el.classList.add('fitted-pixel-art');
     }
   }
