@@ -167,18 +167,39 @@ test('history lists every entry, searches with type filters and escapes text',()
  assert.equal(releaseUI.selectReleases(dirty,{query:'hidden-title-probe'}).length,0,'hidden titles must not produce results absent from displayed content');
 });
 
-test('patchnotes deep link, shared version, filters and return navigation work in the app',async()=>{
- const nodes=new Map(),handlers={},fetches=[],views=[],recoveryMounts=[];let recoveryDisposals=0;
+function manorRuntime(hash){
+ const nodes=new Map(),handlers={},windowHandlers={},fetches=[],views=[],recoveryMounts=[],redirects=[];let recoveryDisposals=0;
  const node=()=>({innerHTML:'',textContent:'',dataset:{},classList:{add(){},remove(){},toggle(){}},addEventListener(){}});
  const context={mountSeasonalEffects:()=>({refresh(){}}),createPreferenceSync:()=>({start(){},prepare(){},message:()=>'브라우저에 저장됩니다.'}),...themeUI,...model,...releaseUI,console,URL,URLSearchParams,Intl,Set,Map,Date,Math,Object,Number,String,JSON,Error,Array,Promise,setTimeout,clearTimeout,
   document:{documentElement:{dataset:{}},querySelector(selector){if(!nodes.has(selector))nodes.set(selector,node());return nodes.get(selector);},addEventListener(type,handler){handlers[type]=handler;}},
-  window:{addEventListener(){},scrollTo(){}},location:{hash:'#v=patchnotes'},localStorage:{getItem(){return null;}},matchMedia:()=>({matches:false}),
+  window:{addEventListener(type,handler){windowHandlers[type]=handler;},scrollTo(){}},location:{hash,replace:url=>redirects.push(url)},localStorage:{getItem(){return null;}},matchMedia:()=>({matches:false}),
   mountRecoveryPage:root=>{recoveryMounts.push(root);return ()=>recoveryDisposals++;},
   mountNavigation:()=>({update:({view})=>views.push(view)}),mountHeroCarousel:()=>()=>{},createCarouselSession:()=>({}),carouselItems:()=>[],
   fetch:async url=>{fetches.push(url);return {ok:true,json:async()=>read(url.split('?')[0])};}
  };
  const source=fs.readFileSync('dist/app.js','utf8').replace(/^import[^\n]*\n/gm,'').replace(/\nboot\(\);\s*$/,'');
  Object.assign(context,synergyModel,{mountResearchHighlights:()=>()=>{}});context.loadFeature=async()=>context;vm.runInNewContext(source+'\nglobalThis.app={boot,readRoute,render};',context);
+ return {nodes,handlers,windowHandlers,fetches,views,recoveryMounts,recoveryDisposals:()=>recoveryDisposals,redirects,context};
+}
+
+test('legacy Arcade bookmarks and in-page hash changes go directly to the standalone game',async()=>{
+ const destination='./arcade/thornhouse/';
+ const bookmark=manorRuntime('#v=arcade');
+ await bookmark.context.app.boot();
+ assert.deepEqual(bookmark.redirects,[destination]);
+ assert.deepEqual(bookmark.fetches,[],'a bookmarked game does not need the guide databases');
+ assert.deepEqual(bookmark.views,[]);
+
+ const guide=manorRuntime('#v=patchnotes');
+ await guide.context.app.boot();
+ guide.context.location.hash='#v=arcade';
+ await guide.windowHandlers.hashchange();
+ assert.deepEqual(guide.redirects,[destination]);
+ assert.deepEqual(guide.views,['patchnotes'],'no intervening lobby is rendered');
+});
+
+test('patchnotes deep link, shared version, filters and return navigation work in the app',async()=>{
+ const {nodes,handlers,fetches,views,recoveryMounts,recoveryDisposals,context}=manorRuntime('#v=patchnotes');
  await context.app.boot();
  assert.equal(context.document.title,'MANOR 업데이트 · MANOR');
  for(const selector of ['#header','#footer','#page-body'])assert.ok(nodes.get(selector).innerHTML.includes('BETA v'+log.version),selector);
@@ -187,7 +208,15 @@ test('patchnotes deep link, shared version, filters and return navigation work i
  assert.ok(header.includes('href="#v=recovery"'));
  assert.ok(header.includes('data-action="latest-update"'));assert.ok(header.includes('icon-megaphone'));
  assert.ok(header.includes('href="#v=laboratory"'));assert.ok(header.includes('icon-flask'));
- assert.ok(header.includes('href="#v=arcade"'));assert.ok(header.includes('icon-gamepad'));
+ const arcadeLinks=[...header.matchAll(/<a\b[^>]*data-view="arcade"[^>]*>[\s\S]*?<\/a>/g)].map(match=>match[0]);
+ assert.equal(arcadeLinks.length,1);
+ const [arcade]=arcadeLinks;
+ assert.match(arcade,/href="\.\/arcade\/thornhouse\/"/);
+ assert.match(arcade,/target="_blank"/);
+ assert.match(arcade,/rel="[^"]*\bnoopener\b[^"]*"/);
+ assert.match(arcade,/aria-label="[^"]*가시온실[^"]*새 창[^"]*"/);
+ assert.match(arcade,/icon-gamepad/);
+ assert.ok(!header.includes('href="#v=arcade"'));
  assert.ok(!header.includes('data-view="patchnotes"'));assert.ok(!header.includes('data-action="global-search"'));
  assert.ok(header.includes('aria-controls="category-panel"'));
  for(const selector of ['#header','#footer','#page-body'])assert.ok(!nodes.get(selector).innerHTML.includes('#v=gamepatches'),'game-patch links are removed from '+selector);
@@ -214,7 +243,7 @@ test('patchnotes deep link, shared version, filters and return navigation work i
  assert.ok(!header.includes('beta-badge'));
  context.location.hash='#v=recovery';context.app.readRoute();await context.app.render();
  assert.equal(context.document.title,'로그인 · MANOR');assert.equal(recoveryMounts.length,1);
- context.location.hash='#v=patchnotes';context.app.readRoute();await context.app.render();assert.equal(recoveryDisposals,1);
+ context.location.hash='#v=patchnotes';context.app.readRoute();await context.app.render();assert.equal(recoveryDisposals(),1);
 });
 
 

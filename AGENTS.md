@@ -1,7 +1,7 @@
 # MANOR site updates
 
 - The public site is https://tacocat070116.github.io/manor-identity-v/ and is deployed from `main` via GitHub Pages.
-- 2026-12-03: 가시온실은 공식 MANOR 아케이드에서 운영합니다. 이후 가시온실 수정은 검증 후 `main`에 반영해 기존 Pages 워크플로로 배포하고, 이용자에게는 [공식 MANOR 아케이드](https://tacocat070116.github.io/manor-identity-v/#v=arcade)를 안내합니다. 게임 입장 경로는 `/manor-identity-v/arcade/thornhouse/`입니다. MANOR 전체의 버전 표기와 공지는 아래 정책을 따릅니다.
+- 2026-12-03: 가시온실은 공식 MANOR 아케이드에서 운영합니다. 이후 가시온실 수정은 검증 후 `main`에 반영해 기존 Pages 워크플로로 배포하고, 이용자에게는 [공식 MANOR](https://tacocat070116.github.io/manor-identity-v/)를 안내합니다. 아케이드를 누르면 가시온실이 새 창에서 바로 열립니다. 게임 입장 경로는 `/manor-identity-v/arcade/thornhouse/`입니다. MANOR 전체의 버전 표기와 공지는 아래 정책을 따릅니다.
 - 2026-11-11: the owner requested full removal of the maps feature and its code. Keep maps and the retired YouTube category absent; unknown legacy routes use the existing character-guide fallback. The owner explicitly excluded all maps-related announcements, including removal, from the November 11 update and later pending announcements.
 - Owner instruction on 2026-10-31 supersedes the private-source migration: keep this GitHub repository public and restore the existing GitHub Pages URL. Preserve the English title accents, reduced public payloads, participation records and paused statistics work. Do not move the public site to another host or change its address without a new explicit request.
 - **Latest owner instruction, 2026-10-31: publish MANOR patch/version announcements only when the owner explicitly says to announce them. Batch all completed changes at that time. This supersedes every older per-deployment version/patch-note rule.** A request to fix, clean up, update or deploy the site is not a request to announce a version.
