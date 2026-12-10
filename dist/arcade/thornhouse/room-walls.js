@@ -19,17 +19,11 @@ const ThornRoomWalls=(()=>{
   function pane(c,x,y,w,h,bright){
     const frame='#273d3b',glass=bright?'#a3aa91':'#526c69',edge=bright?'#c4c3a2':'#84998a';
     box(c,x,y,w,h,frame);box(c,x+1,y+1,w-2,h-3,glass);
-    // The recessed glass picks up the surrounding frame at its edges.
-    box(c,x+2,y+2,w-4,2,bright?'#949e86':'#4b635f');
-    box(c,x+w-3,y+3,2,h-6,bright?'#8c9982':'#49605d');
     box(c,x+1,y+1,w-2,1,edge);box(c,x+1,y+2,1,h-4,edge);
     // Two broad, stepped reflections read as glass even in a narrow side view.
     for(let k=0;k<h-4;k++){
       const start=x+3+(h-5-k);
-      if(start+3<x+w-1){
-        box(c,start-1,y+2+k,1,1,bright?'#adb49a':'#5a7570');
-        box(c,start,y+2+k,3,1,bright?'#b9bda0':'#688380');
-      }
+      if(start+3<x+w-1)box(c,start,y+2+k,3,1,bright?'#b9bda0':'#688380');
       if(start+6<x+w-1)box(c,start+5,y+2+k,1,1,bright?'#c4c3a2':'#77918a');
     }
     box(c,x+1,y+h-3,w-2,1,bright?'#818d7d':'#49605f');
@@ -78,13 +72,6 @@ const ThornRoomWalls=(()=>{
       box(c,left+1,y,w-1,h-1,color);
       box(c,left+1,y,1,h-2,palette[1]);box(c,left+2,y,w-3,1,palette[0]);
       box(c,left+w-2,y+1,1,h-2,palette[2]);box(c,left+3,y+h-2,w-4,1,palette[2]);
-      // Break the unbroken bevel with softer stone shoulders. Reuse the
-      // existing dimensions to keep seeded walls and all fixture positions.
-      c.save();c.globalAlpha=.32;
-      const run=4+(w%7),cut=left+3+(w%3)*3;
-      box(c,cut,y+1,run,1,palette[0]);box(c,cut+2,y+2,run-2,1,palette[1]);
-      box(c,left+w-run-4,y+h-3,run,1,palette[2]);
-      c.restore();
       if(rand()<.40){
         const chip=left+5+Math.floor(rand()*(w-12));
         box(c,chip,y+1,4,1,color);box(c,chip+2,y+2,3,1,palette[1]);

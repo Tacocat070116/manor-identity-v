@@ -220,47 +220,19 @@ const ThornReviewProps=(()=>{
     shapes.set(name,surface);
     return surface;
   }
-  function finishMaterial(ctx,b,painted){
-    const image=ctx.getImageData(0,0,ctx.canvas.width,ctx.canvas.height);
-    const {data:p,width:w,height:h}=image,source=p.slice(),stride=w*4;
-    const luma=new Uint8Array(w*h),steps=[-1,1,-w,w];
-    const mix=painted ? .25 : .32;
-    for(let k=0;k<luma.length;k++){
-      const i=k*4;
-      luma[k]=(source[i]*3+source[i+1]*6+source[i+2])/10;
-    }
-    for(let y=2;y<h-2;y++)for(let x=2;x<w-2;x++){
-      const k=y*w+x,i=k*4;
-      if(!source[i+3])continue;
-      // Give a broad face a one-cell intermediate tone where it meets an inset,
-      // seam or brace. A single-cell highlight or crack keeps its original ink.
-      let seam=i,contrast=0;
-      for(const d of steps){
-        const a=k+d,back=k-d,inside=back-d;
-        if(source[a*4+3]<220||source[back*4+3]<220||source[inside*4+3]<220)continue;
-        if(Math.abs(luma[k]-luma[back])>7||Math.abs(luma[k]-luma[inside])>9)continue;
-        const difference=Math.abs(luma[k]-luma[a]);
-        if(difference>=18&&difference>contrast){seam=a*4;contrast=difference}
-      }
-      const u=Math.max(0,Math.min(1,(x-padding+.5)/b.w));
-      const v=Math.max(0,Math.min(1,(y-padding+2)/(b.h+2)));
-      const rim=source[i-4+3]<48||source[i+stride+3]<48;
-      let light=(.55*(1-u)+.45*v-.5)*13+(rim?5:0);
-      if(b.kind==='pot'){
-        // A rounded clay or glazed body turns from the lit shoulder into shade.
-        const shoulder=1-Math.min(1,Math.abs(u-.26)*3);
-        light+=Math.round((shoulder*13-8*u)/3)*3;
-      }else if(b.kind==='crate'||b.kind==='root'){
-        // Long, quiet variations follow the wooden members instead of speckles.
-        const along=b.kind==='root'?y+x*.14:b.seed%4===2?y:x;
-        light+=Math.round(3*Math.sin(along*1.4+b.seed%7));
-      }else{
-        light+=Math.round((v-u)*2)*2;
-      }
-      if(painted)light*=.55;
-      p[i]=source[i]+(source[seam]-source[i])*mix+light*1.13;
-      p[i+1]=source[i+1]+(source[seam+1]-source[i+1])*mix+light*.85;
-      p[i+2]=source[i+2]+(source[seam+2]-source[i+2])*mix+light*.47+1;
+  function illuminate(ctx,b){
+    // Grade existing texels in place. The far face is cooler, the lit near edge warmer.
+    const image=ctx.getImageData(0,0,ctx.canvas.width,ctx.canvas.height),p=image.data;
+    const nativeWidth=image.width,alpha=(x,y)=>p[(y*nativeWidth+x)*4+3];
+    for(let y=1;y<image.height-1;y++)for(let x=1;x<nativeWidth-1;x++){
+      const i=(y*nativeWidth+x)*4;
+      if(!p[i+3])continue;
+      const horizontal=Math.max(0,Math.min(1,(x-padding)/b.w));
+      const vertical=Math.max(0,Math.min(1,(y-padding+2)/(b.h+2)));
+      const light=.55*(1-horizontal)+.45*vertical;
+      const rim=alpha(x-1,y)<48||alpha(x,y+1)<48;
+      const gain=(light-.5)*10+(rim?6:0);
+      p[i]+=gain*1.15;p[i+1]+=gain*.8;p[i+2]+=gain*.38+1;
     }
     ctx.putImageData(image,0,0);
   }
@@ -286,8 +258,8 @@ const ThornReviewProps=(()=>{
       ctx.drawImage(im,padding+Math.floor((b.w-width)/2),padding+b.h-height,width,height);
     }else{
       original(ctx,{...b,x:padding,y:padding,hp:b.max,content:null});
+      illuminate(ctx,b);
     }
-    finishMaterial(ctx,b,!!name);
     ctx.translate(padding,padding);
     marks(ctx,b);
     return surface;
