@@ -205,7 +205,12 @@ const ThornScene=(()=>{
     if(!sourceTile)sourceTile=surface(W,H,true);
     const src=sourceTile;
     src.clearRect(x,y,w,h);src.save();draw(src);src.restore();
-    const rgba=src.getImageData(x,y,w,h).data;
+    const mask=projectShadow(src.getImageData(x,y,w,h).data,w,h,firstReach,depth,air,!!cache);
+    if(!mask)return;
+    c.drawImage(mask.canvas,0,0,mask.w,mask.h,x,y-2,mask.w,mask.h);
+    if(cache)propMasks.set(cache,{key,image:mask.canvas});
+  }
+  function projectShadow(rgba,w,h,firstReach,depth,air,permanent){
     let top=h,sole=-1;
     for(let row=0;row<h;row++){
       for(let a=(row*w)*4+3,end=a+w*4;a<end;a+=4)if(rgba[a]){
@@ -216,15 +221,15 @@ const ThornScene=(()=>{
     const reach=firstReach*castScale,travelY=reach*.74;
     const rise=Math.max(1,sole-top),liftX=air?Math.max(3,Math.round(reach*.42)):0,liftY=air?5:0;
     const outW=w+Math.ceil(reach)+liftX+3,outH=h+liftY+4;
-    if(!outputTile||outputTile.canvas.width<outW||outputTile.canvas.height<outH)
+    if(!permanent&&(!outputTile||outputTile.canvas.width<outW||outputTile.canvas.height<outH))
       outputTile=surface(Math.max(120,outW),Math.max(110,outH));
-    const target=cache?surface(outW,outH):outputTile;
+    const target=permanent?surface(outW,outH):outputTile;
     const shape=outW*1024+outH;
-    let ink=cache?null:dynamicInk.get(shape);
+    let ink=permanent?null:dynamicInk.get(shape);
     if(ink)ink.data.fill(0);
     else{
       ink=target.createImageData(outW,outH);
-      if(!cache){
+      if(!permanent){
         if(dynamicInk.size>=16)dynamicInk.delete(dynamicInk.keys().next().value);
         dynamicInk.set(shape,ink);
       }
@@ -260,8 +265,7 @@ const ThornScene=(()=>{
       }
     }
     target.putImageData(ink,0,0);
-    c.drawImage(target.canvas,0,0,outW,outH,x,y-2,outW,outH);
-    if(cache)propMasks.set(cache,{key,image:target.canvas});
+    return {canvas:target.canvas,w:outW,h:outH};
   }
   function actorStamp(c,e,x,y,draw){
     const royal=e.court?.design,cell=royal?ThornBossStage.nativeCell(e.court):royalSizes[e.type];
@@ -306,8 +310,7 @@ const ThornScene=(()=>{
       ctx=>sprite(ctx,'shop-jar',room.jar.x,room.jar.y-4,32));
     if(room.smith)stamp(c,room.smith.x-25,room.smith.y-36,50,42,18,9,false,
       ctx=>smith(ctx,room.smith,t));
-    for(const item of room.drops)
-      stamp(c,item.x-15,item.y-22,30,39,8,2,true,ctx=>dropBody(ctx,item,t));
+    for(const item of room.drops)dropShadow(c,item,t);
     for(const e of game.enemies){
       actorStamp(c,e,e.x,e.y,ctx=>enemyBody(ctx,e,game,t,still,true));
       if(e.court?.design)courtContact(c,e,game);
@@ -1280,10 +1283,35 @@ const ThornScene=(()=>{
       path(c,[[9,6],[17,0],[21,-8]],'#ead4ac');path(c,[[9,6],[20,4],[25,-2]],'#c4d1bb');c.restore();
     }
   }
+  const dropArt={
+    coin:{key:'coin',size:13},heart:{key:'heart',size:13},shard:{key:'spark',size:13},
+    relic:{key:'bloom',size:23},well:{key:'heart',size:19}
+  };
+  function dropY(item,t){return Math.round(item.y-3+Math.sin(t*3+item.x)*1.7)}
+  function pickupCel(kind){
+    const art=dropArt[kind];
+    if(art.body)return art;
+    const im=sprites[art.key];
+    if(!im.complete||!im.naturalWidth)return;
+    // Scale the collectible once with the same native sampler used for bodies.
+    // These five small surfaces belong to their items for their entire lifetime.
+    const size=art.size,half=Math.floor(size/2),ink=surface(size,size,true);
+    sprite(ink,art.key,half,half,size);
+    const rgba=ink.getImageData(0,0,size,size).data;
+    const mask=projectShadow(rgba,size,size,8,2,true,true);
+    if(!mask)return;
+    art.body=ink.canvas;art.shadow=mask.canvas;
+    return art;
+  }
   function dropBody(c,item,t){
-    const key={well:'heart',heart:'heart',shard:'spark',relic:'bloom',coin:'coin'}[item.kind];
-    const size=item.kind==='relic'?23:item.kind==='well'?19:13;
-    sprite(c,key,item.x,item.y-3+Math.sin(t*3+item.x)*1.7,size);
+    const art=pickupCel(item.kind);if(!art)return;
+    const half=Math.floor(art.size/2);
+    c.drawImage(art.body,Math.round(item.x)-half,dropY(item,t)-half);
+  }
+  function dropShadow(c,item,t){
+    const art=pickupCel(item.kind);if(!art)return;
+    const half=Math.floor(art.size/2);
+    c.drawImage(art.shadow,Math.round(item.x)-half,dropY(item,t)-half-2);
   }
   class Painter{
     constructor(canvas){this.c=ThornPixels.context(canvas);this.c.imageSmoothingEnabled=false;this.current=null;this.trail=[];this.lastPoint=null}
