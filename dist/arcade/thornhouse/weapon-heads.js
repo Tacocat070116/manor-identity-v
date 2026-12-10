@@ -265,7 +265,7 @@ mlwwwwlllmmmd
     const frameCount=Object.values(art).reduce((n,entry)=>n+entry.frames.length,0);
     atlas=document.createElement('canvas');
     atlas.width=columns*cell;atlas.height=Math.ceil(frameCount/columns)*cell;
-    const brush=atlas.getContext('2d');
+    const brush=ThornPixels.context(atlas);
     let index=0;
     for(const [id,entry] of Object.entries(art)){
       const [d,m,l,w,a]=colors[entry.palette],inks={d,m,l,w,a};
@@ -288,6 +288,7 @@ mlwwwwlllmmmd
       }
       stamps.set(id,frames);
     }
+    ThornPixels.freeze(atlas);
   }
   function draw(ctx,id,x,y,angle,time,scale=1){
     if(!Object.hasOwn(art,id))return false;
@@ -323,7 +324,7 @@ mlwwwwlllmmmd
     if(!sockets){
       sockets=document.createElement('canvas');
       sockets.width=socketWidth*2;sockets.height=socketHeight*Object.keys(socketArt).length;
-      const brush=sockets.getContext('2d');
+      const brush=ThornPixels.context(sockets);
       let top=0;
       for(const [name,[tint,light,rows]] of Object.entries(socketArt)){
         socketRows.set(name,top);

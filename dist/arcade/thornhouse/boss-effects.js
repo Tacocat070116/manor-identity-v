@@ -99,36 +99,69 @@ const ThornBossEffects = (() => {
     }
     return s;
   }
-  function stamp(c, s, x, y, size, angle=0) {
-    c.save(); c.translate(x,y); c.rotate(angle); c.scale(size/12,size/12);
-    c.lineJoin='round'; c.lineCap='round';
-    c.fillStyle=s.ink; c.fill(s.seal);
-    c.lineWidth=2.6; c.strokeStyle='#392130'; c.stroke(s.seal);
-    c.lineWidth=1.15; c.strokeStyle=s.light; c.stroke(s.seal); c.restore();
-  }
-  const outlines = new WeakMap();
-  function footprint(h) {
-    if (outlines.has(h)) return outlines.get(h);
-    const p=new Path2D();
-    if (h.shape==='lane') p.rect(h.x,h.y,h.w,h.h);
-    else if (h.shape==='stroke') {
-      const a=Math.atan2(h.y2-h.y,h.x2-h.x), half=h.width/2;
-      p.arc(h.x2,h.y2,half,a-Math.PI/2,a+Math.PI/2);
-      p.arc(h.x,h.y,half,a+Math.PI/2,a+Math.PI*1.5);
-    } else if (h.shape==='ring'||h.shape==='arc') {
-      const half=h.width/2, outer=h.orbit+half, inner=Math.max(.01,h.orbit-half);
-      if (h.shape==='ring'||h.span>=tau) {
-        p.arc(h.x,h.y,outer,0,tau); p.closePath();
-        p.moveTo(h.x+inner,h.y); p.arc(h.x,h.y,inner,0,-tau,true);
-      } else {
-        const start=h.angle-h.span/2,end=h.angle+h.span/2;
-        p.arc(h.x,h.y,outer,start,end);
-        p.arc(h.x+h.orbit*Math.cos(end),h.y+h.orbit*Math.sin(end),half,end,end+Math.PI);
-        p.arc(h.x,h.y,inner,end,start,true);
-        p.arc(h.x+h.orbit*Math.cos(start),h.y+h.orbit*Math.sin(start),half,start+Math.PI,start+tau);
+  const seals=new Map();
+  function stamp(c,s,x,y,size,angle=0){
+    const n=Math.max(1,Math.round(size)),key=[s.slot,n,angle].join('/');
+    let tile=seals.get(key);
+    if(!tile){
+      // Sample the vector emblem at pixel centers. Outlining the lit stroke at
+      // its final size keeps the highlight one world pixel in every entrance.
+      tile=document.createElement('canvas');
+      const half=Math.ceil(n*.9+3);tile.width=tile.height=half*2;
+      const ctx=tile.getContext('2d');
+      const path=new Path2D();
+      path.addPath(s.seal,new DOMMatrix().translate(half,half).rotate(angle*180/Math.PI).scale(n/12));
+      ctx.lineJoin=ctx.lineCap='round';
+      for(const [width,color] of [[0,s.ink],[3,'#392130'],[1,s.light]]){
+        ctx.fillStyle=color;if(width)ctx.lineWidth=width;
+        for(let row=0;row<tile.height;row++)for(let col=0;col<tile.width;col++){
+          const hit=width?ctx.isPointInStroke(path,col+.5,row+.5):ctx.isPointInPath(path,col+.5,row+.5);
+          if(hit)ctx.fillRect(col,row,1,1);
+        }
       }
-    } else p.arc(h.x,h.y,h.r,0,tau);
-    p.closePath(); outlines.set(h,p); return p;
+      seals.set(key,tile);
+    }
+    c.drawImage(tile,Math.round(x)-tile.width/2,Math.round(y)-tile.height/2);
+  }
+  const outlines=new WeakMap();
+  function ellipseRows(path,x,y,rx,ry){
+    for(let row=Math.ceil(y-ry-.5);row<=Math.floor(y+ry-.5);row++){
+      const dy=(row+.5-y)/ry,reach=rx*Math.sqrt(Math.max(0,1-dy*dy));
+      const first=Math.ceil(x-reach-.5),last=Math.floor(x+reach-.5);
+      if(last>=first)path.rect(first,row,last-first+1,1);
+    }
+  }
+  function footprint(h){
+    let path=outlines.get(h);
+    if(path)return path;
+    path=new Path2D();
+    if(h.shape==='lane'){
+      const x=Math.ceil(h.x-.5),y=Math.ceil(h.y-.5);
+      path.rect(x,y,Math.ceil(h.x+h.w-.5)-x,Math.ceil(h.y+h.h-.5)-y);
+    }else if(isDisc(h)){
+      ellipseRows(path,h.x,h.y,h.r,h.r);
+    }else{
+      // Round caps and open arcs use the same point test as a damaging hit.
+      const line=h.shape==='stroke',radius=h.width/2+(line?0:h.orbit);
+      const x2=line?h.x2:h.x,y2=line?h.y2:h.y;
+      const left=Math.max(0,Math.ceil(Math.min(h.x,x2)-radius-.5));
+      const right=Math.min(ThornGame.W-1,Math.floor(Math.max(h.x,x2)+radius-.5));
+      const top=Math.max(0,Math.ceil(Math.min(h.y,y2)-radius-.5));
+      const bottom=Math.min(ThornGame.H-1,Math.floor(Math.max(h.y,y2)+radius-.5));
+      const point={x:0,y:0};
+      for(let row=top;row<=bottom;row++){
+        let start=-1;point.y=row+.5;
+        for(let col=left;col<=right+1;col++){
+          point.x=col+.5;
+          if(col<=right&&ThornCourt.touches(h,point,0)){
+            if(start<0)start=col;
+          }else if(start>=0){
+            path.rect(start,row,col-start,1);start=-1;
+          }
+        }
+      }
+    }
+    outlines.set(h,path);return path;
   }
   const omen=typeof Image==='undefined'?null:new Image();
   if(omen)omen.src='art/court-omens.png?v=b09a7e18d8de';
@@ -183,6 +216,16 @@ const ThornBossEffects = (() => {
     cached={solid,dashes};rims.set(h,cached);
     return cached;
   }
+  function clearRim(c,h){
+    const rim=contour(h);
+    if(!rim.clearance){
+      rim.clearance=new Path2D();
+      for(let dy=-2;dy<=1;dy++)for(let dx=-2;dx<=1;dx++){
+        if((dx+.5)**2+(dy+.5)**2<=4)rim.clearance.addPath(rim.solid,new DOMMatrix().translate(dx,dy));
+      }
+    }
+    c.fill(rim.clearance);
+  }
   function rim(c,h,id,aboveActor=false){
     if(h.delay>0||h.live<=0)return;
     const {solid,dashes}=contour(h),s=style(id),warning=h.wait>0;
@@ -223,14 +266,12 @@ const ThornBossEffects = (() => {
   function omenDisc(c,h,id,t){
     if(!omen?.width||omen.complete===false)return;
     const side=Math.max(16,round(h.r*2.05));
-    c.drawImage(omen,omenFrame(t)*64,id.slot*78,64,64,round(h.x-side/2),round(h.y-side*.55),side,side);
+    ThornBossImpactArt.blit(c,omen,omenFrame(t)*64,id.slot*78,64,64,h.x,h.y-side*.05,side,side);
   }
   function omenStrip(c,id,q,width,length,t){
     if(!omen?.width||omen.complete===false)return;
-    const size=Math.max(1,round(length)),height=Math.max(3,round(width));
-    c.save();c.translate(round(q.x),round(q.y));c.rotate(q.a);
-    c.drawImage(omen,omenFrame(t)*64,id.slot*78+64,64,14,-Math.ceil(size/2),-Math.ceil(height/2),size,height);
-    c.restore();
+    ThornBossImpactArt.blit(c,omen,omenFrame(t)*64,id.slot*78+64,64,14,q.x,q.y,
+      Math.max(1,round(length)),Math.max(3,round(width)),q.a);
   }
   function strikeBand(c,h,id,t,active,still){
     const {tiles,step,width}=rail(h),seed=seededMark(h,id);
@@ -245,8 +286,7 @@ const ThornBossEffects = (() => {
     if(!omen?.width||omen.complete===false)return;
     const size=Math.max(3,round(scale));
     // Small broken pieces have their own lighting and contours, independent of the main strike.
-    c.drawImage(omen,(slot%8)*48+(variant%4)*12,39*78+Math.floor(slot/8)*12,12,12,
-      round(x-size/2),round(y-size/2),size,size);
+    ThornBossImpactArt.blit(c,omen,(slot%8)*48+(variant%4)*12,39*78+Math.floor(slot/8)*12,12,12,x,y,size,size);
   }
   function ejecta(c,h,id,t,settled=false){
     const seed=seededMark(h,id),disc=isDisc(h),band=disc?null:rail(h);
@@ -414,5 +454,5 @@ const ThornBossEffects = (() => {
     ThornBossImpactArt.track(c,e.court,w.x+dx*.35,w.y+dy*.35,Math.min(30,d+9),Math.min(13,e.r*.72),a,p,e.court.slot);
     c.restore();
   }
-  return {style,footprint,rim,area,residue,cast,missile,burst,wake,arrow,hook,stamp,paintObject};
+  return {style,footprint,ellipseRows,clearRim,rim,area,residue,cast,missile,burst,wake,arrow,hook,stamp,paintObject};
 })();

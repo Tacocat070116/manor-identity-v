@@ -43,7 +43,7 @@ const ThornMimeEffects=(()=>{
   function scenery(joy){
     if(stages.has(joy))return stages.get(joy);
     const layer=document.createElement('canvas');layer.width=width;layer.height=height;
-    const c=layer.getContext('2d'),shade=c.createRadialGradient(240,156,65,240,145,263);
+    const c=ThornPixels.context(layer),shade=c.createRadialGradient(240,156,65,240,145,263);
     shade.addColorStop(0,joy?'#ffffff06':'#0606061b');
     shade.addColorStop(.67,joy?'#f2f2f213':'#08080842');
     shade.addColorStop(1,joy?'#1414147a':'#030303c4');
@@ -149,11 +149,10 @@ const ThornMimeEffects=(()=>{
   function plasterPanel(length){
     const canvas=document.createElement('canvas');
     canvas.width=23;canvas.height=Math.ceil(length);
-    const c=canvas.getContext('2d');c.translate(10,0);
+    const c=ThornPixels.context(canvas);c.translate(10,0);
     const box=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
     const face=c.createLinearGradient(-6,0,5,0);
     for(const [at,color] of [[0,'#979797'],[.18,'#e8e8e8'],[.42,'#d7d7d7'],[.76,'#bcbcbc'],[1,'#999']])face.addColorStop(at,color);
-    box(-3,2,13,length-2,'#15151570');
     box(-6,0,13,length,'#454545');box(-5,0,9,length,face);
     box(4,1,3,length-2,'#828282');box(4,2,1,length-4,'#adadad');
     box(-5,2,1,length-4,'#f0f0f0');
@@ -180,7 +179,7 @@ const ThornMimeEffects=(()=>{
     }
     return canvas;
   }
-  function wall(c,w,still){
+  function wall(c,w,still,bodyOnly=false){
     let panels=wallSkins.get(w);
     if(!panels){
       panels=[[ThornMime.wallTop,w.gap-ThornMime.gapHalf],[w.gap+ThornMime.gapHalf,ThornMime.wallBottom]]
@@ -191,7 +190,7 @@ const ThornMimeEffects=(()=>{
     const shiver=strength*Math.sin(w.travel*.85)*.9;
     for(const {top,length,skin} of panels){
       c.save();c.translate(Math.round(w.x+shiver),top);c.drawImage(skin,-10,0);
-      if(strength>0)for(let i=0;i<9;i++){
+      if(!bodyOnly&&strength>0)for(let i=0;i<9;i++){
         const f=(w.travel*.055+i*.61803)%1,y=3+(length-6)*((i*.382+.19)%1);
         const x=-w.direction*(5+f*(7+i%5)),h=y+3*f*f-3*Math.sin(f*Math.PI);
         c.globalAlpha=(1-f)*strength*.8;
@@ -205,7 +204,7 @@ const ThornMimeEffects=(()=>{
     // Cut the same bust the player just saw, preserving the eyes, shoulder and plinth.
     const w=fx.width,h=25,m=w/2;
     const source=document.createElement('canvas');source.width=Math.ceil(w);source.height=h;
-    paintStatue(source.getContext('2d'),{w,h});
+    paintStatue(ThornPixels.context(source),{w,h});
     const crown=[[m+1,0],[m-1,6],[m+1,9],[m-1,12]];
     const neck=[[0,12],[m-1,13],[m+2,12],[w,13]];
     const belt=[[0,19],[m-2,20],[m+1,18],[w,19]];
@@ -222,7 +221,7 @@ const ThornMimeEffects=(()=>{
       const x=Math.floor(Math.min(...xs)),y=Math.floor(Math.min(...ys));
       const chip=document.createElement('canvas');
       chip.width=Math.ceil(Math.max(...xs))-x;chip.height=Math.ceil(Math.max(...ys))-y;
-      const cc=chip.getContext('2d');cc.translate(-x,-y);path(cc,points);cc.closePath();cc.clip();cc.drawImage(source,0,0);
+      const cc=ThornPixels.context(chip);cc.translate(-x,-y);path(cc,points);cc.closePath();cc.clip();cc.drawImage(source,0,0);ThornPixels.freeze(chip);
       const cx=x+chip.width/2,cy=y+chip.height/2;
       const outward=i%2?1:-1,speed=(38-4*Math.floor(i/2));
       return {chip,x:cx-m,y:cy-h,ground:2+(i*3)%7,vx:outward*speed+fx.direction*24,

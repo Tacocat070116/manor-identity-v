@@ -21,13 +21,14 @@ const ThornShotgunEffects=(()=>{
   function gunBody(c){
     if(!body){
       body=document.createElement('canvas');body.width=26;body.height=10;
-      const ink=body.getContext('2d');
+      const ink=ThornPixels.context(body);
       rows.forEach((row,y)=>{
         for(let x=0;x<row.length;x++){
           if(row[x]===' ')continue;
           ink.fillStyle=colours[row[x]];ink.fillRect(x,y,1,1);
         }
       });
+      ThornPixels.freeze(body);
     }
     c.drawImage(body,-7,-5);
   }

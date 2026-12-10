@@ -107,7 +107,7 @@ const ThornDovlinEffects=(()=>{
   function glassLayer(mode){
     if(glassLayers.has(mode))return glassLayers.get(mode);
     const canvas=document.createElement('canvas'),w=canvas.width=ThornGame.W,h=canvas.height=ThornGame.H;
-    const c=canvas.getContext('2d'),tint=drinks[mode].glass;
+    const c=ThornPixels.context(canvas),tint=drinks[mode].glass;
     const wash=c.createLinearGradient(0,0,0,h);
     for(const [stop,alpha] of [[0,'5e'],[.15,'19'],[.32,'00'],[.68,'00'],[.86,'13'],[1,'4d']])
       wash.addColorStop(stop,tint+alpha);
@@ -174,7 +174,7 @@ const ThornDovlinEffects=(()=>{
     const modes=ThornDovlin.modes,nextMode=modes[(modes.indexOf(mode)+1)%modes.length],next=glassLayer(nextMode);
     if(!fadeLayer){
       const canvas=document.createElement('canvas');
-      canvas.width=current.width;canvas.height=current.height;fadeLayer=canvas.getContext('2d');
+      canvas.width=current.width;canvas.height=current.height;fadeLayer=ThornPixels.context(canvas);
     }
     // Interpolate the two translucent layers on clear glass before drawing over the room.
     // Leaving the old tint underneath the new one makes the final frame jump in brightness.
@@ -340,7 +340,7 @@ const ThornDovlinEffects=(()=>{
     if(hazards.length){
       if(!impactLayer){
         const canvas=document.createElement('canvas');
-        canvas.width=ThornGame.W;canvas.height=ThornGame.H;impactLayer=canvas.getContext('2d');
+        canvas.width=ThornGame.W;canvas.height=ThornGame.H;impactLayer=ThornPixels.context(canvas);
       }
       layer=impactLayer;layer.clearRect(0,0,layer.canvas.width,layer.canvas.height);
     }
@@ -354,8 +354,8 @@ const ThornDovlinEffects=(()=>{
     if(hazards.length){
       // Remove only the flash pixels across a threat's outline, leaving the scene below intact.
       layer.globalAlpha=1;layer.globalCompositeOperation='destination-out';
-      layer.strokeStyle='#000';layer.lineWidth=4;
-      for(const h of hazards)layer.stroke(ThornBossEffects.footprint(h));
+      layer.fillStyle='#000';
+      for(const h of hazards)ThornBossEffects.clearRim(layer,h);
     }
     layer.restore();
     if(hazards.length)c.drawImage(layer.canvas,0,0);

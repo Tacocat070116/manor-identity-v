@@ -127,6 +127,8 @@ function showThornCodex({game,inner,openDialog,giveFocus,selection,guide=ThornCo
     if(entry.portrait){
       const {sheet,cols,rows,x,y}=entry.portrait;
       const sprite=node('span');sprite.setAttribute('aria-hidden','true');
+      sprite.dataset.pixelSheet=ThornScene.artUrl(sheet);
+      sprite.dataset.pixelFrame=[cols,rows,x,y].join(',');
       sprite.style.backgroundImage='url("'+ThornScene.artUrl(sheet)+'")';
       sprite.style.backgroundSize=cols*100+'% '+rows*100+'%';
       sprite.style.backgroundPosition=x/(cols-1)*100+'% '+(rows>1?y/(rows-1)*100:0)+'%';

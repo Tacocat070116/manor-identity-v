@@ -162,11 +162,10 @@ const ThornBossStage=(()=>{
   function rim(c,h,id,player,boss){
     // Only redraw the section the combatants could have covered in the foreground.
     const occluded=new Path2D();
-    occluded.ellipse(player.x,player.y-7,13,19,0,0,tau);
+    ThornBossEffects.ellipseRows(occluded,player.x,player.y-7,13,19);
     if(boss){
       const size=nativeCell(boss.court);
-      occluded.moveTo(boss.x+size*.54,boss.y-size*.31);
-      occluded.ellipse(boss.x,boss.y-size*.31,size*.54,size*.58,0,0,tau);
+      ThornBossEffects.ellipseRows(occluded,boss.x,boss.y-size*.31,size*.54,size*.58);
     }
     c.save();c.clip(occluded);ThornBossEffects.rim(c,h,id,true);c.restore();
   }

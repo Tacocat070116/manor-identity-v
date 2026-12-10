@@ -294,7 +294,7 @@ const ThornKnightEffects=(()=>{
         c.globalAlpha=.9;rose(c,x,y,3,row.roses?1:.2);
         if(row.duels>1){
           if(e.r>9&&row.duels<=3){for(let i=1;i<row.duels;i++)rose(c,x+Math.sin(i)*3,y+i*6,2.5,i<row.roses?1:.2)}
-          else{c.font='bold 9px monospace';c.strokeStyle='#362b3d';c.lineWidth=2.4;c.strokeText('×'+row.duels,x+3,y+2);c.fillStyle=pearl;c.fillText('×'+row.duels,x+3,y+2)}
+          else{c.font='bold 9px monospace';ThornPixels.text(c,'×'+row.duels,x+3,y+2,pearl,'#362b3d')}
         }
         if(row.damage){c.globalAlpha=.44;c.save();c.translate(e.x-e.r-1,e.y+4);line(c,[[-2,4],[1,-1],[0,1],[3,-4]],silver);c.restore()}
       }
