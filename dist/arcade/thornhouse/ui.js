@@ -7,16 +7,11 @@
  const expandedItems=new Set();
  let category='relic',healthStamp='';
  let fallingGuardian=null;
- let game=new Run(),selected='seed',dialogKind='',last=0,acc=0,toastTime=0;
+ let game=new Run(),selected='seed',dialogKind='',last=0,acc=0;
  const modal=$('modal'),inner=$('modal-inner'),stage=$('stage');
  const playDisplay=createThornPlayDisplay(modal,()=>{
    if(game.phase==='play'&&!modal.open)pause();
  });
- const panels=document.querySelector('.layout>aside');
- const panelHome=panels.parentElement;
- function restorePanels(){
-   if(panels.parentElement!==panelHome)panelHome.append(panels);
- }
  const artKey=id=>items[id]?.art??id;
  const relicArt=id=>ThornScene.artUrl(artKey(id));
  const filter=$('relic-filter'),labels=ThornGame.categoryLabels;
@@ -29,7 +24,7 @@
  let music=storage.get('music',sound?'on':'off')==='on',foreground=!document.hidden;
  function syncMusic(){
    const playing=game.phase==='play'||game.phase==='reward'||game.phase==='stairs'||game.phase==='shop'||game.phase==='smith';
-   score.sync(audio,music&&playing&&foreground&&!document.hidden&&!['pause','exit','guide','talents','codex','character-profile','run-info'].includes(dialogKind),ThornMusicBox.trackFor(game.floor,game.room));
+   score.sync(audio,music&&playing&&foreground&&!document.hidden&&!['pause','exit','guide','talents','codex','character-profile'].includes(dialogKind),ThornMusicBox.trackFor(game.floor,game.room));
  }
  function unlockAudio(){
    if(!sound&&!music)return;
@@ -51,7 +46,7 @@
  function musicSettings(){
    const fromPause=dialogKind==='pause';
    if(modal.open&&!fromPause)return;
-   openDialog('volume',fromPause?'소리 설정':'오르골 음량');
+   openDialog('volume','오르골 음량');
    const label=document.createElement('label');label.className='volume-label';label.htmlFor='music-volume';
    const amount=document.createElement('output');amount.setAttribute('for','music-volume');
    label.append('배경음악',amount);
@@ -80,9 +75,9 @@
  $('music').onclick=musicSettings;
  $('sound').onclick=()=>{sound=!sound;storage.set('sound',sound?'on':'off');soundButton();unlockAudio();tone(420,550)};
  function openDialog(kind,title,detail=''){
-   restorePanels();controls.clear();dialogKind=kind;modal.dataset.kind=kind;inner.replaceChildren();
+   controls.clear();dialogKind=kind;modal.dataset.kind=kind;inner.replaceChildren();
    const h=document.createElement('h2');h.id='modal-title';h.textContent=title;
-   if(['reward','replace','talents','shop','smith','codex','character-profile','run-info','guide'].includes(kind)){h.tabIndex=-1;h.autofocus=true}
+   if(['reward','replace','talents','shop','smith','codex','character-profile','guide'].includes(kind)){h.tabIndex=-1;h.autofocus=true}
    inner.append(h);
    if(detail){const p=document.createElement('p');p.textContent=detail;inner.append(p)}
    if(!modal.open)modal.showModal();syncMusic();
@@ -91,13 +86,10 @@
    const initial=inner.querySelector('h2[tabindex]')||inner.querySelector('button:not(:disabled)');
    initial?.focus({preventScroll:true});
  }
- function closeDialog(){restorePanels();if(modal.open)modal.close();dialogKind='';last=0;acc=0;controls.clear();if(game.phase==='play')stage.focus({preventScroll:true});syncMusic()}
+ function closeDialog(){if(modal.open)modal.close();dialogKind='';last=0;acc=0;controls.clear();if(game.phase==='play')stage.focus({preventScroll:true});syncMusic()}
  function actions(){const el=document.createElement('div');el.className='modal-actions';inner.append(el);return el}
  function button(parent,text,primary,fn){
    const b=document.createElement('button');b.className=primary?'primary':'secondary';b.textContent=text;b.onclick=fn;parent.append(b);return b;
- }
- function notify(str,sec=2.7,engraved=false){
-   const notice=$('notice');notice.textContent=str;notice.classList.toggle('engraved',engraved);notice.hidden=false;toastTime=sec;
  }
  function fusionLabel(recipe,label='합성'){
    return label+' · '+recipe.name+' ('+RELICS[recipe.a].name+' × '+RELICS[recipe.b].name+')';
@@ -256,7 +248,7 @@
    icon.src=relicArt(weapon);icon.alt=RELICS[weapon].name;icon.title=icon.alt;
    $('power').textContent=Number(game.attackPower.toFixed(2));$('room-count').textContent=game.visited;
    $('floor-label').textContent=game.theme.label+' · '+game.theme.name;
-   $('zone').textContent=game.theme.label+' · '+game.room.name;$('journal-room').textContent=game.room.name;
+   $('journal-room').textContent=game.room.name;
  }
  function syncGrowth(){
    const max=game.level===20,xp=$('xp');
@@ -286,7 +278,6 @@
    else giveFocus();
  }
  $('talent-button').onclick=showTalents;
- const gatePositions=[[240,23],[461,150],[240,277],[19,150]];
  const stock=$('honor-hearts');
  function syncHonorStock(hall,unused=0){
    stock.hidden=!hall&&!unused;
@@ -319,9 +310,8 @@
      $('tool-caption').textContent=toolName;
      $('tool-icon').src=trade?'art/coin.png':'art/toolbox.png';
    }
-   const hint=kind==='smith'?'대장장이':kind==='shop'?'항아리 상점':'';
-   if($('utility-message').textContent!==hint)$('utility-message').textContent=hint;
-   $('utility-hint').hidden=!hint;
+   const label=kind==='smith'?'대장장이 구매':kind==='shop'?'항아리 상점 구매':toolName;
+   if(toolName&&toolButton.getAttribute('aria-label')!==label)toolButton.setAttribute('aria-label',label);
  }
  function skillHUD(){
    const p=game.player,hall=game.hall,after=game.hallAfter;
@@ -366,12 +356,6 @@
      ammo.style.color=ThornShotgun.colors[game.shotgunColor]?.tint||'';
    }
    syncHealth();syncResources();interactionHUD();skillHUD();
-   const near=game.room.clear?gatePositions.findIndex(([x,y],i)=>
-     Math.hypot(x-p.x,y-p.y)<55&&['mini','mid','boss'].includes(game.rooms[game.room.doors[i]]?.type)):-1;
-   const gateName=near>=0?{mini:'미니보스 방',mid:'중간보스 방',boss:'수문장 방'}[game.rooms[game.room.doors[near]].type]:'';
-   const msg=game.room.clear?(gateName?gateName+' 입구':'통로 개방'):game.waveDelay>0?'다음 무리 접근':'';
-   const passage=$('passage-status');
-   if(passage.textContent!==msg){passage.textContent=msg;passage.hidden=!msg}
    const boss=game.enemies.find(e=>['boss','mini','mid'].includes(e.type));
    $('boss-hud').hidden=!boss;
    $('boss-hud').classList.toggle('boss-arrival',!!boss?.court&&boss.age<ThornCourt.entranceTime);
@@ -404,6 +388,9 @@
  }
  function drawLocalMap(){
    const room=game.room,grid=$('field-map-rooms'),directions=['위','오른쪽','아래','왼쪽'];
+   // A room remains in combat between waves, even with no live enemies.
+   $('field-map').hidden=!room.clear;
+   if(!room.clear)return;
    const tile=document.createElement('span');tile.className='local-room';
    for(const key of roomMarkers(room))tile.append(markerArt(key));
    grid.replaceChildren(tile);
@@ -445,8 +432,8 @@
    grid.append(tiles);
  }
  function minimap(){
-   if(game.phase!=='play'||modal.open)return;
-   openDialog('minimap',game.theme.label+' · 미니맵',game.room.clear?'민트색 테두리가 현재 위치입니다. 돌아갈 방을 누르세요.':'전투를 마치면 클리어한 방으로 이동할 수 있어요.');
+   if(game.phase!=='play'||!game.room.clear||modal.open)return;
+   openDialog('minimap',game.theme.label+' · 미니맵','민트색 테두리가 현재 위치입니다. 돌아갈 방을 누르세요.');
    const viewport=document.createElement('div');viewport.className='minimap-viewport';
    const grid=document.createElement('div');grid.className='minimap-grid';
    grid.setAttribute('role','group');grid.setAttribute('aria-label','클리어한 방');
@@ -464,9 +451,9 @@
  $('minimap-button').onclick=minimap;
  function screen(active){
    document.body.classList.toggle('playing',active);
-   $('field-map').hidden=!active;$('zone').hidden=!active;$('growth').hidden=!active;$('title-screen').hidden=active;$('world').hidden=!active;$('game-controls').hidden=!active;
+   $('field-map').hidden=true;$('growth').hidden=!active;$('title-screen').hidden=active;$('world').hidden=!active;$('game-controls').hidden=!active;
    $('battle-hud').hidden=!active;$('pause').hidden=!active;$('status').textContent=active?'탐사 중':'탐사 대기';
-   if(!active){syncHonorStock(null);toolButton.hidden=true;$('utility-hint').hidden=true;$('boss-hud').hidden=true;$('notice').hidden=true}
+   if(!active){syncHonorStock(null);toolButton.hidden=true;$('boss-hud').hidden=true}
 
  }
  function begin(character){
@@ -724,19 +711,11 @@
    button(actions(),'닫기',false,closeTrade);giveFocus();list.scrollTop=scroll;
  }
  function pause(){
-   if(game.phase!=='play'||modal.open&&dialogKind!=='pause')return;
+   if(game.phase!=='play'||modal.open)return;
    openDialog('pause','일시 정지','돌아가면 멈춘 자리에서 탐사를 이어갑니다.');$('status').textContent='일시 정지';
    const row=actions();button(row,'탐사 계속',true,resume);button(row,'탐사 종료',false,confirmExit);
-   button(row,'아이템 도감',false,()=>openCodex(pause));button(row,'보스 도감',false,()=>openCodex(pause,null,ThornBossCodex));
-   button(row,'소지품 · 탐사 일지',false,()=>{
-     openDialog('run-info','탐사 정보');
-     inner.append(panels);
-     button(actions(),'돌아가기',true,returnToPause);giveFocus();
-   });
-   button(row,'게임 안내',false,guide);
-   button(row,'소리 설정',false,musicSettings);giveFocus();
+   button(row,'오르골 음량',false,musicSettings);giveFocus();
  }
- function returnToPause(){closeDialog();pause()}
  function confirmExit(){
    openDialog('exit','이번 탐사를 끝낼까요?','이번에 모은 소지품과 탐사 진행 상황은 사라집니다.');
    const row=actions();button(row,'탐사 계속',true,resume);button(row,'입구로 돌아가기',false,home);giveFocus();
@@ -754,8 +733,7 @@
  $('item-codex').onclick=()=>{if(!modal.open)openCodex()};
  $('boss-codex').onclick=()=>{if(!modal.open)openCodex(null,null,ThornBossCodex)};
  function guide(){
-   const fromPause=dialogKind==='pause';
-   if(modal.open&&!fromPause)return;
+   if(modal.open)return;
    openDialog('guide','게임 안내','씨앗과 유물로 마지막 층의 수문장을 쓰러뜨리세요.');
    const list=document.createElement('ul');list.className='guide-list';
    for(const line of ['바닥 벽돌 한 장의 가로 길이는 1m입니다. 적정 사거리 안의 적을 자동으로 조준하고, 이미 조준한 적은 최대 사거리까지 공격합니다. 두 거리는 적 몸통의 가장자리까지 잽니다. 수정처럼 명중 뒤에 갈라지는 파편은 처음 맞힌 자리에서 최대 2m까지 날아갑니다. 고정된 돌과 철골은 조준을 막습니다. 바텐더의 수상한 도블린은 장애물 너머의 적도 조준합니다.','열린 문으로 걸어가세요. 이미 다녀온 방의 입구에는 밝은 민트색 발자국이 빛납니다.','공격은 유물에 따라 색과 모양이 달라집니다. 지면 가시는 경고를 포함해 한 번에 최대 세 곳에서 솟습니다. 바닥이 갈라지면 자리를 옮기고, 날아오는 가시탄은 엄폐물 뒤에서 피하세요. 왕관이 새겨진 문 너머에는 수문장이 있습니다.','가까이 다가가 공구로 화분과 나무 상자, 통, 마른 가지를 부수세요. 숨겨진 조각과 유물은 다가가면 줍습니다. 바닥에 고정된 석재와 철골 받침대는 엄폐물로 쓸 수 있어요.','적을 처치하거나 장애물을 부수면 코인이 나올 수 있어요. 금빛 항아리 옆에서 구매 버튼을 눌러 음식과 팬던트를 구매하세요. 같은 상점에서 다시 살 수 있고, 음식 3개·팬던트 1개를 채운 뒤에도 기존 장비를 골라 교체할 수 있습니다.','탐험 중 대장장이를 만나면 가까이에서 구매 버튼을 누르세요. 코인으로 유물과 기본 능력치를 강화하거나, 20코인에 회복 물약을 사서 최대 '+ThornHealth.points(1)+' HP를 회복할 수 있어요. 기사의 명예의 검, 용병의 녹색 두건, 바텐더의 수상한 도블린 중 하나를 보유했다면 '+engravings.cost+'코인으로 탐사당 한 번 각인할 수 있어요. 기존 강화 단계는 이어집니다.', '유물 조각을 모으거나 종자고를 발견하면 보상을 고릅니다. 기본 보상 후보는 잡동사니 64%, 수상한 마법책 9%, 유물 27% 확률로 등장합니다. 마법책은 한 번에 한 종류만 장착합니다. 같은 책은 3권까지 모아 효과를 강화할 수 있어요. 다른 책을 고르고 교체를 확인하면 기존 책을 모두 내려놓고 새 책 1권으로 시작합니다. 획득 가능한 전용 유물이 있으면 유물 후보 중 한 자리에 우선 등장합니다. 잡동사니는 모을 때마다 이번 탐사의 능력치를 조금씩 높여요. 회복 아이템은 체력이 가득 차면 남겨 두었다가 돌아와도 돼요.','공격 유물과 유틸 유물은 각각 51종, 생존 유물은 50종입니다. 합성되는 두 유물을 모으면 두 유물의 작동 방식이 하나로 바뀝니다. 첫 공격 유물은 기본 씨앗을 대신합니다. 장착 중인 공격 유물과 짝을 이루면 한 무기로 합쳐지고, 다른 공격 유물을 장착하려면 기존 유물을 버릴지 다시 확인해야 합니다. 전용 유물은 해당 생존자에게만 등장합니다.','레벨마다 기본 공격력이 0.05 오릅니다. 20레벨까지는 특성 포인트를 1 얻고 다음 전투에서 적의 최대 체력이 1레벨 기준으로 5%씩 늘어납니다. 진행 중인 전투는 증원과 보스 소환물까지 입장 당시 레벨을 사용합니다. 이후에는 빨간 경험치 게이지를 채울 때마다 초과 레벨과 공격력이 계속 오릅니다.','왼쪽 위 미니맵은 현재 방과 연결된 길을 보여줘요. 눌러 펼치면 클리어한 방으로 돌아갈 수 있어요. 갈림길은 다른 길과 다시 만나기도 해요. 한 층에서 보스방을 제외한 '+ThornDungeon.NORMAL_ROOM_LIMIT+'번째 방을 지나면 바로 옆에 수문장 방이 있습니다. 수문장을 쓰러뜨리고 계단에 서면 다음 층으로 내려갈 수 있습니다. 내려가기 전까지는 돌아다닐 수 있어요.']){
@@ -763,7 +741,7 @@
    }inner.append(list);
    const controlsHeading=document.createElement('h3');controlsHeading.textContent='조작법';
    inner.append(controlsHeading,ThornControls.guide());if(game.character==='knight')swordDetails(inner);if(game.character==='mercenary')hoodDetails(inner);
-   const done=button(actions(),'확인',true,fromPause?returnToPause:closeDialog);
+   const done=button(actions(),'확인',true,closeDialog);
    done.dataset.closeGuide='';giveFocus();
  }
  $('guide').onclick=guide;
@@ -805,35 +783,28 @@
    for(const e of pending){
      if(e.type==='enter'){
        syncHUD();syncMusic();if(e.fresh)tone(300,380,.12,.025);
-       if(game.room.type==='start')notify(e.fresh?(game.floor?'낯선 바람이 계단 아래에서 불어옵니다.':'열린 문으로 이동하세요. 화분 곁에서 제거를 누르세요.'):'지나온 발자국이 남아 있습니다.',3.5);
-       else if(game.room.type==='rest')notify(game.room.drops.some(d=>d.kind==='well')?'샘에 다가가면 잃은 체력을 회복해요.':'달빛 샘은 잠잠합니다.');
-       else if(!game.room.clear&&game.enemies[0]?.court){
+       if(!game.room.clear&&game.enemies[0]?.court){
          const id=game.enemies[0].court,root=id.rank==='boss'?73.42:id.rank==='mid'?87.31:98;
          tone(root*1.5,root,.34,.041,'triangle');
          tone(root*2,root*2.01,.36,.022,'sine',.15);
          tone(root*(2.5+(id.slot%5)*.25),root*2,.31,.016,'triangle',.34);
        }
-       else if(game.room.type==='boss')notify(game.room.clear?'계단에서 아래층으로 내려갈 수 있어요.':game.room.name+' 등장',2.3);
-       else if(game.room.type==='vault'&&game.room.drops.some(d=>d.kind==='relic'))notify('받침대에 씨앗 하나가 놓여 있습니다.');
-       else if(game.room.type==='store'&&e.fresh)notify('금빛 항아리에 다가가 구매를 누르면 상점이 열립니다.');
-       else if(!e.fresh)notify('지나온 방입니다.',1.1);
      }
-     if(e.type==='execute')notify('포크 처형 · 공격 속도 상승',1.2);
      if(e.type==='chosen'){
-       syncInventory();syncHUD();
-       tone(440,720,.19);
-       notify(e.combos?.length?'조합 완성 · '+e.combos.map(c=>c.name).join(', '):items[e.key].name+' 획득')}
+       syncInventory();syncHUD();tone(440,720,.19);
+     }
      if(e.type==='xp'){
-       if(e.levels||e.overflow){syncHUD();tone(440,760,.19);notify(e.overflow?'초과 레벨 +'+game.overflowLevel+' · 공격력 상승':'레벨 '+game.level+' · 공격력 상승 · 특성 +'+e.levels,2.7)}
+       if(e.levels||e.overflow){syncHUD();tone(440,760,.19)}
        else syncGrowth();
      }
      if(e.type==='coin')syncResources();
      if(e.type==='shop')shop();
      if(e.type==='smith')smith();
-     if(e.type==='purchase'){syncHUD();syncInventory();notify(items[e.id].name+(items[e.id].kind==='food'?' 먹음':' 착용'))}
+     if(e.type==='purchase'){syncHUD();syncInventory()}
      if(e.type==='repair')tone(240,710,.18,.035,'triangle');
-     if(e.type==='emotionEndedEarly')notify('공연 종료 · 쿨타임 '+Number(e.refund.toFixed(1))+'초 단축',1.8);
-     if(e.type==='emotion'){const joy=e.kind==='joy';notify(joy?'찬사받는 피날레 · 접은 우산을 휘두르며 가까운 적을 끌어당깁니다.':'혹평받는 피날레 · 좌우로 벽을 밀어 석고상을 깨고 주변 적을 기절시키세요.',1.8);tone(joy?480:450,joy?690:310,.25,.025)}
+     if(e.type==='emotion'){
+       const joy=e.kind==='joy';tone(joy?480:450,joy?690:310,.25,.025);
+     }
      if(e.type==='hallOpen'){tone(784,785,.34,.025);tone(1568,1550,.26,.014,'triangle',.05);tone(493,496,.67,.013,'sine',.12)}
      if(e.type==='hallChord'&&music&&score.volume>0){tone(370,372,.8,.033*score.volume,'triangle');tone(554,556,.82,.025*score.volume,'sine',.06)}
      if(e.type==='hallDenied'){
@@ -844,23 +815,16 @@
      if(e.type==='duelStrike'){const final=e.final;tone(800+e.stage*100,final?275:410,.065,.018,'sawtooth');tone(final?2110:1500,980,final?.17:.065,.014,'triangle')}
      if(e.type==='hallClose'){tone(1320,260,.14,.023,'sawtooth');tone(990,1480,.33,.021,'sine',.105);if(e.hit)tone(177,72,.19,.035,'triangle',.14)}
      if(e.type==='perfume')tone(600,840,.22,.025);
-     if(e.type==='perfumeGuard'){syncHealth();tone(760,440,.19,.03);notify('잔향이 피해를 막았습니다.',1.3)}
+     if(e.type==='perfumeGuard'){syncHealth();tone(760,440,.19,.03)}
      if(e.type==='supportCall')tone(380,850,.18,.025);
      if(e.type==='airImpact'&&e.index%3===0)tone(124,52,.09,.018,'triangle');
      if(e.type==='willHeal'){syncHealth();const h=$('player-health');h.classList.remove('will-recovery');void h.offsetWidth;h.classList.add('will-recovery');tone(380,620,.14,.018)}
-     if(e.type==='shard'){syncHUD();tone(480,640,.10);notify('유물 조각 획득',1)}
-     if(e.type==='heal'){syncHUD();tone(350,590,.15);notify('체력을 회복했습니다.',1.4)}
+     if(e.type==='shard'){syncHUD();tone(480,640,.10)}
+     if(e.type==='heal'){syncHUD();tone(350,590,.15)}
      if(e.type==='break')tone(170,75,.1,.04,'triangle');
-     if(e.type==='toolMiss')notify('부술 물건 가까이에서 공구를 사용하세요.',1.1);
-     if(e.type==='clear'){
-       syncMusic();tone(380,510,.12);
-       if(game.room.smith)notify('대장장이 가까이에서 구매를 눌러 강화를 의뢰하세요.',2.7);
-       else notify('문이 열렸습니다.',1.3);
-     }
-     if(e.type==='reinforcements'){tone(170,250,.15);notify('또 다른 무리가 다가옵니다.',1.4)}
-     if(e.type==='shield')notify('수문장이 뿌리로 몸을 감쌉니다. 연결된 봉오리를 부수세요.',3);
-     if(e.type==='unshield')notify('뿌리가 풀렸어요. 수문장을 다시 공격할 수 있습니다.',2);
-     if(e.type==='guardian'){syncMusic();tone(380,690,.3);notify('수문장이 쓰러졌습니다. 중앙 계단이 열렸어요.',4)}
+     if(e.type==='clear'){syncMusic();tone(380,510,.12)}
+     if(e.type==='reinforcements')tone(170,250,.15);
+     if(e.type==='guardian'){syncMusic();tone(380,690,.3)}
      if(e.type==='stairs')stairs();
      if(e.type==='dash')tone(320,110,.12,.035,'triangle');
      if(e.type==='hurt'){if(!perfumeGuarded&&!e.honorGuarded)tone(170,65,.18,.075,'triangle');syncHUD()}
@@ -897,7 +861,6 @@
    if(dialogKind==='replace'){inner.querySelector('[data-cancel-swap]').click();return}
    if(dialogKind==='shop'||dialogKind==='smith'){closeTrade();return}
    if(dialogKind==='characters'){closeCharacters();return}
-   if(dialogKind==='run-info'){returnToPause();return}
    if(dialogKind==='guide'){inner.querySelector('[data-close-guide]').click();return}
    if(dialogKind==='talents')closeDialog();
    if(dialogKind==='stairs'){game.stay();closeDialog()}
@@ -914,7 +877,6 @@
      while(acc>=1/60&&game.phase==='play'&&!modal.open){
        game.step(1/60,controls.read(game.player));acc-=1/60;events();
      }
-     if(toastTime>0){toastTime-=delta;if(toastTime<=0)$('notice').hidden=true}
      paint.draw(game);fastHUD();
    }else{
      acc=0;

@@ -1,5 +1,5 @@
 <!doctype html><html lang="ko"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#141419"><title>Florabyss · 심연화원</title><link rel="icon" href="art/rose.png"><link rel="stylesheet" href="style.css?v=d1f7f2faa16a"></head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#141419"><title>Florabyss · 심연화원</title><link rel="icon" href="art/rose.png"><link rel="stylesheet" href="style.css?v=e273eb1ec767"></head>
 <body>
 <header class="mast"><div class="mast-inner"><div class="brand"><img alt="" src="art/rose.png"><span>MANOR</span><i></i><b>ARCADE</b></div><div class="head-actions"><button class="icon-button" id="music" aria-label="오르골 음량 조절" title="오르골 음량 조절" aria-haspopup="dialog"><span aria-hidden="true">♫</span></button><button class="icon-button" id="sound" aria-label="효과음 끄기" title="효과음 끄기"><img alt="" src="art/sound.png"></button><button class="icon-button" id="guide" aria-label="게임 안내" title="게임 안내"><img alt="" src="art/book.png"></button></div></div></header>
 <main>
@@ -13,14 +13,11 @@
 <div class="cover-copy"><div class="eng-title"><b>✦</b> Florabyss</div><h1>심연화원</h1><div class="title-rule"><i></i><b>◆</b><i></i></div><p>달빛 아래 잠든 장원의 온실.<br>발밑에서 오래된 뿌리가 깨어납니다.</p><button class="primary" id="start"><span class="playmark"></span>탐사 시작</button></div></div>
 <div class="battle-hud" id="battle-hud" hidden>
   <div class="run-wallet" role="group" aria-label="탐사 자원">
-    <span class="wallet-coins" title="보유 코인"><img src="art/coin.png" alt="보유 코인"><b id="arena-coins">0</b></span>
-    <span class="wallet-shards" title="다음 보상까지 남은 유물 조각"><img src="art/spark.png" alt="다음 보상까지 남은 유물 조각"><b id="arena-shards"></b></span>
+    <span class="wallet-coins" title="보유 코인"><img src="art/coin.png" alt="">코인 <span><b id="arena-coins">0</b>원</span></span>
+    <span class="wallet-shards" title="다음 보상까지 남은 유물 조각"><img src="art/spark.png" alt="다음 보상까지 남은 유물 조각"><span aria-hidden="true">유물조각</span> <span><b id="arena-shards"></b>개</span></span>
   </div>
-  <span id="passage-status" hidden></span>
 </div>
 <div class="field-map" id="field-map" hidden><button id="minimap-button" type="button" aria-label="미니맵 확대" title="미니맵 확대" aria-haspopup="dialog"><span id="field-map-rooms" class="local-map" aria-hidden="true"></span><i aria-hidden="true"></i></button></div>
-<span id="zone" hidden></span><div id="utility-hint" hidden><span id="utility-message"></span></div>
-<div class="notice" id="notice" aria-live="polite" hidden></div>
 <div class="boss-hud" id="boss-hud" role="group" hidden><div class="boss-tag"><span id="boss-name"></span><i><b></b></i><span id="boss-hp"></span><span id="boss-skill" hidden></span></div></div></div></div>
 <div id="game-controls" hidden><div class="move-group"><div class="stick" id="stick" role="group" aria-label="이동 조이스틱"><i></i></div><span>이동</span></div><div class="game-actions">
 <button type="button" id="tool" aria-keyshortcuts="E" class="action-btn tool-btn" hidden><img id="tool-icon" class="action-icon" src="art/toolbox.png" alt=""><span id="tool-caption">제거</span></button>
@@ -43,6 +40,6 @@
 <script src="florabyss-art.js?v=bbc6f50847ba"></script>
 <script src="florabyss-review.js?v=f1fa180f50a8"></script>
 <script src="play-display.js?v=d8e57a0e4031"></script>
-<script src="ui.js?v=e94223e7e2a7"></script>
+<script src="ui.js?v=46309e6520be"></script>
 <script src="interface-pixels.js?v=b0a25c0bd359"></script>
 </body></html>
