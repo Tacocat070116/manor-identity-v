@@ -1,4 +1,5 @@
 .px-lobby {max-width:900px}
+html[data-arcade] .beta-badge{color:var(--ivory);background:#20282b;border-color:var(--brass)}
 .px-heading .beta-badge{padding:4px 6px;border-radius:2px;font-size:.625rem}
 .px-guide-copy a.px-menu-start {display:inline-grid;place-items:center;text-decoration:none}
 .px-guide-panel{border:1px solid #777569;background:#192326;box-shadow:0 0 0 3px #0d1417,0 12px 30px #070a0c75}
