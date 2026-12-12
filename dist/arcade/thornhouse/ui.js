@@ -70,21 +70,21 @@
    const done=button(row,'닫기',true,()=>{
      if(fromPause){closeDialog();pause()}else closeDialog();
    });
-   done.dataset.closeVolume='';slider.focus({preventScroll:true});
+   done.dataset.closeVolume='';giveFocus();
  }
  $('music').onclick=musicSettings;
  $('sound').onclick=()=>{sound=!sound;storage.set('sound',sound?'on':'off');soundButton();unlockAudio();tone(420,550)};
  function openDialog(kind,title,detail=''){
    controls.clear();dialogKind=kind;modal.dataset.kind=kind;inner.replaceChildren();
    const h=document.createElement('h2');h.id='modal-title';h.textContent=title;
-   if(['reward','replace','talents','shop','smith','codex','character-profile','guide'].includes(kind)){h.tabIndex=-1;h.autofocus=true}
+   // A newly opened dialog has no implicit choice. Tab still reaches its first control.
+   h.tabIndex=-1;h.autofocus=true;
    inner.append(h);
    if(detail){const p=document.createElement('p');p.textContent=detail;inner.append(p)}
    if(!modal.open)modal.showModal();syncMusic();
  }
  function giveFocus(){
-   const initial=inner.querySelector('h2[tabindex]')||inner.querySelector('button:not(:disabled)');
-   initial?.focus({preventScroll:true});
+   $('modal-title').focus({preventScroll:true});
  }
  function closeDialog(){if(modal.open)modal.close();dialogKind='';last=0;acc=0;controls.clear();if(game.phase==='play')stage.focus({preventScroll:true});syncMusic()}
  function actions(){const el=document.createElement('div');el.className='modal-actions';inner.append(el);return el}
@@ -389,7 +389,9 @@
  function drawLocalMap(){
    const room=game.room,grid=$('field-map-rooms'),directions=['위','오른쪽','아래','왼쪽'];
    // A room remains in combat between waves, even with no live enemies.
-   $('field-map').hidden=!room.clear;
+   // Disable hit testing and keyboard access immediately, while the old map fades.
+   $('field-map').toggleAttribute('inert',!room.clear);
+   $('minimap-button').disabled=!room.clear;
    if(!room.clear)return;
    const tile=document.createElement('span');tile.className='local-room';
    for(const key of roomMarkers(room))tile.append(markerArt(key));
@@ -443,15 +445,15 @@
      const label=document.createElement('span');label.append(markerArt(key),marker[1]);legend.append(label);
    }
    inner.append(legend);
-   const back=button(actions(),'탐사 계속',true,closeDialog);
-   back.focus({preventScroll:true});
+   button(actions(),'탐사 계속',true,closeDialog);
+   giveFocus();
    const here=grid.querySelector('[aria-current]');
    if(here){viewport.scrollLeft=here.offsetLeft-(viewport.clientWidth-here.offsetWidth)/2;viewport.scrollTop=here.offsetTop-(viewport.clientHeight-here.offsetHeight)/2}
  }
  $('minimap-button').onclick=minimap;
  function screen(active){
    document.body.classList.toggle('playing',active);
-   $('field-map').hidden=true;$('growth').hidden=!active;$('title-screen').hidden=active;$('world').hidden=!active;$('game-controls').hidden=!active;
+   $('field-map').toggleAttribute('inert',true);$('growth').hidden=!active;$('title-screen').hidden=active;$('world').hidden=!active;$('game-controls').hidden=!active;
    $('battle-hud').hidden=!active;$('pause').hidden=!active;$('status').textContent=active?'탐사 중':'탐사 대기';
    if(!active){syncHonorStock(null);toolButton.hidden=true;$('boss-hud').hidden=true}
 
@@ -478,13 +480,30 @@
      copy.append(name,text);
      if(entry.note){const line=document.createElement('small');line.className='combo-note';line.textContent=entry.note;copy.append(line)}
      b.append(img,copy);inner.append(b);cards.push(b);
-     b.onclick=()=>{
+     function select(){
+       if(!b.isConnected||b.disabled||chosen===entry.id)return;
        chosen=entry.id;
        for(const other of cards)other.setAttribute('aria-pressed',String(other===b));
        confirm.disabled=false;
        if(profileButton)profileButton.disabled=false;
        if(codexButton)codexButton.textContent='도감에서 상세보기';
+     }
+     // A touch browser may consume the first compatibility click as hover.
+     // Select on a completed tap, never on a press that could become a scroll.
+     let tap=null;
+     b.onpointerdown=e=>{
+       tap=e.isPrimary&&e.button===0&&e.pointerType!=='mouse'
+         ?{id:e.pointerId,x:e.clientX,y:e.clientY}:null;
      };
+     b.onpointercancel=()=>{tap=null};
+     b.onpointerup=e=>{
+       const start=tap;tap=null;
+       if(!start||start.id!==e.pointerId||Math.hypot(e.clientX-start.x,e.clientY-start.y)>10)return;
+       if(b.contains(document.elementFromPoint(e.clientX,e.clientY)))select();
+     };
+     // Native clicks support mouse, keyboard and assistive technology. A click
+     // following the same tap is harmless because select() is idempotent.
+     b.onclick=select;
    }
    const row=actions();
    const confirm=button(row,confirmLabel,true,()=>{if(confirm.isConnected&&chosen!==null)onConfirm(chosen)});confirm.disabled=chosen===null;
@@ -505,7 +524,7 @@
    openDialog('characters','생존자를 고르세요','이번 탐사에서 사용할 캐릭터를 선택하세요.');
    picker(Object.entries(roster).map(([id,ch])=>({id,image:id+'-portrait',name:ch.name,description:'전용 유물 · '+RELICS[ch.exclusive].name})),
      '탐사 시작',begin,closeCharacters,previous);
-   if(previous)inner.querySelector('[data-character-preview]').focus();
+   if(previous)inner.querySelector('[data-character-preview]').scrollIntoView({block:'nearest'});
  }
  function openCharacterProfile(id,fromPicker=false){
    const live=!fromPicker&&game.phase==='play';
