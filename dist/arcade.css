@@ -2,6 +2,9 @@
 html[data-arcade] {
  --night:#10161a;--iron:#283438;--silver:#aab9b5;--ivory:#ede5d1;--brass:#bba888;--blood:#a95156;
  --arc-display:"Noto Serif KR","AppleMyungjo","Batang",Georgia,serif;--arc-pixel:ManorArcade,monospace;
+}
+/* Keep the arcade palette out of the shared dialogs and theme preview cards. */
+html[data-arcade] :is(.site-header,.px-arcade,.site-footer,.connection-note) {
  --ink:var(--ivory);--muted:#b4bcb7;--line:#485052;--accent:#e2c798;--surface:#212b2d;--surface-soft:#20282b;--surface-hover:#354043;
 }
 html[data-arcade] body {
@@ -9,7 +12,7 @@ html[data-arcade] body {
  background-image:radial-gradient(ellipse at 48% 20%,#34434455,transparent 65%),repeating-linear-gradient(100deg,transparent 0 6px,#b5bbb504 6px 7px);
 }
 html[data-arcade] .ambient {display:none}
-html[data-arcade] .nav-shell,html[data-arcade] .category-panel,html[data-arcade] .category-toggle,html[data-arcade] .icon-btn {
+html[data-arcade] .nav-shell,html[data-arcade] .category-panel,html[data-arcade] .category-toggle,html[data-arcade] .site-header .icon-btn {
  color:var(--ivory);border-radius:2px;border:1px solid #56605d;background:linear-gradient(115deg,#273236,#141d21 70%);box-shadow:inset 0 0 0 3px #151c20,0 3px 8px #03090ab3;backdrop-filter:none;-webkit-backdrop-filter:none
 }
 html[data-arcade] .category-panel {background:#1e282b}

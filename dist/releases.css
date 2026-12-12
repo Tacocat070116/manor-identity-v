@@ -50,7 +50,7 @@
  .release-date{margin-bottom:16px}
  .release-entries>li:before{display:none}
 }
-.latest-update-dialog{width:min(680px,calc(100% - 32px));max-height:calc(100svh - 48px);padding:0;border:1px solid var(--line);border-radius:24px;color:var(--text);background:var(--surface-solid);box-shadow:var(--shadow);overflow:hidden}
+.latest-update-dialog{width:min(680px,calc(100% - 32px));max-height:calc(100svh - 48px);padding:0;border:1px solid var(--line);border-radius:24px;color:var(--ink);background:var(--surface-solid);box-shadow:var(--shadow);overflow:hidden}
 .latest-update-dialog[open]{display:flex;flex-direction:column}
 .latest-update-dialog::backdrop{background:rgba(12,28,23,.5);backdrop-filter:blur(4px)}
 .latest-update-heading{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-shrink:0;padding:24px 28px 20px;border-bottom:1px solid var(--line)}
