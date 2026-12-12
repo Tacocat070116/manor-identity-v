@@ -55,10 +55,21 @@ function thornDecimate(source,output,stride){
     const width=parseFloat(box.width),height=immersive?parseFloat(box.height):Infinity;
     if(!(width>0&&height>0)||(width===previousWidth&&height===previousHeight&&dpr===previousDpr))return;
     previousWidth=width;previousHeight=height;previousDpr=dpr;
-    const fit=thornPixelFit(world.width,world.height,Math.max(1,Math.floor(width*dpr)),Math.max(1,Math.floor(height*dpr)));
+    // Reserve space only on the right, before picking the largest complete
+    // zoom. All field, rail and gap measurements below are physical pixels.
+    const w=Math.max(1,Math.floor(width*dpr)),h=Math.max(1,Math.floor(height*dpr));
+    const fieldLimit=immersive?Math.floor(w*world.width/(world.width+32)):w;
+    const fit=thornPixelFit(world.width,world.height,fieldLimit,h);
     fitPreview(fit);
+    const dot=fit.width/world.width,available=w-fit.width;
+    const desired=Math.max(78*dot,Math.min(96*dpr,100*dot));
+    const rail=immersive?Math.floor(Math.min(available*.94,Math.max(90*dpr,desired))):0;
+    const gap=immersive?Math.min(available-rail,Math.round(6*dot)):0;
+    style.setProperty('--field-rail',rail/dpr+'px');
+    style.setProperty('--field-gap',gap/dpr+'px');
+    style.setProperty('--field-unit',dot/dpr+'px');
     style.setProperty('--field-width',fit.width/dpr+'px');
-    style.setProperty('--field-margin',Math.floor((width-fit.width/dpr)/2)+'px');
+    style.setProperty('--field-margin',Math.floor((available-rail-gap)/2)/dpr+'px');
     style.setProperty('--field-height',fit.height/dpr+'px');
     style.setProperty('--world-dot',fit.repeat/dpr+'px');
     window.dispatchEvent(new Event('thorn-pixel-pitch'));

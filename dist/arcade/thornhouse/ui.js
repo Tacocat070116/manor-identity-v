@@ -24,7 +24,7 @@
  let music=storage.get('music',sound?'on':'off')==='on',foreground=!document.hidden;
  function syncMusic(){
    const playing=game.phase==='play'||game.phase==='reward'||game.phase==='stairs'||game.phase==='shop'||game.phase==='smith';
-   score.sync(audio,music&&playing&&foreground&&!document.hidden&&!['pause','exit','guide','talents','codex','character-profile'].includes(dialogKind),ThornMusicBox.trackFor(game.floor,game.room));
+   score.sync(audio,music&&playing&&foreground&&!document.hidden&&!['pause','exit','guide','talents','codex','character-profile','library','satchel'].includes(dialogKind),ThornMusicBox.trackFor(game.floor,game.room));
  }
  function unlockAudio(){
    if(!sound&&!music)return;
@@ -74,7 +74,13 @@
  }
  $('music').onclick=musicSettings;
  $('sound').onclick=()=>{sound=!sound;storage.set('sound',sound?'on':'off');soundButton();unlockAudio();tone(420,550)};
+ // The journal and inventory stay mounted as one live panel, including filters and item details.
+ const inventoryPanel=document.querySelector('.layout > aside'),layout=inventoryPanel.parentElement;
+ function restoreInventory(){
+   if(inventoryPanel.parentElement===inner)layout.append(inventoryPanel);
+ }
  function openDialog(kind,title,detail=''){
+   restoreInventory();
    controls.clear();dialogKind=kind;modal.dataset.kind=kind;inner.replaceChildren();
    const h=document.createElement('h2');h.id='modal-title';h.textContent=title;
    // A newly opened dialog has no implicit choice. Tab still reaches its first control.
@@ -86,7 +92,7 @@
  function giveFocus(){
    $('modal-title').focus({preventScroll:true});
  }
- function closeDialog(){if(modal.open)modal.close();dialogKind='';last=0;acc=0;controls.clear();if(game.phase==='play')stage.focus({preventScroll:true});syncMusic()}
+ function closeDialog(){if(modal.open)modal.close();restoreInventory();dialogKind='';last=0;acc=0;controls.clear();if(game.phase==='play')stage.focus({preventScroll:true});syncMusic()}
  function actions(){const el=document.createElement('div');el.className='modal-actions';inner.append(el);return el}
  function button(parent,text,primary,fn){
    const b=document.createElement('button');b.className=primary?'primary':'secondary';b.textContent=text;b.onclick=fn;parent.append(b);return b;
@@ -241,6 +247,10 @@
  }
  function syncHUD(){
    syncHealth();
+   const skillArt=$('skill-art'),ability=['honorSword','perfume','toolbox','brokenMask'].find(id=>game.inventory[id]);
+   skillArt.hidden=!ability;
+   if(ability&&skillArt.dataset.key!==ability){skillArt.dataset.key=ability;skillArt.src=relicArt(ability)}
+   $('survivor-name').classList.toggle('long-name',roster[game.character].name.length>4);
    $('survivor-face').src=ThornScene.artUrl(game.character+'-portrait');$('survivor-name').textContent=roster[game.character].name;
    syncResources();
    syncGrowth();
@@ -303,15 +313,16 @@
  function interactionHUD(){
    const kind=game.toolContext()?.kind,trade=kind==='smith'||kind==='shop';
    const toolName=trade?'구매':kind==='obstacle'?'제거':'';
-   toolButton.hidden=!toolName;
+   toolButton.hidden=false;
    const locked=game.preparingMime||game.swapping||game.reloading||game.phase!=='play'||!!game.repair||game.player.dashTime>0||game.player.toolCD>0;
    toolButton.disabled=locked||!toolName;
-   if(toolName&&$('tool-caption').textContent!==toolName){
-     $('tool-caption').textContent=toolName;
+   const caption=trade?'구매':'제거';
+   if($('tool-caption').textContent!==caption){
+     $('tool-caption').textContent=caption;
      $('tool-icon').src=trade?'art/coin.png':'art/toolbox.png';
    }
-   const label=kind==='smith'?'대장장이 구매':kind==='shop'?'항아리 상점 구매':toolName;
-   if(toolName&&toolButton.getAttribute('aria-label')!==label)toolButton.setAttribute('aria-label',label);
+   const label=kind==='smith'?'대장장이 구매':kind==='shop'?'항아리 상점 구매':toolName||'제거할 장애물이 주변에 없습니다';
+   if(toolButton.getAttribute('aria-label')!==label)toolButton.setAttribute('aria-label',label);
  }
  function skillHUD(){
    const p=game.player,hall=game.hall,after=game.hallAfter;
@@ -326,7 +337,9 @@
    const caption=game.preparingMime?(game.emotion.kind==='joy'?'우산 준비':'장갑 착용'):game.swapping?'교체 중':game.reloading?'장전 중':game.airRaid?'공습 중':hall?(hall.engraving?'대결투 ×'+(hall.hearts+Number(hall.bonusDuel)):'대결투'):game.repair?'수리 중':game.emotion?(game.emotion.kind==='joy'?'우산 묘기':canEnd?'공연 종료':'마임 공연'):game.perfumeUntil?'잔향 보호':abilityName(game.inventory);
    const remaining=game.preparingMime?game.emotion.ready-game.clock:game.swapping?game.dovlin.swapEnd-game.clock:game.reloading?ThornShotgun.remaining(game):game.airRaid?game.airRaid.end-game.clock:hall?hall.end-game.clock:effectUntil?effectUntil-game.clock:p.dashCD;
    const status=remaining>0?(Math.ceil(remaining*10-1e-8)/10).toFixed(1)+'초':game.repair?game.repair.beat+' / '+game.repair.strikeLimit:needsTargets?'표적 없음':game.inventory.dovlin?ThornDovlin.names[game.dovlin.mode]:'';
-   if($('dash-caption').textContent!==caption)$('dash-caption').textContent=caption;
+   if($('dash-caption').textContent!==caption){
+     $('dash-caption').textContent=caption;dashButton.classList.toggle('long-skill',caption.length>4);
+   }
    const readout=$('dash-readout');
    readout.hidden=!status;if(readout.textContent!==status)readout.textContent=status;
    dashButton.classList.toggle('cooling',cooling);
@@ -356,6 +369,9 @@
      ammo.style.color=ThornShotgun.colors[game.shotgunColor]?.tint||'';
    }
    syncHealth();syncResources();interactionHUD();skillHUD();
+   // Leave enemies, the player and the south door visible beneath the field overlays.
+   health.classList.toggle('near-player',p.y>262&&Math.abs(p.x-240)<110);
+   pad.classList.toggle('near-player',(p.x-72)**2+(p.y-231)**2<56**2);
    const boss=game.enemies.find(e=>['boss','mini','mid'].includes(e.type));
    $('boss-hud').hidden=!boss;
    $('boss-hud').classList.toggle('boss-arrival',!!boss?.court&&boss.age<ThornCourt.entranceTime);
@@ -451,7 +467,18 @@
    if(here){viewport.scrollLeft=here.offsetLeft-(viewport.clientWidth-here.offsetWidth)/2;viewport.scrollTop=here.offsetTop-(viewport.clientHeight-here.offsetHeight)/2}
  }
  $('minimap-button').onclick=minimap;
+ // Reuse the same controls and readouts on the landing page and in the field.
+ const overview=document.querySelector('.hud'),profile=document.querySelector('.field-profile');
+ const identity=$('character-profile'),health=overview.querySelector('.health'),power=overview.querySelector('.power');
+ const pad=$('stick'),ammoLabel=$('shotgun-ammo');
  function screen(active){
+   if(active){
+     profile.prepend(identity);profile.append(power);
+     stage.append(health);health.append(ammoLabel);
+   }else{
+     power.append(ammoLabel);overview.append(identity,health,power);
+     health.classList.remove('near-player');pad.classList.remove('near-player');
+   }
    document.body.classList.toggle('playing',active);
    $('field-map').toggleAttribute('inert',true);$('growth').hidden=!active;$('title-screen').hidden=active;$('world').hidden=!active;$('game-controls').hidden=!active;
    $('battle-hud').hidden=!active;$('pause').hidden=!active;$('status').textContent=active?'탐사 중':'탐사 대기';
@@ -749,6 +776,22 @@
      else if(game.phase!=='play'&&trigger?.isConnected)trigger.focus({preventScroll:true});
    }});
  }
+ function fieldLibrary(){
+   openDialog('library','도감');
+   const row=actions();
+   for(const [name,icon,guide] of [['아이템 도감','book',ThornCodex],['보스 도감','map-crown-boss',ThornBossCodex]]){
+     const option=button(row,name,false,()=>openCodex(fieldLibrary,null,guide));
+     const img=document.createElement('img');img.alt='';img.src=ThornScene.artUrl(icon);option.prepend(img);
+   }
+   button(actions(),'탐사 계속',true,closeDialog);giveFocus();
+ }
+ $('library').onclick=()=>{if(game.phase==='play'&&!modal.open)fieldLibrary()};
+ $('satchel').onclick=()=>{
+   if(game.phase!=='play'||modal.open)return;
+   openDialog('satchel','소지품');
+   button(inner,'닫기',false,closeDialog);
+   syncInventory();inner.append(inventoryPanel);giveFocus();
+ };
  $('item-codex').onclick=()=>{if(!modal.open)openCodex()};
  $('boss-codex').onclick=()=>{if(!modal.open)openCodex(null,null,ThornBossCodex)};
  function guide(){
@@ -875,7 +918,7 @@
    if(dialogKind==='codex'){inner.querySelector('[data-codex-back]').click();return}
    if(dialogKind==='character-profile'){inner.querySelector('[data-profile-back]').click();return}
    if(dialogKind==='volume'){inner.querySelector('[data-close-volume]').click();return}
-   if(dialogKind==='minimap'){closeDialog();return}
+   if(['minimap','library','satchel'].includes(dialogKind)){closeDialog();return}
    if(['pause','exit'].includes(dialogKind))resume();
    if(dialogKind==='replace'){inner.querySelector('[data-cancel-swap]').click();return}
    if(dialogKind==='shop'||dialogKind==='smith'){closeTrade();return}

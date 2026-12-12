@@ -7,10 +7,10 @@ const folder=new URL('./dist/arcade/thornhouse/',import.meta.url);
 const read=name=>readFileSync(new URL(name,folder),'utf8');
 
 test('the responsive world fits at a whole physical zoom, including DPR changes and small screens',()=>{
-  let width=349,notifyResize,notifyDensity;
+  let width=349,height=325,notifyResize,notifyDensity;
   let immersive=false;
   const frame={};
-  const getComputedStyle=()=>({width:width+'px',height:'325px'});
+  const getComputedStyle=()=>({width:width+'px',height:height+'px'});
   const world={width:480,height:300,parentElement:{parentElement:frame},hidden:true,after(){}};
   const sample={setAttribute(){},remove(){},getContext(){return {createImageData(){return {}}}}};
   const css={};
@@ -43,6 +43,15 @@ test('the responsive world fits at a whole physical zoom, including DPR changes 
   immersive=true;width=992;notifyResize();
   assert.equal(css['--field-width'],480);
   assert.equal(css['--field-height'],300);
+  for(const [w,h,dpr,zoom] of [[512,320,2,2],[568,320,2,2],[667,375,2,2],[844,390,3,3],[1024,768,2,4],[1366,768,2,5],[1920,1080,1,3]]){
+    width=w;height=h;window.devicePixelRatio=dpr;notifyResize();
+    const right=css['--field-margin']+css['--field-width']+css['--field-gap']+css['--field-rail'];
+    assert.equal(css['--field-width']*dpr,480*zoom);
+    assert.equal(css['--field-height']*dpr,300*zoom);
+    assert.ok(css['--field-margin']>=0&&css['--field-gap']>0);
+    assert.ok(css['--field-rail']>=(w===512?30:56));
+    assert.ok(right<=w&&css['--field-height']<=h);
+  }
   assert.deepEqual({...fit(52,52,45,44)},{width:26,height:26,repeat:1,stride:2});
   assert.deepEqual({...fit(40,40,130,120)},{width:120,height:120,repeat:3,stride:1});
   assert.deepEqual({...fit(580,350,700,425,true)},{width:1160,height:700,repeat:2,stride:1});
