@@ -28,14 +28,16 @@ function send(receiver,type,properties){
   return event;
 }
 
-function setup(){
+function setup(turned=false){
   const window=new EventTarget();
   const world=new Element('canvas',{left:70,top:20,width:240,height:150});
   world.width=480;world.height=300;
   const stick=new Element('div',{left:0,top:30,width:100,height:100});
   const skill=new Button('button'),interact=new Button('button');
   let playing=true,focused=null;
-  const {bind}=vm.runInNewContext(source+'\nThornControls',{window,Element,HTMLButtonElement:Button});
+  const document={documentElement:{}};
+  const getComputedStyle=()=>({getPropertyValue:()=>turned?'1':''});
+  const {bind}=vm.runInNewContext(source+'\nThornControls',{window,Element,HTMLButtonElement:Button,document,getComputedStyle});
   const controls=bind({world,stick,skill,interact,playing:()=>playing,focusField:()=>{focused=world},pause:()=>{
     playing=false;controls.clear();
   }});
@@ -82,4 +84,21 @@ test('form inputs keep native keys and a pause clears captured pointers and queu
   // Native button activation (e.g. keyboard/assistive technology) still issues the shared action.
   send(interact,'click',{detail:0});
   assert.deepEqual(read(),{...idle,tool:true});
+});
+
+
+test('portrait fallback maps every stick and aim direction into the rotated field',()=>{
+  const {world,stick,read,pointer}=setup(true);
+  // Apply the same quarter-turn as the CSS wrapper in a 375px viewport.
+  const turn=({left,top,width,height})=>({left:375-top-height,top:left,width:height,height:width});
+  world.rect=turn(world.rect);stick.rect=turn(stick.rect);
+  for(const [x,y] of [[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]]){
+    pointer(stick,'pointerdown',1,375-80-y*40,50+x*40);
+    pointer(world,'pointerdown',2,375-95-y*30,190+x*30);
+    const command=read();
+    assert.equal(command.ax,x);assert.equal(command.ay,y);
+    assert.equal(Math.sign(command.x),x);assert.equal(Math.sign(command.y),y);
+    pointer(world,'pointerup',2);pointer(stick,'pointerup',1);
+  }
+  assert.deepEqual(read(),idle);
 });

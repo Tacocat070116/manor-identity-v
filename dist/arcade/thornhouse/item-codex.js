@@ -126,6 +126,14 @@ function showThornCodex({game,inner,openDialog,giveFocus,selection,guide=ThornCo
   }
   function artwork(entry,lazy=false){
     const wrap=node('span','codex-art');
+    if(entry.portrait?.rank){
+      const {rank,row}=entry.portrait,frame=FlorabyssReview.sprite(rank,row,0);
+      const img=node('img');img.alt='';img.src=frame.toDataURL();
+      img.width=frame.width;img.height=frame.height;
+      wrap.classList.add('boss-art');
+      wrap.style.minWidth=frame.width+'px';wrap.style.minHeight=frame.height+'px';
+      wrap.append(img);return wrap;
+    }
     if(entry.portrait){
       const {sheet,cols,rows,x,y}=entry.portrait;
       const sprite=node('span');sprite.setAttribute('aria-hidden','true');

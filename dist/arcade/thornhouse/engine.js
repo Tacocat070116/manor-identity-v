@@ -118,7 +118,7 @@ const ThornGame=(()=>{
         if(r.type==='boss')r.name=r.bossIdentity.name;
       }
     }
-    resetArena(){Dovlin.reset(this);this.bossClearPending=false;this.courtImpacts=[];this.courtResidue=[];this.faults=[];Repair.finish(this);this.bookQueue=[];this.bookMarkTarget=null;this.heroEffects=[];this.waterStream=null;this.fieldMemory=new WeakMap();this.attackTarget=null;this.velocity={x:0,y:0};this.patternStrokes=[];this.patternMarks=[];this.enemies=[];this.defeatMarks=[];this.bolts=[];this.swings=[];this.followSwings=[];this.traces=[];this.hostile=[];this.particles=[];this.hazards=[];this.beds=[];this.nav=null;this.navKey='';this.wave=0;this.nextWave=0;this.waveDelay=0;this.stairArmed=false;this.nextAttackCue=0}
+    resetArena(){this.bossStage=null;Dovlin.reset(this);this.bossClearPending=false;this.courtImpacts=[];this.courtResidue=[];this.faults=[];Repair.finish(this);this.bookQueue=[];this.bookMarkTarget=null;this.heroEffects=[];this.waterStream=null;this.fieldMemory=new WeakMap();this.attackTarget=null;this.velocity={x:0,y:0};this.patternStrokes=[];this.patternMarks=[];this.enemies=[];this.defeatMarks=[];this.bolts=[];this.swings=[];this.followSwings=[];this.traces=[];this.hostile=[];this.particles=[];this.hazards=[];this.beds=[];this.nav=null;this.navKey='';this.wave=0;this.nextWave=0;this.waveDelay=0;this.stairArmed=false;this.nextAttackCue=0}
     get room(){return this.rooms[this.roomId]}
     get theme(){return FLOORS[this.floor]}
     get shardCost(){return 7+this.crafted*3}
@@ -310,8 +310,8 @@ const ThornGame=(()=>{
     }
     move(body,dx,dy,r){
       const x=cap(body.x+dx,19,W-19),y=cap(body.y+dy,26,H-22);
-      if(!this.beds.some(b=>overlaps(x,body.y,r,b)))body.x=x;
-      if(!this.beds.some(b=>overlaps(body.x,y,r,b)))body.y=y;
+      if(!this.beds.some(b=>overlaps(x,body.y,r,b))&&!(this.bossStage&&body===this.player&&FlorabyssReview.blocks(this.bossStage,body,x,body.y,r)))body.x=x;
+      if(!this.beds.some(b=>overlaps(body.x,y,r,b))&&!(this.bossStage&&body===this.player&&FlorabyssReview.blocks(this.bossStage,body,body.x,y,r)))body.y=y;
     }
     moveRush(e,dx,dy){
       const x=e.x,y=e.y;
@@ -396,7 +396,7 @@ const ThornGame=(()=>{
         const w=this.emotion?.wall;
         if(h.glide.blocked||(w&&(h.glide.sourceX-w.x)*(p.x-w.x)<=0))return false;
       }
-      if(h.design)return Court.touches(h,p,pad);
+      if(h.design)return Court.touches(h.travel?FlorabyssReview.placed(h):h,p,pad);
       return h.shape==='lane'?overlaps(p.x,p.y,pad,h):distance(h,p)<h.r+pad;
     }
     hurt(kind,source,amount=1){
@@ -754,7 +754,7 @@ const ThornGame=(()=>{
       if(this.room.clear)return;
       if(this.inventory.vial&&this.player.hp>0&&this.player.hp<=this.player.max/2)this.player.hp=Math.min(this.player.max,this.player.hp+.25);
       Market.cleared(this);Passives.award(this,'clear');
-      this.room.clear=true;this.countClearedRoom(this.room);this.hostile=[];this.hazards=[];this.courtResidue=[];this.bolts=[];this.followSwings=[];
+      this.bossStage=null;this.room.clear=true;this.countClearedRoom(this.room);this.hostile=[];this.hazards=[];this.courtResidue=[];this.bolts=[];this.followSwings=[];
       if(this.room.type==='boss'){
         this.guardians++;
         if(this.floor===FLOORS.length-1){if(this.hall||this.hallAfter){this.victoryAfterHall=true;return}Mime.finish(this);Mercenary.clear(this);this.phase='won';this.event('end');return}
@@ -811,6 +811,7 @@ const ThornGame=(()=>{
         p.dashTime=Math.max(0,p.dashTime-dt);
         if(p.dashTime<1e-8)p.dashTime=0;
         this.move(p,p.dx*travel,p.dy*travel,6);
+        if(this.bossStage)FlorabyssReview.press(this.bossStage,p);
         if(this.inventory.shears){
           for(const e of this.enemies){
             if(e.hp>0&&!e.shield&&distance(p,e)<e.r+16&&this.reaches(e))p.dashHits.add(e);
@@ -829,7 +830,9 @@ const ThornGame=(()=>{
           const normal=this.movementSpeed/(Mime.active(this,'joy')?1.09:1);
           distance=normal*(moveTime+.09*spinTime);
         }
-        this.move(p,v.x*distance,v.y*distance,6);
+        if(this.bossStage&&!fixed&&moveTime>0){
+          FlorabyssReview.walk(this.bossStage,p,v.x*distance,v.y*distance,moveTime,(...args)=>this.move(...args));
+        }else this.move(p,v.x*distance,v.y*distance,6);
       }
       Mime.tick(this,dt,input.x||0);
       if(this.character==='perfumer')Survivors.recordPerfumeMovement(this,this.clock-dt,this.clock,startX,startY);

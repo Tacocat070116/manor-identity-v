@@ -10,7 +10,7 @@ const ThornScene=(()=>{
   const heroes=Object.keys(gait),sprites={};
   const survivorArt=new Set(heroes.flatMap(hero=>[hero,hero+'-motion']));
   const worldArt=new Set(['menagerie','champions','guardian-regalia','boss-mini-court','boss-mid-court','boss-main-court','greenhouse-smith','shop-jar','root-bud']);
-  const artRevisions={"court-finale":"be001ab7dde6","mime-turn":"1b3721a50b6c","bartender-action":"7740d5570c31","bartender-motion":"bb56cf7a0a2f","bartender-portrait":"20a5de2467c2","bartender":"7f886ad1e11c","dovlin":"8abbd66057eb","toyShotgun":"43797a75ab49","mag-red":"0473d8260421","mag-yellow":"ec7c2270e7b9","mag-blue":"0c7d4ee44d9b","court-neutral":"08f8270b642b","champions":"b5f1d1d8600e","guardian-regalia":"b2309cdad338","boss-mini-court":"0f133cfc8b15","boss-mid-court":"61150c817072","boss-main-court":"6484b22053fc","court-strikes":"08a145cff0a7"};
+  const artRevisions={"court-finale":"be001ab7dde6","mime-turn":"0c1bc3581567","bartender-action":"b0274051adff","bartender-motion":"3e2b10784b1f","bartender-portrait":"7de63e3d9524","bartender":"db3b7cb306a1","dovlin":"8abbd66057eb","toyShotgun":"43797a75ab49","mag-red":"0473d8260421","mag-yellow":"ec7c2270e7b9","mag-blue":"0c7d4ee44d9b","court-neutral":"08f8270b642b","champions":"b5f1d1d8600e","guardian-regalia":"b2309cdad338","boss-mini-court":"0f133cfc8b15","boss-mid-court":"61150c817072","boss-main-court":"6484b22053fc","court-strikes":"08a145cff0a7","gardener":"bb153542b716","gardener-motion":"eb71bea94772","gardener-portrait":"fce1e1ee351a","knight":"339cb686b0c3","knight-motion":"c6cdcf4f0b96","knight-portrait":"42e4b32157dd","mercenary":"49f107b9b6e1","mercenary-motion":"a48a7942a27d","mercenary-portrait":"1ab384ef1067","perfumer":"a8ca73a7efb4","perfumer-motion":"7f1462d72333","perfumer-portrait":"bda52b5e86ce","mime":"a0179d7af693","mime-motion":"afe9300027cf","mime-portrait":"4b5761b427c0","greenhouse-smith":"2bbd203662e7","shop-jar":"9e32766d3a53","air-support":"c3e971c04ab5","review-door-details":"9fef06cc0e48"};
   const artUrl=id=>'art/'+id+'.png?v='+(artRevisions[id]||(id==='hood'?'1ed63dc42afc':survivorArt.has(id)?'bc9c07d5f43f':worldArt.has(id)?'e8267614dc57':'3b12de08cda2'));
   const courtSheets=['court-neutral',...['mini','mid','main'].map(rank=>'fx-'+rank+'-court')];
   for(const id of [...courtSheets,'mime-turn','bartender-action',...heroes,...heroes.map(id=>id+'-motion'),'shop-jar','greenhouse-smith','coin','guardian-regalia','heart','bloom','root-bud','spark','menagerie','champions','toolbox']){
@@ -294,6 +294,34 @@ const ThornScene=(()=>{
     plasterCast.fillStyle='#1117205c';plasterCast.fillRect(0,0,42,H);
     plasterCast.globalCompositeOperation='source-over';
     c.drawImage(plasterCast.canvas,x,0);
+  }
+  // Keep a chipped piece of the original floor under stranded props and
+  // bodies. It does not add a traversable tile or touch destructible objects.
+  function ledges(c,game,bg){
+    const stage=game.bossStage;
+    const gaps=stage.zones.filter(z=>(z.kind==='pit'||z.kind==='magma')&&FlorabyssReview.exists(stage,z));
+    if(!gaps.length)return;
+    function ledge(cx,cy,w,h){
+      const x=Math.round(cx-w/2),y=Math.round(cy-h/2),bottom=y+h;
+      if(!gaps.some(z=>x+w>z.x&&x<z.x+z.w&&bottom>z.y&&y<z.y+z.h))return;
+      rect(c,x+2,y+2,w-4,h+2,'#161424');
+      rect(c,x,y+2,w,h-2,'#191624');
+      for(let i=2;i<w-2;i+=4){
+        const size=Math.min(4,w-2-i),drop=(i+3*w)%5;
+        rect(c,x+i,bottom-1,size,3+drop,'#231b30');
+        rect(c,x+i,bottom-1,size,2+(drop>>1),'#493446');
+        rect(c,x+i,bottom-1,size-1,1,'#92696a');
+      }
+      c.drawImage(bg,x+2,y,w-4,h-1,x+2,y,w-4,h-1);
+      c.drawImage(bg,x,y+2,w,h-5,x,y+2,w,h-5);
+      rect(c,x+1,y+2,1,h-6,'#625363');
+      rect(c,x+2,y,4,1,'#d0a273');
+      rect(c,x+w-7,bottom-2,4,1,'#c49c76');
+    }
+    for(const b of game.beds)ledge(b.x+b.w/2,b.y+b.h*.72,Math.ceil(b.w)+6,Math.max(9,Math.round(b.h*.7)));
+    for(const drop of game.room.drops)ledge(drop.x,drop.y+2,12,7);
+    for(const e of game.enemies)if(e.court&&e.hp>0)ledge(e.x,e.y+8,29,11);
+    ledge(game.player.x,game.player.y+8,16,8);
   }
   function groundShadows(c,game,pose,bg){
     const t=game.clock,still=!!reducedMotion?.matches,p=game.player,room=game.room;
@@ -1185,12 +1213,12 @@ const ThornScene=(()=>{
       if(e.flash>.08){squash=-.09;lean=-Math.cos(e.heading??0)*.06}
     }
     c.save();
-    if(e.age<.6)c.globalAlpha=.5+e.age*.7;
+    if(e.age<.6&&!e.court?.review)c.globalAlpha=.5+e.age*.7;
     const pose=e.court?.design?ThornBossMotion.sample(e,t,still):null;
     const flash=!bodyOnly&&e.flash>0&&(e.court?.design||!e.mimeInk);
     if(pose){
       drawRoyal(c,e,pose,false);
-      if(flash){c.globalAlpha=.82*e.flash/.19;drawRoyal(c,e,pose,true)}
+      if(flash&&!e.court.review){c.globalAlpha=.82*e.flash/.19;drawRoyal(c,e,pose,true)}
     }else{
       // Draw the original source under the authored pose; tells and collision
       // stay in world space. A hit takes its alpha from this exact sampled body.
@@ -1238,6 +1266,16 @@ const ThornScene=(()=>{
     if(e.cast)ThornBossEffects.cast(c,e,still);
     else if(e.wind>0||e.aftershot||e.echo>0||(royal&&e.repeat>0))tell(c,e,game);
     if(e.flash>0){
+      if(e.court?.review){
+        // Separate hit marks preserve every entry of the model's palette.
+        const ink=ThornBossEffects.style(e.court),lift=Math.round((.19-e.flash)*26);
+        for(const side of [-1,1]){
+          const x=e.x+side*(ThornBossStage.nativeCell(e.court)/2+2),y=e.y-10-lift;
+          rect(c,x-2,y,5,1,ink.ink);rect(c,x,y-2,1,5,ink.ink);
+          rect(c,x,y,1,1,ink.light);
+        }
+        return;
+      }
       hitMark(c,e.x,e.y-4,e.flash,royal,e.mimeInk);
       if(e.court)emblem(c,e.court,e.x+e.r*.8,e.y-e.r*.55,18,game.clock);
       else if(royal)royalImpact(c,e.x,e.y-4,e.flash,royalSizes[e.type],game.floor);
@@ -1325,7 +1363,21 @@ const ThornScene=(()=>{
       if(room.smith)merchantMarkings(c,room.smith,true);
       if(room.jar)merchantMarkings(c,room.jar,false);
       if(game.roomEmotion)ThornMimeEffects.stage(c,game,still);
-      for(const r of game.courtResidue)ThornBossEffects.residue(c,r.shape,r.design,t-r.at,still);
+      if(game.bossStage){
+        const cast=game.bossStage;
+        this.lastTerrain={cast,room,started:t-cast.time};
+        FlorabyssReview.terrain(c,cast,still,this.bg);
+        ledges(c,game,this.bg);
+      }else if(this.lastTerrain){
+        // Only debris survives a natural ending. A room change, kill or
+        // interrupted cast discards the visual immediately, never a collider.
+        const {cast,room:source,started}=this.lastTerrain;
+        const age=t-started;
+        if(room===source&&!room.clear&&cast.time>=cast.end&&age>=cast.end&&age<cast.end+.38){
+          FlorabyssReview.terrain(c,cast,still,this.bg,age);
+        }else this.lastTerrain=null;
+      }
+      for(const r of game.courtResidue)ThornBossEffects.residue(c,r.shape.travel?FlorabyssReview.motion(r.shape,1):r.shape,r.design,t-r.at,still);
       for(const f of game.faults)ThornBossGeology.fissure(c,f,t,still,this.bg);
       ThornBossMotion.prepare(game);
       const {run,phase,pose}=nextPose(this.lastPoint,game);
@@ -1341,9 +1393,15 @@ const ThornScene=(()=>{
       }
       const boss=game.enemies.find(enemy=>enemy.court);
       const designFor=effect=>effect.design||(boss&&effect.owner===boss.id?boss.court:null);
+      let movingAreas;
       for(const h of game.hazards){
         const design=designFor(h);
-        if(design)ThornBossEffects.area(c,h,design,still);
+        if(design){
+          if(h.travel)FlorabyssReview.guide(c,h);
+          const area=h.travel?FlorabyssReview.placed(h):h;
+          if(area!==h)(movingAreas??=new Map()).set(h,area);
+          ThornBossEffects.area(c,area,design,still);
+        }
         else groundAttack(c,h,t);
       }
 
@@ -1370,9 +1428,9 @@ const ThornScene=(()=>{
         const pose=ThornBossMotion.defeated(mark,t,still);
         world.push({air:pose.profile.support==='air',foot:pose.footY,draw:()=>{
           const e={x:mark.x,y:mark.y+4,r:mark.radius,court:mark.design};
-          c.save();c.globalAlpha=Math.min(1,mark.life/.15);drawRoyal(c,e,pose,false);
+          c.save();if(!mark.design.review)c.globalAlpha=Math.min(1,mark.life/.15);drawRoyal(c,e,pose,false);
           const flash=(mark.life-(.6-.19))/.19;
-          if(flash>0){c.globalAlpha*=.82*flash;drawRoyal(c,e,pose,true)}
+          if(flash>0&&!mark.design.review){c.globalAlpha*=.82*flash;drawRoyal(c,e,pose,true)}
           c.restore();
         }});
       }
@@ -1423,7 +1481,7 @@ const ThornScene=(()=>{
         else if(mark.big)royalImpact(c,mark.x,mark.y,mark.life,72,game.floor);
       }
       // Re-ink only warnings covered by a large body or the player. The floor retains the full artwork.
-      if(boss)for(const h of game.hazards){
+      if(boss&&!boss.court.review)for(const h of game.hazards){
         const design=designFor(h);
         if(design&&(game.hazardTouches(h,p,14)||game.hazardTouches(h,{x:boss.x,y:boss.y-22},36)))ThornBossStage.rim(c,h,design,p,boss);
       }
@@ -1459,6 +1517,11 @@ const ThornScene=(()=>{
         path(c,[[x-3,tip-dir*5],[x+3,tip-dir*5],[x,tip-dir]],'#ff4b58',true);
       }
       if(p.hurtFlash>0)playerImpact(c,p,still);
+      // Reproduce the full collision edge above high cover and skill effects.
+      if(boss?.court.review)for(const h of game.hazards){
+        if(h.design?.review)ThornBossEffects.rim(c,movingAreas?.get(h)||h,h.design,true);
+      }
+      c.canvas?.presentPixels?.();
     }
   }
   return {Painter,artUrl};

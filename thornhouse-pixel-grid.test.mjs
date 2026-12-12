@@ -6,28 +6,46 @@ import vm from 'node:vm';
 const folder=new URL('./dist/arcade/thornhouse/',import.meta.url);
 const read=name=>readFileSync(new URL(name,folder),'utf8');
 
-test('arena resize publishes the exact art pitch at every width without changing the native canvas',()=>{
-  let width=349,notifyResize;
-  const stage={getBoundingClientRect:()=>({width})};
-  const world=Object.freeze({width:480,height:300,parentElement:stage});
-  const values=[];
-  const style={setProperty(name,value){
-    assert.equal(name,'--world-dot');
-    values.push(value);
-  }};
+test('the responsive world fits at a whole physical zoom, including DPR changes and small screens',()=>{
+  let width=349,notifyResize,notifyDensity;
+  let immersive=false;
+  const frame={};
+  const getComputedStyle=()=>({width:width+'px',height:'325px'});
+  const world={width:480,height:300,parentElement:{parentElement:frame},hidden:true,after(){}};
+  const sample={setAttribute(){},remove(){},getContext(){return {createImageData(){return {}}}}};
+  const css={};
+  const style={setProperty(name,value){css[name]=parseFloat(value)}};
   const window=new EventTarget();
+  window.devicePixelRatio=1;
+  window.matchMedia=()=>({addEventListener(type,fn){assert.equal(type,'change');notifyDensity=fn}});
   let events=0;
   window.addEventListener('thorn-pixel-pitch',()=>events++);
-  const document={getElementById(id){assert.equal(id,'world');return world},documentElement:{style}};
+  const document={createElement:()=>sample,getElementById(id){assert.equal(id,'world');return world},documentElement:{style,classList:{contains:()=>immersive}}};
   const ResizeObserver=class {
     constructor(callback){notifyResize=callback}
-    observe(element){assert.equal(element,stage)}
+    observe(element){assert.equal(element,frame)}
   };
-  vm.runInNewContext(read('pixel-display.js'),{document,window,Event,ResizeObserver});
-  assert.equal(values[0],349/480+'px');
-  for(width of [349,0,364,698,960,293.75,349])notifyResize();
-  assert.deepEqual(values,[349,364,698,960,293.75,349].map(w=>w/480+'px'));
-  assert.equal(events,values.length);
+  const fit=vm.runInNewContext(read('pixel-display.js')+'\nthornPixelFit',{document,window,Event,ResizeObserver,getComputedStyle});
+  assert.equal(css['--field-width'],240);
+  assert.equal(typeof world.presentPixels,'function');
+  for(const [room,dpr,physical] of [[349,2,480],[349,3,960],[698,1.25,480],[960,1,960],[960,2,1920],[203,1,160]]){
+    const was=width;
+    width=room;window.devicePixelRatio=dpr;
+    if(was===width)notifyDensity();else notifyResize();
+    assert.equal(typeof world.presentPixels==='function',physical<480);
+    assert.equal(css['--field-width']*dpr,physical);
+    assert.equal(css['--field-height']*dpr,physical*300/480);
+    assert.equal(css['--world-dot']*dpr,Math.max(1,physical/480));
+    assert.ok(css['--field-width']<=room);
+  }
+  width=0;notifyResize();
+  assert.equal(events,7);
+  immersive=true;width=992;notifyResize();
+  assert.equal(css['--field-width'],480);
+  assert.equal(css['--field-height'],300);
+  assert.deepEqual({...fit(52,52,45,44)},{width:26,height:26,repeat:1,stride:2});
+  assert.deepEqual({...fit(40,40,130,120)},{width:120,height:120,repeat:3,stride:1});
+  assert.deepEqual({...fit(580,350,700,425,true)},{width:1160,height:700,repeat:2,stride:1});
 });
 
 test('the playable field presents one complete native world on the responsive arena',()=>{

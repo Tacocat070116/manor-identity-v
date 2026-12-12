@@ -15,7 +15,7 @@ const ThornMercenaryEffects=(()=>{
   }
   // Atlas rows contain the 18-frame blast variants, aircraft shadow and windblown smoke.
   const tile=48,frames=18,variants=3;
-  const atlas=new Image();atlas.src='art/air-support.png?v=3e5766db7815';
+  const atlas=new Image();atlas.src='art/air-support.png?v=c3e971c04ab5';
   function explosions(c,g){
     if(!g.airFlashes.length||!atlas.naturalWidth)return;
     for(const b of g.airFlashes){

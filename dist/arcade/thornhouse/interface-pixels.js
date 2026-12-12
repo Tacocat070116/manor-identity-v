@@ -8,41 +8,22 @@
   const surfaces=new Map(),sources=new Map(),visible=new Set(),dirty=new Set();
   let queued=false;
 
-  // An isolated ink in a flat patch should occupy one world cell even when
-  // its parent image is enlarged. All colours come from the original sprite.
-  function liftDots(surface){
-    const {width:w,height:h}=surface,ctx=surface.getContext('2d');
-    const frame=ctx.getImageData(0,0,w,h),cols=new Uint32Array(frame.data.buffer);
-    const dots=[];
-    for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
-      const i=y*w+x,ink=cols[i],base=cols[i-1];
-      if(ink===base||frame.data[i*4+3]!==255||frame.data[(i-1)*4+3]!==255)continue;
-      if(cols[i+1]===base&&cols[i-w]===base&&cols[i+w]===base&&
-          cols[i-w-1]===base&&cols[i-w+1]===base&&cols[i+w-1]===base&&cols[i+w+1]===base){
-        dots.push([x,y,ink,base]);
-      }
-    }
-    if(dots.length){
-      for(const [x,y,,base] of dots)cols[y*w+x]=base;
-      ctx.putImageData(frame,0,0);
-    }
-    return dots;
-  }
-
-  function artwork(img,region,w,h){
-    const k=[img.src,...region,w,h].join('|');
+  function artwork(img,region,fit){
+    const {repeat,stride,width,height}=fit;
+    const k=[img.src,...region,repeat,stride].join('|');
     if(surfaces.has(k))return surfaces.get(k);
     const [x,y,sw,sh]=region;
-    const source=canv(sw,sh);
-    source.getContext('2d').drawImage(img,x,y,sw,sh,0,0,sw,sh);
-    const accents=w>sw&&h>sh?liftDots(source):[];
-    const target=canv(w,h),ctx=target.getContext('2d');
+    const target=canv(width,height),ctx=target.getContext('2d');
     ctx.imageSmoothingEnabled=false;
-    ctx.drawImage(source,0,0,w,h);
-    if(accents.length){
-      const frame=ctx.getImageData(0,0,w,h),cells=new Uint32Array(frame.data.buffer);
-      for(const [x,y,ink] of accents)cells[Math.floor((y+.5)*h/sh)*w+Math.floor((x+.5)*w/sw)]=ink;
-      ctx.putImageData(frame,0,0);
+    // Extend the destination in whole samples on both axes for odd-sized
+    // frames. Clamp the final sample to this cell, never its atlas neighbour.
+    if(stride===1)ctx.drawImage(img,x,y,sw,sh,0,0,width,height);
+    else{
+      const src=canv(sw,sh).getContext('2d');
+      src.drawImage(img,x,y,sw,sh,0,0,sw,sh);
+      const data=ctx.createImageData(width,height);
+      thornDecimate(src,data,stride);
+      ctx.putImageData(data,0,0);
     }
     const value='url("'+target.toDataURL()+'")';
     if(surfaces.size>=240)surfaces.delete(surfaces.keys().next().value);
@@ -103,9 +84,9 @@
     return value;
   }
 
-  function paint(el,pitch,field){
+  function paint(el,pitch,field,turned){
     if(!el.isConnected||!visible.has(el))return;
-    const cs=getComputedStyle(el),rect=el.getBoundingClientRect();
+    const cs=getComputedStyle(el),rect=ThornControls.logicalRect(el,turned);
     if(!rect.width||!rect.height)return;
     if(el.matches(engraving)){
       const star=getComputedStyle(el,'::before');
@@ -132,12 +113,12 @@
     }
     // Frame illustrations fill their background just as in the original UI.
     // Clip using CSS background-position, allowing different mobile crops.
-    const scale=photo?Math.max(width/sw,height/sh):Math.min(width/sw,height/sh);
-    const dots=n=>Math.max(1,(photo?Math.ceil:Math.round)(n*scale/pitch));
-    const w=dots(sw),h=dots(sh);
+    const space=n=>Math.max(1,(photo?Math.ceil:Math.floor)(n/pitch));
+    const fit=mark?{width:space(width),height:space(height)}:thornPixelFit(sw,sh,space(width),space(height),photo);
+    const {width:w,height:h}=fit;
     const cssW=w*pitch,cssH=h*pitch;
     const style=el.style;
-    style.setProperty('--pixel-art',mark?glyph(el,w,h,width,height):artwork(img,[sx,sy,sw,sh],w,h));
+    style.setProperty('--pixel-art',mark?glyph(el,w,h,width,height):artwork(img,[sx,sy,sw,sh],fit));
     style.setProperty('--pixel-size',cssW+'px '+cssH+'px');
     if(!photo){
       const align=(n,start)=>start+pitch*Math.round((n-start)/pitch);
@@ -152,8 +133,9 @@
     queued=true;requestAnimationFrame(()=>{
       queued=false;
       const pitch=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--world-dot'));
-      const field=document.getElementById('stage').getBoundingClientRect();
-      if(pitch>0)for(const node of dirty)paint(node,pitch,field);
+      const turned=ThornControls.rotated();
+      const field=ThornControls.logicalRect(document.getElementById('stage'),turned);
+      if(pitch>0)for(const node of dirty)paint(node,pitch,field,turned);
       dirty.clear();
     });
   }

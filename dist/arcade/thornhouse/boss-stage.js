@@ -90,6 +90,7 @@ const ThornBossStage=(()=>{
   // Highest painted pixel above the foot pivot across all poses, in court slot order.
   const strikeHeadroom=[35,38,38,38,38,37,37,30,38,35,40,37,37,36,36,39,35,37,34,36,49,49,44,44,45,44,44,47,44,48,36,31,38,32,38,38,45,46,50];
   function headroom(id){
+    if(id.review)return nativeCell(id);
     return typeof ThornBossMotion==='undefined'?strikeHeadroom[id.slot]:ThornBossMotion.profile(id).head;
   }
   function body(c,e,t,still,sheet,strikes,frame=-1,flip=false){
@@ -112,6 +113,7 @@ const ThornBossStage=(()=>{
   }
   function seal(c,style,x,y,size,angle){ThornBossEffects.stamp(c,style,x,y,size,angle)}
   function arrival(c,e,still){
+    if(e.court.review)return;
     const p=cap(e.age/ThornCourt.entranceTime);
     if(p>=1)return;
     const id=e.court,{ink,light}=ThornBossEffects.style(id),act=id.design.entrance;
@@ -153,6 +155,7 @@ const ThornBossStage=(()=>{
     c.restore();
   }
   function curtain(c,mark){
+    if(mark.design.review)return;
     // The dying boss remains in its own world layer. Only its emblem is in
     // the effects layer, above spells and terrain.
     const id=mark.design,p=cap(1-mark.life/.6),foot=mark.y+4+mark.radius*.75;

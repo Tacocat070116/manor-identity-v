@@ -165,6 +165,12 @@ const ThornPixels=(()=>{
     if(cacheable)cache.set(key,data);
     return data;
   }
+  // Quantize magnification before rasterization. Retain the projected centre
+  // of each cel so rotation, mirroring and actor movement keep their anchors.
+  function integerFactor(length){
+    const step=length>=1?Math.round(length):1/Math.round(1/length);
+    return step/length;
+  }
   function transformedImage(c,original,m,image,args){
     const iw=image.naturalWidth??image.width,ih=image.naturalHeight??image.height;
     if(!iw||!ih)return;
@@ -172,16 +178,20 @@ const ThornPixels=(()=>{
     const pos=args.length===8?4:0;
     const dx=args[pos],dy=args[pos+1],dw=args[pos+2]??sw,dh=args[pos+3]??sh;
     if(!sw||!sh||!dw||!dh)return;
-    const ox=m.a*dx+m.c*dy+m.e,oy=m.b*dx+m.d*dy+m.f;
-    const a=m.a*dw/sw,b=m.b*dw/sw,cc=m.c*dh/sh,d=m.d*dh/sh;
+    let ox=m.a*dx+m.c*dy+m.e,oy=m.b*dx+m.d*dy+m.f;
+    let a=m.a*dw/sw,b=m.b*dw/sw,cc=m.c*dh/sh,d=m.d*dh/sh;
     if(b===0&&cc===0&&Math.abs(a)===1&&Math.abs(d)===1){
       if(Number.isInteger(ox)&&Number.isInteger(oy)){original.drawImage(image,...args);return}
       original.setTransform(a,0,0,d,Math.round(ox),Math.round(oy));
       original.drawImage(image,sx,sy,sw,sh,0,0,sw,sh);
       original.setTransform(m.a,m.b,m.c,m.d,m.e,m.f);return;
     }
+    if(!(a*d-b*cc))return;
+    const fx=integerFactor(Math.hypot(a,b)),fy=integerFactor(Math.hypot(cc,d));
+    ox+=(a*sw*(1-fx)+cc*sh*(1-fy))/2;
+    oy+=(b*sw*(1-fx)+d*sh*(1-fy))/2;
+    a*=fx;b*=fx;cc*=fy;d*=fy;
     const determinant=a*d-b*cc;
-    if(!determinant)return;
     if(sw===1&&sh===1){
       const x=Math.floor(ox+(a+cc)/2),y=Math.floor(oy+(b+d)/2);
       original.setTransform(1,0,0,1,0,0);original.drawImage(image,sx,sy,1,1,x,y,1,1);

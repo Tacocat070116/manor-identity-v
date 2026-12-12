@@ -6,7 +6,15 @@ const ThornBossMotion=(()=>{
   const images=new Map();
   const rankOf=id=>id.rank==='boss'?'main':id.rank;
   const rowOf=id=>id.index<0?10+id.floor:id.index;
-  const profile=id=>ranks[rankOf(id)][rowOf(id)];
+  // The replacement roster shares the old slots, but every new model stands
+  // on the floor. Use the same support for painter order and shadow projection.
+  const grounded=new WeakMap();
+  function profile(id){
+    const original=ranks[rankOf(id)][rowOf(id)];
+    if(!id.review||original.support==='ground')return original;
+    if(!grounded.has(original))grounded.set(original,{...original,support:'ground'});
+    return grounded.get(original);
+  }
   // World pixels and painted pixels share one grid in every encounter.
   const scale=()=>1;
   const trackCache=new WeakMap();
@@ -60,7 +68,7 @@ const ThornBossMotion=(()=>{
     }
     if(!images.size&&!upcoming&&!game.room.bossIdentity&&!game.repairAllies?.length&&!game.defeatMarks?.length)return;
     const active=new Set();
-    function use(id){if(id?.design){active.add(rankOf(id));sheet(id)}}
+    function use(id){if(id?.design&&!id.review){active.add(rankOf(id));sheet(id)}}
     for(const e of game.enemies)use(e.court);
     for(const a of game.repairAllies||[])use(a.body?.court);
     for(const m of game.defeatMarks||[])use(m.design);
@@ -88,6 +96,15 @@ const ThornBossMotion=(()=>{
   }
   function sample(e,t,still=false){
     const id=e.court;
+    if(id.review){
+      // The cue and the active cel share the exact damage times. In a combo
+      // give contact priority over preparation for the following beat.
+      const cast=e.cast;
+      const impact=cast?.pulses?.some(([start,end])=>cast.time>=start&&cast.time<end);
+      const preparing=cast?.beats.some(at=>at>cast.time&&at-cast.time<=.82);
+      const frame=impact?2:preparing?1:0;
+      return base(id,e.x,e.y,e.r,0,cast?'attack':'idle',frame);
+    }
     let state,frame,face=e.courtFacing||profile(id).face;
     if(e.age<ThornCourt.entranceTime){
       state='entrance';frame=34+(still?4:phase(e.age/ThornCourt.entranceTime,5));
@@ -113,6 +130,7 @@ const ThornBossMotion=(()=>{
   }
   function repaired(a,t,still=false){
     const e=a.body,id=e.court;
+    if(id.review)return base(id,a.x,a.y,e.r,0,'ally',t-a.courtHitAt<.18?2:0);
     const face=a.courtFacing||e.courtFacing||profile(id).face;
     let [state,frame]=travelPose({court:id,stepping:a.stepping,strideTravel:a.strideTravel},t,still);
     const since=t-(a.courtHitAt??-Infinity);
@@ -121,6 +139,7 @@ const ThornBossMotion=(()=>{
   }
   function defeated(mark,t,still=false){
     const id=mark.design;
+    if(id.review)return base(id,mark.x,mark.y+4,mark.radius,0,'death',2);
     return base(id,mark.x,mark.y+4,mark.radius,mark.courtFacing,'death',39+(still?4:phase(1-mark.life/.6,5)));
   }
 
@@ -128,6 +147,11 @@ const ThornBossMotion=(()=>{
   // hit silhouette, keeping its alpha and its registration identical.
   let redTile,redRank,redFrame,redRow;
   function draw(c,pose,red=false){
+    if(pose.id.review){
+      const model=FlorabyssReview.sprite(pose.id.rank,pose.row,pose.frame);
+      c.drawImage(model,pose.footX-model.width/2,pose.footY-model.footRow);
+      return true;
+    }
     const atlas=sheet(pose.id);
     if(!atlas)return false;
     const n=pose.cell;

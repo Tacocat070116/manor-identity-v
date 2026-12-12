@@ -180,7 +180,7 @@ const ThornBossCodex=(()=>{
   function entry(id,levels){
     const {rank,index,floor,name,profile}=id;
     const moves=id.moves.map(([title])=>title);
-    if(index<0){
+    if(index<0&&!id.review){
       const basic=rank==='boss'?ThornGame.guardianMoves[floor]:profile.moves;
       const actions=rank==='boss'&&floor===2?[...basic,'lattice']:basic;
       for(const action of actions)moves.push(ThornCourt.skillName({profile,action,wind:1}));
@@ -191,6 +191,14 @@ const ThornBossCodex=(()=>{
       return levels.length===1?String(hp):ThornGame.FLOORS[i].name+' '+hp;
     });
     rows.push(['기본 체력 · 레벨 1',health.join(' / ')]);
+    if(id.review){
+      const sections=id.review.moves.map(move=>[move.name,move.description+' '+move.dodge]);
+      if(rank==='boss'&&levels.includes(2)){
+        sections.push(['뿌리 묘지 · 보호막','체력이 약 ⅔와 ⅓로 떨어지면 새 기술을 멈춥니다. 뿌리 봉오리 두 기를 처치하면 보호막을 해제할 수 있어요.']);
+      }
+      return {id:idFor(id),name,group:rank,levels,portrait:{rank,row:id.row},rows,sections,forge:[],
+        effect:'세 기술을 아래 순서로 반복합니다. 붉은 점선이 밝은 실선으로 바뀔 때 피해를 입습니다.'};
+    }
     const sections=moves.map(title=>[title,title===id.design.skill?id.design.guide:title===id.design.encore?'체력 절반 이하에서 사용합니다. '+id.design.encoreGuide:notes[title]]);
     if(index>=0||rank!=='boss'||floor===0){
       const cue={disc:'원 바깥으로 나가세요.',stroke:'길게 그어진 선을 옆으로 넘으세요.',arc:'굽은 선이 끊긴 쪽으로 움직이세요.'}[id.design.counter];

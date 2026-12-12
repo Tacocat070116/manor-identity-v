@@ -23,6 +23,21 @@ const ThornControls=(()=>{
     return list;
   }
 
+  // Undo the clockwise CSS fallback for pointer events and sprite alignment.
+  function rotated(){
+    return getComputedStyle(document.documentElement).getPropertyValue('--play-rotated').trim()==='1';
+  }
+  function logicalRect(element,turned){
+    const box=element.getBoundingClientRect();
+    if(!turned)return box;
+    return {left:box.top,top:-(box.left+box.width),width:box.height,height:box.width};
+  }
+  function localPoint(element,event){
+    const turned=rotated(),box=logicalRect(element,turned);
+    const x=turned?event.clientY:event.clientX;
+    const y=turned?-event.clientX:event.clientY;
+    return {x:x-box.left,y:y-box.top,width:box.width,height:box.height};
+  }
   function bind({world,stick,skill,interact,playing,pause,focusField}){
     const held=new Set(),move={x:0,y:0};
     let aimAt=null,skillQueued=false,interactionQueued=false;
@@ -43,16 +58,16 @@ const ThornControls=(()=>{
       return release;
     }
     const resetMove=drag(stick,e=>{
-      const b=stick.getBoundingClientRect(),r=b.width*.4;
+      const b=localPoint(stick,e),r=b.width*.4;
       if(!r)return;
-      const x=(e.clientX-b.left-b.width/2)/r,y=(e.clientY-b.top-b.height/2)/r;
+      const x=(b.x-b.width/2)/r,y=(b.y-b.height/2)/r;
       const n=Math.hypot(x,y);
       move.x=n<.15?0:x/Math.max(1,n);move.y=n<.15?0:y/Math.max(1,n);
       stick.firstElementChild.style.transform='translate('+move.x*r*.73+'px,'+move.y*r*.73+'px)';
     },()=>{move.x=move.y=0;stick.firstElementChild.style.transform=''});
     const resetAim=drag(world,e=>{
-      const box=world.getBoundingClientRect();
-      if(box.width&&box.height)aimAt={x:(e.clientX-box.left)*world.width/box.width,y:(e.clientY-box.top)*world.height/box.height};
+      const box=localPoint(world,e);
+      if(box.width&&box.height)aimAt={x:box.x*world.width/box.width,y:box.y*world.height/box.height};
     },()=>{aimAt=null});
     function queue(button){
       if(!playing()||button.disabled||button.hidden)return;
@@ -95,5 +110,5 @@ const ThornControls=(()=>{
     function clear(){held.clear();skillQueued=interactionQueued=false;resetMove();resetAim()}
     return {read,clear};
   }
-  return {guide,bind};
+  return {guide,bind,rotated,logicalRect};
 })();

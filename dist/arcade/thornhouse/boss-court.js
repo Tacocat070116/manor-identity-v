@@ -49,6 +49,16 @@ const ThornCourt=(()=>{
     const profile=original?base:{name,rank,hp:base?.hp,gait:gaits[rank][index],index:100+ranks.indexOf(rank)*10+index};
     const design=repertoire[name],classic=original?[signatures[rank][floor]]:scores[rank][index].moves;
     const slot=original?30+ranks.indexOf(rank)*3+floor:ranks.indexOf(rank)*10+index;
+    if(typeof FlorabyssReview!=='undefined'){
+      const row=original?10+floor:index;
+      const review=FlorabyssReview.at(rank,row);
+      const moves=review.moves.map(move=>[move.name,move.cast]);
+      // Even the three stationary legacy guardians need a navigation profile
+      // here: they follow the same scored attack loop as the roaming guests.
+      const actor={gait:'guard',...profile,name:review.name};
+      return {rank,index,floor,slot,row,review,name:review.name,profile:actor,moves,
+        design:{size:design.size,call:'첫 기술 · '+moves[0][0]}};
+    }
     return {rank,index,floor,name,profile,slot,design,moves:[design.move,design.second,...classic]};
   }
   function touches(h,p,pad=4){
@@ -68,23 +78,27 @@ const ThornCourt=(()=>{
     return Math.hypot(radius*Math.cos(excess)-h.orbit,radius*Math.sin(excess))<=half;
   }
   function createCast(g,e,move){
-    const cast={time:0,end:0,events:[],beats:[],motion:null,name:move[0]};
-    const angry=e.hp<=e.max*.5,tempo=1-.035*g.floor;
+    const cast={time:0,end:0,zones:[],unlocked:0,pulses:[],events:[],beats:[],motion:null,name:move[0]};
+    const angry=e.hp<=e.max*.5,tempo=e.court.review?1:1-.035*g.floor;
+    // Freeze the visual variant on each scheduled shape. A later cast must
+    // never change the debris from a previous skill.
+    const fxSlot=e.court.review?e.court.moves.indexOf(move):undefined;
     const api={x:e.x,y:e.y,px:g.player.x,py:g.player.y,aim:Math.atan2(g.player.y-e.y,g.player.x-e.x),
       floor:g.floor,turn:e.side,angry};
     cast.aim=api.aim;
     function area(shape,geo,at,live){
-      const hit=at*tempo,lead=Math.min(hit,.73+(g.floor===0?.09:0));
+      const hit=at*tempo,lead=Math.min(hit,(e.court.review||g.floor===0) ? .82 : .73);
       cast.beats.push(hit);
-      g.hazards.push({shape,...geo,design:e.court,owner:e.id,wait:lead,delay:hit-lead,live,duration:live,lead});
+      if(e.court.review)cast.pulses.push([hit,hit+live]);
+      g.hazards.push({shape,...geo,hit,fxSlot,design:e.court,owner:e.id,wait:lead,delay:hit-lead,live,duration:live,lead});
       cast.end=Math.max(cast.end,hit+live);
     }
     api.rupture=(x,y,x2,y2,width,at)=>area('stroke',{x,y,x2,y2,width,terrain:'fault'},at,.33);
     api.lift=(x,y,at)=>area('disc',{x:clamp(x,60,420),y:clamp(y,55,244),r:19,terrain:'lift'},at,.29);
-    api.disc=(x,y,r,at,live=.22,glide)=>area('disc',{x,y,r,glide},at,live);
-    api.stroke=(x,y,x2,y2,width,at,live=.22,glide)=>area('stroke',{x,y,x2,y2,width,glide},at,live);
+    api.disc=(x,y,r,at,live=.22,glide,travel)=>area('disc',{x,y,r,glide,travel},at,live);
+    api.stroke=(x,y,x2,y2,width,at,live=.22,glide,travel)=>area('stroke',{x,y,x2,y2,width,glide,travel},at,live);
     api.arc=(x,y,orbit,angle,span,width,at,live=.22)=>area('arc',{x,y,orbit,angle,span,width},at,live);
-    api.ring=(x,y,orbit,width,at,live=.22,glide)=>area('ring',{x,y,orbit,width,glide},at,live);
+    api.ring=(x,y,orbit,width,at,live=.22,glide,travel)=>area('ring',{x,y,orbit,width,glide,travel},at,live);
     api.shot=(x,y,angle,speed,at,options={})=>{
       const when=at*tempo;
       cast.events.push({kind:'shot',x:clamp(x,16,464),y:clamp(y,23,282),angle,speed,when,options});
@@ -97,7 +111,11 @@ const ThornCourt=(()=>{
       cast.end=Math.max(cast.end,when+duration);
       return glide;
     };
+    api.zone=z=>{cast.zones.push(z);cast.end=Math.max(cast.end,z.off)};
     move[1](api);
+    if(cast.zones.length&&e.court.review){
+      cast.visual={idx:e.court.review.index,origin:{x:e.x,y:e.y},floor:g.floor,released:[]};
+    }
     cast.events.sort((a,b)=>a.when-b.when);
     cast.beats=[...new Set([...cast.beats,...cast.events.map(v=>v.when)])].sort((a,b)=>a-b);
     return cast;
@@ -115,6 +133,7 @@ const ThornCourt=(()=>{
   function choose(g,e,ordinary){
     const turn=e.courtTurn||0;
     e.courtTurn=turn+1;
+    if(e.court.review)return e.court.moves[turn%e.court.moves.length];
     const design=e.court.design;
     if(turn===0)return design.move;
     if(e.hp<=e.max*.5&&!e.gaveEncore){e.gaveEncore=true;return design.second}
@@ -196,12 +215,15 @@ const ThornCourt=(()=>{
       motion.left-=elapsed;if(motion.left<=0)cast.motion=null;
     }
     if(cast.time>=cast.end){
-      if(e.court.design&&!cast.replied&&(e.court.index>=0||e.type!=='boss'||g.floor===0)){riposte(g,e,cast);return}
+      if(!e.court.review&&e.court.design&&!cast.replied&&(e.court.index>=0||e.type!=='boss'||g.floor===0)){riposte(g,e,cast);return}
+      if(g.bossStage===cast)g.bossStage=null;
       e.cast=null;e.fire=e.court.index<0&&e.type==='boss'&&g.floor===0?.47:.74+(e.hp>e.max*.5?.16:0);
     }
   }
   function startCast(g,e,move){
+    if(g.bossStage===e.cast)g.bossStage=null;
     e.cast=createCast(g,e,move);
+    if(e.cast.zones.length)g.bossStage=e.cast;
     e.side*=-1;
     g.event('enemyShot');
   }
@@ -214,7 +236,7 @@ const ThornCourt=(()=>{
     return (e.profile?null:guardianLabels[e.action])||foes.labels[e.action]||'';
   }
   function step(g,e,dt){
-    if(!e.court||(!e.cast&&e.court.index<0))return false;
+    if(!e.court||(!e.court.review&&!e.cast&&e.court.index<0))return false;
     if(e.cast)advance(g,e,dt);
     else if(!e.shield){
       if(e.attackDelay){e.fire+=e.attackDelay;e.attackDelay=0}
@@ -263,6 +285,7 @@ const ThornCourt=(()=>{
   }
   function interrupt(g,e){
     if(!e.court)return;
+    if(g.bossStage===e.cast)g.bossStage=null;
     retireShelves(g,e.id);e.cast=null;g.hazards=g.hazards.filter(h=>!h.design||h.owner!==e.id);
     for(const b of g.hostile)if(b.design&&b.owner===e.id)b.life=0;
   }
