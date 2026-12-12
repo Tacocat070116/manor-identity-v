@@ -102,3 +102,34 @@ test('portrait fallback maps every stick and aim direction into the rotated fiel
   }
   assert.deepEqual(read(),idle);
 });
+
+test('music volume follows taps and captured drags on both landscape and rotated tracks',()=>{
+  for(const turned of [false,true]){
+    const document={documentElement:{}};
+    const getComputedStyle=()=>({getPropertyValue:()=>turned?'1':''});
+    const {bindVolume}=vm.runInNewContext(source+'\nThornControls',{document,getComputedStyle,Event});
+    const slider=new Element('input',turned?{left:50,top:24,width:44,height:400}:{left:24,top:50,width:400,height:44});
+    slider.valueAsNumber=26;
+    slider.focus=()=>{};
+    const values=[],commits=[];
+    slider.addEventListener('input',()=>values.push(slider.valueAsNumber));
+    slider.addEventListener('change',()=>commits.push(slider.valueAsNumber));
+    bindVolume(slider);
+    function at(type,percent,pointerId=1){
+      const pos=24+4*percent;
+      return send(slider,type,{button:0,pointerId,clientX:turned?72:pos,clientY:turned?pos:72});
+    }
+    at('pointerdown',26);
+    assert.ok(slider.hasPointerCapture(1));
+    assert.ok(send(slider,'touchstart',{}).defaultPrevented);
+    at('pointermove',59);at('pointermove',90,2);
+    at('pointermove',83);at('pointerup',83);
+    assert.equal(slider.hasPointerCapture(1),false);
+    at('pointerdown',17);at('pointerup',17);
+    at('pointerdown',-5);at('pointermove',112);at('pointercancel',0);
+    at('pointermove',13);
+    assert.deepEqual(values,[59,83,17,0,100]);
+    assert.deepEqual(commits,[83,17,100]);
+    assert.equal(slider.valueAsNumber,100);
+  }
+});

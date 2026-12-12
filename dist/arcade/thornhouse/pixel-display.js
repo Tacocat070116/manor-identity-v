@@ -62,7 +62,8 @@ function thornDecimate(source,output,stride){
     const fit=thornPixelFit(world.width,world.height,fieldLimit,h);
     fitPreview(fit);
     const dot=fit.width/world.width,available=w-fit.width;
-    const desired=Math.max(78*dot,Math.min(96*dpr,100*dot));
+    // Spend spare room on the controls only, without changing the field zoom.
+    const desired=Math.min(132*dot,h*.37);
     const rail=immersive?Math.floor(Math.min(available*.94,Math.max(90*dpr,desired))):0;
     const gap=immersive?Math.min(available-rail,Math.round(6*dot)):0;
     style.setProperty('--field-rail',rail/dpr+'px');

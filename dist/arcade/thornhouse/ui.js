@@ -56,6 +56,7 @@
    slider.oninput=()=>{
      score.setVolume(slider.valueAsNumber);storage.set('music-volume',slider.value);update();unlockAudio();
    };
+   ThornControls.bindVolume(slider);
    inner.append(label,slider);update();
    const row=actions(),mute=button(row,'',false,()=>{
      music=!music;storage.set('music',music?'on':'off');refreshMute();unlockAudio();syncMusic();
@@ -313,16 +314,15 @@
  function interactionHUD(){
    const kind=game.toolContext()?.kind,trade=kind==='smith'||kind==='shop';
    const toolName=trade?'구매':kind==='obstacle'?'제거':'';
-   toolButton.hidden=false;
+   toolButton.hidden=!toolName;
    const locked=game.preparingMime||game.swapping||game.reloading||game.phase!=='play'||!!game.repair||game.player.dashTime>0||game.player.toolCD>0;
    toolButton.disabled=locked||!toolName;
-   const caption=trade?'구매':'제거';
-   if($('tool-caption').textContent!==caption){
-     $('tool-caption').textContent=caption;
+   if(toolName&&$('tool-caption').textContent!==toolName){
+     $('tool-caption').textContent=toolName;
      $('tool-icon').src=trade?'art/coin.png':'art/toolbox.png';
    }
-   const label=kind==='smith'?'대장장이 구매':kind==='shop'?'항아리 상점 구매':toolName||'제거할 장애물이 주변에 없습니다';
-   if(toolButton.getAttribute('aria-label')!==label)toolButton.setAttribute('aria-label',label);
+   const label=kind==='smith'?'대장장이 구매':kind==='shop'?'항아리 상점 구매':toolName;
+   if(toolName&&toolButton.getAttribute('aria-label')!==label)toolButton.setAttribute('aria-label',label);
  }
  function skillHUD(){
    const p=game.player,hall=game.hall,after=game.hallAfter;

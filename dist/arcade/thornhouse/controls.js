@@ -38,6 +38,38 @@ const ThornControls=(()=>{
     const y=turned?-event.clientX:event.clientY;
     return {x:x-box.left,y:y-box.top,width:box.width,height:box.height};
   }
+  // A native range can keep tracking the screen's X axis after a CSS quarter-turn.
+  // Keep its keyboard and accessibility behavior, but map drags to the visible track.
+  function bindVolume(slider){
+    let pointer=null,initial;
+    function adjust(e){
+      const {x,width}=localPoint(slider,e);
+      if(!width)return;
+      const next=Math.round(100*Math.max(0,Math.min(1,x/width)));
+      if(next===slider.valueAsNumber)return;
+      slider.valueAsNumber=next;
+      slider.dispatchEvent(new Event('input',{bubbles:true}));
+    }
+    slider.addEventListener('pointerdown',e=>{
+      if(pointer!==null||e.button!==0)return;
+      e.preventDefault();
+      pointer=e.pointerId;initial=slider.valueAsNumber;
+      slider.setPointerCapture(pointer);
+      slider.focus({preventScroll:true});
+      adjust(e);
+    });
+    // Suppress the browser's second, unrotated range drag on touch devices.
+    slider.addEventListener('touchstart',e=>{if(pointer!==null&&e.cancelable)e.preventDefault()},{passive:false});
+    slider.addEventListener('pointermove',e=>{if(e.pointerId===pointer)adjust(e)});
+    function finish(e){
+      if(e.pointerId!==pointer)return;
+      if(e.type==='pointerup')adjust(e);
+      pointer=null;
+      if(slider.hasPointerCapture(e.pointerId))slider.releasePointerCapture(e.pointerId);
+      if(initial!==slider.valueAsNumber)slider.dispatchEvent(new Event('change',{bubbles:true}));
+    }
+    for(const type of ['pointerup','pointercancel','lostpointercapture'])slider.addEventListener(type,finish);
+  }
   function bind({world,stick,skill,interact,playing,pause,focusField}){
     const held=new Set(),move={x:0,y:0};
     let aimAt=null,skillQueued=false,interactionQueued=false;
@@ -110,5 +142,5 @@ const ThornControls=(()=>{
     function clear(){held.clear();skillQueued=interactionQueued=false;resetMove();resetAim()}
     return {read,clear};
   }
-  return {guide,bind,rotated,logicalRect};
+  return {guide,bind,bindVolume,rotated,logicalRect};
 })();

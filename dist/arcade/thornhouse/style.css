@@ -179,7 +179,7 @@ dialog:is([data-kind=shop],[data-kind=smith],[data-kind=codex],[data-kind=charac
 
 .volume-label{display:flex;justify-content:space-between;align-items:center;color:#dfd4de;font-size:15px;margin-top:18px}
 .volume-label output{font:600 16px var(--mono);color:#b8e4cf}
-#music-volume{display:block;width:100%;height:38px;margin:0 0 15px;accent-color:#9bcab6;cursor:pointer}
+#music-volume{display:block;width:100%;height:44px;margin:0 0 9px;accent-color:#9bcab6;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none}
 .minimap-viewport{position:relative;overflow:auto;max-height:48dvh;margin:3px 0 17px;padding:9px;background:#1d1b23;border:1px solid #49404d;border-radius:5px}
 .minimap-grid{display:grid;grid-auto-columns:40px;grid-auto-rows:38px;gap:6px;width:max-content;margin:auto}
 .map-room{position:relative;border:1px solid #736372;border-radius:4px;background:#3c333e;color:#eee0e9;font:600 12px var(--sans);padding:0;white-space:nowrap}
@@ -544,7 +544,8 @@ body:not(.playing) .stick,.hud :is(.field-attack,.field-heart){display:none}
 #game-controls{
   grid-area:1/1;position:relative;align-self:center;justify-self:start;container:field-controls / size;
   margin-left:calc(var(--field-margin) + var(--field-width) + var(--field-gap));
-  width:var(--field-rail);height:min(100%,max(280px,var(--field-height)));
+  width:var(--field-rail);
+  height:min(100%,max(280px,var(--field-height),min(calc(100% - 16 * var(--u)),calc(360 * var(--u)))));
 }
 .field-stack{
   height:100%;display:grid;grid-template-columns:100%;grid-template-rows:11% 38% 14.5% 29%;align-content:space-between;
@@ -597,7 +598,9 @@ body:not(.playing) .stick,.hud :is(.field-attack,.field-heart){display:none}
   align-self:stretch;min-height:0;width:100%;height:100%;gap:1.4cqh;
   font-size:max(14px,min(5cqh,19cqw));text-shadow:0 1px #251822;touch-action:none
 }
-#game-controls .tool-btn{flex-direction:row;font-size:max(13px,min(4.2cqh,16cqw))}
+/* The contextual action may disappear. Keep the skill anchored under its own thumb. */
+#game-controls .dash-btn{grid-row:4}
+#game-controls .tool-btn{grid-row:3;flex-direction:row;font-size:max(13px,min(4.2cqh,16cqw))}
 #game-controls .tool-btn:disabled{opacity:.62}
 #game-controls .action-icon,#skill-art{width:calc(26 * var(--u));height:calc(26 * var(--u));object-fit:contain}
 #game-controls .dash-btn:not(.cooling):not(.honor-duel):not(.support-active):enabled:not(:focus-visible){

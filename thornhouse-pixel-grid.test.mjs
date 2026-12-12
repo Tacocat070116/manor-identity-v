@@ -51,6 +51,10 @@ test('the responsive world fits at a whole physical zoom, including DPR changes 
     assert.ok(css['--field-margin']>=0&&css['--field-gap']>0);
     assert.ok(css['--field-rail']>=(w===512?30:56));
     assert.ok(right<=w&&css['--field-height']<=h);
+    if(w===667){
+      assert.ok(css['--field-rail']>=125);
+      assert.ok(css['--field-margin']<=26&&w-right<=26);
+    }
   }
   assert.deepEqual({...fit(52,52,45,44)},{width:26,height:26,repeat:1,stride:2});
   assert.deepEqual({...fit(40,40,130,120)},{width:120,height:120,repeat:3,stride:1});
