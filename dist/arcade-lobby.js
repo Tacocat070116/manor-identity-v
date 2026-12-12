@@ -6,7 +6,7 @@ export function mountArcade(root){
  doc.body.append(wipe);
  const timer=win.setTimeout(()=>wipe.remove(),530);
  root.innerHTML=`<section class="px-arcade px-lobby">
-  <header class="px-heading"><h1><span class="px-pad" aria-hidden="true"></span>아케이드</h1></header>
+  <header class="px-heading"><h1><span class="px-pad" aria-hidden="true"></span>아케이드 <span class="beta-badge">BETA</span></h1></header>
   <section class="px-guide-panel" aria-labelledby="thornhouse-title">
    <div class="px-guide-banner"><span class="px-cover" aria-hidden="true"></span><div><small>MANOR 대표 게임 · 탐험 로그라이크</small><h2 id="thornhouse-title">가시온실</h2></div></div>
    <div class="px-guide-copy"><p>매번 달라지는 온실에서 유물을 모으고, 지하 깊은 곳의 수문장을 쓰러뜨리세요.</p>

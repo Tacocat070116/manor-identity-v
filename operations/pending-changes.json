@@ -1296,6 +1296,15 @@
         "보스 도감과 전투 진입 시 표시되는 모습에 새 전투 원화를 반영했습니다."
       ],
       "announcement": "pending"
+    },
+    {
+      "date": "2026-12-12",
+      "scope": "thornhouse-arcade-rollback-beta",
+      "summary": [
+        "가시온실 새 창 분리를 롤백하고 MANOR 안의 아케이드 안내 화면과 같은 창 입장 동선을 복원했습니다.",
+        "아케이드 메뉴와 안내 화면 제목에 BETA 배지를 표시합니다."
+      ],
+      "announcement": "pending"
     }
   ]
 }
