@@ -118,3 +118,26 @@ test('all nine native door markings are distinct in both open and closed states 
     assert.equal(marks.size,types.length*2);
   }
 });
+
+test('the south passage has one arrow on the open door and no second plaque on the floor',()=>{
+  function surface(){
+    const marks=[];
+    const ctx={save(){},restore(){},scale(){},translate(){},rotate(){},
+      drawImage(img){marks.push(img)},fillRect(...args){marks.push(args)}};
+    return {marks,getContext:()=>ctx};
+  }
+  const art=loadModule('garden.js',{document:{createElement:surface}});
+  for(let floor=0;floor<3;floor++)for(let zone=0;zone<7;zone++){
+    const field=surface(),ctx=field.getContext();
+    art.southSeal(ctx,floor,'fight',true,0,zone);
+    assert.equal(field.marks.length,0);
+    art.entrance(ctx,floor,'fight',2,true,0,zone);
+    assert.equal(field.marks.length,1);
+    assert.equal(field.marks[0],art.door(floor,'fight',true,0,zone));
+    for(const type of ['fight','mini','mid','boss','start','store','rest','vault','smith']){
+      field.marks.length=0;
+      art.southSeal(ctx,floor,type,type!=='fight',0,zone);
+      assert.ok(field.marks.length>0,'retain lock or destination for '+type);
+    }
+  }
+});

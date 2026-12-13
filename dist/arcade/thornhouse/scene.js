@@ -211,7 +211,7 @@ const ThornScene=(()=>{
     c.drawImage(mask.canvas,0,0,mask.w,mask.h,x,y-2,mask.w,mask.h);
     if(cache)propMasks.set(cache,{key,image:mask.canvas});
   }
-  function projectShadow(rgba,w,h,firstReach,depth,air,permanent){
+  function projectShadow(rgba,w,h,firstReach,depth,air,permanent,royal=false){
     let top=h,sole=-1;
     for(let row=0;row<h;row++){
       for(let a=(row*w)*4+3,end=a+w*4;a<end;a+=4)if(rgba[a]){
@@ -251,7 +251,7 @@ const ThornScene=(()=>{
       const projectedDepth=Math.min(depth,rise)+travelY;
       const yy=sole+2+liftY-Math.round(elevation*projectedDepth);
       const lower=row===sole?yy:sole+1+liftY-Math.round((sole-row-1)/rise*projectedDepth);
-      const alpha=air?92-19*elevation:139-50*elevation;
+      const alpha=air?92-19*elevation:royal?174-58*elevation:139-50*elevation;
       for(let col=0;col<w;col++){
         const a=rgba[(row*w+col)*4+3];if(!a)continue;
         const xx=col+dx;
@@ -267,6 +267,29 @@ const ThornScene=(()=>{
     }
     target.putImageData(ink,0,0);
     return {canvas:target.canvas,w:outW,h:outH};
+  }
+  // Fixed native cels can keep their own silhouettes. This avoids a world
+  // readback every tick, edge clipping and sharing the player's scratch canvas.
+  const enemyMasks=new Map();
+  function mobFrame(e,t,still){
+    const air=e.profile.gait==='fly';
+    const frame=still?0:Math.floor(t*(air?8:e.stepping?7:4)+e.offset)&3;
+    const lift=air?still?4:5-Math.round(Math.sin(t*6+e.offset)*2):0;
+    const image=EncoreArt.monster(e.profile.artId,frame,e.wind>0||e.charge>0||e.slide>0);
+    return {image,x:Math.round(e.x)-16,y:Math.round(e.y+e.r)-28-lift,air};
+  }
+  function celShadow(c,{image,x,y,air=false},royal){
+    if(!enemyMasks.has(image)){
+      const size=image.width;
+      const rgba=image.getContext('2d').getImageData(0,0,size,size).data;
+      // Broad crowns hid most of the former cast beneath the boss itself.
+      // Lengthen only these rays, keeping the sole and light direction fixed.
+      const mask=projectShadow(rgba,size,size,royal?size*.76:air?16:13,royal?5:3,air,true,royal);
+      if(enemyMasks.size>=96)enemyMasks.delete(enemyMasks.keys().next().value);
+      enemyMasks.set(image,mask?.canvas);
+    }
+    const shadow=enemyMasks.get(image);
+    if(shadow)c.drawImage(shadow,x,y-2);
   }
   function actorStamp(c,e,x,y,draw){
     const royal=e.court?.design,cell=royal?ThornBossStage.nativeCell(e.court):royalSizes[e.type];
@@ -341,7 +364,9 @@ const ThornScene=(()=>{
       ctx=>smith(ctx,room.smith,t));
     for(const item of room.drops)dropShadow(c,item,t);
     for(const e of game.enemies){
-      actorStamp(c,e,e.x,e.y,ctx=>enemyBody(ctx,e,game,t,still,true));
+      if(e.court?.review)celShadow(c,ThornBossMotion.modelFrame(ThornBossMotion.sample(e,t,still)),true);
+      else if(e.type==='mob'&&Number.isInteger(e.profile?.artId))celShadow(c,mobFrame(e,t,still),false);
+      else actorStamp(c,e,e.x,e.y,ctx=>enemyBody(ctx,e,game,t,still,true));
       if(e.court?.design)courtContact(c,e,game);
     }
     for(const a of game.repairAllies||[])
@@ -354,11 +379,18 @@ const ThornScene=(()=>{
       c.restore();
     }
     for(const mark of game.defeatMarks){
+      if(mark.mob){
+        c.save();c.globalAlpha*=mark.life/.19;
+        celShadow(c,mobFrame(mark.mob,mark.mob.at,still),false);c.restore();
+        continue;
+      }
       if(!mark.design?.design)continue;
       const e={x:mark.x,y:mark.y+4,r:mark.radius,court:mark.design};
       const end=ThornBossMotion.defeated(mark,t,still);
       c.save();c.globalAlpha*=Math.min(1,mark.life/.18);
-      actorStamp(c,e,e.x,e.y,ctx=>drawRoyal(ctx,e,end,false));c.restore();
+      if(mark.design.review)celShadow(c,ThornBossMotion.modelFrame(end),true);
+      else actorStamp(c,e,e.x,e.y,ctx=>drawRoyal(ctx,e,end,false));
+      c.restore();
     }
     const heroRadius=game.emotion?64:28;
     stamp(c,p.x-heroRadius,p.y-heroRadius-5,heroRadius*2,heroRadius*2+8,15,3,false,
@@ -1132,6 +1164,17 @@ const ThornScene=(()=>{
       ThornBossStage.body(c,e,0,true,imageFor('court-neutral',red),null,-1,pose.flip);
     }
   }
+  const mobHits=new Map();
+  function hurtCel(image){
+    if(!mobHits.has(image)){
+      const ink=surface(image.width,image.height);
+      ink.drawImage(image,0,0);ink.globalCompositeOperation='source-in';
+      ink.fillStyle='#ff494c';ink.fillRect(0,0,image.width,image.height);
+      if(mobHits.size>=96)mobHits.delete(mobHits.keys().next().value);
+      mobHits.set(image,ink.canvas);
+    }
+    return mobHits.get(image);
+  }
   let hitSurface;
   function flashBody(c,e,paint){
     // Leave room for the widest regalia frame and its animated lean.
@@ -1168,20 +1211,18 @@ const ThornScene=(()=>{
     c.save();
     if(!e.onStage&&e.age<.6&&!e.court?.review)c.globalAlpha=.5+e.age*.7;
     const pose=e.court?.design?ThornBossMotion.sample(e,t,still):null;
-    const flash=!bodyOnly&&e.flash>0&&(e.court?.design||!e.mimeInk);
+    const flash=!bodyOnly&&e.flash>0;
     if(pose){
       drawRoyal(c,e,pose,false);
-      if(flash&&!e.court.review){c.globalAlpha=.82*e.flash/.19;drawRoyal(c,e,pose,true)}
+      if(flash){c.globalAlpha=.82*e.flash/.19;drawRoyal(c,e,pose,true)}
+    }else if(e.type==='mob'&&Number.isInteger(e.profile?.artId)){
+      const {image,x,y}=mobFrame(e,t,still);
+      c.drawImage(image,x,y);
+      if(flash){c.globalAlpha=.82*e.flash/.19;c.drawImage(hurtCel(image),x,y)}
     }else{
       // Draw the original source under the authored pose; tells and collision
       // stay in world space. A hit takes its alpha from this exact sampled body.
       const paint=ink=>{
-        if(e.type==='mob'&&Number.isInteger(e.profile?.artId)){
-          const frame=still?0:Math.floor(t*(wing?8:e.stepping?7:4)+e.offset)&3;
-          const lift=wing?4-bob:0;
-          ink.drawImage(EncoreArt.monster(e.profile.artId,frame,e.wind>0||e.charge>0||e.slide>0),Math.round(e.x)-16,Math.round(e.y+e.r)-28-lift);
-          return
-        }
         const px=Math.round(e.x),py=Math.round(e.y+e.r*.6);
         ink.save();ink.translate(px,py+bob);
         ink.transform(1-squash*.45,0,-lean,1+squash,0,0);ink.translate(-px,-py);
@@ -1225,17 +1266,8 @@ const ThornScene=(()=>{
     if(e.cast)ThornBossEffects.cast(c,e,still);
     else if(e.wind>0||e.aftershot||e.echo>0||(royal&&e.repeat>0))tell(c,e,game);
     if(e.flash>0){
-      if(e.court?.review){
-        // Separate hit marks preserve every entry of the model's palette.
-        const ink=ThornBossEffects.style(e.court),lift=Math.round((.19-e.flash)*26);
-        for(const side of [-1,1]){
-          const x=e.x+side*(ThornBossStage.nativeCell(e.court)/2+2),y=e.y-10-lift;
-          rect(c,x-2,y,5,1,ink.ink);rect(c,x,y-2,1,5,ink.ink);
-          rect(c,x,y,1,1,ink.light);
-        }
-        return;
-      }
       hitMark(c,e.x,e.y-4,e.flash,royal,e.mimeInk);
+      if(e.court?.review)return;
       if(e.court)emblem(c,e.court,e.x+e.r*.8,e.y-e.r*.55,18,game.clock);
       else if(royal)royalImpact(c,e.x,e.y-4,e.flash,royalSizes[e.type],game.floor);
     }
@@ -1375,13 +1407,22 @@ const ThornScene=(()=>{
         world.push({air:royal?ThornBossMotion.profile(e.court).support==='air':e.profile?.gait==='fly',
           foot:royal?ThornBossMotion.footY(e):e.y+e.r,draw:()=>enemyBody(c,e,game,t,still)});
       }
-      for(const mark of game.defeatMarks)if(mark.design?.design){
+      for(const mark of game.defeatMarks){
+        if(mark.mob){
+          const e=mark.mob,{image,x,y,air}=mobFrame(e,e.at,still);
+          world.push({air,foot:e.y+e.r,draw:()=>{
+            c.save();c.globalAlpha=.82*mark.life/.19;
+            c.drawImage(hurtCel(image),x,y);c.restore();
+          }});
+          continue;
+        }
+        if(!mark.design?.design)continue;
         const pose=ThornBossMotion.defeated(mark,t,still);
         world.push({air:pose.profile.support==='air',foot:pose.footY,draw:()=>{
           const e={x:mark.x,y:mark.y+4,r:mark.radius,court:mark.design};
           c.save();if(!mark.design.review)c.globalAlpha=Math.min(1,mark.life/.15);drawRoyal(c,e,pose,false);
           const flash=(mark.life-(.6-.19))/.19;
-          if(flash>0&&!mark.design.review){c.globalAlpha*=.82*flash;drawRoyal(c,e,pose,true)}
+          if(flash>0){c.globalAlpha*=.82*flash;drawRoyal(c,e,pose,true)}
           c.restore();
         }});
       }
@@ -1424,6 +1465,8 @@ const ThornScene=(()=>{
       ThornRelicEffects.tips(c,weaponHeads,t);
       for(const mark of game.defeatMarks){
         if(mark.design?.design){
+          const remaining=mark.life-(.6-.19);
+          if(mark.design.review&&remaining>0)hitMark(c,mark.x,mark.y,remaining,true,mark.mimeInk);
           ThornBossStage.curtain(c,mark);
           continue;
         }

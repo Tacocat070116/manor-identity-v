@@ -92,10 +92,6 @@ const ThornDovlinEffects=(()=>{
     // The cabochon at the top of the frame carries the label's emblem.
     path(c,[[-10,0],[-7,-6],[0,-9],[7,-6],[10,0],[7,6],[0,9],[-7,6]],d.ink+'dc',true);
     path(c,[[-10,0],[-7,-6],[0,-9],[7,-6],[10,0],[7,6],[0,9],[-7,6],[-10,0]],d.glass+'cd');
-    for(const side of [-1,1]){
-      path(c,[[side*12,-1],[side*17,-3],[side*29,-3],[side*34,-5],[side*43,-5]],d.glass+'aa');
-      path(c,[[side*12,2],[side*18,0],[side*24,0]],d.light+'88');
-    }
     if(mode==='shock')path(c,[[1,-6],[-4,1],[0,1],[-2,6],[5,-2],[1,-2]],'#d8fff0',true);
     else if(mode==='fire')flame(c,0,4,11,.7);
     else{
@@ -122,12 +118,18 @@ const ThornDovlinEffects=(()=>{
       halo.addColorStop(0,tint+'56');halo.addColorStop(.45,tint+'22');halo.addColorStop(1,tint+'00');
       c.fillStyle=halo;c.fillRect(x-radius,y-radius,radius*2,radius*2);
     }
-    c.save();c.translate(w/2,10);bottleSeal(c,mode);c.restore();
+    // Lift the tint from the 80×32 north door and feather it into the wall.
+    const gap=c.createRadialGradient(w/2,0,52,w/2,0,80);
+    gap.addColorStop(0,'#000');gap.addColorStop(1,'#0000');
+    c.save();c.globalCompositeOperation='destination-out';c.fillStyle=gap;
+    c.fillRect(w/2-80,0,160,80);c.restore();
+    // The right shoulder of the wall stays between the boss panel and coin counter.
+    c.save();c.translate(w-107,10);bottleSeal(c,mode);c.restore();
     glassLayers.set(mode,canvas);return canvas;
   }
   // These pockets follow the outer frame, with a gap around the bottle seal.
-  const rimPockets=[[.16,.074],[.60,.075],[.965,.25],[.948,.62],[.83,.978],
-    [.43,.98],[.19,.98],[.042,.76],[.055,.42],[.037,.18],[.84,.074]];
+  const rimPockets=[[.16,.074],[.66,.075],[.965,.25],[.948,.62],[.83,.978],
+    [.43,.98],[.19,.98],[.042,.76],[.055,.42],[.037,.18],[.73,.074]];
   function rimParticles(c,mode,time,weight){
     if(weight<=0)return;
     const tint=drinks[mode],spark=mode==='shock',bubble=mode==='blast';

@@ -146,10 +146,14 @@ const ThornBossMotion=(()=>{
   // The normal pose can draw straight from the atlas. Cache just the current
   // hit silhouette, keeping its alpha and its registration identical.
   let redTile,redRank,redFrame,redRow;
+  function modelFrame(pose,red=false){
+    const image=FlorabyssReview.sprite(pose.id.rank,pose.row,pose.frame,red);
+    return {image,x:pose.footX-image.width/2,y:pose.footY-image.footRow};
+  }
   function draw(c,pose,red=false){
     if(pose.id.review){
-      const model=FlorabyssReview.sprite(pose.id.rank,pose.row,pose.frame);
-      c.drawImage(model,pose.footX-model.width/2,pose.footY-model.footRow);
+      const {image,x,y}=modelFrame(pose,red);
+      c.drawImage(image,x,y);
       return true;
     }
     const atlas=sheet(pose.id);
@@ -172,5 +176,5 @@ const ThornBossMotion=(()=>{
     c.drawImage(image,x,y,n,n,-n/2,1-n,n,n);
     c.restore();return true;
   }
-  return {profile,scale,footY,sample,repaired,defeated,prepare,sheet,source,draw};
+  return {profile,scale,footY,sample,repaired,defeated,prepare,sheet,source,modelFrame,draw};
 })();

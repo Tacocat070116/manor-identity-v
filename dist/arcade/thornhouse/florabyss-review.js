@@ -3515,8 +3515,9 @@ const FlorabyssReview=(()=>{
     c.save();c.imageSmoothingEnabled=false;c.drawImage(tile,0,0);c.restore();
   }
   const sprites=new Map();
-  function sprite(rank,index,frame){
-    const key=rank+index+'-'+frame;
+  const hurtInk=[255,73,76,255];
+  function sprite(rank,index,frame,red=false){
+    const key=rank+index+'-'+frame+(red?'-hurt':'');
     if(sprites.has(key))return sprites.get(key);
     const {size,inks,poses}=FlorabyssArt[rank][index];
     const surface=document.createElement('canvas');
@@ -3526,7 +3527,7 @@ const FlorabyssReview=(()=>{
     let lastInk=-1;
     for(let i=0;i<pixels.length;i++){
       const c=pixels.charCodeAt(i);
-      if(c){bitmap.data.set(inks[c-1],i*4);lastInk=i}
+      if(c){bitmap.data.set(red?hurtInk:inks[c-1],i*4);lastInk=i}
     }
     // Transparent margins vary by pose. Register the opaque sole just once.
     surface.footRow=lastInk<0?size-1:Math.floor(lastInk/size);

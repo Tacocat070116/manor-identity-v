@@ -519,7 +519,7 @@ body:not(.playing) .stick,.hud :is(.field-attack,.field-heart){display:none}
 .stick:active{cursor:grabbing;border-color:#ecc4d2}
 .stick.near-player:not(:active){opacity:.46}
 .stage .health{
-  position:absolute;bottom:2.67%;left:50%;transform:translateX(-50%);width:40%;min-width:146px;
+  position:absolute;bottom:calc(10 * var(--u));left:50%;transform:translateX(-50%);width:calc(172 * var(--u));min-width:140px;
   padding:0;border:0;min-height:0;pointer-events:none;display:flex;gap:3px;align-items:center;
   flex-direction:column-reverse;filter:drop-shadow(0 var(--u) var(--u) #0b0713a8)
 }
@@ -527,7 +527,7 @@ body:not(.playing) .stick,.hud :is(.field-attack,.field-heart){display:none}
 .stage .health-row{display:contents}
 .stage #health-label{display:none}
 .stage .health-meter{
-  position:relative;display:grid;place-items:center;width:100%;min-width:0;aspect-ratio:192/20;
+  position:relative;display:grid;place-items:center;width:100%;min-width:0;min-height:15px;aspect-ratio:172/18;
   isolation:isolate;color:#fff1ce;--hp-color:#d76b80
 }
 .stage .health-meter.will{--hp-color:#80b48b}
@@ -540,7 +540,8 @@ body:not(.playing) .stick,.hud :is(.field-attack,.field-heart){display:none}
 }
 .field-heart{position:absolute;left:5%;width:calc(16 * var(--u));height:calc(16 * var(--u))}
 .stage #health-value{
-  margin-left:5%;font:700 max(10px,calc(11 * var(--u)))/1 "Thorn HUD Gothic",var(--mono);
+  margin-left:calc(16 * var(--u));font:700 max(10px,calc(11 * var(--u)))/1 "Thorn HUD Gothic",var(--mono);
+  transform:translateY(calc(2 * var(--u)));
   text-shadow:var(--u) var(--u) #1d0f19,0 var(--u) #24101b,calc(-.6 * var(--u)) 0 #441728;
   letter-spacing:calc(.6 * var(--u))
 }

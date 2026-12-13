@@ -557,7 +557,13 @@ const ThornGame=(()=>{
         const markerFacing=Math.cos(e.cast?.aim??e.angle);
         const facing=e.court&&(e.cast||e.wind>0)&&Math.abs(markerFacing)>.12?Math.sign(markerFacing):e.courtFacing;
         Court.interrupt(this,e);
-        this.defeatMarks.push({x:e.x,y:e.y-4,life:e.court?.design ? .6 : .19,radius:e.r,big:e.r>9,design:e.court,courtFacing:facing,mimeInk});
+        // The simulation removes dead enemies this tick. Preserve just the pose
+        // inputs so a fatal hit still flashes the same silhouette at its feet.
+        const mob=e.type==='mob'&&Number.isInteger(e.profile?.artId)?{
+          profile:e.profile,x:e.x,y:e.y,r:e.r,at:this.clock,offset:e.offset,
+          stepping:e.stepping,wind:e.wind,charge:e.charge,slide:e.slide
+        }:null;
+        this.defeatMarks.push({x:e.x,y:e.y-4,life:e.court?.design ? .6 : .19,radius:e.r,big:e.r>9,design:e.court,courtFacing:facing,mimeInk,mob});
         this.kills++;Passives.award(this,'kill',e);this.event('kill',{enemy:e});
         const xp=e.xp+Market.kill(this,e);
         if(settlement)settlement.xp+=xp;else this.gainXP(xp);
