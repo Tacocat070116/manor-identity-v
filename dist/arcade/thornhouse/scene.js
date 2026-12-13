@@ -275,7 +275,7 @@ const ThornScene=(()=>{
       const foot=ThornBossMotion.footY({y,r:e.r});
       stamp(c,x-cell/2-4,foot-cell-3,cell+8,cell+9,cell*.48,5,air,draw);
     }else{
-      const radius=cell?Math.ceil(cell*.6):20;
+      const radius=cell?Math.ceil(cell*.6):air?23:20;
       stamp(c,x-radius-2,y-radius-7,radius*2+5,radius*2+11,cell?cell*.46:air?16:13,3,air,draw);
     }
   }
@@ -330,7 +330,7 @@ const ThornScene=(()=>{
       const rock=b.courtShelf&&b.kind==='stone';
       const depth=b.h*({stone:.92,crate:.88,pot:.66,root:.62,statue:.50}[b.kind]??.66);
       const pad=rock?38:18;
-      const key=[game.floor,b.kind,b.w,b.h,b.seed,b.content,b.hp<b.max].join('/');
+      const key=[game.floor,b.kind,b.w,b.h,b.seed,b.content,b.hp<b.max,b.artId].join('/');
       stamp(c,b.x-pad,b.y-pad,b.w+2*pad,b.h+2*pad,firstCastX[b.kind]||12,depth,false,
         ctx=>rock?ThornBossGeology.shelf(ctx,b,t,still,bg):drawProp(ctx,b),rock?null:b,key);
     }
@@ -456,74 +456,7 @@ const ThornScene=(()=>{
     path(c,[[x,y],[x+dx*4*s,y-2*s],[x+dx*5*s,y-5*s],[x+dx*s,y-4*s]],rand()>.5?'#505e58':'#647066',true);
   }
   function background(game){
-    const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
-    const c=ThornPixels.context(canvas);c.imageSmoothingEnabled=false;
-    const room=game.room,r=seeded(room.seed),grain=seeded(room.seed^0x54b930),boss=room.type==='boss';
-    const tiles=[['#44434b','#45454d','#49474e','#42434a'],['#34484d','#384b50','#3b4e53','#35464e'],['#463c43','#4a4047','#423b42','#4d4148']][game.floor];
-    rect(c,0,0,W,H,'#292a32');
-    for(let row=0;row*17-5<H;row++){
-      const y=row*17-5;
-      for(let x=-TILE_WIDTH+(row%2)*16;x<W;x+=TILE_WIDTH){
-        const color=tiles[Math.floor(r()*tiles.length)];
-        rect(c,x+1,y+1,TILE_WIDTH-1,16,color);rect(c,x+2,y+1,TILE_WIDTH-3,1,'#55515a');rect(c,x+1,y+2,1,14,'#4e4c54');
-        if(r()>.82){const lx=x+3+r()*14;path(c,[[lx,y+1],[lx+3,y+5],[lx+2,y+8],[lx+6,y+11]],'#383a43')}
-        for(let n=0;n<5;n++)rect(c,x+3+r()*26,y+3+r()*11,1+Math.floor(r()*3),1,r()>.5?'#4d4c53':'#404149');
-        if(grain()<.28){
-          const sx=x+5+Math.floor(grain()*23);
-          rect(c,sx,y+14,4,1,'#20243130');rect(c,sx+3,y+13,2,1,'#c4b5bd17');
-        }
-      }
-    }
-    if(game.floor===0){
-    for(const radius of [37,43]){
-      const p=[];for(let i=0;i<=8;i++)p.push([cx+Math.cos(i*Math.PI/4)*radius,cy+Math.sin(i*Math.PI/4)*radius*.7]);
-      path(c,p,boss?'#72606a':'#68636a');
-    }
-    for(let i=0;i<8;i++){
-      const a=i*Math.PI/4;
-      const rot=(s,t)=>[cx+Math.cos(a)*s-Math.sin(a)*t,cy+(Math.sin(a)*s+Math.cos(a)*t)*.7];
-      path(c,[rot(3,0),rot(18,4),rot(32,0),rot(18,-4),rot(3,0)],'#6c636a');
-      const [tipX,tipY]=rot(35,0);rect(c,tipX,tipY,2,1,'#9b8a8b85');
-    }
-    }else if(game.floor===1){
-      // Grated water channels sit flush with the walkable stone.
-      for(const y of [67,H-81]){
-        rect(c,15,y,W-30,9,'#283d44');rect(c,15,y,W-30,1,'#6b7a79');
-        for(let x=18;x<W-16;x+=8){rect(c,x,y+1,2,7,'#5a6b71');if(r()>.5)rect(c,x+3,y+4,3,1,'#6d8c87')}
-        for(let x=34;x<W-20;x+=48){
-          rect(c,x,y+1,2,1,'#89918b');rect(c,x+3,y+6,4,1,'#47636a');rect(c,x+6,y+5,2,1,'#78948f');
-        }
-      }
-      for(let i=0;i<22;i++){const x=22+r()*(W-50),y=32+r()*(H-68);rect(c,x,y,5+r()*8,1,'#66807d')}
-    }else if(!ThornRoomFinish.isCanal(game)){
-      for(let i=0;i<32;i++){
-        let x=r()*W,y=r()*(H-10);
-        const points=[[x,y]];for(let j=0;j<5;j++){x+=r()*13-5;y+=r()*11-3;points.push([x,y])}
-        path(c,points,'#615052');path(c,points.map(([x,y])=>[x+1,y+1]),'#37333c');
-        if(i%4===0)path(c,[points[1],[points[1][0]-5,points[1][1]-6],[points[1][0]-12,points[1][1]-6]],'#6f5d59');
-        if(i%3===0){
-          const [bx,by]=points[3];
-          rect(c,bx-2,by-1,3,1,'#786463');rect(c,bx-4,by-2,2,1,'#66575a');
-        }
-      }
-    }
-    ThornRoomWalls.draw(c,game);
-    for(const [x,y] of [[21,32],[W-25,34],[24,H-28],[W-25,H-30]]){
-      for(let j=0;j<32;j++){
-        const xx=x+(r()-.5)*25,yy=y+(r()-.5)*16;
-        leaf(c,xx,yy,r,true);if(r()>.89){rect(c,xx,yy-5,3,2,'#bb8596');rect(c,xx+1,yy-6,2,1,'#d4a0a5')}
-      }
-    }
-    if(room.type==='rest'){
-      for(const [s,col] of [[26,'#373a44'],[23,'#92828b'],[20,'#506363'],[17,'#809f9a']]){
-        path(c,[[cx-s,cy],[cx-s/2,cy-s*.55],[cx+s/2,cy-s*.55],[cx+s,cy],[cx+s/2,cy+s*.55],[cx-s/2,cy+s*.55]],col,true);
-      }
-    }
-    if(room.type==='vault'){
-      path(c,[[cx,cy-15],[cx+20,cy],[cx,cy+15],[cx-20,cy],[cx,cy-15]],'#a18a71');
-      rect(c,cx-11,cy+1,23,6,'#554954');rect(c,cx-13,cy-2,27,4,'#877573');
-    }
-    ThornRoomFinish.apply(c,game);
+    const canvas=Abyss.base(game.floor,Abyss.index(game));
     return canvas;
   }
   function masonry(c,w,h,iron){
@@ -611,7 +544,7 @@ const ThornScene=(()=>{
     }
   }
   function drawProp(c,b){
-    ThornReviewProps.draw(c,b,drawOriginalProp);
+    if(!Abyss.drawProp(c,b))ThornReviewProps.draw(c,b,drawOriginalProp);
   }
   function drawOriginalProp(c,b){
     const {w,h}=b,variant=b.seed%4;
@@ -668,6 +601,10 @@ const ThornScene=(()=>{
     }
   }
   function barTop(e){
+    if(e.type==='mob'&&Number.isInteger(e.profile?.artId)){
+      const top=Math.round(e.y+e.r)-28-6-(e.profile.gait==='fly'?7:0);
+      return top>=3?top:Math.round(e.y+e.r)+4
+    }
     if(e.court?.design){
       const foot=e.y+e.r*.75,above=Math.round(foot-ThornBossStage.headroom(e.court)-7);
       // Keep both the bar and target mark clear of raised weapons against the north wall.
@@ -1085,7 +1022,8 @@ const ThornScene=(()=>{
     c.restore();
   }
   function gate(c,side,clear,crossed,t,other,trail,room,floor){
-    const destination=other.type;
+    if(side===2)Abyss.southSeal(c,floor,other.smith?'smith':other.type,clear,t,room.gardenIndex||0);
+    Abyss.entrance(c,floor,other.smith?'smith':other.type,side,clear,t,room.gardenIndex||0);
     c.save();
     const pos=[[cx,17],[W-10,cy],[cx,H-10],[10,cy]][side];
     c.translate(...pos);c.rotate(side*Math.PI/2);
@@ -1094,8 +1032,6 @@ const ThornScene=(()=>{
       path(c,[[-13,10],[13,10],[20,37],[8,43],[-18,36]],'#edcc8525',true);
       rect(c,-13,12,26,2,'#efd89d');
     }
-    if(gateStyles[destination]){royalGate(c,gateStyles[destination],clear,t);if(crossed)prints(c,t);c.restore();return}
-    ThornDoorFinish.draw(c,floor,room,other,side,clear,t);
     if(crossed)prints(c,t);
     c.restore();
   }
@@ -1186,6 +1122,7 @@ const ThornScene=(()=>{
     if(e.court?.design)drawRoyal(c,e,ThornBossMotion.repaired(a,t,!!reducedMotion?.matches),false);
     else if(e.type==='boss')guardian(c,e,g.floor,y);
     else if(e.type==='bud')sprite(c,'root-bud',e.x,y,25);
+    else if(e.type==='mob'&&Number.isInteger(e.profile?.artId))enemyBody(c,e,g,t,!!reducedMotion?.matches,true);
     else creature(c,e,e.x,y);
     c.restore();
   }
@@ -1239,6 +1176,12 @@ const ThornScene=(()=>{
       // Draw the original source under the authored pose; tells and collision
       // stay in world space. A hit takes its alpha from this exact sampled body.
       const paint=ink=>{
+        if(e.type==='mob'&&Number.isInteger(e.profile?.artId)){
+          const frame=still?0:Math.floor(t*(wing?8:e.stepping?7:4)+e.offset)&3;
+          const lift=wing?4-bob:0;
+          ink.drawImage(EncoreArt.monster(e.profile.artId,frame,e.wind>0||e.charge>0||e.slide>0),Math.round(e.x)-16,Math.round(e.y+e.r)-28-lift);
+          return
+        }
         const px=Math.round(e.x),py=Math.round(e.y+e.r*.6);
         ink.save();ink.translate(px,py+bob);
         ink.transform(1-squash*.45,0,-lean,1+squash,0,0);ink.translate(-px,-py);
@@ -1337,43 +1280,35 @@ const ThornScene=(()=>{
       path(c,[[9,6],[17,0],[21,-8]],'#ead4ac');path(c,[[9,6],[20,4],[25,-2]],'#c4d1bb');c.restore();
     }
   }
-  const dropArt={
-    coin:{key:'coin',size:13},heart:{key:'heart',size:13},shard:{key:'spark',size:13},
-    relic:{key:'bloom',size:23},well:{key:'heart',size:19}
-  };
-  function dropY(item,t){return Math.round(item.y-3+Math.sin(t*3+item.x)*1.7)}
-  function pickupCel(kind){
-    const art=dropArt[kind];
-    if(art.body)return art;
-    const im=sprites[art.key];
-    if(!im.complete||!im.naturalWidth)return;
-    // Scale the collectible once with the same native sampler used for bodies.
-    // These five small surfaces belong to their items for their entire lifetime.
-    const size=art.size,half=Math.floor(size/2),ink=surface(size,size,true);
-    sprite(ink,art.key,half,half,size);
-    const rgba=ink.getImageData(0,0,size,size).data;
+  const dropsWithShadow=new WeakMap();
+  function dropY(item,t){
+    return Math.round(item.y-3+(item.kind==='well'||reducedMotion?.matches?0:Math.sin(t*3+item.x)*1.7))
+  }
+  function pickupCel(kind,t){
+    if(!EncoreArt.designs[kind])return;
+    const body=EncoreArt.drop(kind,EncoreArt.defaults[kind],reducedMotion?.matches?0:Math.floor(t*5)&3);
+    if(dropsWithShadow.has(body))return dropsWithShadow.get(body);
+    const size=body.width,rgba=body.getContext('2d').getImageData(0,0,size,size).data;
     const mask=projectShadow(rgba,size,size,8,2,true,true);
-    if(!mask)return;
-    art.body=ink.canvas;art.shadow=mask.canvas;
-    return art;
+    const art={body,size,shadow:mask?.canvas};dropsWithShadow.set(body,art);return art
   }
   function dropBody(c,item,t){
-    const art=pickupCel(item.kind);if(!art)return;
+    const art=pickupCel(item.kind,t);if(!art)return;
     const half=Math.floor(art.size/2);
     c.drawImage(art.body,Math.round(item.x)-half,dropY(item,t)-half);
   }
   function dropShadow(c,item,t){
-    const art=pickupCel(item.kind);if(!art)return;
+    const art=pickupCel(item.kind,t);if(!art)return;
     const half=Math.floor(art.size/2);
-    c.drawImage(art.shadow,Math.round(item.x)-half,dropY(item,t)-half-2);
+    if(art.shadow)c.drawImage(art.shadow,Math.round(item.x)-half,dropY(item,t)-half-2);
   }
   class Painter{
     constructor(canvas){this.c=ThornPixels.context(canvas);this.c.imageSmoothingEnabled=false;this.current=null;this.trail=[];this.lastPoint=null}
     draw(game){
-      if(game.room!==this.current){this.canal=ThornRoomFinish.isCanal(game);this.bg=background(game);this.current=game.room;this.trail=[];this.lastPoint=null}
+      if(game.room!==this.current){this.canal=false;this.bg=background(game);this.current=game.room;this.trail=[];this.lastPoint=null}
       const c=this.c,t=game.clock,p=game.player,room=game.room,still=!!reducedMotion?.matches;
       c.drawImage(this.bg,0,0);
-      ThornWallTorches.draw(c,game.floor,room.seed,t,still);
+      Abyss.animate(c,game.floor,Abyss.index(game),still?0:t);
       for(const [d,id] of Object.entries(room.doors))gate(c,Number(d),room.clear,room.crossed[d]||game.rooms[id].visited,still?0:t,game.rooms[id],Number(d)===game.trailDoor,room,this.canal?1:game.floor);
       if(room.type==='boss'&&room.clear&&game.floor<2)stairs(c,t);
       if(room.smith)merchantMarkings(c,room.smith,true);

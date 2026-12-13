@@ -76,7 +76,7 @@ test('doors, floor rewards, shops and workshops share a walkable route',()=>{
 
 test('a grounded stalker reroutes when it can see the player but its body catches on cover',()=>{
   for(const dt of [1/30,1/60,1/120]){
-    const g=new Run(50),room={seed:3785344,depth:6,type:'fight',clear:false,drops:[]};
+    const g=new Run(50),room={seed:22,depth:6,type:'fight',clear:false,drops:[]};
     g.room.depth=room.depth;g.beds=dungeon.furnish(room,0);
     Object.assign(g.player,{x:87.0699549280107,y:201.59265208244324});
     const e=g.spawn('mob',269.75336687639356,172.15006533451378,Foes.species.find(p=>p.gait==='stalk'));
@@ -86,7 +86,7 @@ test('a grounded stalker reroutes when it can see the player but its body catche
       g.clock+=dt;Foes.step(g,e,dt);
       if(e.bodyRouteUntil>g.clock)rerouted=true;
     }
-    if(dt===1/30)assert.ok(rerouted);
+    assert.ok(rerouted);
     assert.ok(Math.hypot(e.x-g.player.x,e.y-g.player.y)<=100);
   }
 });

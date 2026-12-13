@@ -21,11 +21,12 @@ test('armor has three distinct stages, including fractional excess and no healin
   ])near(Armor.resolve(base,debuff,pen).multiplier*100,expected);
 });
 
-test('all 54 regular enemies, summons, mini, mid and floor bosses get the correct floor defense',()=>{
+test('all 60 regular enemies, summons, mini, mid and floor bosses get the correct floor defense',()=>{
   const g=game();
+  assert.equal(Foes.species.length,60);
   for(let floor=0;floor<3;floor++){
     g.floor=floor;g.makeFloor();
-    for(const profile of Foes.species.slice(floor*18,floor*18+18)){
+    for(const profile of Foes.species.slice(floor*20,floor*20+20)){
       assert.equal(g.spawn('mob',260,180,profile).armor,1+floor);
     }
     assert.equal(g.spawn('bud',300,200).armor,1+floor);

@@ -258,7 +258,7 @@
    const weapon=ThornEquipment.weapon(game),icon=$('power-icon');
    icon.src=relicArt(weapon);icon.alt=RELICS[weapon].name;icon.title=icon.alt;
    $('power').textContent=Number(game.attackPower.toFixed(2));$('room-count').textContent=game.visited;
-   $('floor-label').textContent=game.theme.label+' · '+game.theme.name;
+   $('floor-label').textContent=game.theme.label+' · '+(game.phase==='title'?game.theme.name:game.room.zoneName);
    $('journal-room').textContent=game.room.name;
  }
  function syncGrowth(){
@@ -364,7 +364,39 @@
    const label=game.reloading?'장전 중 · 이동 가능 · '+status:game.airRaid?'공습 종료까지 '+status:hall?caption+' · 명예로운 심장 '+hall.hearts+'개 · 정산까지 '+status:caption+' · '+(cooling?'재사용까지 ':'')+(status||'준비')+(forecast?' · '+forecast:'');
    if(dashButton.getAttribute('aria-label')!==label)dashButton.setAttribute('aria-label',label);
  }
+ // Time is measured only while playing. In particular the first reward dialog
+ // must not consume the two seconds reserved for the starting zone.
+ const zoneFlag=$('zone-arrival'),zoneText=$('zone-caption');
+ const noMotion=matchMedia('(prefers-reduced-motion: reduce)');
+ let lastZone='',zoneAt=null,zonePending=false;
+ function clearZone(){
+   lastZone='';zoneAt=null;zonePending=false;
+   zoneFlag.hidden=true;zoneText.textContent='';
+ }
+ function enterZone(){
+   const room=game.room,key=game.floor+'/'+room.gardenIndex;
+   if(key===lastZone)return;
+   lastZone=key;zoneAt=null;zonePending=true;zoneFlag.hidden=true;
+   zoneFlag.style.setProperty('--zone-ink',Abyss.zoneInk[game.floor][room.gardenIndex]);
+ }
+ function showZone(){
+   if((!zonePending&&zoneAt===null)||game.phase!=='play'||modal.open)return;
+   if(zonePending){
+     zoneAt=game.clock;zonePending=false;
+     zoneFlag.hidden=false;zoneText.textContent=game.room.zoneName;
+   }
+   const seconds=game.clock-zoneAt;
+   if(seconds>=2.15){zoneAt=null;zoneFlag.hidden=true;return}
+   const peaceful=game.room.clear;
+   zoneFlag.classList.toggle('beside-map',peaceful);
+   zoneFlag.classList.toggle('beside-boss',!peaceful&&ThornDungeon.isBossRoom(game.room));
+   let dim=noMotion.matches?1:Math.min(1,Math.max(0,(seconds-(peaceful?0:.16))/.18),(2.15-seconds)/.45);
+   if(game.player.x<185&&game.player.y<48)dim*=.24;
+   zoneFlag.style.opacity=String(Math.round(dim*100)/100)
+ }
+
  function fastHUD(){
+   showZone();
    const p=game.player;
    const ammo=$('shotgun-ammo');ammo.hidden=!game.inventory.toyShotgun;
    if(!ammo.hidden){
@@ -423,7 +455,7 @@
      if(room.crossed[d]||game.rooms[room.doors[d]].visited)path.classList.add('traveled');
      grid.append(path);
    }
-   $('minimap-button').setAttribute('aria-label','미니맵 확대 · '+room.name+' · 연결된 길 '+exits.map(d=>directions[d]).join(', '));
+   $('minimap-button').setAttribute('aria-label','미니맵 확대 · '+room.zoneName+' · '+room.name+' · 연결된 길 '+exits.map(d=>directions[d]).join(', '));
  }
  function drawRoomMap(grid){
    const rooms=game.clearedRooms();grid.replaceChildren();
@@ -442,7 +474,8 @@
      if(!markers.length)tile.textContent=types[room.type];
      if(current)tile.setAttribute('aria-current','location');
      const names=markers.map(key=>mapMarkers[key][1]);
-     tile.title=[current?'현재 위치':'',room.name,...names].filter(Boolean).join(' · ');
+     tile.style.setProperty('--zone-ink',Abyss.zoneInk[game.floor][room.gardenIndex]);
+     tile.title=[current?'현재 위치':'',room.zoneName,room.name,...names].filter(Boolean).join(' · ');
      tile.setAttribute('aria-label',tile.title+' ('+(room.x-left+1)+'열 '+(room.y-top+1)+'행)');
      tile.disabled=!game.room.clear||current;
      tile.onclick=()=>{
@@ -456,7 +489,7 @@
  }
  function minimap(){
    if(game.phase!=='play'||!game.room.clear||modal.open)return;
-   openDialog('minimap',game.theme.label+' · 미니맵','민트색 테두리가 현재 위치입니다. 돌아갈 방을 누르세요.');
+   openDialog('minimap',game.theme.label+' · '+game.room.zoneName,'민트색 테두리가 현재 위치입니다. 밑줄 색이 같으면 같은 구역입니다. 돌아갈 방을 누르세요.');
    const viewport=document.createElement('div');viewport.className='minimap-viewport';
    const grid=document.createElement('div');grid.className='minimap-grid';
    grid.setAttribute('role','group');grid.setAttribute('aria-label','클리어한 방');
@@ -477,6 +510,7 @@
  const identity=$('character-profile'),health=overview.querySelector('.health'),power=overview.querySelector('.power');
  const pad=$('stick'),ammoLabel=$('shotgun-ammo');
  function screen(active){
+   if(!active)clearZone();
    if(active){
      profile.prepend(identity);profile.append(power);
      stage.append(health);health.append(ammoLabel);
@@ -494,7 +528,7 @@
    closeDialog();unlockAudio();screen(true);game.start(character);stage.focus({preventScroll:true});
    events();paint.draw(game);fastHUD();
  }
- function resetRun(){fallingGuardian=null;game=new Run();closeDialog();score.offset=0;expandedItems.clear();category='relic';filter.value='all';selected='seed';screen(false);syncHUD();syncInventory()}
+ function resetRun(){fallingGuardian=null;game=new Run();closeDialog();score.reset();expandedItems.clear();category='relic';filter.value='all';selected='seed';screen(false);syncHUD();syncInventory()}
  function leaveToTitle(){playDisplay.leave();$('start').focus({preventScroll:true})}
  function closeCharacters(){closeDialog();leaveToTitle()}
  function home(){resetRun();leaveToTitle()}
@@ -803,7 +837,7 @@
    if(modal.open)return;
    openDialog('guide','게임 안내','씨앗과 유물로 마지막 층의 수문장을 쓰러뜨리세요.');
    const list=document.createElement('ul');list.className='guide-list';
-   for(const line of ['바닥 벽돌 한 장의 가로 길이는 1m입니다. 적정 사거리 안의 적을 자동으로 조준하고, 이미 조준한 적은 최대 사거리까지 공격합니다. 두 거리는 적 몸통의 가장자리까지 잽니다. 수정처럼 명중 뒤에 갈라지는 파편은 처음 맞힌 자리에서 최대 2m까지 날아갑니다. 고정된 돌과 철골은 조준을 막습니다. 바텐더의 수상한 도블린은 장애물 너머의 적도 조준합니다.','열린 문으로 걸어가세요. 이미 다녀온 방의 입구에는 밝은 민트색 발자국이 빛납니다.','공격은 유물에 따라 색과 모양이 달라집니다. 지면 가시는 경고를 포함해 한 번에 최대 세 곳에서 솟습니다. 바닥이 갈라지면 자리를 옮기고, 날아오는 가시탄은 엄폐물 뒤에서 피하세요. 왕관이 새겨진 문 너머에는 수문장이 있습니다.','가까이 다가가 공구로 화분과 나무 상자, 통, 마른 가지를 부수세요. 숨겨진 조각과 유물은 다가가면 줍습니다. 바닥에 고정된 석재와 철골 받침대는 엄폐물로 쓸 수 있어요.','적을 처치하거나 장애물을 부수면 코인이 나올 수 있어요. 금빛 항아리 옆에서 구매 버튼을 눌러 음식과 팬던트를 구매하세요. 같은 상점에서 다시 살 수 있고, 음식 3개·팬던트 1개를 채운 뒤에도 기존 장비를 골라 교체할 수 있습니다.','탐험 중 대장장이를 만나면 가까이에서 구매 버튼을 누르세요. 코인으로 유물과 기본 능력치를 강화하거나, 20코인에 회복 물약을 사서 최대 '+ThornHealth.points(1)+' HP를 회복할 수 있어요. 기사의 명예의 검, 용병의 녹색 두건, 바텐더의 수상한 도블린 중 하나를 보유했다면 '+engravings.cost+'코인으로 탐사당 한 번 각인할 수 있어요. 기존 강화 단계는 이어집니다.', '유물 조각을 모으거나 종자고를 발견하면 보상을 고릅니다. 기본 보상 후보는 잡동사니 64%, 수상한 마법책 9%, 유물 27% 확률로 등장합니다. 마법책은 한 번에 한 종류만 장착합니다. 같은 책은 3권까지 모아 효과를 강화할 수 있어요. 다른 책을 고르고 교체를 확인하면 기존 책을 모두 내려놓고 새 책 1권으로 시작합니다. 획득 가능한 전용 유물이 있으면 유물 후보 중 한 자리에 우선 등장합니다. 잡동사니는 모을 때마다 이번 탐사의 능력치를 조금씩 높여요. 회복 아이템은 체력이 가득 차면 남겨 두었다가 돌아와도 돼요.','공격 유물과 유틸 유물은 각각 51종, 생존 유물은 50종입니다. 합성되는 두 유물을 모으면 두 유물의 작동 방식이 하나로 바뀝니다. 첫 공격 유물은 기본 씨앗을 대신합니다. 장착 중인 공격 유물과 짝을 이루면 한 무기로 합쳐지고, 다른 공격 유물을 장착하려면 기존 유물을 버릴지 다시 확인해야 합니다. 전용 유물은 해당 생존자에게만 등장합니다.','레벨마다 기본 공격력이 0.05 오릅니다. 20레벨까지는 특성 포인트를 1 얻고 다음 전투에서 적의 최대 체력이 1레벨 기준으로 5%씩 늘어납니다. 진행 중인 전투는 증원과 보스 소환물까지 입장 당시 레벨을 사용합니다. 이후에는 빨간 경험치 게이지를 채울 때마다 초과 레벨과 공격력이 계속 오릅니다.','왼쪽 위 미니맵은 현재 방과 연결된 길을 보여줘요. 눌러 펼치면 클리어한 방으로 돌아갈 수 있어요. 갈림길은 다른 길과 다시 만나기도 해요. 한 층에서 보스방을 제외한 '+ThornDungeon.NORMAL_ROOM_LIMIT+'번째 방을 지나면 바로 옆에 수문장 방이 있습니다. 수문장을 쓰러뜨리고 계단에 서면 다음 층으로 내려갈 수 있습니다. 내려가기 전까지는 돌아다닐 수 있어요.']){
+   for(const line of ['전투방의 가로 너비는 약 15m입니다. 적정 사거리 안의 적을 자동으로 조준하고, 이미 조준한 적은 최대 사거리까지 공격합니다. 두 거리는 적 몸통의 가장자리까지 잽니다. 수정처럼 명중 뒤에 갈라지는 파편은 처음 맞힌 자리에서 최대 2m까지 날아갑니다. 고정된 돌과 철골은 조준을 막습니다. 바텐더의 수상한 도블린은 장애물 너머의 적도 조준합니다.','열린 문으로 걸어가세요. 이미 다녀온 방의 입구에는 밝은 민트색 발자국이 빛납니다.','공격은 유물에 따라 색과 모양이 달라집니다. 지면 가시는 경고를 포함해 한 번에 최대 세 곳에서 솟습니다. 바닥이 갈라지면 자리를 옮기고, 날아오는 가시탄은 엄폐물 뒤에서 피하세요. 왕관이 새겨진 문 너머에는 수문장이 있습니다.','가까이 다가가 공구로 화분과 나무 상자, 통, 마른 가지를 부수세요. 숨겨진 조각과 유물은 다가가면 줍습니다. 바닥에 고정된 석재와 철골 받침대는 엄폐물로 쓸 수 있어요.','적을 처치하거나 장애물을 부수면 코인이 나올 수 있어요. 금빛 항아리 옆에서 구매 버튼을 눌러 음식과 팬던트를 구매하세요. 같은 상점에서 다시 살 수 있고, 음식 3개·팬던트 1개를 채운 뒤에도 기존 장비를 골라 교체할 수 있습니다.','탐험 중 대장장이를 만나면 가까이에서 구매 버튼을 누르세요. 코인으로 유물과 기본 능력치를 강화하거나, 20코인에 회복 물약을 사서 최대 '+ThornHealth.points(1)+' HP를 회복할 수 있어요. 기사의 명예의 검, 용병의 녹색 두건, 바텐더의 수상한 도블린 중 하나를 보유했다면 '+engravings.cost+'코인으로 탐사당 한 번 각인할 수 있어요. 기존 강화 단계는 이어집니다.', '유물 조각을 모으거나 종자고를 발견하면 보상을 고릅니다. 기본 보상 후보는 잡동사니 64%, 수상한 마법책 9%, 유물 27% 확률로 등장합니다. 마법책은 한 번에 한 종류만 장착합니다. 같은 책은 3권까지 모아 효과를 강화할 수 있어요. 다른 책을 고르고 교체를 확인하면 기존 책을 모두 내려놓고 새 책 1권으로 시작합니다. 획득 가능한 전용 유물이 있으면 유물 후보 중 한 자리에 우선 등장합니다. 잡동사니는 모을 때마다 이번 탐사의 능력치를 조금씩 높여요. 회복 아이템은 체력이 가득 차면 남겨 두었다가 돌아와도 돼요.','공격 유물과 유틸 유물은 각각 51종, 생존 유물은 50종입니다. 합성되는 두 유물을 모으면 두 유물의 작동 방식이 하나로 바뀝니다. 첫 공격 유물은 기본 씨앗을 대신합니다. 장착 중인 공격 유물과 짝을 이루면 한 무기로 합쳐지고, 다른 공격 유물을 장착하려면 기존 유물을 버릴지 다시 확인해야 합니다. 전용 유물은 해당 생존자에게만 등장합니다.','레벨마다 기본 공격력이 0.05 오릅니다. 20레벨까지는 특성 포인트를 1 얻고 다음 전투에서 적의 최대 체력이 1레벨 기준으로 5%씩 늘어납니다. 진행 중인 전투는 증원과 보스 소환물까지 입장 당시 레벨을 사용합니다. 이후에는 빨간 경험치 게이지를 채울 때마다 초과 레벨과 공격력이 계속 오릅니다.','왼쪽 위 미니맵은 현재 방과 연결된 길을 보여줘요. 눌러 펼치면 클리어한 방으로 돌아갈 수 있어요. 갈림길은 다른 길과 다시 만나기도 해요. 한 층에서 보스방을 제외한 '+ThornDungeon.NORMAL_ROOM_LIMIT+'번째 방을 지나면 바로 옆에 수문장 방이 있습니다. 수문장을 쓰러뜨리고 계단에 서면 다음 층으로 내려갈 수 있습니다. 내려가기 전까지는 돌아다닐 수 있어요.']){
      const li=document.createElement('li');li.textContent=line;list.append(li)
    }inner.append(list);
    const controlsHeading=document.createElement('h3');controlsHeading.textContent='조작법';
@@ -849,6 +883,7 @@
    if(pending.some(e=>e.type==='leech'))syncHealth();
    for(const e of pending){
      if(e.type==='enter'){
+       enterZone();
        syncHUD();syncMusic();if(e.fresh)tone(300,380,.12,.025);
        if(!game.room.clear&&game.enemies[0]?.court){
          const id=game.enemies[0].court,root=id.rank==='boss'?73.42:id.rank==='mid'?87.31:98;

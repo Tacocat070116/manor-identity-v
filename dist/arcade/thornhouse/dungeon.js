@@ -1,5 +1,6 @@
 'use strict';
 const ThornDungeon = (() => {
+  const Garden=typeof module==='undefined'?Abyss:require('./garden.js');
   const W=512,H=360;
   const DIRS=[{x:0,y:-1},{x:1,y:0},{x:0,y:1},{x:-1,y:0}];
   const NORMAL_ROOM_LIMIT=25;
@@ -12,7 +13,7 @@ const ThornDungeon = (() => {
   }
   const isBossRoom=room=>['mini','mid','boss'].includes(room.type);
   const FLOORS=[
-    {name:'유리온실',label:'지상',guardian:'접목지기',rooms:['햇살이 바랜 회랑','묘목 창고','깨진 유리방','장미 재배실','덩굴 정원']},
+    {name:'바깥 화원',label:'지상',guardian:'접목지기',rooms:['햇살이 바랜 회랑','묘목 창고','깨진 유리방','장미 재배실','덩굴 정원']},
     {name:'잠긴 수로',label:'지하 1층',guardian:'수로의 파수꽃',rooms:['수차실','물이 고인 통로','양수기 창고','물비늘 회랑','마른 저수조']},
     {name:'뿌리 묘지',label:'지하 2층',guardian:'온실의 심장',rooms:['뒤엉킨 뿌리방','석관 회랑','씨앗 안치실','마른 제단','잿빛 종루']}
   ];
@@ -104,7 +105,7 @@ const ThornDungeon = (() => {
       const depth=distances(rooms,start.id),deepest=Math.max(...depth);
       if(deepest<8+level)continue;
       for(const r of rooms)r.depth=depth[r.id];
-      Object.assign(start,{type:'start',name:level?'계단참':'온실 입구',clear:true});
+      Object.assign(start,{type:'start',name:level?'계단참':'화원 입구',clear:true});
       const candidates=shuffled(rooms.filter(r=>r.depth>=2),rng);
       function encounter(part,type,name){
         const options=candidates.filter(r=>r.type==='fight'&&r.depth>=3);
@@ -122,6 +123,8 @@ const ThornDungeon = (() => {
       workshops[Math.floor(smithRng()*workshops.length)].smith={x:smithRng()<.5?40:W-40,y:smithRng()<.5?H/2-63:H/2+66};
       const approach=make({x:null,y:null}),guardian=make({x:null,y:null});
       Object.assign(guardian,{type:'boss',name:theme.guardian});
+      Garden.assign(rooms,level,seed,seeded,shuffled);
+      Garden.planArt(rooms,level,seed,seeded,shuffled,coverSlots);
       return {rooms,start:start.id,level,exits,approach,guardian};
     }
   }
@@ -129,6 +132,7 @@ const ThornDungeon = (() => {
     const [d,e]=map.exits[from.id],{approach,guardian}=map;
     Object.assign(approach,step(from,d),{depth:from.depth+1});
     Object.assign(guardian,step(approach,e),{depth:from.depth+2});
+    Garden.extend(from,approach,guardian);
     link(from,approach,d);link(approach,guardian,e);
   }
   const LAYOUTS=[
@@ -146,7 +150,7 @@ const ThornDungeon = (() => {
     const roll=rng(),content=kind==='stone'?null:roll<.012?'heart':roll<.367?'shard':null;
     return {x:cx-w/2,y:cy-h/2,w,h,kind,hp,max:hp,content,seed:Math.floor(rng()*1e6)};
   }
-  function arrangeCover(props,cells,room,rng){
+  function arrangeCover(props,cells,room,rng,level){
     const arena=isBossRoom(room);
     const centerRadius=arena?55:['rest','vault'].includes(room.type)?27:12;
     const pads=[[W/2,48,12],[W/2,H-48,12],[53,H/2,10],[W/2,H/2,centerRadius]];
@@ -223,13 +227,14 @@ const ThornDungeon = (() => {
     if(pinned.every(group=>repair(group,W+H,4)))return;
     // Dense layouts can pin both groups. The 6×5 reserve has 70×56px
     // spacing for pieces at most 40×22px; pack only accepts legal moves.
+    Garden.fit(props,level,true);
     const reserve=[];
     for(let y=H/2-112;y<=H/2+112;y+=56)for(let x=W/2-175;x<=W/2+175;x+=70){
       if(usable(x-20,y-11,40,22))reserve.push([x,y]);
     }
     pack(shuffled(reserve,rng));
   }
-  function furnish(room,level){
+  function coverSlots(room,level){
     const rng=seeded(room.seed),quiet=room.clear;
     const arena=['mini','mid','boss'].includes(room.type);
     const shape=arena?[[0,1],[6,1],[0,3],[6,3]]:shuffled(LAYOUTS[Math.floor(rng()*LAYOUTS.length)],rng);
@@ -261,7 +266,12 @@ const ThornDungeon = (() => {
       const kind=['crate','pot','root'][Math.floor(coverRng()*3)];
       props.push(makeProp(kind,0,0,level,coverRng));
     }
-    arrangeCover(props,cells,room,coverRng);
+    return {props,cells,coverRng};
+  }
+  function furnish(room,level){
+    const {props,cells,coverRng}=coverSlots(room,level);
+    Garden.fit(props,level,false,room.gardenArt);
+    arrangeCover(props,cells,room,coverRng,level);
     if(room.hoard){const cache=props.find(p=>p.kind==='crate');if(cache)cache.content='relic'}
     if(room.type==='vault')room.drops.push({kind:'relic',x:W/2,y:H/2});
     if(room.type==='rest')room.drops.push({kind:'well',x:W/2,y:H/2});

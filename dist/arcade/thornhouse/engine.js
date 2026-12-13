@@ -299,7 +299,7 @@ const ThornGame=(()=>{
     spawnWave(reinforcement){
       const early=this.floor===0&&this.room.depth<=2;
       const count=reinforcement?2+this.floor*2:early?(this.room.depth===1?3:4):5+this.floor*2+Number(this.room.depth>=7);
-      const tier=Foes.species.slice(this.floor*18,this.floor*18+(early?6:18));
+      const tier=Foes.species.slice(this.floor*20,this.floor*20+(early?6:20));
       const roster=shuffled(tier,this.rng);
       const spots=[];
       for(let y=53;y<H-40;y+=36)for(let x=48;x<W-38;x+=48){

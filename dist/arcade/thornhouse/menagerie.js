@@ -4,7 +4,7 @@ const ThornFoes=(()=>{
   const Mime=typeof module==='undefined'?ThornMime:require('./mime.js');
   const Tactics=typeof module==='undefined'?ThornTactics:require('./tactics.js');
   // Each row owns its silhouette, movement, toughness, and three-action repertoire.
-  // Enemy art uses row-major order in the 9 × 6 creature sheet.
+  // Each floor has 20 art IDs. Preserve the original 54 attack timings.
   const fieldGuide=[
     ['이끼벌레','stalk',5,'jab fan hop'],['가시딱정벌레','guard',7,'dash jab cross'],['등불나방','fly',4,'drift fan flare'],
     ['씨앗포대','perch',6,'fan burst mine'],['갈퀴뿌리','stalk',7,'fork hook jab'],['유리달팽이','guard',8,'bank mine fan'],
@@ -12,25 +12,31 @@ const ThornFoes=(()=>{
     ['장미사마귀','flank',6,'hook dash fan'],['방울박쥐','fly',5,'ring drift burst'],['잎사귀 의태충','skate',7,'hop fork recoil'],
     ['도토리뿔벌레','guard',8,'dash trail cross'],['꽃가루 요정','fly',5,'spiral flare fork'],['찔레거미','flank',6,'mine hook pincer'],
     ['덩굴왜가리','perch',7,'rail hop jab'],['접목 사냥개','stalk',8,'dash hook pincer'],['끈끈이꽃','perch',7,'fork mortar spiral'],
+    ['방울꽃여우','flank',6,'hook dash fork'],['민들레비행선','fly',5,'drift spiral flare'],
     ['관로거머리','stalk',6,'hook trail jab'],['청동집게','guard',9,'pincer cross dash'],['거품해파리','fly',6,'ring spiral mine'],
     ['전류뱀장어','skate',7,'rail hook drift'],['갈대궁수','perch',6,'rail burst fan'],['밸브달팽이','guard',9,'bank cross mortar'],
     ['물결소금쟁이','skate',6,'drift hop fork'],['잠수종','guard',9,'ring mortar recoil'],['구리도롱뇽','flank',7,'trail bank jab'],
     ['수련포대','perch',7,'mortar pincer burst'],['잠긴 등롱','fly',6,'flare bank spiral'],['양수두꺼비','stalk',8,'hop mortar fan'],
     ['쇠사슬고기','skate',7,'hook rail pincer'],['진주조개','guard',9,'recoil fan bank'],['수문갈매기','fly',6,'dash mortar drift'],
     ['물먹은 꼭두각시','flank',8,'cross fork trail'],['이끼물레','skate',8,'bank ring dash'],['밀물난초','perch',8,'spiral burst pincer'],
+    ['수차해마','skate',7,'bank trail fork'],['소라등게','guard',9,'pincer recoil cross'],
     ['잿빛진드기','stalk',6,'hop hook trail'],['뼈날개나방','fly',7,'spiral drift rail'],['관뚜껑새싹','guard',9,'mine cross fork'],
     ['불씨개미','flank',7,'trail burst flare'],['대리석 눈동자','perch',8,'rail bank ring'],['밀랍거미','flank',7,'mine pincer hop'],
     ['뿌리사슴','stalk',10,'dash fork mortar'],['수의박쥐','fly',7,'hook flare drift'],['납골항아리','guard',10,'recoil mortar mine'],
     ['묘지백합','perch',8,'flare rail spiral'],['철문지기','guard',10,'cross dash rail'],['잿불살무사','skate',7,'hook bank trail'],
     ['창백한 종','fly',8,'ring recoil flare'],['유물좀벌레','stalk',8,'jab mine dash'],['장막거미','flank',9,'pincer rail fork'],
-    ['황혼까마귀','fly',7,'burst dash spiral'],['빈 갑옷','guard',11,'rail recoil hook'],['일식화','perch',9,'spiral ring cross']
+    ['황혼까마귀','fly',7,'burst dash spiral'],['빈 갑옷','guard',11,'rail recoil hook'],['일식화','perch',9,'spiral ring cross'],
+    ['초혼등가오리','fly',7,'drift spiral ring'],['가시석룡','guard',10,'dash trail mortar']
   ];
   const CHAMPIONS=[
     ['온실의 갑각왕','guard',148,'dash ring mortar fork trail'],['사슬집게 대장','guard',291,'pincer hook mine rail recoil'],['뿌리뿔 군주','stalk',434,'trail cross hop flare ring'],
     ['전정의 사마귀','flank',153,'hook fork rail burst drift'],['수차뱀장어','skate',294,'bank spiral trail pincer dash'],['잿불 향로지기','perch',459,'flare mortar pincer cross recoil']
   ];
   const form=(row,index,rank='mob')=>({name:row[0],gait:row[1],hp:row[2],moves:row[3].split(' '),index,rank});
-  const species=fieldGuide.map((r,i)=>form(r,i));
+  const species=fieldGuide.map((r,i)=>{
+    const floor=Math.floor(i/20),slot=i%20;
+    return {...form(r,i),artId:i,cadence:slot<18?floor*18+slot:54+floor*2+slot-18};
+  });
   const champions=CHAMPIONS.map((r,i)=>form(r,i,i<3?'mini':'mid'));
   const bud={...form(['뿌리 봉오리','perch',8,'jab fan burst'],-1),'rank':'bud'};
   const labels={jab:'바늘침',fan:'부채살',hop:'도약',dash:'직선 돌진',cross:'십자탄',drift:'옆걸음 사격',flare:'지연 개화',
@@ -118,7 +124,7 @@ const ThornFoes=(()=>{
     }
     e.side*=-1;
     const opening=game.floor===0&&game.room.depth<=2;
-    e.fire=(e.type==='mid'?.46:elite?.52:opening?1.74:1.43)+(e.profile.index%4)*(elite?.035:.09)-game.floor*(elite?.08:.14);
+    e.fire=(e.type==='mid'?.46:elite?.52:opening?1.74:1.43)+((e.profile.cadence??e.profile.index)%4)*(elite?.035:.09)-game.floor*(elite?.08:.14);
     if(elite&&e.hp<e.max*.5)e.fire*=.75;
     game.event('enemyShot');
   }
