@@ -1,3 +1,4 @@
+import {gameEntry} from './scripts/thornhouse-test-engine.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
@@ -62,7 +63,7 @@ test('the responsive world fits at a whole physical zoom, including DPR changes 
 });
 
 test('the playable field presents one complete native world on the responsive arena',()=>{
-  const markup=read('index.html');
+  const markup=gameEntry;
   assert.equal(markup.match(/<canvas\b/g).length,1);
   assert.match(markup,/<canvas id="world" width="512" height="360"/);
   const css=read('style.css');

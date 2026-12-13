@@ -2,8 +2,9 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 
 const base = new URL('../dist/arcade/thornhouse/', import.meta.url);
-const html = readFileSync(new URL('index.html', base), 'utf8');
-const scripts = Array.from(html.matchAll(/<script\s+src="([^"]+)"[^>]*><\/script>/g), match => match[1].split('?')[0]);
+// Keep the previous playable entry outside the Pages artifact during renewal.
+export const gameEntry = readFileSync(new URL('./fixtures/thornhouse.html', import.meta.url), 'utf8');
+const scripts = Array.from(gameEntry.matchAll(/<script\s+src="([^"]+)"[^>]*><\/script>/g), match => match[1].split('?')[0]);
 const engineIndex = scripts.indexOf('engine.js');
 if (engineIndex === -1) throw new Error('The Thornhouse entry point does not load engine.js');
 

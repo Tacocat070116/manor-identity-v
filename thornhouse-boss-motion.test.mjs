@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {inflateSync} from 'node:zlib';
-import {loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
+import {gameEntry,loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
 
 const base = new URL('./dist/arcade/thornhouse/', import.meta.url);
 const source = name => readFileSync(new URL(name, base), 'utf8');
-const scripts = [...source('index.html').matchAll(/<script\s+src="([^"?]+)/g)].map(m=>m[1]);
+const scripts = [...gameEntry.matchAll(/<script\s+src="([^"?]+)/g)].map(m=>m[1]);
 const motionScripts = scripts.slice(scripts.indexOf('engine.js')+1,scripts.indexOf('scene.js'))
   .filter(name=>name.includes('motion')||name==='boss-stage.js'||name==='boss-move-phrasing.js');
 const {Motion,Court,Run,Stage} = loadThornhouse(motionScripts.map(source).join('\n') +

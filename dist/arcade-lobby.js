@@ -9,11 +9,9 @@ export function mountArcade(root){
   <header class="px-heading"><h1><span class="px-pad" aria-hidden="true"></span>아케이드 <span class="beta-badge">BETA</span></h1></header>
   <section class="px-guide-panel" aria-labelledby="thornhouse-title">
    <div class="px-guide-banner"><span class="px-cover" aria-hidden="true"></span><div><small>Florabyss · 탐험 로그라이크</small><h2 id="thornhouse-title">심연화원</h2></div></div>
-   <div class="px-guide-copy"><p>매번 달라지는 온실에서 유물을 모으고, 지하 깊은 곳의 수문장을 쓰러뜨리세요.</p>
-    <a class="px-button px-menu-start" href="./arcade/thornhouse/">심연화원 입장</a>
-    <dl><div><dt>생존자 선택</dt><dd>정원사, 조향사, 용병, 기사, 무언극 아티스트, 바텐더 중 한 명을 골라 탐사를 시작하세요.</dd></div>
-     <div><dt>탐험과 성장</dt><dd>적을 처치해 경험치를 얻고, 장애물을 부숴 코인과 유물 조각을 모으세요.</dd></div>
-     <div><dt>유물 조합</dt><dd>유물을 조합해 공격 방식을 바꾸고, 대장장이에게 코인을 주고 장비를 강화하세요.</dd></div></dl>
+   <div class="px-guide-copy">
+    <strong class="px-renewal">리뉴얼 중</strong>
+    <p>전투 시스템과 캐릭터를 전면 개편하고 있습니다.<br>리뉴얼 기간에는 심연화원에 입장할 수 없습니다.</p>
    </div>
   </section></section>`;
  return ()=>{win.clearTimeout(timer);wipe.remove();delete doc.documentElement.dataset.arcade};

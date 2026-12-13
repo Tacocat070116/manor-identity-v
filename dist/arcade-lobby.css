@@ -1,7 +1,6 @@
 .px-lobby {max-width:900px}
 html[data-arcade] .beta-badge{color:var(--ivory);background:#20282b;border-color:var(--brass)}
 .px-heading .beta-badge{padding:4px 6px;border-radius:2px;font-size:.625rem}
-.px-guide-copy a.px-menu-start {display:inline-grid;place-items:center;text-decoration:none}
 .px-guide-panel{border:1px solid #777569;background:#192326;box-shadow:0 0 0 3px #0d1417,0 12px 30px #070a0c75}
 .px-guide-banner small{color:#d4bd94;font:normal .87rem/1.6 var(--arc-pixel)}
 .px-guide-banner h2{display:block;margin:3px 0 5px;font:700 clamp(1.55rem,3.3vw,2.5rem)/1.25 var(--arc-display);color:var(--ivory)}
@@ -10,10 +9,6 @@ html[data-arcade] .beta-badge{color:var(--ivory);background:#20282b;border-color
 .px-guide-banner .px-cover::before {content:'';position:absolute;inset:0;background:linear-gradient(90deg,#0d161df2,#0c151ba1 48%,transparent)}
 .px-guide-banner>div {position:absolute;left:clamp(16px,4vw,40px);bottom:19%}
 .px-guide-copy{padding:clamp(18px,4vw,38px)}
-.px-guide-copy>p {margin:0 0 16px}
-.px-guide-copy dl {margin:20px 0 0}
-.px-guide-copy dl>div {border-top:1px solid #404d4d;padding:11px 0}
-.px-guide-copy dt{color:#eedfbd;font-weight:700}
-.px-guide-copy dd {color:#c1ccc7;margin:3px 0 0}
-.px-menu-start {width:min(100%,245px)}
-.px-menu-start:focus-visible{outline:3px solid #f1d69d;outline-offset:3px}
+.px-guide-copy .px-renewal {display:inline-flex;align-items:center;gap:9px;color:#f1d19c;font-size:1.1rem}
+.px-guide-copy .px-renewal::before {content:"";display:block;width:7px;height:7px;transform:rotate(45deg);background:#ebbb78}
+.px-guide-copy>p {color:#d6dfda;margin:10px 0 0;line-height:1.75;text-wrap:pretty}

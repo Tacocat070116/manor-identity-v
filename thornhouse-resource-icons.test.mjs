@@ -1,3 +1,4 @@
+import {gameEntry} from './scripts/thornhouse-test-engine.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -29,7 +30,7 @@ test('coin and shard UI icons encode the selected 16px field cels just once',()=
   assert.equal(encoded.length,2);
   assert.match(artUrl('map-anvil'),/^art\/map-anvil\.png/);
   assert.match(artUrl('heart'),/^art\/heart\.png/);
-  const html=read('index.html');
+  const html=gameEntry;
   const artAt=html.indexOf('encore-art.js');
   assert.ok(artAt>=0&&artAt<html.indexOf('ui.js'));
   for(const kind of ['coin','shard'])assert.ok(html.includes('id="wallet-'+kind+'"'));
