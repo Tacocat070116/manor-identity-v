@@ -1,7 +1,7 @@
 'use strict';
 const ThornGame=(()=>{
   const {points:healthPoints}=typeof module==='undefined'?ThornHealth:require('./health-display.js');
-  const {DIRS,FLOORS,NORMAL_ROOM_LIMIT,isBossRoom,seeded,shuffled,newFloor,finishBranch,furnish}=typeof module==='undefined'?ThornDungeon:require('./dungeon.js');
+  const {W,H,DIRS,FLOORS,NORMAL_ROOM_LIMIT,isBossRoom,seeded,shuffled,newFloor,finishBranch,furnish}=typeof module==='undefined'?ThornDungeon:require('./dungeon.js');
   const Court=typeof module==='undefined'?ThornCourt:require('./boss-court.js');
   const Foes=typeof module==='undefined'?ThornFoes:require('./menagerie.js');
   const Grafts=typeof module==='undefined'?ThornGrafts:require('./grafts.js');
@@ -25,7 +25,7 @@ const ThornGame=(()=>{
   const Knight=typeof module==='undefined'?ThornKnight:require('./knight.js');
   const Mime=typeof module==='undefined'?ThornMime:require('./mime.js');
   const Mercenary=typeof module==='undefined'?ThornMercenary:require('./mercenary.js');
-  const W=480,H=300,STAIRS={x:240,y:150},ENTRY=[[240,48],[439,150],[240,252],[41,150]];
+  const STAIRS={x:W/2,y:H/2},ENTRY=[[W/2,48],[W-41,H/2],[W/2,H-48],[41,H/2]];
   const Shotgun=typeof module==='undefined'?ThornShotgun:require('./toy-shotgun.js');
   const Dovlin=typeof module==='undefined'?ThornDovlin:require('./dovlin.js');
   const Haste=typeof module==='undefined'?ThornHaste:require('./attack-speed.js');
@@ -84,13 +84,13 @@ const ThornGame=(()=>{
     return true;
   }
   // Chasers share a distance field. Breaking an obstacle immediately invalidates it.
-  const GRID=16,COLS=30,ROWS=19;
+  const GRID=16,COLS=Math.ceil(W/GRID),ROWS=Math.ceil(H/GRID);
   const cell=(x,y)=>cap(Math.floor(y/GRID),0,ROWS-1)*COLS+cap(Math.floor(x/GRID),0,COLS-1);
   const center=i=>({x:(i%COLS+.5)*GRID,y:(Math.floor(i/COLS)+.5)*GRID});
   function navField(player,props){
     const costs=new Int16Array(COLS*ROWS).fill(-1);
     for(let i=0;i<costs.length;i++){
-      const p=center(i);if(p.x<19||p.x>461||p.y<26||p.y>278||props.some(b=>overlaps(p.x,p.y,8,b)))costs[i]=-2;
+      const p=center(i);if(p.x<19||p.x>W-19||p.y<26||p.y>H-22||props.some(b=>overlaps(p.x,p.y,8,b)))costs[i]=-2;
     }
     const start=cell(player.x,player.y),queue=[start];costs[start]=0;
     for(let i=0;i<queue.length;i++)for(const d of DIRS){
@@ -100,12 +100,26 @@ const ThornGame=(()=>{
     }
     return costs;
   }
+  // Defense belongs to the target. Penetration belongs only to the current attacker.
+  const baseArmor={mob:1,bud:1,mini:3,mid:5,boss:7};
+  const nonnegative=n=>Number.isFinite(n)?Math.max(0,n):0;
+  const Armor={
+    base(type,floor){return (baseArmor[type]??0)+floor},
+    resolve(armor,reduction,penetration){
+      const base=nonnegative(armor),pierce=nonnegative(penetration);
+      const remaining=Math.max(0,base-nonnegative(reduction));
+      const ignored=Math.min(pierce,remaining),effective=remaining-ignored;
+      const excess=pierce-ignored,bonus=excess*.30;
+      return {base,reduction:base-remaining,remaining,ignored,effective,excess,bonus,
+        multiplier:Math.max(0,(100-effective+bonus)/100)};
+    }
+  };
   const BASE_ATTACK=2;
   class Run{
     constructor(seed=Math.floor(Math.random()*4294967295)){
       this.seed=seed;const roll=seeded(seed);this.floorSeeds=FLOORS.map(()=>Math.floor(roll()*0xffffffff));this.rng=seeded(Math.floor(roll()*0xffffffff));
       this.bossRoster=Court.roster(seed);this.floor=0;this.visited=0;this.shards=0;this.crafted=0;this.broken=0;this.guardians=0;
-      this.player={x:240,y:150,hp:4,max:4,power:BASE_ATTACK,interval:this.baseAttackInterval,shots:1,pierce:0,cooldown:5,invul:0,dashCD:0,dashTime:0,dx:0,dy:1,face:1,shoot:0,moving:false,toolCD:0,toolTime:0,volley:0,toolboxStacks:0,toolboxUntil:0,toolboxReady:0,ward:0,wardUntil:0};
+      this.player={x:W/2,y:H/2,hp:4,max:4,power:BASE_ATTACK,interval:this.baseAttackInterval,shots:1,pierce:0,cooldown:5,invul:0,dashCD:0,dashTime:0,dx:0,dy:1,face:1,shoot:0,moving:false,toolCD:0,toolTime:0,volley:0,toolboxStacks:0,toolboxUntil:0,toolboxReady:0,ward:0,wardUntil:0};
       this.level=1;this.overflowLevel=0;this.xp=0;this.points=0;this.talents={};this.fightsWon=0;this.dovlinCoinsGenerated=0;
       this.fieldSlots=[];this.bellReady=0;this.forkHasteUntil=0;this.forkHaste=0;this.inventory={seed:1};this.engraving=null;this.trinkets={};this.book=null;this.phase='title';this.clock=0;this.elapsed=0;this.kills=0;this.events=[];this.offers=[];this.enemySerial=0;this.repairAllies=[];this.repair=null;
       Passives.init(this);Market.init(this);Smith.init(this);Survivors.init(this);Mercenary.init(this);this.makeFloor();this.resetArena();
@@ -189,7 +203,7 @@ const ThornGame=(()=>{
         finishBranch(this.branchPlan,room);this.branchPlan=null;
       }
       if(!room.props)room.props=furnish(room,this.floor);this.beds=room.props;Market.furnish(room);
-      [p.x,p.y]=from===undefined?[240,150]:ENTRY[from];p.dashTime=0;p.invul=.66;
+      [p.x,p.y]=from===undefined?[W/2,H/2]:ENTRY[from];p.dashTime=0;p.invul=.66;
       Survivors.enter(this);
       for(const ally of this.repairAllies){ally.x=p.x;ally.y=p.y}
       const fresh=!room.visited;room.visited=true;if(fresh)this.visited++;
@@ -197,8 +211,10 @@ const ThornGame=(()=>{
       if(!room.clear){
         if(isBossRoom(room)){
           const identity=room.bossIdentity;
-          const enemy=this.spawn(room.type,240,room.type==='boss'?130:136,identity.profile);
+          const enemy=this.spawn(room.type,W/2,H/2-(room.type==='boss'?20:14),identity.profile);
           enemy.court=identity;enemy.fire=.10;
+          // Reserve the actual opener once on entry. HUD and codex reads never roll.
+          if(identity.review)enemy.openingMove=Court.choose(this,enemy,identity.moves);
           // The tall regalia rises above the ground. Contact uses only the planted body's footprint.
           enemy.r=Math.round(identity.design.size*.24);
         }else{
@@ -247,6 +263,27 @@ const ThornGame=(()=>{
       this.floor++;this.makeFloor();this.phase='play';this.event('descend');this.enter(this.roomId);return true;
     }
     stay(){if(this.phase==='stairs'){this.phase='play';this.stairArmed=false;return true}return false}
+    get armorPenetration(){
+      const tenths=Math.round(Grafts.talents.penetration.step*10);
+      return (this.talents.penetration||0)*tenths/10;
+    }
+    enemyArmor(type){return Armor.base(type,this.floor)}
+    // Refresh the same source, stack distinct sources, expire on the simulation clock.
+    applyArmorReduction(e,source,amount,duration=Infinity){
+      if(!e||!source||!Number.isFinite(amount)||amount<0||!(duration===Infinity||Number.isFinite(duration)))return false;
+      if(!amount||duration<=0)return e.armorReductions?.delete(source)??false;
+      e.armorReductions??=new Map();
+      e.armorReductions.set(source,{amount,until:this.clock+duration});
+      return true;
+    }
+    armorState(e,penetration=this.armorPenetration){
+      let reduction=0;
+      if(e.armorReductions)for(const [key,entry] of e.armorReductions){
+        if(entry.until<=this.clock)e.armorReductions.delete(key);
+        else reduction+=entry.amount;
+      }
+      return Armor.resolve(e.armor,reduction,penetration);
+    }
     spawn(type,x,y,profile=null){
       const floor=this.floor,early=floor===0&&this.room.depth<=2;
       if(type==='bud')profile=Foes.bud;
@@ -254,7 +291,7 @@ const ThornGame=(()=>{
       const baseMax=type==='boss'?guardianHealth[floor]:type==='mob'?Math.ceil(profile.hp*scale):type==='bud'?15:profile.hp;
       const hp=scaledEnemyHP(baseMax,this.room.clear?this.level:(this.battleLevel??this.level));
       const xp=type==='boss'?[45,80,128][floor]:type==='mid'?35+floor*14:type==='mini'?23+floor*10:type==='bud'?4:3+floor*2+Number(profile.hp>=8);
-      this.enemies.push({id:++this.enemySerial,type,profile,xp,x,y,hp,baseMax,max:hp,r:type==='boss'?21:type==='mid'?18:type==='mini'?16:7,age:0,
+      this.enemies.push({id:++this.enemySerial,type,profile,xp,x,y,hp,baseMax,armor:this.enemyArmor(type),max:hp,r:type==='boss'?21:type==='mid'?18:type==='mini'?16:7,age:0,
         fire:(early?1.45:.72)+this.rng()*(early?1.1:1.35),wind:0,charge:0,echo:0,angle:0,barHp:hp,
         side:this.rng()<.5?-1:1,action:null,flash:0,summoned:0,offset:this.rng()*6.28});
       return this.enemies.at(-1);
@@ -265,7 +302,7 @@ const ThornGame=(()=>{
       const tier=Foes.species.slice(this.floor*18,this.floor*18+(early?6:18));
       const roster=shuffled(tier,this.rng);
       const spots=[];
-      for(let y=53;y<260;y+=36)for(let x=48;x<442;x+=48){
+      for(let y=53;y<H-40;y+=36)for(let x=48;x<W-38;x+=48){
         if(distance(this.player,{x,y})<85||this.beds.some(b=>overlaps(x,y,12,b))||this.enemies.some(e=>distance(e,{x,y})<25))continue;
         spots.push({x,y});
       }
@@ -448,23 +485,25 @@ const ThornGame=(()=>{
     canBasicAttack(enemy){
       return enemy.hp>0&&!enemy.shield&&!this.isDuelTarget(enemy);
     }
-    targetFactor(e){
+    targetFactor(e,penetration){
       let bonus=0;
       if(Market.champion(e))bonus+=Trinkets.bonus(this,'bossDamage')+Passives.stat(this,'boss')/100
         +.08*(this.foods.food10||0)+(this.pendants.pendant10?.12:0)+(this.pendants.pendant04?.04:0);
       if(e.hp<=e.max*.4)bonus+=Trinkets.bonus(this,'finish')+Passives.stat(this,'finish')/100+.09*(this.foods.food05||0)+(this.pendants.pendant02?.08:0);
       if(e.hp>=e.max*.8)bonus+=Passives.stat(this,'opener')/100+(this.pendants.pendant02?.15:0);
-      return 1+bonus;
+      // Honor Duel reserves this factor per hit. Settlement pays the reserved amount unchanged.
+      return (1+bonus)*this.armorState(e,penetration).multiplier;
     }
-    damage(e,n,meleeHit=false,pinScale=0,source){
+    damage(e,n,meleeHit=false,pinScale=0,source,penetration){
       if(e.hp<=0||e.shield||n<=0)return 0;
-      n*=this.targetFactor(e)*(1+.10*(e.forkScale||0));
+      n*=this.targetFactor(e,penetration)*(1+.10*(e.forkScale||0));
       return this.applyEnemyDamage(e,n,meleeHit,pinScale,source);
     }
     bossPhaseFloor(e){
       return e.type==='boss'&&this.floor===2&&e.summoned<2?Math.ceil(e.max*(2-e.summoned)/3):0;
     }
     applyEnemyDamage(e,n,meleeHit,pinScale,source,settlement){
+      if(!(n>0))return 0;
       const before=e.hp,phaseFloor=this.bossPhaseFloor(e);
       // Only settlement can kill a marked duelist. Never raise fractional HP to one.
       const preserve=source!=='honorDuel'&&this.isDuelTarget(e);
@@ -483,7 +522,7 @@ const ThornGame=(()=>{
       if(phaseFloor&&e.hp<=phaseFloor){
         e.hp=Math.min(before,phaseFloor);e.summoned++;e.shield=true;Court.interrupt(this,e);
         const options=[];
-        for(let y=54;y<=250;y+=42)for(let x=51;x<=430;x+=54){
+        for(let y=54;y<=H-50;y+=42)for(let x=51;x<=W-50;x+=54){
           const spot={x,y};
           if(distance(spot,this.player)>52&&distance(spot,e)>32&&!this.beds.some(b=>overlaps(x,y,9,b)))options.push(spot);
         }
@@ -570,13 +609,13 @@ const ThornGame=(()=>{
       }else if(e.action==='furrow'){
         const dir=e.angle+Math.PI/2;
         for(let i=-2;i<=2;i++){
-          Tactics.groundSpike(this,{owner:e.id,x:cap(target.x+Math.cos(dir)*i*31,24,456),y:cap(target.y+Math.sin(dir)*i*31,29,272),r:13,delay:Math.abs(i)*.14,wait:Tactics.windup(.66),live:.31});
+          Tactics.groundSpike(this,{owner:e.id,x:cap(target.x+Math.cos(dir)*i*31,24,W-24),y:cap(target.y+Math.sin(dir)*i*31,29,H-28),r:13,delay:Math.abs(i)*.14,wait:Tactics.windup(.66),live:.31});
         }
         e.wind=Tactics.windup(.94);
       }else if(e.action==='bloom'){
         const marks=[[p.x,p.y],[p.x+p.dx*43,p.y+p.dy*43],[p.x-p.dy*42,p.y+p.dx*42]];
         if(angry)marks.push([p.x+p.dy*43,p.y-p.dx*43]);
-        for(const [x,y] of marks)Tactics.groundSpike(this,{owner:e.id,x:cap(x,24,456),y:cap(y,30,272),r:19,wait:e.wind,live:.36});
+        for(const [x,y] of marks)Tactics.groundSpike(this,{owner:e.id,x:cap(x,24,W-24),y:cap(y,30,H-28),r:19,wait:e.wind,live:.36});
       }
     }
     enemyStep(e,dt){
@@ -736,7 +775,7 @@ const ThornGame=(()=>{
     }
     checkDoors(v){
       if(this.preparingMime||!this.room.clear)return false;
-      const p=this.player,gates=[p.y<=27&&Math.abs(p.x-240)<18&&v.y<0,p.x>=460&&Math.abs(p.y-150)<21&&v.x>0,p.y>=277&&Math.abs(p.x-240)<18&&v.y>0,p.x<=20&&Math.abs(p.y-150)<21&&v.x<0];
+      const p=this.player,gates=[p.y<=27&&Math.abs(p.x-W/2)<18&&v.y<0,p.x>=W-20&&Math.abs(p.y-H/2)<21&&v.x>0,p.y>=H-23&&Math.abs(p.x-W/2)<18&&v.y>0,p.x<=20&&Math.abs(p.y-H/2)<21&&v.x<0];
       const d=gates.findIndex((open,i)=>open&&this.room.doors[i]!==undefined);
       if(d>=0){
         const next=this.room.doors[d],opposite=(d+2)%4;
@@ -758,16 +797,16 @@ const ThornGame=(()=>{
       if(this.room.type==='boss'){
         this.guardians++;
         if(this.floor===FLOORS.length-1){if(this.hall||this.hallAfter){this.victoryAfterHall=true;return}Mime.finish(this);Mercenary.clear(this);this.phase='won';this.event('end');return}
-        this.room.drops.push({kind:'relic',x:240,y:193});if(this.rng()<.25)this.room.drops.push({kind:'heart',x:211,y:190});this.stairArmed=distance(this.player,STAIRS)>25;
+        this.room.drops.push({kind:'relic',x:W/2,y:H/2+43});if(this.rng()<.25)this.room.drops.push({kind:'heart',x:W/2-29,y:H/2+40});this.stairArmed=distance(this.player,STAIRS)>25;
         this.event('guardian');return;
       }
       const champion=this.room.type==='mini'||this.room.type==='mid';
       if(!champion)this.fightsWon++;
       const relic=champion||(this.floor===0&&this.fightsWon===4);
-      this.room.drops.push({kind:relic?'relic':'shard',x:240,y:150});
+      this.room.drops.push({kind:relic?'relic':'shard',x:W/2,y:H/2});
       // Keep clear rewards reachable when the central tile contains an obstacle.
       const prize=this.room.drops.at(-1);
-      if(this.beds.some(b=>overlaps(prize.x,prize.y,8,b))){prize.x=53;prize.y=150}
+      if(this.beds.some(b=>overlaps(prize.x,prize.y,8,b))){prize.x=53;prize.y=H/2}
       this.event('clear');
     }
     get movementSpeed(){
@@ -935,6 +974,6 @@ const ThornGame=(()=>{
       if(this.phase==='play'&&!this.repair&&!this.swapping)this.collect();
     }
   }
-  return {Run,RELICS,categoryLabels,FLOORS,DIRS,W,H,seeded,angles,overlaps,guardianHealth,guardianMoves};
+  return {Run,Armor,RELICS,categoryLabels,FLOORS,DIRS,W,H,seeded,angles,overlaps,guardianHealth,guardianMoves};
 })();
 if(typeof module!=='undefined')module.exports=ThornGame;

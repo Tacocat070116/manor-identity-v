@@ -191,20 +191,21 @@ const ThornBossCodex=(()=>{
       return levels.length===1?String(hp):ThornGame.FLOORS[i].name+' '+hp;
     });
     rows.push(['기본 체력 · 레벨 1',health.join(' / ')]);
+    rows.push(['방어력',levels.map(i=>(levels.length===1?'':ThornGame.FLOORS[i].name+' ')+ThornGame.Armor.base(rank,i)).join(' / ')]);
     if(id.review){
       const sections=id.review.moves.map(move=>[move.name,move.description+' '+move.dodge]);
       if(rank==='boss'&&levels.includes(2)){
         sections.push(['뿌리 묘지 · 보호막','체력이 약 ⅔와 ⅓로 떨어지면 새 기술을 멈춥니다. 뿌리 봉오리 두 기를 처치하면 보호막을 해제할 수 있어요.']);
       }
       return {id:idFor(id),name,group:rank,levels,portrait:{rank,row:id.row},rows,sections,forge:[],
-        effect:'세 기술을 아래 순서로 반복합니다. 붉은 점선이 밝은 실선으로 바뀔 때 피해를 입습니다.'};
+        effect:'첫 공격부터 세 기술 중 하나를 같은 확률로 고릅니다. 같은 기술이 연속으로 나올 수 있습니다. 붉은 점선이 밝은 실선으로 바뀔 때 피해를 입습니다.'};
     }
     const sections=moves.map(title=>[title,title===id.design.skill?id.design.guide:title===id.design.encore?'체력 절반 이하에서 사용합니다. '+id.design.encoreGuide:notes[title]]);
     if(index>=0||rank!=='boss'||floor===0){
       const cue={disc:'원 바깥으로 나가세요.',stroke:'길게 그어진 선을 옆으로 넘으세요.',arc:'굽은 선이 끊긴 쪽으로 움직이세요.'}[id.design.counter];
       sections.push(['반격','고유 기술이 끝나면 현재 위치에 반격을 예고합니다. 넓은 공격일수록 경고가 길며, 바닥 공격이 끝나면 보스가 다시 조준합니다. 화살표가 나타나면 탄이 날아올 방향에서 벗어나세요. '+cue+' 반격이 끝나면 다음 기술 전까지 공격할 틈이 생깁니다.']);
     }
-    sections.unshift(['등장 · '+id.design.call,'등장 동작 동안 위치를 잡을 수 있습니다. 첫 기술은 '+id.design.skill+'입니다. 바닥의 점선이 실선이 되면 타격이 발생합니다. 균열은 부서지는 엄폐물을 무너뜨리고, 솟아난 돌은 잠시 엄폐물로 쓸 수 있습니다.']);
+    sections.unshift(['등장 · '+id.design.call,'등장 동작 동안 위치를 잡을 수 있습니다. 사용 가능한 기술 중 하나를 매번 무작위로 고릅니다. 바닥의 점선이 실선이 되면 타격이 발생합니다. 균열은 부서지는 엄폐물을 무너뜨리고, 솟아난 돌은 잠시 엄폐물로 쓸 수 있습니다.']);
     if(rank==='boss'&&levels.includes(2)){
       const phase=index<0?'보호막이 켜진 동안에도 본체는 이동하고 일반 패턴을 사용합니다.':'보호막이 켜진 동안에는 본체가 새 고유 패턴을 시작하지 않습니다. 몸통 접촉과 봉오리의 공격은 계속 피해야 합니다.';
       sections.unshift(['뿌리 묘지 · 보호막','체력이 약 ⅔와 ⅓에 이르면 뿌리 봉오리가 두 기씩 나타납니다. 두 기를 모두 처치하면 보스에게 다시 피해를 줄 수 있습니다. '+phase]);

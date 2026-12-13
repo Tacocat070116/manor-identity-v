@@ -283,25 +283,19 @@ const ThornDovlinEffects=(()=>{
     if(s.effects.length)impacts(c,g,still);
     c.restore();
   }
-  // Four-pixel digits stay sharp on the native 480px canvas, including the two-digit cap.
-  const digits=[
-    [6,9,9,9,9,9,6],[2,6,2,2,2,2,7],[6,9,1,2,4,8,15],[14,1,1,6,1,1,14],
-    [2,6,10,10,15,2,2],[15,8,8,14,1,1,14],[6,8,8,14,9,9,6],
-    [15,1,2,2,4,4,4],[6,9,9,6,9,9,6],[6,9,9,7,1,1,6]
-  ];
   function badge(c,x,y,w,edge){
     c.fillStyle='#23212b';c.fillRect(x+1,y,w-2,13);c.fillRect(x,y+1,w,11);
     c.fillStyle=edge;c.fillRect(x+2,y+1,w-4,1);c.fillRect(x+2,y+11,w-4,1);
   }
-  function status(c,g,e,barHalf,barY){
+  function status(c,g,e,barHalf,barY,leftGap=0,rightGap=0){
     if(!g.inventory.dovlin||e.hp<=0)return;
     const active=g.dovlin.heat.get(e),heat=active?.until>g.clock?active:null,tipsy=e.tipsyUntil>g.clock;
     if(!heat&&!tipsy)return;
     const stack=heat?ThornDovlin.burnTier(g.clock-heat.since):0;
     const burnWidth=heat?(stack===10?27:22):0,total=burnWidth+(heat&&tipsy?1:0)+(tipsy?14:0);
     const y=Math.max(1,Math.min(ThornGame.H-14,Math.round(barY-4)));
-    let x=Math.round(e.x+barHalf+3);
-    if(x+total>=ThornGame.W)x=Math.max(1,Math.round(e.x-barHalf-3-total));
+    let x=Math.round(e.x+barHalf+3+rightGap);
+    if(x+total>=ThornGame.W)x=Math.max(1,Math.round(e.x-barHalf-3-total-leftGap));
     c.save();
     if(heat){
       badge(c,x,y,burnWidth,stack===10?'#ffd277':'#9b604a');
@@ -309,14 +303,7 @@ const ThornDovlinEffects=(()=>{
       c.fillStyle='#e1ba97';
       for(const [dx,dy] of [[0,0],[2,0],[1,1],[0,2],[2,2]])c.fillRect(x+11+dx,y+5+dy,1,1);
       c.fillStyle=stack===10?'#ffe29d':'#fff1d5';
-      let digitX=x+16;
-      for(const char of String(stack)){
-        const mask=digits[Number(char)];
-        for(let row=0;row<7;row++)for(let col=0;col<4;col++){
-          if(mask[row]&(8>>col))c.fillRect(digitX+col,y+3+row,1,1);
-        }
-        digitX+=5;
-      }
+      ThornPixels.digits(c,stack,x+16,y+3);
       // Reuse the badge's bottom rule so the renewal clock never covers the digits or health bar.
       const remaining=clamp((heat.until-g.clock)/heat.duration),width=burnWidth-4;
       c.fillStyle='#4e3a32';c.fillRect(x+2,y+11,width,1);

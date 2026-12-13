@@ -20,7 +20,7 @@ function encounter(...relics) {
 
 function enemy(game, x, y = 145, radius = 7) {
   const target = game.spawn('mob', x, y, foes.species[0]);
-  return Object.assign(target, {hp:100, max:100, r:radius});
+  return Object.assign(target, {hp:100, max:100, r:radius, armor:0});
 }
 
 function fire(game) {

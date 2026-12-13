@@ -20,14 +20,16 @@ const ThornRoomFinish=(()=>{
     // Seven-pixel grate slots and a clipped cross-brace follow the original
     // pilot's passable drain. The 34-pixel framing follows the paving courses.
     const box=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
-    box(14,207,452,16,'#4b555a');box(14,207,452,2,'#596367');
-    box(14,209,452,11,'#233d44');box(14,220,452,1,'#849089');
-    c.save();c.beginPath();c.rect(14,207,452,16);c.clip();
-    for(let x=16;x<466;x+=8){
+    const span=c.canvas.width-28;
+    c.save();c.translate(0,c.canvas.height-300);
+    box(14,207,span,16,'#4b555a');box(14,207,span,2,'#596367');
+    box(14,209,span,11,'#233d44');box(14,220,span,1,'#849089');
+    c.beginPath();c.rect(14,207,span,16);c.clip();
+    for(let x=16;x<span+14;x+=8){
       box(x,209,3,11,'#506268');box(x,213,1,7,'#798382');box(x+3,210,1,9,'#293d42');
       box(x+4,212+(x%3),2,1,'#456669');box(x+4,217,3,1,'#3a585b');
     }
-    for(let x=20;x<466;x+=34){
+    for(let x=20;x<span+14;x+=34){
       box(x+7,207,2,16,'#2f3c40');box(x+5,208,2,13,'#7c8580');box(x+4,219,3,1,'#b2aaa0');
     }
     c.restore();
@@ -49,12 +51,12 @@ const ThornRoomFinish=(()=>{
   function tileSurfaces(game,pilot,data,W,H){
     const tiles=[];
     const rand=ThornDungeon.seeded(game.room.seed^0x312cc75);
-    for(let row=0;row<18;row++){
+    for(let row=0;row*17-5<H;row++){
       const course=[];
-      for(let col=-1;col<15;col++){
+      for(let col=-1;col*34<W;col++){
         const x=col*34+(row%2)*16,y=row*17-5;
         const bank=19+8*Math.sin(x*.034)+4*Math.sin(x*.091);
-        const distance=pilot?Math.abs(y+8-214):Math.min(Math.abs(y+8-71),Math.abs(y+8-223));
+        const distance=pilot?Math.abs(y+8-(H-86)):Math.min(Math.abs(y+8-71),Math.abs(y+8-(H-77)));
         course.push({x,y,chipX:4+Math.floor(rand()*24),chipY:4+Math.floor(rand()*8),
           length:4+Math.floor(rand()*15),face:rand()>.46,grain:rand()>.44,
           wet:distance<bank?2:distance<bank+17?1:0,

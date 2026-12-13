@@ -1,5 +1,6 @@
 'use strict';
 const ThornFieldRelics=(()=>{
+  const {W,H}=typeof module==='undefined'?ThornDungeon:require('./dungeon.js');
   const Ranges=typeof module==='undefined'?ThornRanges:require('./attack-ranges.js');
   const Books=typeof module==='undefined'?ThornBooks:require('./spellbooks.js');
   const base=typeof module==='undefined'?ThornPatterns:require('./attack-patterns.js');
@@ -246,8 +247,8 @@ const ThornFieldRelics=(()=>{
     }
     return true;
   }
-  const walls=[{x:-1024,y:-1024,w:1039,h:2048},{x:465,y:-1024,w:1024,h:2048},
-    {x:15,y:-1024,w:450,h:1046},{x:15,y:283,w:450,h:1024}];
+  const walls=[{x:-1024,y:-1024,w:1039,h:2048},{x:W-15,y:-1024,w:1024,h:2048},
+    {x:15,y:-1024,w:W-30,h:1046},{x:15,y:H-17,w:W-30,h:1024}];
   function nearestBlock(g,line){
     let first=null;
     for(const b of [...g.beds,...walls]){

@@ -1,6 +1,7 @@
 'use strict';
 const ThornScene=(()=>{
   const {W,H,seeded}=ThornGame;
+  const cx=W/2,cy=H/2;
   const {TILE_WIDTH}=ThornDungeon;
   // An eight-pose running cycle advances with ground travel; idle poses use the game clock.
   const gait={bartender:{stride:48,idle:2.5},knight:{stride:51,idle:2.4},gardener:{stride:48,idle:2.3},perfumer:{stride:56,idle:2.8},mercenary:{stride:45,idle:2.1},mime:{stride:53,idle:2.6}};
@@ -460,7 +461,7 @@ const ThornScene=(()=>{
     const room=game.room,r=seeded(room.seed),grain=seeded(room.seed^0x54b930),boss=room.type==='boss';
     const tiles=[['#44434b','#45454d','#49474e','#42434a'],['#34484d','#384b50','#3b4e53','#35464e'],['#463c43','#4a4047','#423b42','#4d4148']][game.floor];
     rect(c,0,0,W,H,'#292a32');
-    for(let row=0;row<20;row++){
+    for(let row=0;row*17-5<H;row++){
       const y=row*17-5;
       for(let x=-TILE_WIDTH+(row%2)*16;x<W;x+=TILE_WIDTH){
         const color=tiles[Math.floor(r()*tiles.length)];
@@ -475,28 +476,28 @@ const ThornScene=(()=>{
     }
     if(game.floor===0){
     for(const radius of [37,43]){
-      const p=[];for(let i=0;i<=8;i++)p.push([240+Math.cos(i*Math.PI/4)*radius,150+Math.sin(i*Math.PI/4)*radius*.7]);
+      const p=[];for(let i=0;i<=8;i++)p.push([cx+Math.cos(i*Math.PI/4)*radius,cy+Math.sin(i*Math.PI/4)*radius*.7]);
       path(c,p,boss?'#72606a':'#68636a');
     }
     for(let i=0;i<8;i++){
-      const a=i*Math.PI/4, cx=240,cy=150;
+      const a=i*Math.PI/4;
       const rot=(s,t)=>[cx+Math.cos(a)*s-Math.sin(a)*t,cy+(Math.sin(a)*s+Math.cos(a)*t)*.7];
       path(c,[rot(3,0),rot(18,4),rot(32,0),rot(18,-4),rot(3,0)],'#6c636a');
       const [tipX,tipY]=rot(35,0);rect(c,tipX,tipY,2,1,'#9b8a8b85');
     }
     }else if(game.floor===1){
       // Grated water channels sit flush with the walkable stone.
-      for(const y of [67,219]){
-        rect(c,15,y,450,9,'#283d44');rect(c,15,y,450,1,'#6b7a79');
-        for(let x=18;x<464;x+=8){rect(c,x,y+1,2,7,'#5a6b71');if(r()>.5)rect(c,x+3,y+4,3,1,'#6d8c87')}
-        for(let x=34;x<460;x+=48){
+      for(const y of [67,H-81]){
+        rect(c,15,y,W-30,9,'#283d44');rect(c,15,y,W-30,1,'#6b7a79');
+        for(let x=18;x<W-16;x+=8){rect(c,x,y+1,2,7,'#5a6b71');if(r()>.5)rect(c,x+3,y+4,3,1,'#6d8c87')}
+        for(let x=34;x<W-20;x+=48){
           rect(c,x,y+1,2,1,'#89918b');rect(c,x+3,y+6,4,1,'#47636a');rect(c,x+6,y+5,2,1,'#78948f');
         }
       }
-      for(let i=0;i<22;i++){const x=22+r()*430,y=32+r()*232;rect(c,x,y,5+r()*8,1,'#66807d')}
+      for(let i=0;i<22;i++){const x=22+r()*(W-50),y=32+r()*(H-68);rect(c,x,y,5+r()*8,1,'#66807d')}
     }else if(!ThornRoomFinish.isCanal(game)){
       for(let i=0;i<32;i++){
-        let x=r()*480,y=r()*290;
+        let x=r()*W,y=r()*(H-10);
         const points=[[x,y]];for(let j=0;j<5;j++){x+=r()*13-5;y+=r()*11-3;points.push([x,y])}
         path(c,points,'#615052');path(c,points.map(([x,y])=>[x+1,y+1]),'#37333c');
         if(i%4===0)path(c,[points[1],[points[1][0]-5,points[1][1]-6],[points[1][0]-12,points[1][1]-6]],'#6f5d59');
@@ -507,7 +508,7 @@ const ThornScene=(()=>{
       }
     }
     ThornRoomWalls.draw(c,game);
-    for(const [x,y] of [[21,32],[455,34],[24,272],[455,270]]){
+    for(const [x,y] of [[21,32],[W-25,34],[24,H-28],[W-25,H-30]]){
       for(let j=0;j<32;j++){
         const xx=x+(r()-.5)*25,yy=y+(r()-.5)*16;
         leaf(c,xx,yy,r,true);if(r()>.89){rect(c,xx,yy-5,3,2,'#bb8596');rect(c,xx+1,yy-6,2,1,'#d4a0a5')}
@@ -515,12 +516,12 @@ const ThornScene=(()=>{
     }
     if(room.type==='rest'){
       for(const [s,col] of [[26,'#373a44'],[23,'#92828b'],[20,'#506363'],[17,'#809f9a']]){
-        path(c,[[240-s,150],[240-s/2,150-s*.55],[240+s/2,150-s*.55],[240+s,150],[240+s/2,150+s*.55],[240-s/2,150+s*.55]],col,true);
+        path(c,[[cx-s,cy],[cx-s/2,cy-s*.55],[cx+s/2,cy-s*.55],[cx+s,cy],[cx+s/2,cy+s*.55],[cx-s/2,cy+s*.55]],col,true);
       }
     }
     if(room.type==='vault'){
-      path(c,[[240,135],[260,150],[240,165],[220,150],[240,135]],'#a18a71');
-      rect(c,229,151,23,6,'#554954');rect(c,227,148,27,4,'#877573');
+      path(c,[[cx,cy-15],[cx+20,cy],[cx,cy+15],[cx-20,cy],[cx,cy-15]],'#a18a71');
+      rect(c,cx-11,cy+1,23,6,'#554954');rect(c,cx-13,cy-2,27,4,'#877573');
     }
     ThornRoomFinish.apply(c,game);
     return canvas;
@@ -629,9 +630,9 @@ const ThornScene=(()=>{
     c.restore();
   }
   function stairs(c,t){
-    rect(c,221,136,38,29,'#89787d');rect(c,223,138,34,25,'#221f2a');
-    for(let i=0;i<5;i++){const w=29-i*4;rect(c,240-w/2,160-i*4,w,2,['#b19b98','#99878a','#796b76','#615567','#4e4556'][i])}
-    const y=137+Math.floor(Math.sin(t*3));path(c,[[237,y],[240,y+3],[243,y]],'#e8c49d');
+    rect(c,cx-19,cy-14,38,29,'#89787d');rect(c,cx-17,cy-12,34,25,'#221f2a');
+    for(let i=0;i<5;i++){const w=29-i*4;rect(c,cx-w/2,cy+10-i*4,w,2,['#b19b98','#99878a','#796b76','#615567','#4e4556'][i])}
+    const y=cy-13+Math.floor(Math.sin(t*3));path(c,[[cx-3,y],[cx,y+3],[cx+3,y]],'#e8c49d');
   }
   const gateStyles={
     mini:{stone:'#787682',edge:'#d4cadb',jewel:'#b6c6ea',points:1},
@@ -674,6 +675,21 @@ const ThornScene=(()=>{
     }
     return Math.max(3,Math.round(e.y-(royalSizes[e.type]?royalSizes[e.type]/2+6:23)));
   }
+  function armorBadge(c,game,e,x,y,w){
+    // The shield shows shared armor, before the player's personal penetration.
+    const defense=e.armorReductions?game.armorState(e,0).remaining:e.armor??0;
+    const value=Math.ceil(defense),wide=10+String(value).length*5;
+    const onLeft=x>wide+2,left=onLeft?x-wide-2:x+w+2,top=Math.max(1,y-3);
+    const edge='#181623',light='#b5e4e8';
+    rect(c,left,top+1,wide,7,edge);rect(c,left+1,top,wide-2,9,edge);
+    rect(c,left+1,top+1,7,4,light);
+    rect(c,left+2,top+5,5,1,light);rect(c,left+3,top+6,3,1,light);
+    rect(c,left+4,top+7,1,1,light);
+    rect(c,left+2,top+2,5,3,'#518093');rect(c,left+3,top+5,3,1,'#518093');
+    rect(c,left+3,top+2,1,2,'#8bc6c4');
+    c.fillStyle='#dcf9f4';ThornPixels.digits(c,value,left+9,top+1);
+    ThornDovlinEffects.status(c,game,e,w/2,y,onLeft?wide+2:0,onLeft?0:wide+2);
+  }
   function healthBar(c,e,game){
     const pending=game.hall?.records.get(e)?.damage||0;
     const elite=e.type==='boss'||e.type==='mid'||e.type==='mini';
@@ -686,7 +702,7 @@ const ThornScene=(()=>{
     rect(c,x,y,ratio(e.hp),1,'#ffb981');
     if(pending>0){const left=ratio(Math.max(0,e.hp-pending));rect(c,x+left,y,ratio(e.hp)-left,h,'#ed9fc0');rect(c,x+left,y,1,h,'#fff3f3')}
     if(elite)for(let i=1;i<4;i++)rect(c,x+w*i/4,y,1,h,'#582c2b');
-    ThornDovlinEffects.status(c,game,e,w/2,y);
+    armorBadge(c,game,e,x,y,w);
   }
   function hitMark(c,x,y,remaining,big,mimeInk=null){
     const progress=1-Math.min(1,remaining/.19),radius=(big?12:7)+progress*6;
@@ -1071,7 +1087,7 @@ const ThornScene=(()=>{
   function gate(c,side,clear,crossed,t,other,trail,room,floor){
     const destination=other.type;
     c.save();
-    const pos=[[240,17],[W-10,150],[240,H-10],[10,150]][side];
+    const pos=[[cx,17],[W-10,cy],[cx,H-10],[10,cy]][side];
     c.translate(...pos);c.rotate(side*Math.PI/2);
     if(trail){
       // A narrow spill of light falls inward from the next useful doorway.
@@ -1213,7 +1229,7 @@ const ThornScene=(()=>{
       if(e.flash>.08){squash=-.09;lean=-Math.cos(e.heading??0)*.06}
     }
     c.save();
-    if(e.age<.6&&!e.court?.review)c.globalAlpha=.5+e.age*.7;
+    if(!e.onStage&&e.age<.6&&!e.court?.review)c.globalAlpha=.5+e.age*.7;
     const pose=e.court?.design?ThornBossMotion.sample(e,t,still):null;
     const flash=!bodyOnly&&e.flash>0&&(e.court?.design||!e.mimeInk);
     if(pose){
@@ -1254,7 +1270,7 @@ const ThornScene=(()=>{
     if(e.court?.design){
       ThornBossStage.arrival(c,e,still);
     }else if(royalSizes[e.type])royalPresence(c,e,game.floor,t);
-    if(!e.court&&e.age<.6){
+    if(!e.onStage&&!e.court&&e.age<.6){
       c.save();c.globalAlpha=.5+e.age*.7;
       path(c,[[e.x-11,e.y],[e.x,e.y-7],[e.x+11,e.y],[e.x,e.y+7],[e.x-11,e.y]],'#c994a2');
       c.restore();

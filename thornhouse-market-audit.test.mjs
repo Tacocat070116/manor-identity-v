@@ -20,7 +20,7 @@ function arena(book, positions, weapon) {
   game.rng = () => 0;
   for (const x of positions) {
     const enemy = game.spawn('bud', x, 145);
-    Object.assign(enemy, {hp:50, max:50, r:4});
+    Object.assign(enemy, {hp:50, max:50, r:4, armor:0});
   }
   return game;
 }

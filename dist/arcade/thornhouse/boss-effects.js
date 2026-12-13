@@ -1783,7 +1783,7 @@ const ThornBossEffects = (() => {
     let lo=0,hi=length;
     if(straight){
       // Clipping for rays extending beyond the room, in parametric distance.
-      for(const [v,t,end] of [[x,h.x2,479],[y,h.y2,299]]){
+      for(const [v,t,end] of [[x,h.x2,ThornGame.W-1],[y,h.y2,ThornGame.H-1]]){
         if(v===t)continue;
         const a=-v*length/(t-v),b=(end-v)*length/(t-v);
         lo=max(lo,min(a,b));hi=min(hi,max(a,b));
@@ -1793,7 +1793,7 @@ const ThornBossEffects = (() => {
     const anchors=[],points=[];
     for(let i=0;i<count;i++){
       const q=radial?[x,y,0,1]:point(lo+width*(i+.5)/count);
-      if(q[0]>-16&&q[0]<496&&q[1]>-16&&q[1]<316)anchors.push(q);
+      if(q[0]>-16&&q[0]<ThornGame.W+16&&q[1]>-16&&q[1]<ThornGame.H+16)anchors.push(q);
     }
     for(let u=lo;u<=hi;u+=1.2)points.push(point(u));
     const desc={radial,anchors,points,seed,r,x,y};
@@ -1964,7 +1964,7 @@ const ThornBossEffects = (() => {
         if(q2>.18)sample(-sign*.52*r+bend,echo?3:6,1);
         if(q2>.8&&p>.15)sample(bend+sign*.62*r,4,1);
       }else if(beam){
-        const f=h.x>240?-1:1;
+        const f=h.x>ThornGame.W/2?-1:1;
         const D=(Math.abs(x-h.x)*.081-27*time)*f;
         const a1=sin(D*.43+time*7),a2=sin(D*.81-3);
         if(cos(D*.8)>.48)sample(r*a2*.4,6,3);
@@ -2054,7 +2054,7 @@ const ThornBossEffects = (() => {
           filament(c,u-h,v,u+h,v,I[3]);filament(c,u,v-h-1,u,v+h+1,I[4]);
         }
       }else if(beam){
-        const l=(h.x>240?-1:1)*q*17;
+        const l=(h.x>ThornGame.W/2?-1:1)*q*17;
         if(key%2)filament(c,x,y+b*r*side*(1-q*.7),x+l,y+b*r*side*(1-q*.7),I[key%5?3:4]);
       }else if(m==='vine'||m==='petal'||m==='thorn'){
         if(key%3)continue;

@@ -46,7 +46,8 @@ test('seeded room cover mixes solid groups and isolated props while preserving t
 
 function verifyPaths(props){
   // Sample the actual player bounds on a 4px grid. The extra 2px keep edges walkable between samples.
-  const cols=111,rows=64,free=new Uint8Array(cols*rows).fill(1);
+  const {W,H}=dungeon;
+  const cols=1+Math.floor((W-40)/4),rows=1+Math.floor((H-48)/4),free=new Uint8Array(cols*rows).fill(1);
   for(const b of props){
     const xl=Math.max(0,Math.floor((b.x-8-20)/4)),xr=Math.min(cols-1,Math.ceil((b.x+b.w+8-20)/4));
     const yt=Math.max(0,Math.floor((b.y-8-26)/4)),yb=Math.min(rows-1,Math.ceil((b.y+b.h+8-26)/4));
@@ -56,14 +57,17 @@ function verifyPaths(props){
     }
   }
   const cell=(x,y)=>Math.round((x-20)/4)+cols*Math.round((y-26)/4);
-  const start=cell(240,150),queue=[start];assert.ok(free[start]);free[start]=2;
+  const start=cell(W/2,H/2),queue=[start];assert.ok(free[start]);free[start]=2;
   for(let i=0;i<queue.length;i++){
     const at=queue[i],x=at%cols;
     for(const n of [x?at-1:-1,x<cols-1?at+1:-1,at-cols,at+cols]){
       if(free[n]===1){free[n]=2;queue.push(n)}
     }
   }
-  for(const [x,y] of [[240,48],[439,150],[240,252],[41,150],[53,150],[40,87],[440,216],[43,208],[437,92]])
+  const targets=[[W/2,48],[W/2,H-48],[41,H/2],[W-41,H/2],[53,H/2]];
+  for(const x of [40,W-40])targets.push([x,H/2-63],[x,H/2+66]);
+  for(const x of [43,W-43])targets.push([x,H/2-58],[x,H/2+58]);
+  for(const [x,y] of targets)
     assert.equal(free[cell(x,y)],2);
 }
 test('doors, floor rewards, shops and workshops share a walkable route',()=>{

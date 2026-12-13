@@ -2,6 +2,9 @@
 // One compiler serves combat, codex, offline playback and the route tests.
 // The immutable source geometry is sampled with elapsed time, never frame count.
 const FlorabyssReview=(()=>{
+  // Use the room's native grid for both damage geometry and indexed terrain.
+  const {W,H}=typeof ThornDungeon==='undefined'?{W:512,H:360}:ThornDungeon;
+  const CX=W/2,CY=H/2;
   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),mix=(a,b,t)=>a+(b-a)*t;
   const score={
   "boss": [
@@ -319,7 +322,7 @@ const FlorabyssReview=(()=>{
     }
   });
   spec('mini',2,1,'흐르는 촛농이 발밑에서 직각으로 꺾이며 바닥에 굳습니다.','촛농이 꺾이는 모서리 바깥으로 피하세요.',a=>{
-    const {px:x,py:y,t}=a,bx=x+(x>240?-112:112),by=y+(y>150?-92:92);
+    const {px:x,py:y,t}=a,bx=x+(x>CX?-112:112),by=y+(y>CY?-92:92);
     a.run(bx,y,x,y,10,t,.62);
     a.stroke(bx,y,x,y,10,t+.62,.87);
     a.run(x,y,x,by,10,t+.62,.58);
@@ -346,9 +349,9 @@ const FlorabyssReview=(()=>{
     a.stroke(...end,a.x,a.y,10,a.t+1.41,.26);
   });
   spec('mini',3,2,'울타리 한 쌍이 빈 통로를 남긴 채 방을 옆으로 가로지릅니다.','두 울타리 사이의 빈 통로에 맞춰 서세요.',a=>{
-    const s=a.px>240?1:-1,gap=clamp(a.py+24*a.turn,63,237),x=a.px-90*s;
+    const s=a.px>CX?1:-1,gap=clamp(a.py+24*a.turn,63,H-63),x=a.px-90*s;
     a.slide(x,16,x,gap-30,126*s,0,12,a.t,1.34);
-    a.slide(x,gap+30,x,287,126*s,0,12,a.t,1.34);
+    a.slide(x,gap+30,x,H-13,126*s,0,12,a.t,1.34);
   });
 
   // 골무버섯 · 퍼지는 홀씨의 착지점, 갓 아래의 그늘, 겹쳐진 두 개의 테두리
@@ -360,7 +363,7 @@ const FlorabyssReview=(()=>{
     }
   });
   spec('mini',4,1,'버섯대가 솟고 그 위로 반원형 갓이 펼쳐집니다. 아래쪽은 비어 있습니다.','버섯대를 비켜 갓이 없는 쪽으로 가세요.',a=>{
-    const s=a.py>150?1:-1;
+    const s=a.py>CY?1:-1;
     a.stroke(a.px,a.py-11*s,a.px,a.py+50*s,15,a.t,.65);
     a.arc(a.px,a.py,49,-s*Math.PI/2,Math.PI,24,a.t+.46,.56);
   });
@@ -388,7 +391,7 @@ const FlorabyssReview=(()=>{
   });
   spec('mini',5,2,'표적에 뜬 달이 방의 가로 중앙선을 기준으로 반대편 물결에 비칩니다.','첫 원을 옆으로 피하고 반대편 물결을 보세요.',a=>{
     a.disc(a.px,a.py,23,a.t);
-    a.crest(a.px,300-a.py,34,83,11,a.t+.73,.85);
+    a.crest(a.px,H-a.py,34,83,11,a.t+.73,.85);
   });
 
   // 가시집게 · 턱과 가시는 여닫히는 방향이 다르다.
@@ -419,7 +422,7 @@ const FlorabyssReview=(()=>{
     for(const s of sides)a.run(a.px,a.py,a.px+s*136,a.py,12,a.t+.36,.94);
   });
   spec('mini',7,2,'해가 지평선을 따라 둥글게 넘어가고 내려앉은 자리에서 터집니다.','해가 그리는 곡선 안쪽으로 파고드세요.',a=>{
-    const x=clamp(a.px,112,368),y=clamp(a.py+47,85,258),s=a.turn;
+    const x=clamp(a.px,112,W-112),y=clamp(a.py+47,85,H-42),s=a.turn;
     a.run(x-89*s,y,x+89*s,y,16,a.t,1.42,-47*s);
     a.disc(x+89*s,y,29,a.t+1.42,.3);
   });
@@ -479,7 +482,7 @@ const FlorabyssReview=(()=>{
     a.disc(a.px,a.py,27,a.t+.67,.47);
   });
   spec('mini',10,2,'눈보라가 비스듬히 내려오며 한 곳만 비워 둡니다.','빈 줄에 맞춰 눈보라가 지나가게 두세요.',a=>{
-    const hole=clamp(a.px+25*a.turn,59,421);
+    const hole=clamp(a.px+25*a.turn,59,W-59);
     for(let k=-3;k<=3;k++){
       if(!k)continue;
       const x=hole+36*k-28*a.turn;
@@ -538,12 +541,12 @@ const FlorabyssReview=(()=>{
   const at=(x,y,r,q)=>[x+r*cos(q),y+r*sin(q)];
   const reach=a=>Math.hypot(a.px-a.x,a.py-a.y);
   const aim=(a,forward,side=0)=>[a.px+forward*cos(a.aim)-side*sin(a.aim),a.py+forward*sin(a.aim)+side*cos(a.aim)];
-  const signY=a=>a.py>=150?1:-1, signX=a=>a.px>=240?1:-1;
+  const signY=a=>a.py>=CY?1:-1, signX=a=>a.px>=CX?1:-1;
 
   // 수문직조자 — a moving sluice, two sewn curves and a collapsing hourglass.
   spec('mid',0,0,'수문에서 쏟아진 물벽이 한 칸만 비우고 방을 훑습니다.','물벽이 닿기 전에 열린 통로에 맞춰 서세요.',a=>{
-    const sy=signY(a),y=sy>0?29:273,gap=keep(a.px+33*a.turn,64,416);
-    for(const [l,r] of [[13,gap-28],[gap+28,467]])a.slide(l,y,r,y,0,244*sy,13,a.t,1.84);
+    const sy=signY(a),y=sy>0?29:H-27,gap=keep(a.px+33*a.turn,64,W-64);
+    for(const [l,r] of [[13,gap-28],[gap+28,W-13]])a.slide(l,y,r,y,0,(H-56)*sy,13,a.t,1.84);
   });
   spec('mid',0,1,'두 물방울이 엇갈려 날아간 뒤 둘이 엮인 자리가 터집니다.','두 물실이 만나는 지점에서 멀어지세요.',a=>{
     for(const s of [-1,1])a.run(a.px-116,a.py+s*43,a.px+116,a.py-s*43,11,a.t,1.33,s*19);
@@ -567,13 +570,13 @@ const FlorabyssReview=(()=>{
     a.disc(a.px,a.py,21,a.t+1.38);
   });
   spec('mid',1,1,'등대의 긴 광선이 조준한 방향을 지나 반 바퀴 가까이 회전합니다.','광선이 휩쓸기 전에 시작선 뒤로 비키세요.',a=>{
-    const offset=Math.atan2(16,Math.max(38,reach(a))), turn=a.py<62||a.py>242?Math.sign((a.py-150)*(a.px-240))||a.turn:a.turn;
-    a.sweep(a.x,a.y,514,a.aim-turn*offset,turn*2.76,13,a.t,1.97);
+    const offset=Math.atan2(16,Math.max(38,reach(a))), turn=a.py<62||a.py>H-58?Math.sign((a.py-CY)*(a.px-CX))||a.turn:a.turn;
+    a.sweep(a.x,a.y,Math.ceil(Math.hypot(W-40,H-36)),a.aim-turn*offset,turn*2.76,13,a.t,1.97);
   });
   spec('mid',1,2,'얼음 조각이 벽에 튕기고 지나간 경로가 다시 얼어붙습니다.','반사점과 얼어붙을 두 선을 모두 벗어나세요.',a=>{
-    const by=signY(a)>0?277:26,bx=a.px+(a.px<96?40:a.px>384?-40:40*a.turn);
-    const ax=2*a.px-bx,ay=2*keep(a.py,45,258)-by;
-    const ex=keep(bx+(bx-ax)*1.25,20,460),ey=by+(ay-by)*1.25;
+    const by=signY(a)>0?H-23:26,bx=a.px+(a.px<96?40:a.px>W-96?-40:40*a.turn);
+    const ax=2*a.px-bx,ay=2*keep(a.py,45,H-42)-by;
+    const ex=keep(bx+(bx-ax)*1.25,20,W-20),ey=by+(ay-by)*1.25;
     a.run(ax,ay,bx,by,11,a.t,.71);
     a.run(bx,by,ex,ey,11,a.t+.71,.71);
     a.stroke(ax,ay,bx,by,11,a.t+1.6,.39);
@@ -582,7 +585,7 @@ const FlorabyssReview=(()=>{
 
   // 월식나방 — an escape notch, fluttering wings and two eclipses with a shared eye.
   spec('mid',2,0,'초승달이 열린 한쪽을 빼고 둘러싼 뒤 안쪽에 달빛이 내립니다.','열린 쪽으로 먼저 나가 달빛을 피하세요.',a=>{
-    const hole=reach(a)<64?a.aim+a.turn*.33:Math.atan2(150-a.py,240-a.px)+a.turn*.63;
+    const hole=reach(a)<64?a.aim+a.turn*.33:Math.atan2(CY-a.py,CX-a.px)+a.turn*.63;
     a.arc(a.px,a.py,43,hole+pi,tau-1.62,10,a.t,1.61);
     a.disc(a.px,a.py,38,a.t+1.19,.48);
   });
@@ -603,9 +606,9 @@ const FlorabyssReview=(()=>{
     for(let k=0;k<4;k++)a.sweep(x,y,68,a.aim+pi/4+k*pi/2,a.turn*1.95,9,a.t,1.89);
   });
   spec('mid',3,1,'가시 덩어리가 방을 가로질러 구른 뒤 휘어져 되돌아옵니다.','직선 옆으로 비킨 뒤 돌아오는 곡선을 확인하세요.',a=>{
-    const x=signX(a)>0?24:456,y=a.py;
-    a.run(x,y,480-x,y,16,a.t,1.03);
-    a.run(480-x,y,x,y,14,a.t+1.03,1.21,signX(a)*signY(a)*70);
+    const x=signX(a)>0?24:W-24,y=a.py;
+    a.run(x,y,W-x,y,16,a.t,1.03);
+    a.run(W-x,y,x,y,14,a.t+1.03,1.21,signX(a)*signY(a)*70);
   });
   spec('mid',3,2,'한가운데 떨어진 불씨가 나선을 그리며 점점 큰 잔상을 남깁니다.','첫 불씨를 피한 뒤 꺼진 중심으로 돌아오세요.',a=>{
     for(let k=0;k<6;k++)a.disc(...at(a.px,a.py,14*k,a.aim+k*a.turn*1.52),12+k*2,a.t+k*.32,.48);
@@ -629,14 +632,14 @@ const FlorabyssReview=(()=>{
 
   // 유리온상 — reflected seeds, a falling trellis and a branching fracture.
   spec('mid',5,0,'표적과 거울상의 꽃망울이 번갈아 피고 두 꽃이 자리를 바꿉니다.','첫 꽃을 피해 두 꽃의 이동선에서 벗어나세요.',a=>{
-    const x=Math.abs(240-a.px)<39?a.px+94*a.turn:480-a.px;
+    const x=Math.abs(CX-a.px)<39?a.px+94*a.turn:W-a.px;
     a.disc(a.px,a.py,17,a.t,.42);a.disc(x,a.py,17,a.t+.41,.4);
     for(const s of [-1,1])a.run(s===1?a.px:x,a.py,s===1?x:a.px,a.py,10,a.t+.94,.97,12);
   });
   spec('mid',5,1,'유리 기둥 셋이 시차를 두고 떨어진 뒤 바닥에서 깨집니다.','기둥 사이에 서고 착지 지점은 피하세요.',a=>{
-    const x=keep(a.px,75,405);
+    const x=keep(a.px,75,W-75);
     for(const i of [-1,0,1]){
-      const t=a.t+.31*(1+i*a.turn),u=x+55*i,end=264-18*Math.abs(i);
+      const t=a.t+.31*(1+i*a.turn),u=x+55*i,end=H-36-18*Math.abs(i);
       a.slide(u,20,u,76,0,end-76,17,t,1.1);
       a.disc(u,end,21,t+1.13,.36);
     }
@@ -657,7 +660,7 @@ const FlorabyssReview=(()=>{
     a.disc(a.px,a.py,28,a.t+1.03,.68);
   });
   spec('mid',6,1,'굽이진 수로를 따라 흐른 용탕이 낮은 쪽부터 굳습니다.','수로의 꺾인 구간을 피하고 식은 곳으로 이동하세요.',a=>{
-    const x=keep(a.px,96,384),y=keep(a.py,81,219),s=a.turn;
+    const x=keep(a.px,96,W-96),y=keep(a.py,81,H-81),s=a.turn;
     const pts=[[x-74*s,y-54],[x+48*s,y-54],[x-48*s,y+54],[x+74*s,y+54]];
     for(let i=0;i<3;i++)a.stroke(...pts[i],...pts[i+1],15,a.t+i*.35,1.56-i*.52);
   });
@@ -698,7 +701,7 @@ const FlorabyssReview=(()=>{
     }
   });
   spec('mid',8,2,'종탑의 긴 그림자가 기울며 끝자락의 십자가가 쓰러집니다.','기울어지는 그림자 뒤나 짧은 쪽으로 가세요.',a=>{
-    const turn=a.py>242?signX(a):a.turn,x=a.px-56*turn,y=a.py-(a.py>150?75:-75);
+    const turn=a.py>H-58?signX(a):a.turn,x=a.px-56*turn,y=a.py-(a.py>CY?75:-75);
     const angle=Math.atan2(a.py-y,a.px-x);
     a.sweep(x,y,198,angle-.42*turn,.84*turn,12,a.t,1.43);
     const q=angle+.42*turn;
@@ -745,7 +748,7 @@ const FlorabyssReview=(()=>{
     }
   });
   spec('mid',10,2,'밀물이 한쪽 통로로 밀려들고 썰물이 옆 통로로 빠져나갑니다.','물이 들어올 때 옆으로 비키고 지나가면 돌아오세요.',a=>{
-    const s=signX(a),x=a.px-s*129,y=a.py+(a.py<150?47:-47);
+    const s=signX(a),x=a.px-s*129,y=a.py+(a.py<CY?47:-47);
     a.slide(x,a.py-25,x,a.py+25,214*s,0,15,a.t,.99);
     a.slide(x+214*s,y-19,x+214*s,y+19,-214*s,0,15,a.t+1.18,.96);
   });
@@ -758,7 +761,7 @@ const FlorabyssReview=(()=>{
     a.disc(a.px,a.py,23,a.t+1.25,.5);
   });
   spec('mid',11,1,'가느다란 빛이 두 번 꺾이며 지그재그로 실금을 남깁니다.','먼저 그어진 선이 꺼진 쪽으로 움직이세요.',a=>{
-    const k=a.turn,sy=signY(a),x=keep(a.px,92,388),y=keep(a.py,82,218);
+    const k=a.turn,sy=signY(a),x=keep(a.px,92,W-92),y=keep(a.py,82,H-82);
     const p=[[x-144*k,y-66*sy],[x+77*k,y-45*sy],[x-77*k,y+45*sy],[x+144*k,y+66*sy]];
     for(let i=0;i<3;i++){
       a.run(...p[i],...p[i+1],8,a.t+i*.43,.43);
@@ -808,7 +811,7 @@ const FlorabyssReview=(()=>{
     });
   spec('boss',0,1,'왕좌의 가시 기둥 세 개가 위아래에서 번갈아 솟습니다.',
     '가시가 뻗는 세로줄 사이에 서세요.',a=>{
-      const x=limit(a.px,68,412),y=limit(a.py,87,215);
+      const x=limit(a.px,68,W-68),y=limit(a.py,87,H-85);
       for(let i=0;i<3;i++){
         const side=i===1?-1:1,dx=x+(i-1)*a.turn*51;
         a.slide(dx,y+side*124,dx,y+side*77,0,-side*148,17,a.t+i*.29,.96);
@@ -818,7 +821,7 @@ const FlorabyssReview=(()=>{
   // 일식의 성녀
   spec('boss',1,0,'검은 해와 달이 겹친 뒤 두 천체가 지나간 자리에 그림자 띠가 남습니다.',
     '두 천체의 궤도 위나 아래로 벗어나세요.',a=>{
-      const x=limit(a.px,86,394),y=a.py;
+      const x=limit(a.px,86,W-86),y=a.py;
       for(const d of pair)a.run(x+d*83,y,x-d*83,y,21,a.t,1.14,0);
       a.stroke(x-85,y,x+85,y,16,a.t+1.26,.56);
     });
@@ -835,7 +838,7 @@ const FlorabyssReview=(()=>{
   // 향로의 집행관
   spec('boss',2,0,'향로 추가 아래로 크게 휘어 지나간 뒤 같은 길을 빠르게 되짚습니다.',
     '휘어진 길의 안쪽에서 왕복을 기다리세요.',a=>{
-      const x=limit(a.px,121,359), y=limit(a.py-55,35,205), dx=104*a.turn;
+      const x=limit(a.px,121,W-121), y=limit(a.py-55,35,H-95), dx=104*a.turn;
       a.run(x-dx,y,x+dx,y,19,a.t,1.23,55*a.turn);
       a.run(x+dx,y,x-dx,y,19,a.t+1.33,.74,-55*a.turn);
     });
@@ -851,7 +854,7 @@ const FlorabyssReview=(()=>{
   // 산호 대공
   spec('boss',3,0,'산호 줄기가 솟은 자리에 가지가 자라며 양옆으로 굽습니다.',
     '줄기를 피하고 가지가 닿지 않는 뒤로 가세요.',a=>{
-      const x=limit(a.px,56,424),y=limit(a.py,62,241);
+      const x=limit(a.px,56,W-56),y=limit(a.py,62,H-59);
       a.stroke(x,y+71,x,y-12,17,a.t,1.48);
       for(const d of pair){
         a.sweep(x,y-12,75,-P/2+d*.33,d*1.12,12,a.t+.35,.89);
@@ -870,8 +873,8 @@ const FlorabyssReview=(()=>{
   // 유리나방 황후
   spec('boss',4,0,'표적과 거울상 아래에 눈이 뜨이고 두 동공이 자리를 맞바꿉니다.',
     '두 눈을 이은 선과 직각으로 움직이세요.',a=>{
-      const x=limit(a.px,22,458),y=limit(a.py,32,268);
-      const opposite=Math.abs(x-240)<38?x+90*a.turn:480-x;
+      const x=limit(a.px,22,W-22),y=limit(a.py,32,H-32);
+      const opposite=Math.abs(x-CX)<38?x+90*a.turn:W-x;
       for(const q of [x,opposite]){
         a.ring(q,y,26,9,a.t,.45);
         a.run(q,y,q===x?opposite:x,y,13,a.t+.62,1.03);
@@ -879,7 +882,7 @@ const FlorabyssReview=(()=>{
     });
   spec('boss',4,1,'양 날개가 차례로 깨지고 파편이 앞뒤로 엇갈려 날아갑니다.',
     '첫 날개가 깨진 쪽으로 들어가세요.',a=>{
-      const x=limit(a.px,71,409),y=limit(a.py,95,205);
+      const x=limit(a.px,71,W-71),y=limit(a.py,95,H-95);
       for(const d of pair){
         const hit=a.t+(d===a.turn?0:.59);
         a.arc(x,y,56,d>0?0:P,1.82,16,hit,.28);
@@ -911,7 +914,7 @@ const FlorabyssReview=(()=>{
     });
   spec('boss',6,1,'다섯 음표가 위아래로 튀고 마지막 박자에 오선이 한꺼번에 울립니다.',
     '음표 사이를 지나 마지막 가로줄에서 물러나세요.',a=>{
-      const x=limit(a.px,120,360),y=limit(a.py,93,207);
+      const x=limit(a.px,120,W-120),y=limit(a.py,93,H-93);
       for(let i=0;i<5;i++){
         const u=x+(i-2)*45*a.turn,d=i%2?1:-1;
         a.run(u-11,y,u+11,y,12,a.t+.17*i,.76,d*57);
@@ -941,11 +944,11 @@ const FlorabyssReview=(()=>{
     });
   spec('boss',8,1,'두 등불이 방의 서로 다른 모서리에서 차례로 표적을 훑습니다.',
     '등불이 지나간 자리를 따라 방향을 바꾸세요.',a=>{
-      const x=a.turn===1?26:454,y=a.py<150?266:34;
+      const x=a.turn===1?26:W-26,y=a.py<CY?H-34:34;
       for(let i=0;i<2;i++){
-        const u=i?480-x:x,d=(i?-1:1)*a.turn*(a.py<150?1:-1);
+        const u=i?W-x:x,d=(i?-1:1)*a.turn*(a.py<CY?1:-1);
         const half=min(.21,39/max(1,hypot(a.px-u,a.py-y)));
-        a.sweep(u,y,530,Math.atan2(a.py-y,a.px-u)-d*half,d*2*half,10,a.t+i*1.23,.98);
+        a.sweep(u,y,Math.ceil(Math.hypot(W-40,H-36)),Math.atan2(a.py-y,a.px-u)-d*half,d*2*half,10,a.t+i*1.23,.98);
       }
     });
 
@@ -959,7 +962,7 @@ const FlorabyssReview=(()=>{
     });
   spec('boss',9,1,'평행한 두 장막이 좁아지고 그 사이에서 한 줄이 아래로 내려옵니다.',
     '두 줄의 위쪽 끝을 돌아 그물을 벗어나세요.',a=>{
-      const x=limit(a.px,80,400),y=limit(a.py,99,204);
+      const x=limit(a.px,80,W-80),y=limit(a.py,99,H-96);
       for(const d of pair)a.slide(x+d*77,y-55,x+d*77,y+55,-d*53,0,10,a.t,1.22);
       a.slide(x-22,y-55,x+22,y-55,0,110,10,a.t+1.23,.84);
     });
@@ -974,7 +977,7 @@ const FlorabyssReview=(()=>{
     });
   spec('boss',10,1,'양옆에 박힌 두 바늘이 낚싯줄을 서로 반대 방향으로 감아 올립니다.',
     '두 바늘 사이에서 위나 아래로 빠져나가세요.',a=>{
-      const x=limit(a.px,85,395),y=a.py;
+      const x=limit(a.px,85,W-85),y=a.py;
       for(const d of pair){
         a.disc(x+d*66,y,14,a.t,.49);
         a.sweep(x+d*66,y,72,(d===1?P:0)-a.turn*.83,a.turn*1.66,10,a.t+.48,1.27);
@@ -984,7 +987,7 @@ const FlorabyssReview=(()=>{
   // 화산의 정원사
   spec('boss',11,0,'균열이 두 번 꺾이며 표적을 지나고 두 끝의 분화구가 폭발합니다.',
     '꺾인 선을 넘어선 뒤 양 끝에서 멀어지세요.',a=>{
-      const x=limit(a.px,122,358),y=limit(a.py,76,224),d=a.turn;
+      const x=limit(a.px,122,W-122),y=limit(a.py,76,H-76),d=a.turn;
       const path=[[x-105*d,y+25],[x-37*d,y-39],[x+37*d,y+39],[x+105*d,y-25]];
       for(let i=0;i<3;i++)a.stroke(...path[i],...path[i+1],13,a.t+i*.28,.77);
       for(const i of [0,3])a.disc(...path[i],27,a.t+1.49,.46);
@@ -1005,14 +1008,14 @@ const FlorabyssReview=(()=>{
   // 별무덤의 사제
   spec('boss',12,0,'별 다섯 개를 하나씩 건너 이어 오각별을 그리고 끝에 중심을 묻습니다.',
     '별 한가운데에서 기다리다 꺼진 선을 넘으세요.',a=>{
-      const x=limit(a.px,88,392),y=limit(a.py,97,210);
+      const x=limit(a.px,88,W-88),y=limit(a.py,97,H-90);
       const stars=Array.from({length:5},(_,i)=>polar(x,y,66,-P/2+a.turn*i*P*.8));
       for(let i=0;i<5;i++)a.stroke(...stars[i],...stars[(i+1)%5],9,a.t+.22*i,.58);
       a.disc(x,y,19,a.t+1.79,.36);
     });
   spec('boss',12,1,'두 별이 표적 양옆에서 반 바퀴씩 공전하고 그 궤도를 가로질러 충돌합니다.',
     '공전할 때 안쪽에 머물다 위아래로 비키세요.',a=>{
-      const x=limit(a.px,91,389),y=limit(a.py,83,217);
+      const x=limit(a.px,91,W-91),y=limit(a.py,83,H-83);
       for(const d of pair){
         a.run(x+d*63,y,x-d*63,y,12,a.t,1.48,a.turn*49);
         a.run(x-d*63,y,x,y,12,a.t+1.49,.49);
@@ -1028,27 +1031,27 @@ const FlorabyssReview=(()=>{
  const side=(a,left,right)=>a.turn>0?left:right;
  spec('boss',0,2,'가시 생울타리가 정원을 에워싸고 세 겹의 장미가 안쪽부터 피어납니다.',
  '민트 발판을 밟아 양옆을 열고 바깥으로 피하세요.',a=>{
-   for(const y of [63,225])a.zone('root',129,y,222,19,1.05,5.98);
-   for(const x of [129,332])a.zone('root',x,82,19,143,1.66,5.98,{link:1});
-   for(const x of [160,292])a.zone('plate',x,137,28,28,.38,5.98,{key:1});
-   a.disc(240,154,41,2.06,.52);
-   a.crest(240,154,48,86,12,3.07,1.1);
-   for(let i=0;i<5;i++)a.disc(240+63*Math.cos(i*2*pi/5),154+48*Math.sin(i*2*pi/5),19,4.94+i*.13,.29);
+   for(const y of [CY-87,CY+75])a.zone('root',CX-111,y,222,19,1.05,5.98);
+   for(const x of [CX-111,CX+92])a.zone('root',x,CY-68,19,143,1.66,5.98,{link:1});
+   for(const x of [CX-80,CX+52])a.zone('plate',x,CY-13,28,28,.38,5.98,{key:1});
+   a.disc(CX,CY+4,41,2.06,.52);
+   a.crest(CX,CY+4,48,86,12,3.07,1.1);
+   for(let i=0;i<5;i++)a.disc(CX+63*Math.cos(i*2*pi/5),CY+4+48*Math.sin(i*2*pi/5),19,4.94+i*.13,.29);
    a.disc(a.px,a.py,20,5.99);
  });
  spec('boss',1,2,'그림자가 양쪽에서 번져 발을 늦춥니다. 밝은 길이 한 칸씩 옆으로 이동합니다.',
  '빛이 남은 길에서 날개가 스친 뒤 옆으로 건너세요.',a=>{
    for(let i=0;i<3;i++){
-     const x=240+(i-1)*a.turn*101,at=1.04+i*1.68;
-     a.zone('shadow',16,30,x-72,242,at,at+1.65);
-     a.zone('shadow',x+56,30,408-x,242,at,at+1.65);
-     a.slide(x-39,36,x+39,36,0,232,14,at+.32,1.14);
-     a.arc(x,150,72,i%2?0:pi,2.5,12,at+1.13,.36);
+     const x=CX+(i-1)*a.turn*101,at=1.04+i*1.68;
+     a.zone('shadow',16,30,x-72,H-58,at,at+1.65);
+     a.zone('shadow',x+56,30,W-72-x,H-58,at,at+1.65);
+     a.slide(x-39,36,x+39,36,0,H-68,14,at+.32,1.14);
+     a.arc(x,CY,72,i%2?0:pi,2.5,12,at+1.13,.36);
    }
  });
  spec('boss',2,2,'향로 기둥이 솟고 그 사이를 울린 소리가 역순으로 돌아옵니다.',
  '울린 순서를 기억하고 마지막 기둥부터 멀어지세요.',a=>{
-   const route=[[97,105],[240,212],[383,105]];
+   const route=[[CX-143,CY-45],[CX,CY+62],[CX+143,CY-45]];
    if(a.turn<0)route.reverse();
    route.forEach(([x,y],i)=>{
      a.zone('crystal',x-16,y-17,32,34,1+i*.54,6.1);
@@ -1058,121 +1061,122 @@ const FlorabyssReview=(()=>{
  });
  spec('boss',3,2,'조류가 한쪽으로 밀어내고 산호초가 솟습니다. 썰물에는 물살이 뒤집힙니다.',
  '밀리는 쪽 산호를 피하고 물살의 반대로 움직이세요.',a=>{
-   a.zone('water',18,75,444,158,.98,3.26,{dx:a.turn*37,dy:0});
-   a.zone('water',18,75,444,158,3.28,6.28,{dx:-a.turn*42,dy:0});
-   for(let i=0;i<4;i++)a.zone('reef',85+95*i,i%2?150:47,28,107,1.43+i*.26,5.97);
+   a.zone('water',18,CY-75,W-36,158,.98,3.26,{dx:a.turn*37,dy:0});
+   a.zone('water',18,CY-75,W-36,158,3.28,6.28,{dx:-a.turn*42,dy:0});
+   for(let i=0;i<4;i++)a.zone('reef',CX-155+95*i,i%2?CY:CY-103,28,107,1.43+i*.26,5.97);
    for(let i=0;i<2;i++){
      const start=(i?1:-1)*a.turn;
-     a.slide(240+210*start,65,240+210*start,189,-420*start,0,15,1.38+i*2.57,2.09);
-     a.run(240-192*start,231,240+185*start,220,13,1.9+i*2.52,1.6,-31);
+     a.slide(CX+(CX-30)*start,CY-85,CX+(CX-30)*start,CY+39,-(W-60)*start,0,15,1.38+i*2.57,2.09);
+     a.run(CX-192*start,CY+81,CX+185*start,CY+70,13,1.9+i*2.52,1.6,-31);
    }
  });
  spec('boss',4,2,'유리 기둥이 거울처럼 짝을 이룹니다. 한 쌍씩 깨져 반대쪽으로 파편을 쏩니다.',
  '깨질 기둥을 보고 두 거울을 잇는 높이에서 벗어나세요.',a=>{
    for(let i=0;i<3;i++){
-     const y=71+80*(a.turn>0?i:2-i),t=2+i*1.39;
+     const y=CY-79+80*(a.turn>0?i:2-i),t=2+i*1.39;
      for(const s of [-1,1]){
-       const x=240+s*(i===1?151:114);
+       const x=CX+s*(i===1?151:114);
        a.zone('crystal',x-20,y-18,40,36,1,t);
        a.disc(x,y,29,t);
-       a.run(x,y,480-x,y,10,t+.24,1.12,s*15);
+       a.run(x,y,W-x,y,10,t+.24,1.12,s*15);
      }
    }
  });
  spec('boss',5,2,'뿌리가 두 줄의 담을 만듭니다. 빛나는 꽃길을 밟으면 더 빨리 달릴 수 있습니다.',
  '엇갈린 통로를 따라 밀려오는 뿌리를 앞지르세요.',a=>{
-   const top=side(a,84,199),bottom=283-top;
-   for(const [x,y] of [[157,top],[300,bottom]]){
+   const top=side(a,CY-66,CY+49),bottom=H-17-top;
+   for(const [x,y] of [[CX-83,top],[CX+60,bottom]]){
      a.zone('root',x,29,23,y-29,1.24,6.12);
-     a.zone('root',x,y+52,23,273-y-52,1.24,6.12);
+     a.zone('root',x,y+52,23,H-27-y-52,1.24,6.12);
      a.zone('star',x-60,y+4,143,44,.78,6.14);
    }
-   a.zone('star',223,88,36,155,.78,6.14);
-   a.slide(30,42,30,258,402,0,10,1.68,4.2);
-   a.disc(64,142,25,2.5);a.disc(417,142,26,5.75);
+   a.zone('star',CX-17,CY-62,36,155,.78,6.14);
+   a.slide(30,42,30,H-42,W-78,0,10,1.68,4.2);
+   a.disc(CX-176,CY-8,25,2.5);a.disc(CX+177,CY-8,26,5.75);
  });
  spec('boss',6,2,'무대의 위아래로 반대 방향의 바람이 붑니다. 마지막 박에 바람이 바뀝니다.',
  '가운데 무풍 지대를 건너며 박자에 맞춰 피하세요.',a=>{
    for(let k=0;k<2;k++)for(const s of [-1,1]){
-     a.zone('wind',18,s<0?31:171,444,101,1+k*2.5,3.5+k*2.5,{dx:s*a.turn*(k?-46:40),dy:0});
+     a.zone('wind',18,s<0?31:CY+21,W-36,CY-49,1+k*2.5,3.5+k*2.5,{dx:s*a.turn*(k?-46:40),dy:0});
    }
    for(let i=0;i<4;i++){
-     const y=i%2?205:95;
-     a.sweep(240,y,191,a.turn>0?-.48:pi-.48,.96,11,1.25+i*.91,.74);
+     const y=i%2?CY+55:CY-55;
+     a.sweep(CX,y,191,a.turn>0?-.48:pi-.48,.96,11,1.25+i*.91,.74);
    }
-   a.stroke(25,150,455,150,21,5.52,.35);
+   a.stroke(25,CY,W-25,CY,21,5.52,.35);
  });
  spec('boss',7,2,'종소리에 맞춰 바닥이 바깥부터 무너집니다. 마지막에는 십자형 길만 남습니다.',
  '십자 다리에서 종소리가 난 방향과 직각으로 피하세요.',a=>{
    for(const s of [-1,1])for(const t of [-1,1])for(let i=0;i<3;i++){
-     const x=s<0?18+i*62:400-i*62;
-     a.zone('pit',x,t<0?32:180,62,92,1.15+i*.88+(s===t?0:.28),5.4+i*.29);
+     // Preserve the walking distance from either side door before the first strike.
+     const w=62,x=s<0?18+i*w:W-18-(i+1)*w;
+     a.zone('pit',x,t<0?32:CY+30,w,CY-58,1.15+i*.88+(s===t?0:.28),5.4+i*.29);
    }
-   a.stroke(28,151,452,151,16,2.42,.33);
-   a.stroke(240,34,240,268,16,3.59,.33);
-   a.crest(240,151,22,80,10,4.16,1.24);
-   a.disc(240,151,28,5.92);
+   a.stroke(28,CY+1,W-28,CY+1,16,2.42,.33);
+   a.stroke(CX,34,CX,H-32,16,3.59,.33);
+   a.crest(CX,CY+1,22,80,10,4.16,1.24);
+   a.disc(CX,CY+1,28,5.92);
  });
  spec('boss',8,2,'망루 아래 수정벽이 솟습니다. 빛이 벽에 막히면 그 뒤에 그늘이 생깁니다.',
  '광선이 오는 방향을 보고 수정벽 뒤로 숨으세요.',a=>{
    for(let i=0;i<3;i++){
-     const y=73+i*78,x=240+(i%2?-69:69)*a.turn;
+     const y=CY-77+i*78,x=CX+(i%2?-69:69)*a.turn;
      a.zone('crystal',x-12,y-26,24,52,1,6.11);
      for(let k=0;k<2;k++){
        const left=(k?1:-1)*a.turn;
-       const v=left>0?463:17;
+       const v=left>0?W-17:17;
        a.stroke(v,y,x+left*15,y,46,1.74+k*2.25+i*.34,.45);
      }
    }
-   a.disc(240,152,28,5.88);
+   a.disc(CX,CY+2,28,5.88);
  });
  spec('boss',9,2,'거미줄이 중앙을 뒤덮습니다. 양쪽 매듭을 밟으면 해당 구역의 실이 풀립니다.',
  '민트 매듭을 밟아 둔화를 풀고 다가오는 실을 피하세요.',a=>{
    for(const s of [-1,1]){
      const k=s===-1?1:2;
-     a.zone('web',s<0?44:248,71,188,168,.98,6.23,{link:k});
-     a.zone('plate',240+s*90-15,134,30,32,.57,6.23,{key:k});
-     a.slide(240+s*210,44,240+s*210,251,-s*174,0,12,1.61,2.18);
-     a.run(240+s*38,48,240-s*104,256,12,4.13,1.7,s*48);
+     a.zone('web',s<0?CX-196:CX+8,CY-79,188,168,.98,6.23,{link:k});
+     a.zone('plate',CX+s*90-15,CY-16,30,32,.57,6.23,{key:k});
+     a.slide(CX+s*210,CY-106,CX+s*210,CY+101,-s*174,0,12,1.61,2.18);
+     a.run(CX+s*38,CY-102,CX-s*104,CY+106,12,4.13,1.7,s*48);
    }
-   a.stroke(35,151,442,151,10,5.85);
+   a.stroke(35,CY+1,W-38,CY+1,10,5.85);
  });
  spec('boss',10,2,'밀물에 잠긴 길은 아래로 흐르고 썰물에 드러난 길은 위로 흐릅니다.',
  '물길 사이 마른 땅으로 건너며 초승달을 피하세요.',a=>{
    for(let i=0;i<5;i++){
-     const x=22+88*i,k=i%2;
-     a.zone('water',x,32,80,239,.99+k*2.52,3.5+k*2.52,{dx:0,dy:k?-43:43});
-     a.arc(x+37,k?249:49,73,k?-pi/2:pi/2,2.56,14,1.78+k*2.55+.18*i,.46);
+     const w=Math.floor((W-76)/5),x=22+(w+8)*i,k=i%2;
+     a.zone('water',x,32,w,H-61,.99+k*2.52,3.5+k*2.52,{dx:0,dy:k?-43:43});
+     a.arc(x+Math.floor(w/2)-3,k?H-51:49,73,k?-pi/2:pi/2,2.56,14,1.78+k*2.55+.18*i,.46);
    }
-   a.run(45,153,436,153,16,2.13,2.2,-89*a.turn);
-   a.run(436,153,45,153,16,3.33,2.2,-89*a.turn);
+   a.run(45,CY+3,W-44,CY+3,16,2.13,2.2,-89*a.turn);
+   a.run(W-44,CY+3,45,CY+3,16,3.33,2.2,-89*a.turn);
  });
  spec('boss',11,2,'용암이 바닥을 가로로 절단합니다. 첫 통로가 닫히기 전에 두 번째 통로가 열립니다.',
  '아래위로 갈라진 길에서 새로 열린 틈을 찾으세요.',a=>{
-   const first=side(a,127,353),other=480-first;
-   const bar=(x,w,start,end)=>a.zone('magma',x,135,w,32,start,end);
-   bar(16,82,1.16,6.36);bar(156,168,1.16,6.36);bar(382,82,1.16,6.36);
+   const first=side(a,CX-113,CX+113),other=W-first;
+   const bar=(x,w,start,end)=>a.zone('magma',x,CY-15,w,32,start,end);
+   bar(16,CX-158,1.16,6.36);bar(CX-84,168,1.16,6.36);bar(CX+142,CX-158,1.16,6.36);
    bar(other-29,58,1.16,3.1);bar(first-29,58,4.22,6.36);
-   a.stroke(23,151,457,151,18,1.16,.24);
-   a.slide(28,37,452,37,0,69,13,1.98,1.42);
-   a.disc(first,150,24,4.21,.32);
-   a.slide(28,260,452,260,0,-69,13,4.44,1.42);
-   a.disc(241,81,35,5.89,.39);
+   a.stroke(23,CY+1,W-23,CY+1,18,1.16,.24);
+   a.slide(28,37,W-28,37,0,69,13,1.98,1.42);
+   a.disc(first,CY,24,4.21,.32);
+   a.slide(28,H-40,W-28,H-40,0,-69,13,4.44,1.42);
+   a.disc(CX+1,CY-69,35,5.89,.39);
  });
  spec('boss',12,2,'별 사이가 심연으로 갈라집니다. 민트 별판을 밟으면 두 다리 사이에 지름길이 열립니다.',
  '별길을 밟아 가속하고 지름길로 두 빛줄기를 피하세요.',a=>{
-   a.zone('pit',186,28,108,50,1.12,6.36);
-   a.zone('pit',186,112,108,25,1.42,6.15);
-   a.zone('pit',186,137,108,32,1.42,6.15,{link:1});
-   a.zone('pit',186,169,108,25,1.42,6.15);
-   a.zone('pit',186,228,108,46,1.12,6.36);
-   for(const y of [78,194])a.zone('star',146,y,188,34,1.02,6.37);
-   for(const x of [129,319])a.zone('plate',x,137,32,32,.58,6.37,{key:1});
-   a.slide(24,40,24,259,144,0,12,1.72,1.96);
-   a.slide(456,40,456,259,-144,0,12,1.72,1.96);
-   a.stroke(151,95,329,95,15,3.94,.28);
-   a.stroke(151,211,329,211,15,4.77,.28);
-   a.crest(240,151,30,126,11,4.87,1.37);
+   a.zone('pit',CX-54,28,108,CY-100,1.12,6.36);
+   a.zone('pit',CX-54,CY-38,108,25,1.42,6.15);
+   a.zone('pit',CX-54,CY-13,108,32,1.42,6.15,{link:1});
+   a.zone('pit',CX-54,CY+19,108,25,1.42,6.15);
+   a.zone('pit',CX-54,CY+78,108,CY-104,1.12,6.36);
+   for(const y of [CY-72,CY+44])a.zone('star',CX-94,y,188,34,1.02,6.37);
+   for(const x of [CX-111,CX+79])a.zone('plate',x,CY-13,32,32,.58,6.37,{key:1});
+   a.slide(24,40,24,H-41,CX-96,0,12,1.72,1.96);
+   a.slide(W-24,40,W-24,H-41,96-CX,0,12,1.72,1.96);
+   a.stroke(CX-89,CY-55,CX+89,CY-55,15,3.94,.28);
+   a.stroke(CX-89,CY+61,CX+89,CY+61,15,4.77,.28);
+   a.crest(CX,CY+1,30,126,11,4.87,1.37);
  });
 }
 
@@ -1267,10 +1271,10 @@ const FlorabyssReview=(()=>{
     move(p,u,v,6);
     press(stage,p);
   }
-  // Shared native 480 x 300 ink buffer. A cast owns a single indexed palette.
+  // Shared native room-sized ink buffer. A cast owns a single indexed palette.
   // Transparent pixels expose the original floor. Time is sampled, never integrated.
   const floorArt=(()=>{
-    const W=480,H=300,{min,max,round,ceil,floor,hypot,sin,cos}=Math;
+    const {min,max,round,ceil,floor,hypot,sin,cos}=Math;
     const clamp=(v,a=0,b=1)=>min(b,max(a,v));
     const smooth=v=>{v=clamp(v);return v*v*(3-2*v)};
     const mod=(v,n)=>((v%n)+n)%n;
@@ -1508,7 +1512,7 @@ const FlorabyssReview=(()=>{
           }
           const edge=zones.find(v=>v.link===z.key),age=t-d.release(edge);
           if(open&&age>=0&&age<.31&&t<z.off){
-            const side=x<240?-1:1;
+            const side=x<CX?-1:1;
             for(let j=0;j<8;j++){
               const p=clamp(age*4-j*.035);
               star(x+side*p*36,y+(j-3.5)*p*5,1,j%2?23:25);
@@ -1533,7 +1537,7 @@ const FlorabyssReview=(()=>{
       const Y=l.y+l.h/2,dy=r.y-l.y,dir=Math.sign(dy),clock=T*2.45;
       const span=377;
       function trail(u,v){
-        const x0=l.x+4,x1=241;
+        const x0=l.x+4,x1=CX+1;
         const bend=22;
         // Rounded elbows keep a flowerbed winding through the bends.
         if(u<118)return [x0+u,Y+v];
@@ -1778,9 +1782,9 @@ const FlorabyssReview=(()=>{
      const toneMap=new WeakMap();
      function masonry(pixels){
        if(pixels&&toneMap.has(pixels))return toneMap.get(pixels);
-       const tone=new Uint8Array(480*300);
+       const tone=new Uint8Array(W*H);
        for(let i=0;i<tone.length;i++){
-         const j=i*4,y=(i/480|0)+5,tx=(i%480+34-16*((y/17|0)%2))%34;
+         const j=i*4,y=(i/W|0)+5,tx=(i%W+34-16*((y/17|0)%2))%34;
          const v=pixels?(pixels[j]+2*pixels[j+1]+pixels[j+2])*.25:
             (y%17===0||tx===0?41:y%17===1||tx===1?82:66+(tx%5));
          tone[i]=v<46?0:v<56?1:v<63?2:v<69?3:v<74?4:v<80?5:v<94?6:7;
@@ -1809,12 +1813,12 @@ const FlorabyssReview=(()=>{
        const warning=next?clamp((t-next+.58)/.4)*(1-smooth((t-next+.18)/.18)):0;
        const drift=(zones[2].w-zones[0].w)/101;
        for(const sign of [1,-1]){
-         const x0=sign>0?16:463,span=sign*(lane-x0)-56;
-         const edge=new Int16Array(242);
+         const x0=sign>0?16:W-17,span=sign*(lane-x0)-56;
+         const bandHeight=zones[0].h,edge=new Int16Array(bandHeight);
          const phase=now*2.2+sign*2.1;
-         for(let j=0;j<242;j++){
+         for(let j=0;j<bandHeight;j++){
            const y=j+30;
-           const v=abs(j-121)/121, taper=smooth((1-v)*8);
+           const v=abs(2*j/bandHeight-1), taper=smooth((1-v)*8);
            const wash=sin(.068*j-phase)*2.7+sin(.036*j+phase*1.31)*2.2+sin(.17*j-.72*phase)+sin(.29*j+.7*phase)*.7;
            const arc=1.07-.26*v*v;
            const rise=clamp(lunge+(arc-1)*4*lunge*(1-lunge));
@@ -1829,7 +1833,7 @@ const FlorabyssReview=(()=>{
            const limit=min(f,13+round(span*.28)+ripple),outer=min(f,round(6+wash*.8));
            const shade=rise<.34?min(3,round((.34-rise)*9)):0;
            let lastInk=-2,base=x0;
-           const p=y*480+x0;
+           const p=y*W+x0;
            for(let u=0;u<f;u++){
              const gap=f-u;
              let h=gap<halo?5:gap<inner?2:gap<limit?0:-1;
@@ -1856,7 +1860,7 @@ const FlorabyssReview=(()=>{
          // and the upper and lower vanes grow in opposite directions.
          for(let i=0;i<22;i++){
            const seed=rand(i,sign,16), k=i<11?1:-1;
-           const j=round(121+k*(i%11*9.6+seed*5)+4*sin(phase+seed*5));
+           const j=round(bandHeight/2+k*(i%11*(bandHeight-50)/20+seed*5)+4*sin(phase+seed*5));
            const spanHere=edge[j];
            if(spanHere<12)continue;
            const len=min(spanHere-4,(19+61*rand(i,sign,3))*(.88+.18*cos(phase+seed*4)));
@@ -1867,7 +1871,7 @@ const FlorabyssReview=(()=>{
            for(let jx=0;jx<=24;jx++){
              const a=jx/24;
              const cy=round(j+k*((a-.45)*height+42*a*(1-a)*cos(phase*.72+seed*3.4)));
-             if(cy<0||cy>241)continue;
+             if(cy<0||cy>=bandHeight)continue;
              const xx=x0+sign*min(edge[cy]-2,spanHere-dx+(dx-depthAt)*a);
              const yy=30+cy;
              if((xx-x0)*sign<2)continue;
@@ -1882,7 +1886,7 @@ const FlorabyssReview=(()=>{
          // Hairline wisps and particles peel toward the light and evaporate.
          for(let i=0;i<34;i++){
            const a=rand(i,sign),f=mod(now*(.4+.49*a)+rand(i,sign,8),1);
-           const j=round(15+rand(i,sign,40)*210-14*f),u=edge[j];
+           const j=round(15+rand(i,sign,40)*(bandHeight-32)-14*f),u=edge[j];
            if(u<7||sin(f*Math.PI)*light<.19)continue;
            const tx=x0+sign*(u+(3+7*a)*sin(f*3.14)-4),ty=30+j;
            if(i%4===0){
@@ -1898,7 +1902,7 @@ const FlorabyssReview=(()=>{
          // before the shadow rolls, without repainting its actual footprint.
          if(warning>0&&sign===-drift){
            for(let i=0;i<11;i++){
-             const j=round(14+i*20+rand(i,4)*11),a=rand(i,57),h=warning*(.64+.36*sin(phase+a*3));
+             const j=round(14+i*(bandHeight-42)/10+rand(i,4)*11),a=rand(i,57),h=warning*(.64+.36*sin(phase+a*3));
              const x=x0+sign*(edge[j]-h*69);
              const y=30+j;
              const w=round(26*h);
@@ -1944,8 +1948,8 @@ const FlorabyssReview=(()=>{
          const yy=y+bend*(.5*cos(PI*u)+.33*sin(u*5+seed*7+tick*1.4))+size*(cos(wave)-1);
          if(j){
            const k=clamp((.85-.7*seed+.85*u)*level*(1-a*.67));
-           const light=clamp((min(xx-17,463-xx)/33))*clamp(min(yy-(top-2),top+103-yy)/11)*k;
-           if(light>.12&&xx>18&&xx<462){
+           const light=clamp((min(xx-17,W-17-xx)/33))*clamp(min(yy-(top-2),top+zones[0].h+2-yy)/11)*k;
+           if(light>.12&&xx>18&&xx<W-18){
              const ink=color[light>.90?4:light>.64?3:light>.42?2:light>.26?1:0];
              if(kind>0&&u<.6&&u>.12&&light>.4)line(ax,ay+1,xx,yy+1,bright?24:22);
              line(ax,ay,xx,yy,ink);
@@ -1976,7 +1980,7 @@ const FlorabyssReview=(()=>{
        for(const at of [first,baton]){
          if(t<at-.9||t>at+.22)continue;
          const p=clamp((t-at+.9)/1.12),dir=dir0*(at===first?1:-1);
-         const end=dir>0?22:458;
+         const end=dir>0?22:W-22;
          const side=band?1:-1;
          for(let k=0;k<3;k++){
            const a=smooth((p-.038*k)*1.08),lo=smooth((p-.32)*1.6);
@@ -1996,13 +2000,13 @@ const FlorabyssReview=(()=>{
        // The birds' two voices pass above and below the quiet centre.
        for(let k=0;k<3;k++){
          // Smooth bow waves comb the loose, shorter wisps along their lengths.
-         const step=mod(480+dir0*sweep*(124+21*k)+k*204+61*band,626)-73;
+         const step=mod(W+dir0*sweep*(124+21*k)+k*204+61*band,W+146)-73;
          const a=(t<baton?1:-1)*dir0;
          const yAt=x=>mid+26*(k-1)+10*sin(x*.022+tick*2.3+k*2)+5*cos(x*.037-k);
          const bend=k===0?-1:1;
          for(let u=0;u<=165;u++){
            const x=step-a*u,y=yAt(x)+bend*4*sin(.028*u);
-           const fade=clamp(min(x-20,460-x)/34)*reveal*(1-.56*sin(turn*PI));
+           const fade=clamp(min(x-20,W-20-x)/34)*reveal*(1-.56*sin(turn*PI));
            if(u&&fade>.15){
              const l=(1-u/170)*fade;
              if(l>.12)line(x,y-1,x,y+1,15);
@@ -2011,36 +2015,36 @@ const FlorabyssReview=(()=>{
              if(l>.35)dot(x,y-bend*5*l,17);
            }
          }
-         const f=clamp(min(step-15,462-step)/28)*reveal;
+         const f=clamp(min(step-15,W-18-step)/28)*reveal;
          if(f>.28)feather(step,yAt(step),12*f,4*f,turn*PI+(dir0===1?0:PI)+.41*cos(.022*step+tick*2.3+k*2),false);
        }
        for(let i=0;i<19;i++){
          const seed=rand(i,band,61),speed=66+75*seed;
          const angle=seed*PI*2+tick*1.87;
          const w=112+100*rand(i,band,32),curl=i%3===1;
-         const x=mod(335+rand(i,band,23)*618+sweep*speed*dir0,720)-120-dir*w*.28;
-         const y=mid+(rand(i,band,54)-.5)*80+sin(angle)*6;
+         const x=mod(335+rand(i,band,23)*(W+138)+sweep*speed*dir0,W+240)-120-dir*w*.28;
+         const y=mid+(rand(i,band,54)-.5)*(z.h-21)+sin(angle)*6;
          const bend=(9+seed*25)*(i%2?1:-1);
          const level=(.87+beat*.12)*(1-.47*sin(turn*PI));
          trail(x,y,dir,w,bend,(curl?11+seed*10:2+seed*3)*(i%4>1?1:-1),seed,level*reveal,top,i%7===1?2:curl?1:0);
        }
        for(let i=0;i<46;i++){
          const seed=rand(i,band,8);
-         const x=mod(rand(i,band,21)*451+dir0*sweep*(85+seed*110),451)+15;
-         const y=mid+(rand(i,band,34)-.5)*90+4*sin(1.7*tick+i);
-         const a=clamp(min(x-18,461-x)/28)*reveal;
+         const x=mod(rand(i,band,21)*(W-29)+dir0*sweep*(85+seed*110),(W-29))+15;
+         const y=mid+(rand(i,band,34)-.5)*(z.h-11)+4*sin(1.7*tick+i);
+         const a=clamp(min(x-18,W-19-x)/28)*reveal;
          const len=seed*seed*(13+beat*7);
-         if(a>.25&&x-dir*len>18&&x-dir*len<462){
+         if(a>.25&&x-dir*len>18&&x-dir*len<W-18){
            line(x,y,x-dir*len,y+2*sin(tick+i),seed>.89?18:16);
            dot(x,y,seed>.82?7:seed>.5?18:5);
          }
        }
        for(let i=0;i<10;i++){
          const seed=rand(i,band,95);
-         const x=mod(rand(i,band,13)*495+dir0*sweep*(89+seed*67),496)-8;
+         const x=mod(rand(i,band,13)*(W+15)+dir0*sweep*(89+seed*67),W+16)-8;
          const wave=tick*(1.6+seed)+seed*12;
-         const y=mid+(rand(i,band,12)-.5)*64+12*sin(wave)+3.5*sin(wave*2.1);
-         const envelope=clamp(min(x-14,466-x)/34)*reveal;
+         const y=mid+(rand(i,band,12)-.5)*(z.h-37)+12*sin(wave)+3.5*sin(wave*2.1);
+         const envelope=clamp(min(x-14,W-14-x)/34)*reveal;
          if(envelope<.16)continue;
          const length=(5+8*seed)*envelope;
          const a=(dir0>0?0:PI)+turn*PI+.45*cos(wave)+.33*sin(2*wave);
@@ -2189,7 +2193,7 @@ const FlorabyssReview=(()=>{
       const {zones,t,still,dot,box,line,arc,poly,oval,rand,star,smooth,clamp,mod}=d;
       const {sin,cos,PI,round,min,max,abs}=Math;
       zones.forEach((z,i)=>{
-        const x=z.x+20,y=z.y+18,A=t-z.on,B=t-z.off,dir=x<240?1:-1;
+        const x=z.x+20,y=z.y+18,A=t-z.on,B=t-z.off,dir=x<CX?1:-1;
         if(A<-.94||B>.36)return;
         const clock=still?0:t,phase=(i>>1)*1.82,fracture=smooth((B+.58)/.57);
         const reach=smooth((A+.94)/.53)*(1-smooth(B/.23));
@@ -2298,7 +2302,7 @@ const FlorabyssReview=(()=>{
     ],d=>{
       const {zones,t,still,dot,box,line,arc,poly,oval,rand,star,smooth,clamp,mod}=d;
       const {sin,cos,PI,round,min,max,abs}=Math;
-      const turn=zones[0].x>240?1:-1,clock=still?.38:t;
+      const turn=zones[0].x>CX?1:-1,clock=still?.38:t;
       zones.forEach((z,i)=>{
         const x=z.x+12,y=z.y+26,A=t-z.on,B=t-z.off;
         if(A<-.91||B>.36)return;
@@ -2310,7 +2314,7 @@ const FlorabyssReview=(()=>{
         // Long, slightly diverging cast shadow. Disturbed edges retain open
         // floor pixels so the space behind the crystal stays readable.
         if(light>.025){
-          const len=min(side>0?460-x:x-20,154)*Math.sqrt(light);
+          const len=min(side>0?W-20-x:x-20,154)*Math.sqrt(light);
           for(let j=-23;j<=23;j++){
             const deltaY=abs(j)/23;
             const m=round(len*(.97+.04*sin(j*.3+clock*3)+.065*rand(i,j)-.17*deltaY));
@@ -2461,7 +2465,7 @@ const FlorabyssReview=(()=>{
           for(let j=6;j<min(z.w-5,reach*(z.w+63)-52);j+=3){
             const x=X(j),sx=x+du;
             const sy=y+round(2*sin(x*.072+y*.03-flow*.05)+sin(x*.18));
-            const ii=(sy*480+sx)*4;
+            const ii=(sy*W+sx)*4;
             const lum=base[ii+1];
             if(lum<54)box(x,y,3,1,lum<43?1:13);
             if(lum>84)box(x,y,3,1,12);
@@ -2672,7 +2676,7 @@ const FlorabyssReview=(()=>{
           const y=yt+sign*j,f=clamp((depth-j+wave(j)*3)/20);
           if(!f)continue;
           const a=y-drift,r=wave(a),s=wave(a+107),n=offset(a);
-          const wide=round((39+cos(.16*a)+1.36*s+rand(i,j))*f);
+          const wide=round((z.w/2-1+cos(.16*a)+1.36*s+rand(i,j))*f);
           const mid=round(c+r+2*sin(j*.32+i));
           const L=mid-wide,R=mid+wide;
           if(wide<2)continue;
@@ -2781,24 +2785,24 @@ const FlorabyssReview=(()=>{
       const clock=still?0:t, u=F(clock*16)/16;
       const pulse=max(...[2.42,3.59,4.16,5.92].map(v=>t>=v?clamp(1-(t-v)*2):0));
       for(let a=0;a<4;a++){
-        const group=zones.slice(3*a,3*a+3),side=a<2?1:-1,edge=a<2?18:462;
-        const y=group[0].y,h=group[0].h;
+        const group=zones.slice(3*a,3*a+3),side=a<2?1:-1,edge=a<2?18:W-18;
+        const y=group[0].y,h=group[0].h,w=group[0].w;
         if(t<group[0].on-.95||t>=group[2].off+.37)continue;
         const R=(i,j=0)=>rand(i,j,a*101+31);
-        let near=186,far=0;
+        let near=3*w,far=0;
         // Unstable rock crumbles horizontally from the wall toward the crossing.
         for(let i=0;i<3;i++){
           const z=group[i],age=t-z.on;
-          const open=62*smooth((age+.14)/.19),closed=62*smooth((t-z.off+.1)/.22);
-          if(open>closed){near=min(near,i*62+closed);far=max(far,i*62+open)}
+          const open=w*smooth((age+.14)/.19),closed=w*smooth((t-z.off+.1)/.22);
+          if(open>closed){near=min(near,i*w+closed);far=max(far,i*w+open)}
           if(age<-.94||age>.13)continue;
           const f=smooth((age+.94)/.81),strength=age>-.27?20:age>-.54?19:13;
           // Each fan follows a different route through the stone.
-          const ox=edge+side*i*62,oy=y+30+ri(32*R(i,31));
+          const ox=edge+side*i*w,oy=y+h/2-16+ri(32*R(i,31));
           for(let j=0;j<4;j++){
             let px=ox,py=oy;
-            const ty=j===0?4:j===1?84:j===2?11+R(i,5)*29:49+R(i,9)*23;
-            const tx=j<2?18+41*R(i,j):62;
+            const ty=j===0?4:j===1?h-8:j===2?11+R(i,5)*29:h-43+R(i,9)*23;
+            const tx=j<2?18+41*R(i,j):w;
             for(let k=1;k<=8*f;k++){
               const g=k/8,cx=ri(ox+side*(tx*g+6*(R(k+i,j+4)-.5)));
               const cy=ri(oy+(y+ty-oy)*g+10*(R(j,k+44*i)-.5));
@@ -2814,7 +2818,7 @@ const FlorabyssReview=(()=>{
         }
         const xl=ri(side>0?edge+near:edge-far),xr=ri(side>0?edge+far:edge-near),span=xr-xl;
         if(span>=4){
-          const sky=y+29,water=y+[63,66,58,65][a];
+          const sky=y+h/2-17,water=y+h/2-46+[63,66,58,65][a];
           for(let x=xl;x<xr;x++){
             const end=min(x-xl,xr-x-1),block=F((x+y)/9),fract=F(x/3);
             const cut=max(0,8-end);
@@ -2844,7 +2848,7 @@ const FlorabyssReview=(()=>{
             if(vein===3)dot(x,bottom-2,pulse>.46?20:14);
           }
           // Ragged side shear displaces the boundary by only a couple pixels.
-          for(const s of [-1,1])for(let i=0;i<13;i++){
+          for(const s of [-1,1])for(let i=0;i*6<h-15;i++){
             const xx=s<0?xl:xr-1, yy=y+5+i*6, w=ri(3+3*R(i,s+22)),q=ri(5+6*R(i,4));
             const start=xx+(s<0?-2:3-w);
             box(start,yy,w,q,8);
@@ -2886,8 +2890,8 @@ const FlorabyssReview=(()=>{
           }
           // In the other corners the ruined clock and ropes of a flooded
           // tower are visible among the falls, never a row of repeated towers.
-          if(a===3&&xr>409&&xl<355){
-            const q=382,b=water-9;
+          if(a===3&&xr>W-71&&xl<W-125){
+            const q=W-98,b=water-9;
             oval(q,b,22,19,0);
             arc(q,b,21,18,2.6,6.7,4,2);
             arc(q,b,17,15,2.6,6.7,3);
@@ -2924,7 +2928,7 @@ const FlorabyssReview=(()=>{
             const w=[5,10,7,4][a]-i*2;
             for(let j=0;j<w;j++){
               const x=cx+j;
-              const trip=mod(66*u+j*17,42);
+              const trip=mod(66*u+j*17,water-y-21);
               line(x,y+6,x,water,2,1);
               line(x,y+18,x,water-j%3,3,1);
               line(x,y+10+trip,x,y+15+trip,j%3?5:27,1);
@@ -2938,17 +2942,17 @@ const FlorabyssReview=(()=>{
           }
           // Rippling water and falling silt catch the strikes of the bell.
           for(let i=0;i<54;i++){
-            const x=ri(edge+side*(4+178*R(i,8))+2*sin(i+u*2));
+            const x=ri(edge+side*(4+(3*w-8)*R(i,8))+2*sin(i+u*2));
             if(x<xl+6||x>xr-11)continue;
             const y0=water+ri(R(i,9)*14)+ri(sin(u*3+i));
             const flash=sin(i*1.5-u*4);
             box(x,y0,ri(2+7*R(i,1)),1,flash>.67?pulse>.48?7:27:flash>0?4:24);
           }
           for(let i=0;i<28;i++){
-            const x=ri(edge+side*(6+170*R(i,14))+sin(i+u*2));
+            const x=ri(edge+side*(6+(3*w-16)*R(i,14))+sin(i+u*2));
             if(x<xl+4||x>xr-4)continue;
             const f=mod(R(i,16)+u*(.34+.5*R(i,19)),1);
-            const py=y+9+ri(56*f);
+            const py=y+9+ri((water-y-9)*f);
             if(i%4===0)line(x,py,x,py-2,f<.4?6:25);
             dot(x,py,i%3?5:7);
             if(f>.91)box(x-2,water+2,5,1,6);
@@ -2960,11 +2964,11 @@ const FlorabyssReview=(()=>{
           const z=group[i],age=t-z.on,closing=t>z.off-.14;
           if(age<-.09||(!closing&&age>.82)||t>z.off+.36)continue;
           for(let j=0;j<16;j++){
-            const val=i*37+j,X=8+46*R(val,2),Y=7+66*R(val,3);
+            const val=i*37+j,X=8+(z.w-16)*R(val,2),Y=7+(h-26)*R(val,3);
             const f=closing?(t-z.off+.14)/.42-.09*R(val,9):(age+.09-X*.0029-.12*R(val,11))/.61;
             if(f<0||f>=1)continue;
             const scale=1-f*f,dir=(j%2?1:-1),dx=dir*9*f;
-            const x=z.x+X+dx,sy=closing?-13*f:Math.min(85-Y,36*f*f)-3*sin(f*Math.PI);
+            const x=z.x+X+dx,sy=closing?-13*f:Math.min(h-7-Y,36*f*f)-3*sin(f*Math.PI);
             const v=y+Y+sy,w=(closing?4:4+8*R(val,17))*scale;
             if(w<1)continue;
             const q=dir*w*f*.7;
@@ -2992,7 +2996,7 @@ const FlorabyssReview=(()=>{
         const q=F(x/range),a=rnd(q,seed);
         return a+(rnd(q+1,seed)-a)*(x/range-q);
       };
-      const widths=new Uint8Array(480);
+      const mid=zones[0].y+zones[0].h/2,widths=new Uint8Array(W);
       for(const z of zones){
         const age=t-z.on,left=z.off-t;
         if(age<-.95||left<-.36)continue;
@@ -3000,7 +3004,7 @@ const FlorabyssReview=(()=>{
           const side=abs(x-(z.x+z.w/2))/z.w;
           const crack=smooth((age+.93-.67*side-.09*flow(x,8,14))/.53);
           if(!crack)continue;
-          const center=ri(151+11*(flow(x,8,1)-.5)+5*(flow(x,3,5)-.5));
+          const center=ri(mid+11*(flow(x,8,1)-.5)+5*(flow(x,3,5)-.5));
           const pre=smooth((age+.22-.26*side)/.21),cool=smooth((left+.11-.08*side)/.16);
           const open=pre*cool,fade=clamp((left+.34)*4);
           const jag=flow(x,5,7);
@@ -3012,8 +3016,8 @@ const FlorabyssReview=(()=>{
             if(a>1)dot(x,center,left>.09?(crack>.79?10:7):16);
           }
           if(!open)continue;
-          const top=ri((135+(jag-.5)*6+(flow(x,2,69)-.5)*3+sin(x*.17)) *open+center*(1-open));
-          const bottom=ri((167+6*(flow(x,8,4)-.5)+3*(flow(x,3,7)-.5))*open+center*(1-open));
+          const top=ri((z.y+(jag-.5)*6+(flow(x,2,69)-.5)*3+sin(x*.17)) *open+center*(1-open));
+          const bottom=ri((z.y+z.h+6*(flow(x,8,4)-.5)+3*(flow(x,3,7)-.5))*open+center*(1-open));
           const h=bottom-top;
           if(h<2)continue;
           widths[x]=h;
@@ -3055,7 +3059,7 @@ const FlorabyssReview=(()=>{
           if(X>=z.x+z.w)continue;
           const warm=smooth((age+.58-rnd(j,2)*.4)/.47)*smooth((left+.32)/.42);
           if(!warm)continue;
-          const Y=151+s*widths[X]/2,reach=warm*(7+15*rnd(X,0));
+          const Y=mid+s*widths[X]/2,reach=warm*(7+15*rnd(X,0));
           let px=X,py=Y;
           for(let k=1;k<=4;k++){
             const tx=ri(X+k*(rnd(X,35)-.5)*6+7*(rnd(X,k)-.5));
@@ -3072,7 +3076,7 @@ const FlorabyssReview=(()=>{
       for(const z of zones)for(const s of [-1,1]){
         const x=s<0?z.x:z.x+z.w-1;
         if(widths[x]<15||widths[x+s])continue;
-        const center=151+ri(3*(rnd(x,3)-.5));
+        const center=mid+ri(3*(rnd(x,3)-.5));
         const span=F(widths[x]/2);
         for(let yy=-span-4;yy<span+4;yy++){
           const cut=ri(8*(abs(yy)/span)**2+2*flow(yy,3,x+39)+rnd(yy,x)-4);
@@ -3089,10 +3093,10 @@ const FlorabyssReview=(()=>{
       }
       // Loose basalt rafts split the flow into meandering incandescent channels.
       for(let j=0;j<45;j++){
-        const v=rnd(j,1),x=ri(16+mod(rnd(j,2)*448+u*(5+v*9),448));
+        const v=rnd(j,1),x=ri(16+mod(rnd(j,2)*(W-32)+u*(5+v*9),(W-32)));
         const w=ri(2+6*rnd(j,3)),h=ri(1+3*v);
         if(widths[x-w]<22||widths[x+w]<22)continue;
-        const y=ri(152+sin(u*4+j)*1.3+(rnd(j,4)-.48)*15);
+        const y=ri(mid+1+sin(u*4+j)*1.3+(rnd(j,4)-.48)*15);
         poly([[x-w,y],[x-w*.47,y-h],[x+w*.5,y-h+1],[x+w,y+1],[x-w*.27,y+h]],v>.2?3:5);
         line(x-w+1,y,x+w*.5,y+h,5);line(x-w+1,y-1,x-w*.5,y-h,16);
         if(v>.48)line(x-w*.33,y+h,x+.6*w,y+h-1,9);
@@ -3101,7 +3105,7 @@ const FlorabyssReview=(()=>{
         const x=ri(22+31.2*j+10*rnd(j,0));
         if(widths[x]<26)continue;
         const seed=rnd(j,18),f=mod(u*(.63+seed*.74)+seed*19,1);
-        const r=Math.ceil(5*smooth(min(1,f*2))),y=ri(151+10*rnd(j,1));
+        const r=Math.ceil(5*smooth(min(1,f*2))),y=ri(mid+10*rnd(j,1));
         if(f<.4){
           oval(x,y,r,ri(r*.68),7);
           arc(x,y,r,r*.76,3,6.2,10);
@@ -3125,7 +3129,7 @@ const FlorabyssReview=(()=>{
           const x=z.x+ri(rnd(n,z.x)*z.w),age=t-z.on;
           const f=mod((u-z.on)*(.73+rnd(n,8))+.14*rnd(n,z.x+17)+n*.24,1);
           if(f>.86||z.off-t<f*.3-.13||age<f*.55-.16)continue;
-          const yy=145-f*(15+36*rnd(n,51)),xx=x+f*9*sin(f*3+n);
+          const yy=mid-6-f*(15+36*rnd(n,51)),xx=x+f*9*sin(f*3+n);
           if(age<.42&&n%5===0&&f<.5&&!still){
             line(xx,yy,xx-3,yy+5,6,2);dot(xx,yy,12);
           }else{
@@ -3280,8 +3284,8 @@ const FlorabyssReview=(()=>{
         const shutter=smooth((6.72-t)/.34),seal=zones.find(z=>z.link),unseal=d.open(seal)?d.release(seal):Infinity;
         // Hand-shaped nebula with two strands of interstellar dust, sampled once.
         if(!veil){
-          veil=new Uint8Array(128*320);
-          for(let y=0;y<320;y++){
+          veil=new Uint8Array(128*(H+10));
+          for(let y=0;y<H+10;y++){
             const center=57+30*sin(y*.042)+14*cos(y*.118)+6*sin(y*.185);
             for(let x=0;x<128;x++){
               const drift=4*sin(.3*x+.18*y)+4*cos(.32*y-.09*x);
@@ -3296,7 +3300,7 @@ const FlorabyssReview=(()=>{
           }
         }
         const gap=(y,a,b)=>y<=a+2||y>=b-3;
-        let rowL=new Int16Array(300),rowR=new Int16Array(300);
+        let rowL=new Int16Array(H),rowR=new Int16Array(H);
         function rift(y0,y1,on,off,key){
           const start=smooth((t-on+.83)/.68),end=smooth((t-off+.035)/.36);
           if(!start||end>=1)return;
@@ -3305,7 +3309,7 @@ const FlorabyssReview=(()=>{
             const u=(y-lo)/(hi-lo),seed=rand(y>>1,key);
             const open=smooth((t-on+.4-.13*abs(u-.4))/.32);
             const torn=sin(y*.47+key*3)*1.8+sin(.23*y)*1.2+(seed-.5)*3;
-            const center=240+torn*(3.4-2.4*open);
+            const center=CX+torn*(3.4-2.4*open);
             const w=(53*open+start*2)*(1-end);
             if(!w||start<.9*abs(2*u-1))continue;
             const tip=gap(y,lo,hi)?3:0;
@@ -3316,7 +3320,7 @@ const FlorabyssReview=(()=>{
             const shift=round(4*cos(clock*.45));
             box(l-1,y,r-l+3,1,15);
             if(w>5){
-              for(let x=l;x<=r;x++)dot(x,y,veil[v+clamp(x-176+shift,0,127)]);
+              for(let x=l;x<=r;x++)dot(x,y,veil[v+clamp(x-CX+64+shift,0,127)]);
             }
             for(const s of [-1,1]){
               const x=s<0?l:r,b=rand(y>>2,key,s),pulse=sin(ageOf(y)+s*3.4);
@@ -3337,23 +3341,24 @@ const FlorabyssReview=(()=>{
           }
           function ageOf(y){return .16*y+clock*4}
           for(let i=0;i<14;i++){
-            const s=i%2?1:-1,q=rand(i,key,44),f=mod(clock*.51+q,1),x=240+s*round(51*phase*(1-end)+3+f*8);
+            const s=i%2?1:-1,q=rand(i,key,44),f=mod(clock*.51+q,1),x=CX+s*round(51*phase*(1-end)+3+f*8);
             const y=y0+rand(i,key,3)*(y1-y0)-f*5;
             if(q>start*(1-end)||q<.17)continue;
             if(f<.32&&start>.4)line(x,y,x+s*2,y-2,17);
             dot(x,y,f>.6?17:19);
           }
         }
-        rift(28,78,1.12,6.36,1);
-        rift(228,274,1.12,6.36,3);
-        if(t<unseal)rift(112,194,1.42,6.15,2);
+        const fissure=(start,key,end=start,off=start.off)=>rift(start.y,end.y+end.h,start.on,off,key);
+        fissure(zones[0],1);
+        fissure(zones[4],3);
+        if(t<unseal)fissure(zones[1],2,zones[3]);
         else{
-          rift(112,137,1.42,6.15,2);
-          rift(169,194,1.42,6.15,2);
-          rift(137,169,1.42,unseal,2);
+          fissure(zones[1],2);
+          fissure(zones[3],2);
+          fissure(seal,2,seal,unseal);
         }
         for(let i=0;i<68;i++){
-          const y=round(29+rand(i,2)*242+sin(clock*.55+i)*3),x=round(192+rand(i,33)*96+cos(clock*.42+i)*2);
+          const y=round(29+rand(i,2)*(H-58)+sin(clock*.55+i)*3),x=round(CX-48+rand(i,33)*96+cos(clock*.42+i)*2);
           if(!rowL[y]||x<rowL[y]+6||x>rowR[y]-6)continue;
           const phase=sin(clock*(1.4+rand(i)*2)+8*i);
           if(phase>.32){
@@ -3365,7 +3370,7 @@ const FlorabyssReview=(()=>{
         const routes=[[[0,4],[23,-5],[44,-2],[59,7],[90,-4],[108,1],[137,-5],[154,5],[179,-1]],
           [[2,-3],[29,3],[47,-6],[76,4],[103,-7],[119,-3],[141,6],[160,2],[184,-5]]];
         for(let k=0;k<2;k++){
-          const y=k?211:95,dir=k?-1:1,bank=k?334:146;
+          const z=zones[5+k],y=z.y+z.h/2,dir=k?-1:1,bank=k?z.x+z.w:z.x;
           const build=smooth((t-.27-k*.08)/.71),len=round(188*build*smooth((6.72-t-k*.032)/.31));
           if(!len)continue;
           for(let j=0;j<=len;j++){
@@ -3434,16 +3439,16 @@ const FlorabyssReview=(()=>{
           if(w>0&&strength>.14)for(const side of [-1,1]){
             for(const s of [-1,1]){
               for(let i=0;i<w;i++){
-                const x=240+side*(95-i),trail=mod(i-clock*58+24*s,94);
+                const x=CX+side*(95-i),trail=mod(i-clock*58+24*s,94);
                 const width=6+6*sin(i/190*PI)+1.4*sin(i*.12+clock*2);
-                const Y=153+s*width;
+                const Y=seal.y+seal.h/2+s*width;
                 if(rand(i,s,side)<strength*.79)dot(x,Y,trail<9?30:28);
                 const h=rand(i>>1,s,21);
                 if(h>.75)dot(x,Y+s*(1+3*h),18);
                 if(trail<8)dot(x,Y-s*2,29);
                 if(trail<1&&i>16)star(x,Y,1,30);
               }
-              if(w<95)star(240+side*(95-w),153+s*10,3,30);
+              if(w<95)star(CX+side*(95-w),seal.y+seal.h/2+s*10,3,30);
             }
           }
         }
@@ -3482,10 +3487,10 @@ const FlorabyssReview=(()=>{
     let px=null;
     try{
       const temp=document.createElement('canvas');
-      temp.width=480;temp.height=300;
+      temp.width=W;temp.height=H;
       const ctx=temp.getContext('2d');
       ctx.drawImage(bg,0,0);
-      px=ctx.getImageData(0,0,480,300).data;
+      px=ctx.getImageData(0,0,W,H).data;
     }catch{/* Cross-origin restrictions are safe to ignore. Art supplies its own fallback floor. */}
     floors.set(bg,px);
     return px;
@@ -3493,8 +3498,8 @@ const FlorabyssReview=(()=>{
   function terrain(c,stage,still,bg,t=stage.time){
     if(!stage?.zones?.length||!stage.visual||t<0)return;
     if(!sheet){
-      const tile=document.createElement('canvas');tile.width=480;tile.height=300;
-      const ctx=tile.getContext('2d'),bitmap=ctx.createImageData(480,300);
+      const tile=document.createElement('canvas');tile.width=W;tile.height=H;
+      const ctx=tile.getContext('2d'),bitmap=ctx.createImageData(W,H);
       const paint=floorArt.raster(new Uint32Array(bitmap.data.buffer));
       sheet={tile,ctx,bitmap,paint};
     }

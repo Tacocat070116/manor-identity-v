@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
 
-const {Run, Grafts, Attack, Repair, Smith, Foes, Court} = loadThornhouse(
-  '({Run: ThornGame.Run, Grafts: ThornGrafts, Attack: ThornAttacks, Repair: ThornRepair, Smith: ThornSmith, Foes: ThornFoes, Court: ThornCourt})'
+const {Run, Grafts, Attack, Repair, Smith, Foes, Court, W} = loadThornhouse(
+  '({Run: ThornGame.Run, Grafts: ThornGrafts, Attack: ThornAttacks, Repair: ThornRepair, Smith: ThornSmith, Foes: ThornFoes, Court: ThornCourt, W: ThornDungeon.W})'
 );
 
 function runWith(character, ...items) {
@@ -18,6 +18,11 @@ function runWith(character, ...items) {
   return run;
 }
 
+// Measure raw damage coefficients independently of the target's default armor.
+function unarmored(game, ...args) {
+  return Object.assign(game.spawn(...args), {armor:0});
+}
+
 function near(actual, expected) {
   assert.ok(Math.abs(actual - expected) < 1e-7, `${actual} should equal ${expected}`);
 }
@@ -29,7 +34,7 @@ test('forged shears use the advertised bonus in both dash and emergency repair f
     const offer = Smith.options(game, 'relic').find(row => row.id === 'shears');
     near(offer.before, .25 * rank);
     assert.match(offer.label, /긴급 수리/);
-    const first = game.spawn('bud', 275, 150);
+    const first = unarmored(game, 'bud', 275, 150);
     game.spawn('bud', 320, 150);
     game.spawn('bud', 360, 150);
     const initial = first.hp;
@@ -45,7 +50,7 @@ test('forged shears use the advertised bonus in both dash and emergency repair f
     normal.player.dy = 0;
     normal.player.shoot = 1000;
     normal.enemyStep = () => {};
-    const target = normal.spawn('bud', normal.player.x + 28, normal.player.y);
+    const target = unarmored(normal, 'bud', normal.player.x + 28, normal.player.y);
     const hp = target.hp;
     assert.ok(normal.dash());
     for (let i = 0; i < 12; i++) normal.step(1 / 60);
@@ -59,7 +64,7 @@ test('emergency repair lands eight to sixteen hits based on attack speed at acti
     // The fork's temporary bonus expires before the first strike.
     game.forkHaste = speed - 1;
     game.forkHasteUntil = game.clock + .04;
-    const enemies = [275, 320, 360].map(x => game.spawn('bud', x, 150));
+    const enemies = [275, 320, 360].map(x => unarmored(game, 'bud', x, 150));
     for (const enemy of enemies) enemy.hp = enemy.max = 100;
     game.enemyStep = () => {};
 
@@ -91,7 +96,7 @@ test('emergency repair handles one boss or two enemies at seventy percent repeat
     game.smithRanks.shears = rank;
     game.forkHaste = speed - 1;
     game.forkHasteUntil = game.clock + .04;
-    const enemies = [275, 320, 360].slice(0, count).map(x => game.spawn(count === 1 ? 'boss' : 'bud', x, 150));
+    const enemies = [275, 320, 360].slice(0, count).map(x => unarmored(game, count === 1 ? 'boss' : 'bud', x, 150));
     for (const enemy of enemies) enemy.hp = enemy.max = 1000;
     game.enemyStep = () => {};
     const expectedHits = 8 * speed;
@@ -200,7 +205,7 @@ test('a perfume double applies half of its current ember damage; a player burn s
   for (const rank of [0, 1, 2, 3]) {
     const game = runWith('perfumer', 'perfume', 'ember');
     game.smithRanks.perfume = rank;
-    const enemy = game.spawn('bud', 275, 150);
+    const enemy = unarmored(game, 'bud', 275, 150);
     const double = {x: 240, y: 150, volley: 0};
     Grafts.cloneFire(game, double);
     const bolt = game.bolts[0];
@@ -225,7 +230,7 @@ test('dash shears only mark enemies the character actually grazes around stone c
   Object.assign(game.player, {x:234, y:158, dx:1, dy:0, shoot:1000});
   game.enemyStep = () => {};
   const behindStone = game.spawn('bud', 247, 143);
-  const exposed = game.spawn('bud', 228, 151);
+  const exposed = unarmored(game, 'bud', 228, 151);
   const hp = behindStone.hp;
   assert.equal(game.reaches(behindStone), false);
   assert.equal(game.reaches(exposed), true);
@@ -407,7 +412,7 @@ test('sorrow can be dismissed at two seconds for the full cooldown and restores 
 test('each umbrella strike checks the entire room for a sole champion before dealing damage',()=>{
   for(const type of ['mini','mid','boss','mob']){
     const g=performer(.2);g.room.type=type;g.enemyStep=()=>{};
-    const add=g.enemies[0],champ=g.spawn('bud',g.player.x+10,g.player.y);
+    const add=g.enemies[0],champ=unarmored(g, 'bud',g.player.x+10,g.player.y);
     champ.type=type==='mob'?'boss':type;champ.hp=champ.max=1000;
     g.dash();advanceMime(g,.75);near(1000-champ.hp,1.4*g.attackPower);
     g.damage(add,999);
@@ -444,7 +449,7 @@ test('visible ground spike warnings and hitboxes share three slots across attack
 test('the umbrella has separate wind and strike radii, timed contact protection and capped attack speed scaling',()=>{
   for(const [factor,count] of [[.7,15],[1,15],[2,30],[8,45]]){
     const g=performer(.2);g.player.interval=g.baseAttackInterval/factor;
-    const e=g.spawn('bud',g.player.x+28,g.player.y);e.hp=e.max=1000;
+    const e=unarmored(g, 'bud',g.player.x+28,g.player.y);e.hp=e.max=1000;
     const far=g.spawn('bud',g.player.x+68,g.player.y);far.hp=far.max=1000;
     const distant=g.spawn('bud',g.player.x+80,g.player.y);distant.hp=distant.max=1000;
     const originalX=far.x;g.enemyStep=()=>{};
@@ -460,7 +465,7 @@ test('the umbrella has separate wind and strike radii, timed contact protection 
 test('joy measures its 1.5m hit and 2m pull to the target edge',()=>{
   const g=performer(.2),p=g.player;g.enemyStep=()=>{};
   function targetAt(edge){
-    const e=g.spawn('bud',p.x,p.y);e.x=p.x+edge+e.r;e.hp=e.max=100;return e;
+    const e=unarmored(g, 'bud',p.x,p.y);e.x=p.x+edge+e.r;e.hp=e.max=100;return e;
   }
   const hit=targetAt(51),miss=targetAt(51.1),wind=targetAt(68),outside=targetAt(68.1);
   const x=wind.x,outerX=outside.x;
@@ -473,7 +478,7 @@ test('the mime controls the wall from a fixed point; its opening passes small en
   const g=performer(.9),p=g.player;
   p.x=180;p.y=150;
   const original=g.beds=[{x:214,y:71,w:20,h:18,kind:'crate',hp:3,max:3,content:'coin',seed:3}];
-  const make=(x,y)=>{const e=g.spawn('bud',x,y);e.hp=e.max=100;e.r=5;return e};
+  const make=(x,y)=>{const e=unarmored(g, 'bud',x,y);e.hp=e.max=100;e.r=5;return e};
   const pushed=make(193,80),second=make(193,81),through=make(191,150);g.enemyStep=()=>{};
   assert.ok(g.dash());assert.equal(g.beds.length,10);
   assert.ok(g.beds.every(b=>b.kind==='statue'));assert.equal(original[0].kind,'crate');
@@ -501,7 +506,7 @@ test('a bare wall breaks statues from either direction and each burst hits up to
     const prop={x:x-5,y:y-6,w:10,h:12,kind:'crate',hp:3,max:3};
     g.beds=[prop];assert.ok(g.dash());
     g.beds=g.beds.filter(b=>b.x===prop.x&&b.y===prop.y);
-    const make=dy=>{const e=g.spawn('bud',x,y+dy);e.r=3;e.hp=e.max=100;return e};
+    const make=dy=>{const e=unarmored(g, 'bud',x,y+dy);e.r=3;e.hp=e.max=100;return e};
     const edge=make(25.5+3),outside=make(25.5+3+.01);
     const damage=g.attackPower*1.1+5/g.attackInterval;
     advanceMime(g,.75);advanceMime(g,.36,{x:dir});
@@ -518,7 +523,7 @@ test('wall formation shatters overlapping statues independently and the opening 
   const g=performer(.9);g.player.x=180;g.player.y=150;g.enemyStep=()=>{};
   const crate=(y,h)=>({x:162,y,w:8,h,kind:'crate',hp:3,max:3});
   g.beds=[crate(128,6),crate(166,6),crate(142,8)];
-  const e=g.spawn('bud',174,150);e.r=3;e.hp=e.max=100;
+  const e=unarmored(g, 'bud',174,150);e.r=3;e.hp=e.max=100;
   assert.ok(g.dash());g.beds=g.beds.filter(b=>b.x===162);
   advanceMime(g,.74);assert.equal(g.beds.length,3);near(e.hp,100);
   advanceMime(g,.01);assert.equal(g.beds.length,1);near(g.beds[0].y,142);
@@ -568,7 +573,7 @@ test('wall motion and scrape feedback follow actual clamped travel including res
   advanceMime(g,1,{x:4});near(w.x,x+68);near(w.velocity,68);near(w.travel,68);
   advanceMime(g,.5,{x:-.5});near(w.x,x+51);near(w.velocity,-34);near(w.travel,85);
   advanceMime(g,.2);near(w.velocity,0);near(w.travel,85);
-  w.x=464;advanceMime(g,.1,{x:1});near(w.velocity,0);near(w.travel,85);
+  w.x=W-16;advanceMime(g,.1,{x:1});near(w.velocity,0);near(w.travel,85);
 });
 function wallArena(playerX=180){
   const game=performer(.9);
@@ -726,7 +731,7 @@ test('every joy strike crosses its displayed beat once at 30, 60 and 120 fps',()
   for(const fps of [30,60,120])for(let count=15;count<=45;count++){
     const g=performer(.2);g.enemyStep=()=>{};
     g.player.interval=g.baseAttackInterval*15/count;
-    const target=g.spawn('bud',g.player.x+8,g.player.y);target.hp=target.max=10000;
+    const target=unarmored(g, 'bud',g.player.x+8,g.player.y);target.hp=target.max=10000;
     g.dash();const z=g.emotion;
     while(g.emotion){
       const prev=g.clock,hits=z.hits,hp=target.hp;
@@ -744,7 +749,7 @@ test('every joy strike crosses its displayed beat once at 30, 60 and 120 fps',()
 test('old lighter extends ember to eight half-second hits and scales only burn damage, including perfume echoes',()=>{
   for(const clone of [false,true]){
     const g=runWith('perfumer','perfume','ember','utility48');
-    const e=g.spawn('bud',275,150);e.hp=e.max=100;
+    const e=unarmored(g, 'bud',275,150);e.hp=e.max=100;
     const a=Attack.volley();a.clone=clone;
     Attack.hit(g,e,g.attackPower,a);
     near(100-e.hp,g.attackPower);near(e.burn.left,4);

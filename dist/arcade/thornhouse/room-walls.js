@@ -32,7 +32,8 @@ const ThornRoomWalls=(()=>{
   function greenhouse(c,game,W,H){
     const iron='#334a47',mid='#62786b',rim='#94a091';
     box(c,0,0,W,22,'#2e4140');
-    for(let x=3;x<W;x+=38){
+    const beam=(W/2-17)%38-38;
+    for(let x=beam;x<W;x+=38){
       pane(c,x+2,3,16,14,false);pane(c,x+18,3,16,14,false);
       line(c,x+2,14,x+12,4,iron);line(c,x+33,14,x+23,4,iron);
       box(c,x+16,4,3,13,iron);box(c,x+16,4,1,13,mid);
@@ -42,7 +43,7 @@ const ThornRoomWalls=(()=>{
     box(c,0,0,W,2,iron);box(c,0,2,W,1,mid);
     box(c,0,18,W,2,iron);box(c,0,20,W,1,rim);box(c,0,21,W,1,mid);
     box(c,0,H-15,W,15,iron);
-    for(let x=4;x<W;x+=38){
+    for(let x=beam+1;x<W;x+=38){
       box(c,x,H-12,32,7,'#455b53');box(c,x+1,H-12,30,1,mid);
       box(c,x+2,H-7,28,1,'#344b46');box(c,x-2,H-12,2,11,mid);
       box(c,x+5,H-9,10,1,'#51675c');
@@ -56,9 +57,10 @@ const ThornRoomWalls=(()=>{
       box(c,x,17,13,H-29,iron);
       const inner=x===0?x+11:x+1;
       for(let y=20;y<H-17;y+=24){
-        box(c,x+3,y,7,21,'#4c655e');
-        line(c,x+3,y+14,x+9,y+8,'#648178');
-        box(c,x+3,y+20,7,1,'#2a4340');box(c,x+1,y-1,11,2,mid);
+        const h=Math.min(21,H-17-y);
+        box(c,x+3,y,7,h,'#4c655e');
+        if(h>14)line(c,x+3,y+14,x+9,y+8,'#648178');
+        box(c,x+3,y+h-1,7,1,'#2a4340');box(c,x+1,y-1,11,2,mid);
       }
       box(c,inner,21,1,H-38,rim);
     }
@@ -132,7 +134,7 @@ const ThornRoomWalls=(()=>{
       box(c,x-6,17,13,1,'#8a7a79');box(c,x-7,20,16,1,'#403a44');
       relief(c,x+22,12);
     }
-    for(const x of [88,346]){
+    for(const x of [88,W-134]){
       // Shallow joints describe a row of wedge stones, closed by the lintel below.
       for(let i=-2;i<=2;i++){
         const from=x+i*6,to=x+i*8;

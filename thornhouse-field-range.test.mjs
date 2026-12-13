@@ -20,7 +20,7 @@ function room(...inventory){
   return game;
 }
 function enemy(g,x,y=g.player.y){
-  return Object.assign(g.spawn('mob',x,y,foes.species[0]),{hp:100,max:100,r:4});
+  return Object.assign(g.spawn('mob',x,y,foes.species[0]),{hp:100,max:100,r:4,armor:0});
 }
 function step(g,frames){
   for(let i=0;i<frames;i++){g.clock+=1/60;combat.update(g,1/60,overlaps)}

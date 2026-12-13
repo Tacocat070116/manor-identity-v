@@ -1,5 +1,6 @@
 'use strict';
 const ThornDungeon = (() => {
+  const W=512,H=360;
   const DIRS=[{x:0,y:-1},{x:1,y:0},{x:0,y:1},{x:-1,y:0}];
   const NORMAL_ROOM_LIMIT=25;
   // A metre is the horizontal span of one floor brick in world coordinates.
@@ -118,7 +119,7 @@ const ThornDungeon = (() => {
       side.find(r=>r.type==='fight').hoard=true;
       const smithRng=seeded(seed^0x39c13e7a);
       const workshops=rooms.filter(r=>r.type==='fight'&&r.depth>=2&&!r.hoard);
-      workshops[Math.floor(smithRng()*workshops.length)].smith={x:smithRng()<.5?40:440,y:smithRng()<.5?87:216};
+      workshops[Math.floor(smithRng()*workshops.length)].smith={x:smithRng()<.5?40:W-40,y:smithRng()<.5?H/2-63:H/2+66};
       const approach=make({x:null,y:null}),guardian=make({x:null,y:null});
       Object.assign(guardian,{type:'boss',name:theme.guardian});
       return {rooms,start:start.id,level,exits,approach,guardian};
@@ -148,11 +149,14 @@ const ThornDungeon = (() => {
   function arrangeCover(props,cells,room,rng){
     const arena=isBossRoom(room);
     const centerRadius=arena?55:['rest','vault'].includes(room.type)?27:12;
-    const pads=[[240,48,12],[240,252,12],[53,150,10],[240,150,centerRadius]];
-    if(room.type==='boss')pads.push([240,193,14]);
+    const pads=[[W/2,48,12],[W/2,H-48,12],[53,H/2,10],[W/2,H/2,centerRadius]];
+    if(room.type==='boss')pads.push([W/2,H/2+43,14]);
+    // The smith's 44×34 sprite rises above the interaction point. Shop jars
+    // occupy 32px at either side and are assigned after the room is furnished.
+    if(room.smith)pads.push([room.smith.x,room.smith.y-15,33]);
+    const aisle=room.type==='store'?61:57;
     function usable(x,y,w,h){
-      // Side aisles also serve the shop and smith on either side of the room.
-      return x>=57&&x+w<=423&&y>=48&&y+h<=257&&pads.every(([px,py,r])=>{
+      return x>=aisle&&x+w<=W-aisle&&y>=48&&y+h<=H-43&&pads.every(([px,py,r])=>{
         const dx=Math.max(x-px,0,px-x-w),dy=Math.max(y-py,0,py-y-h);
         return dx*dx+dy*dy>=r*r;
       });
@@ -216,11 +220,11 @@ const ThornDungeon = (() => {
     const pinned=groups.filter(group=>!repair(group,12,1));
     // Give both sides of a narrow passage a local adjustment before looking
     // elsewhere in the room. Every accepted move clears all other groups.
-    if(pinned.every(group=>repair(group,576,4)))return;
-    // Dense layouts can pin both groups. The 6×5 reserve has 64×44px
+    if(pinned.every(group=>repair(group,W+H,4)))return;
+    // Dense layouts can pin both groups. The 6×5 reserve has 70×56px
     // spacing for pieces at most 40×22px; pack only accepts legal moves.
     const reserve=[];
-    for(let y=63;y<=239;y+=44)for(let x=80;x<=400;x+=64){
+    for(let y=H/2-112;y<=H/2+112;y+=56)for(let x=W/2-175;x<=W/2+175;x+=70){
       if(usable(x-20,y-11,40,22))reserve.push([x,y]);
     }
     pack(shuffled(reserve,rng));
@@ -238,10 +242,10 @@ const ThornDungeon = (() => {
     const count=quiet?5+level:arena?7+2*level:early?8:11+3*level+Math.floor(rng()*3);
     const flipX=rng()<.5,flipY=rng()<.5;
     const cells=coords.map(([col,row])=>{
-      const cx=78+(flipX?6-col:col)*54;
-      let cy=63+(flipY?4-row:row)*44;
-      if(cx===240&&cy<70)cy+=10;
-      if(cx===240&&cy>235)cy-=7;
+      const cx=W/2+(flipX?3-col:col-3)*58;
+      let cy=H/2+(flipY?2-row:row-2)*58;
+      if(cx===W/2&&cy<70)cy+=10;
+      if(cx===W/2&&cy>H-65)cy-=7;
       return [cx,cy];
     });
     const pieces=cells.slice(0,count).map(([cx,cy],i)=>{
@@ -249,7 +253,7 @@ const ThornDungeon = (() => {
       return makeProp(kind,cx,cy,level,rng);
     });
     const clearCenter=room.type!=='fight'&&room.type!=='store';
-    const props=pieces.filter(p=>!clearCenter||Math.hypot(p.x+p.w/2-240,p.y+p.h/2-150)>=(arena?69:36));
+    const props=pieces.filter(p=>!clearCenter||Math.hypot(p.x+p.w/2-W/2,p.y+p.h/2-H/2)>=(arena?69:36));
     const coverRng=seeded(room.seed^0x65f1c102);
     const expected=props.filter(p=>Number.isFinite(p.hp)).length*.13;
     const extra=Math.floor(expected)+Number(coverRng()<expected%1);
@@ -259,10 +263,10 @@ const ThornDungeon = (() => {
     }
     arrangeCover(props,cells,room,coverRng);
     if(room.hoard){const cache=props.find(p=>p.kind==='crate');if(cache)cache.content='relic'}
-    if(room.type==='vault')room.drops.push({kind:'relic',x:240,y:150});
-    if(room.type==='rest')room.drops.push({kind:'well',x:240,y:150});
+    if(room.type==='vault')room.drops.push({kind:'relic',x:W/2,y:H/2});
+    if(room.type==='rest')room.drops.push({kind:'well',x:W/2,y:H/2});
     return props;
   }
-  return {DIRS,FLOORS,NORMAL_ROOM_LIMIT,TILE_WIDTH,formatMeters,isBossRoom,seeded,shuffled,distances,newFloor,finishBranch,furnish};
+  return {W,H,DIRS,FLOORS,NORMAL_ROOM_LIMIT,TILE_WIDTH,formatMeters,isBossRoom,seeded,shuffled,distances,newFloor,finishBranch,furnish};
 })();
 if(typeof module!=='undefined')module.exports=ThornDungeon;

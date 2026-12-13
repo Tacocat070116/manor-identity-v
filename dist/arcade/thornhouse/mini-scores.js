@@ -1,5 +1,6 @@
 'use strict';
 const ThornMiniScores = (() => {
+  const {W,H}=typeof module==='undefined'?ThornDungeon:require('./dungeon.js');
   const TAU = Math.PI * 2;
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -9,7 +10,7 @@ const ThornMiniScores = (() => {
     return [x + c * along - s * across, y + s * along + c * across];
   }
   function inside(point, margin = 12) {
-    return [clamp(point[0], 20 + margin, 460 - margin), clamp(point[1], 27 + margin, 277 - margin)];
+    return [clamp(point[0], 20 + margin, W - 20 - margin), clamp(point[1], 27 + margin, H - 23 - margin)];
   }
   function line(a, p, q, width, at, live = .22, glide) {
     a.stroke(p[0], p[1], q[0], q[1], width, at, live, glide);
@@ -157,7 +158,7 @@ const ThornMiniScores = (() => {
       name: '우산해파리',
       moves: [
         ['우산살 빗방울', a => {
-          const x = clamp(a.px, 70, 410), y = clamp(a.py - 68, 40, 195);
+          const x = clamp(a.px, 70, W-70), y = clamp(a.py - 68, 40, H-105);
           a.arc(x, y + 23, 35, -Math.PI / 2, Math.PI, 7, .77);
           for (const side of [-1, 0, 1]) {
             a.shot(x + side * 30, y + 23, Math.PI / 2 + side * .09, 114, 1.02 + Math.abs(side) * .20, {life: 1.5});
@@ -170,10 +171,10 @@ const ThornMiniScores = (() => {
           a.glide(...away, 1.42, .55);
         }],
         ['비 사이의 통로', a => {
-          const x = clamp(a.px, 84, 396);
+          const x = clamp(a.px, 84, W-84);
           const drift = 24 * a.turn;
           for (const side of [-1, 1]) {
-            line(a, [x + side * 43, 32], [x + side * 43 + drift, 268], 9, .95, .38);
+            line(a, [x + side * 43, 32], [x + side * 43 + drift, H - 32], 9, .95, .38);
           }
           const drip = inside([x + drift, a.py]);
           a.disc(...drip, 13, 1.76);
@@ -211,7 +212,7 @@ const ThornMiniScores = (() => {
       moves: [
         ['벽치기 구슬', a => {
           // Bounce off the nearest side wall before returning toward the aisle.
-          const wall = a.x < 240 ? 20 : 460;
+          const wall = a.x < W / 2 ? 20 : W - 20;
           const reflected = [2 * wall - a.px, a.py];
           const angle = towards([a.x, a.y], reflected);
           a.shot(a.x, a.y, angle, 145, .80, {bounce: 1, life: 4.5, radius: 4});

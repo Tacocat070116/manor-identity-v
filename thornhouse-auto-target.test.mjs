@@ -68,6 +68,7 @@ test('a converted ally selects in its own sight and range and gives up its targe
   const g = encounter(), ally = {x:330, y:150, until:10, next:0};
   g.repairAllies = [ally];
   const hidden = g.spawn('bud', 373, 150), visible = g.spawn('bud', 330, 205);
+  visible.armor = 0;
   const before = visible.hp, protectedHP = hidden.hp;
   g.beds = [{x:350, y:140, w:12, h:20, hp:Infinity}];
   Repair.allies(g, 0);

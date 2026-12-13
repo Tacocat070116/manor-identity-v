@@ -13,7 +13,7 @@ function arena(...ids){
   return g;
 }
 function dummy(g,x,y=145,r=4){
-  return Object.assign(g.spawn('bud',x,y),{hp:100,max:100,r});
+  return Object.assign(g.spawn('bud',x,y),{hp:100,max:100,r,armor:0});
 }
 function step(g,seconds,frame=1/60){
   for(let left=seconds;left>1e-8;left-=frame){

@@ -175,7 +175,7 @@ for(const group of [utility,survival])for(const [id,item] of Object.entries(grou
     for(const rank of [0,3]){
       const g=start();g.phase='play';g.beds=[];g.room.clear=false;g.enemies=[];g.inventory={[id]:1};g.smithRanks[id]=rank;
       const p=g.player;Object.assign(p,{hp:1.5,max:4,invul:0,x:200,y:120,moving:true,shoot:1000});
-      const e=g.spawn('mob',216,120,{hp:100});e.hp=e.max=1000;e.xp=0;
+      const e=g.spawn('mob',216,120,{hp:100});e.hp=e.max=1000;e.xp=0;e.armor=0;
       const spec=group.specs[id],amount=Number((spec.base+rank*spec.step).toFixed(3));
       const tip=passives.liveDescription(id,rank);
       assert.ok(tip.includes(String(amount)),tip);

@@ -269,7 +269,11 @@
    xp.max=game.xpGoal;xp.value=game.xp;
    xp.title=label+' '+game.xp+' / '+game.xpGoal;
    xp.setAttribute('aria-label',label);xp.setAttribute('aria-valuetext',game.xp+' / '+game.xpGoal);
-   const btn=$('talent-button');btn.textContent=game.points?'특성 +'+game.points:'특성';btn.classList.toggle('available',game.points>0);
+   const btn=$('talent-button');
+   btn.textContent=game.points?'특성 +'+game.points:'특성';
+   btn.classList.toggle('available',game.points>0);
+   btn.title='특성 · 남은 포인트 '+game.points;
+   btn.setAttribute('aria-label',btn.title);
  }
  function showTalents(restoreKey){
    if(game.phase!=='play'||(modal.open&&dialogKind!=='talents'))return;
@@ -279,7 +283,7 @@
      b.className='talent-choice';b.disabled=!game.points||game.preparingMime||game.reloading||game.swapping||!!(speed&&!speed.useful);
      const name=document.createElement('strong'),effect=document.createElement('small');
      name.textContent=talent.name+' · '+rank+'단계';
-     effect.textContent=(game.inventory.toolbox&&key==='focus'?'공격 속도':key==='breath'?abilityName(game.inventory)+' 재사용 속도':talent.effect)+' +'+(talent.step*rank)+talent.unit+' → +'+(talent.step*(rank+1))+talent.unit;
+     effect.textContent=(game.inventory.toolbox&&key==='focus'?'공격 속도':key==='breath'?abilityName(game.inventory)+' 재사용 속도':talent.effect)+' +'+Number((talent.step*rank).toFixed(1))+talent.unit+' → +'+Number((talent.step*(rank+1)).toFixed(1))+talent.unit;
      if(speed?.notice){const note=document.createElement('span');note.className='talent-note';note.textContent=speed.notice;effect.append(note)}
      const add=document.createElement('span');add.className='talent-plus';add.textContent='+';add.setAttribute('aria-hidden','true');
      b.setAttribute('aria-label',talent.name+' 1단계 올리기');b.append(name,effect,add);b.dataset.talent=key;b.onclick=e=>{if(game.learn(key)){syncHUD();if((game.inventory.honorSword||game.inventory.hood)&&key==='breath')syncInventory();showTalents(e.detail===0?key:null)}};inner.append(b);
@@ -370,10 +374,11 @@
    }
    syncHealth();syncResources();interactionHUD();skillHUD();
    // Leave enemies, the player and the south door visible beneath the field overlays.
-   health.classList.toggle('near-player',p.y>262&&Math.abs(p.x-240)<110);
-   pad.classList.toggle('near-player',(p.x-72)**2+(p.y-231)**2<56**2);
+   health.classList.toggle('near-player',p.y>ThornGame.H-42&&Math.abs(p.x-ThornGame.W/2)<117);
+   pad.classList.toggle('near-player',(p.x-ThornGame.W*.15)**2+(p.y-ThornGame.H*.77)**2<60**2);
    const boss=game.enemies.find(e=>['boss','mini','mid'].includes(e.type));
    $('boss-hud').hidden=!boss;
+   $('boss-hud').classList.toggle('near-player',!!boss&&p.y<70&&Math.abs(p.x-ThornGame.W/2)<99);
    $('boss-hud').classList.toggle('boss-arrival',!!boss?.court&&boss.age<ThornCourt.entranceTime);
    if(boss){const rank=e=>e.type==='mini'?'미니보스':e.type==='mid'?'중간보스':'보스';
      const hp=Math.max(0,Math.ceil(boss.hp)),maxHP=Math.ceil(boss.max);
@@ -382,7 +387,7 @@
      if(skillLine.textContent!==skill)skillLine.textContent=skill;
      skillLine.hidden=!skill;
      $('boss-name').textContent=name;$('boss-hp').textContent=hp+'/'+maxHP;
-     $('boss-hud').setAttribute('aria-label',rank(boss)+' '+name+' · 체력 '+hp+' / '+maxHP);
+     $('boss-hud').setAttribute('aria-label',rank(boss)+' '+name+' · 체력 '+hp+' / '+maxHP+' · 방어력 '+game.armorState(boss,0).remaining);
      const bar=$('boss-hud').querySelector('b'),pending=game.hall?.records.get(boss)?.damage||0;
      bar.style.setProperty('--recorded',Math.min(1,pending/Math.max(.00001,boss.hp))*100+'%');
      bar.classList.toggle('honor-recorded',pending>0);

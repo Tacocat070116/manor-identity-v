@@ -21,7 +21,7 @@ function four(g,rate=.75){
   assert.equal(g.player.volley,4);assert.equal(g.reloading,true);
 }
 test('4 independent pellets share one volley and one book trigger; overlapping contacts deal 520%',()=>{
-  const g=arena(),e=g.spawn('bud',170,150);Object.assign(e,{hp:50,max:50,r:10});
+  const g=arena(),e=g.spawn('bud',170,150);Object.assign(e,{hp:50,max:50,r:10,armor:0});
   g.book={id:'bookMark',rank:1};Grafts.aimAndFire(g,{x:0,y:0},false);
   assert.equal(g.bolts.length,4);assert.equal(g.player.volley,1);
   const [a,b,c,d]=g.bolts;
@@ -66,7 +66,7 @@ test('a pellet aimed directly at the 3m edge hits on fine or coarse updates; a n
   for(const frame of [1/120,.033,.5])for(const aligned of [false,true]){
     const g=arena(),distance=3*tile+4,bearing=.36;
     const e=g.spawn('bud',g.player.x+distance*Math.cos(bearing),g.player.y+distance*Math.sin(bearing));
-    Object.assign(e,{hp:100,max:100,r:4});
+    Object.assign(e,{hp:100,max:100,r:4,armor:0});
     const angle=bearing+(aligned?5.625*Math.PI/180:0);
     Grafts.aimAndFire(g,{x:Math.cos(angle),y:Math.sin(angle)},false);
     assert.equal(g.bolts.length,4);
@@ -78,7 +78,7 @@ test('both inner yellow pellets graze a target at the true range limit regardles
   for(const frame of [1/120,.033,.5]){
     const g=arena();Shotgun.setMagazine(g,'yellow');
     const e=g.spawn('bud',g.player.x+3*tile+8,g.player.y);
-    Object.assign(e,{hp:100,max:100,r:8});Grafts.aimAndFire(g,{x:0,y:0},false);
+    Object.assign(e,{hp:100,max:100,r:8,armor:0});Grafts.aimAndFire(g,{x:0,y:0},false);
     for(let elapsed=0;elapsed<.6;elapsed+=frame)Grafts.update(g,frame,overlaps);
     near(100-e.hp,2*g.attackPower*1.3);
   }

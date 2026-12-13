@@ -1,5 +1,5 @@
 /* The same console reflows with its available space on every input device.
-   Limit its width by height as well so the full 8:5 field and actions fit. */
+   Limit its width by height as well so the full 512 × 360 field and actions fit. */
 :root{
   --console-width:clamp(18rem,calc(160svh - 14rem),60rem);
   --page-gutter:clamp(12px,2vw,24px);
@@ -33,7 +33,7 @@
 .status{margin-left:auto;color:#b6aab8;font:12px var(--mono),var(--sans);white-space:nowrap}
 .smallbtn{width:31px;height:30px}
 .smallbtn img{width:17px}
-.stage{position:relative;isolation:isolate;width:100%;aspect-ratio:1.6;background:#211e29;outline:none;overflow:hidden}
+.stage{position:relative;isolation:isolate;width:100%;aspect-ratio:512/360;background:#211e29;outline:none;overflow:hidden}
 .stage>canvas{width:100%;height:100%;display:block;object-fit:contain}
 #world{touch-action:pinch-zoom}
 .field-sample{position:absolute;inset:0;pointer-events:none}
@@ -425,7 +425,7 @@ img.fitted-pixel-art{object-fit:none;object-position:10000px 10000px}
 .profile-header .secondary{margin-left:auto;flex:none;min-height:36px}
 #modal-inner .profile-header h2{margin:0;font-size:21px;line-height:1.35}
 #modal-inner .profile-header p{margin:3px 0 0;font-size:13px;color:#d6c4aa}
-.profile-contents{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 3px 3px 0}
+.profile-contents{position:relative;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 3px 3px 0}
 .profile-contents h3{font-size:15px;color:#efd1d9;margin:16px 0 8px}
 .profile-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:0;border-top:1px solid #453e46}
 .profile-stats>div{padding:8px 5px;border-bottom:1px solid #453e46}
@@ -439,12 +439,30 @@ img.fitted-pixel-art{object-fit:none;object-position:10000px 10000px}
 .profile-skill-heading{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
 .profile-skill-heading small{color:#d3bb96;font-size:12px}
 .profile-skill-heading strong{font-size:15px}
+.armor-detail summary{font-size:13px;color:#b1e2db}
+.armor-detail .profile-facts>div{grid-template-columns:minmax(80px,1fr) minmax(0,2fr)}
+.armor-detail .profile-facts dd{color:#b1e2db;font-size:13px}
 .profile-unlock{display:block;font-size:12px;line-height:1.5;color:#c9bcc6;margin-top:2px}
 .profile-skill-body{padding:0 4px 12px}
 #modal-inner .profile-skill-body p{margin:0 0 8px;font-size:14px;line-height:1.55;color:#e3dbe1}
 .profile-facts{margin:0}
 .profile-facts>div{display:grid;grid-template-columns:minmax(64px,1fr) minmax(0,2.7fr);align-items:baseline;gap:6px;padding:4px 0}
 .profile-facts dd{margin:0;line-height:1.5}
+
+/* Keep the start control reachable without scrolling in short landscape windows. */
+@media (orientation:landscape) and (max-height:520px){
+  html:not(.immersive-play){--console-width:min(90vw,calc(155svh - 55px))}
+  .mast-inner{min-height:42px}
+  .trail{padding:3px 0}
+  .bar{min-height:24px}
+  .stage:has(#title-screen:not([hidden])){min-height:0;height:max(196px,calc(100svh - 116px))}
+}
+@media (orientation:landscape) and (max-height:360px){
+  .cover-copy h1{font-size:36px}
+  .title-rule{margin:3px 0}
+  .cover-copy p{margin-bottom:7px;line-height:1.36}
+  #start{padding-block:7px}
+}
 
 /* Fullscreen and browser-window play share the same logical landscape surface. */
 html.immersive-play{
@@ -463,7 +481,7 @@ html.immersive-play,html.immersive-play body{overflow:hidden;overscroll-behavior
   container:play-screen / size;background:#19171e;
 }
 .immersive-play .layout{display:block;height:100%}
-/* The frame measures the whole safe area. One full 480 × 300 field and its
+/* The frame measures the whole safe area. One full 512 × 360 field and its
    neighbouring controls share a single integer pixel fit in pixel-display.js. */
 .immersive-play .cabinet{
   display:grid;width:100%;height:100%;min-height:0;
@@ -533,7 +551,8 @@ body:not(.playing) .stick,.hud :is(.field-attack,.field-heart){display:none}
 .stage .wallet-coins img{width:calc(16 * var(--u));height:calc(16 * var(--u))}
 .stage .wallet-shards img{width:calc(24 * var(--u));height:calc(24 * var(--u));margin:calc(-4 * var(--u))}
 .stage .run-wallet b{font-size:max(12px,calc(13 * var(--u)))}
-.stage .boss-hud{bottom:auto;top:1.5%;left:50%;transform:translateX(-50%);right:auto;max-width:54%}
+.stage .boss-hud.near-player{opacity:.3}
+.stage .boss-hud{transition:opacity .12s;bottom:auto;top:1.5%;left:50%;transform:translateX(-50%);right:auto;max-width:54%}
 @media(prefers-reduced-motion:no-preference){
   .stage :is(.stick,.health){transition:opacity .16s}
   .stage .health-track:before{transition:width .12s}
@@ -559,13 +578,13 @@ body:not(.playing) .stick,.hud :is(.field-attack,.field-heart){display:none}
 .field-tools .smallbtn:active{background:#3a303a;box-shadow:inset 0 2px #1c1920}
 .field-tools img{width:calc(24 * var(--u));height:calc(24 * var(--u));max-width:100%;max-height:100%}
 .field-profile{
-  display:grid;grid-template-columns:100%;grid-template-rows:54% 27% 19%;align-items:center;
-  justify-items:center;margin-inline:1%;padding:2.8cqh 0 2.4cqh;image-rendering:pixelated;
+  display:grid;grid-template-columns:48% 52%;grid-template-rows:45% 16% 10% 29%;align-items:center;
+  justify-items:center;margin-inline:1%;padding:2.1cqh 0 2.2cqh;image-rendering:pixelated;
   background:url(art/hud-frame.png) center/100% 100% no-repeat;color:#ffeecd;
   text-shadow:0 var(--u) #140e1c
 }
 .field-profile #character-profile{
-  display:flex;flex-direction:column;justify-content:center;gap:1cqh;
+  grid-area:1/1/2/-1;display:flex;flex-direction:column;justify-content:center;gap:.55cqh;
   text-align:center;width:100%;height:100%;padding:0;max-width:none;text-shadow:inherit
 }
 .field-profile .portrait{
@@ -575,25 +594,37 @@ body:not(.playing) .stick,.hud :is(.field-attack,.field-heart){display:none}
 .field-profile .identity small,.field-profile .power small,.field-profile #power-icon{display:none}
 .field-profile #survivor-name{font-size:clamp(12px,3.9cqh,16cqw);line-height:1.16;letter-spacing:-.025em}
 .field-profile #survivor-name.long-name{font-size:min(11cqw,3.6cqh)}
-.field-profile .power{padding:0;border:0;min-height:0}
+.field-profile .power{grid-area:2/2;justify-self:start;min-height:0;padding:0;border:0}
 .field-profile .power strong,.field-profile #level{
-  font:700 clamp(12px,3.55cqh,14cqw)/1 var(--mono),var(--sans);font-variant-numeric:tabular-nums;color:#f5dfba
+  font:700 min(3.55cqh,10.4cqw)/1 var(--mono),var(--sans);font-variant-numeric:tabular-nums;color:#f5dfba
 }
-.field-profile .power strong{gap:calc(3 * var(--u))}
+.field-profile .power strong{gap:calc(3 * var(--u));min-height:0}
 .field-profile .power img{width:calc(12 * var(--u));height:calc(12 * var(--u))}
-.field-profile .growth-hud{
-  position:relative;flex-direction:column;justify-content:center;gap:1.3cqh;
-  width:100%;height:100%;margin:0
-}
-.field-profile #xp{width:72%;height:max(4px,1.35cqh);border-radius:100px}
+/* Keep the level and power together, leaving a dedicated target below XP. */
+.field-profile .growth-hud{display:contents}
+.field-profile #level{grid-area:2/1;justify-self:end;margin-right:9cqw;white-space:nowrap}
+.field-profile #xp{grid-area:3/1/4/-1;align-self:start;width:78%;height:max(4px,1.35cqh);border-radius:100px}
 .field-profile #talent-button{
-  position:absolute;inset:0;padding:0;width:100%;height:100%;color:transparent;background:none;
-  border:0;font-size:0;min-height:0
+  grid-area:4/1/5/-1;align-self:stretch;display:flex;align-items:center;justify-content:center;
+  width:78%;min-width:0;min-height:0;gap:1.6cqh;white-space:nowrap;touch-action:manipulation;
+  font:700 min(3.8cqh,13cqw)/1 var(--sans);color:#ffe6ef;letter-spacing:.02em;
+  padding:0 2px;background:#453444;border:max(1px,var(--u)) solid #a78092;
+  border-radius:calc(4 * var(--u));box-shadow:inset 0 var(--u) #705562,inset 0 calc(-2 * var(--u)) #302432;
+  text-shadow:0 var(--u) #201521;cursor:pointer
 }
-.field-profile #talent-button.available:after{
-  content:"+";position:absolute;right:8%;top:8%;color:#ffde99;
-  font:700 max(11px,3.5cqh)/1 var(--mono);text-shadow:0 0 5px #ffe590
+/* A pixel-art skill tree with three linked nodes. */
+.field-profile #talent-button::before{
+  content:"";width:min(4.2cqh,13cqw);aspect-ratio:1;flex:none;background:currentColor;
+  clip-path:polygon(0 7%,33% 7%,33% 40%,23% 40%,23% 48%,77% 48%,77% 40%,67% 40%,67% 7%,100% 7%,100% 40%,89% 40%,89% 60%,56% 60%,56% 68%,68% 68%,68% 100%,32% 100%,32% 68%,44% 68%,44% 60%,11% 60%,11% 40%,0 40%);
+  color:#e8b8cb
 }
+.field-profile #talent-button.available{
+  background:#56412c;border-color:#efbf79;color:#ffdf9e;
+  box-shadow:inset 0 var(--u) #916e45,inset 0 calc(-2 * var(--u)) #39281f,0 0 2cqh #f8b95130
+}
+.field-profile #talent-button.available::before{color:#ffd682}
+.field-profile #talent-button:active{box-shadow:inset 0 calc(2 * var(--u)) #261e29;transform:translateY(var(--u))}
+.field-profile #talent-button:focus-visible{outline:2px solid #ffebbe;outline-offset:1px}
 #game-controls .action-btn{
   align-self:stretch;min-height:0;width:100%;height:100%;gap:1.4cqh;
   font-size:max(14px,min(5cqh,19cqw));text-shadow:0 1px #251822;touch-action:none
@@ -640,10 +671,35 @@ body:not(.playing) .stick,.hud :is(.field-attack,.field-heart){display:none}
   .field-profile .power strong{font-size:min(22cqw,3cqh)}
   #game-controls .action-icon{width:min(60cqw,6.5cqh);height:min(60cqw,6.5cqh)}
 }
+@container field-controls (max-width: 100px) or (max-aspect-ratio: 11/40){
+  .field-profile #level{margin-right:6cqw;font-size:min(3.6cqh,10cqw)}
+  .field-profile .power strong{font-size:min(3.6cqh,10cqw);gap:2cqw}
+  .field-profile .power img{width:10cqw;height:10cqw}
+  .field-profile #talent-button{width:84%;gap:4cqw;font-size:min(4cqh,14cqw)}
+}
+@container field-controls (max-width: 78px) or (max-aspect-ratio: 1/6){
+  .field-profile{grid-template-columns:100%;grid-template-rows:38% 13% 12% 10% 27%;padding:1.5cqh 0}
+  .field-profile #level{justify-self:center;margin:0;font-size:min(3cqh,17cqw)}
+  .field-profile .power{grid-area:3/1;justify-self:center}
+  .field-profile .power strong{font-size:min(3cqh,16cqw)}
+  .field-profile .power img{width:min(3cqh,14cqw);height:min(3cqh,14cqw)}
+  .field-profile #xp{grid-area:4/1;align-self:center}
+  .field-profile #talent-button{grid-area:5/1;font-size:min(3.2cqh,16cqw);padding:0}
+  .field-profile #talent-button::before{display:none}
+}
 @container play-screen (aspect-ratio < 9/5){
   .field-stack{padding-block:0}
 }
 
+/* Keep the talent choices and resume button together on a phone. */
+@media (max-height: 430px), (max-width: 430px){
+  #modal[data-kind=talents] #modal-inner{padding:clamp(8px,3vmin,14px) 16px}
+  #modal[data-kind=talents] h2{margin:0 0 3px;font-size:clamp(17px,5vmin,20px);line-height:1.25}
+  #modal[data-kind=talents] p{margin:0 0 8px;font-size:14px;line-height:1.3}
+  #modal[data-kind=talents] .talent-choice{margin:0 0 4px;min-height:clamp(34px,10.7vmin,46px);padding:2px 9px}
+  #modal[data-kind=talents] .modal-actions{margin-top:8px}
+  #modal[data-kind=talents] .primary{min-height:clamp(35px,11vmin,43px);padding-block:5px}
+}
 /* In-field menus pause the run and share the existing dialog navigation. */
 #modal[data-kind=satchel]{--dialog-width:640px}
 #modal[data-kind=satchel] #modal-inner{

@@ -38,7 +38,7 @@ test('each morning dew increases capacity and heals half a heart', () => {
 
 test('multiple reductions cannot stack on the same hit; self damage cannot trigger the enemy counter',()=>{
   const g=arena('survival07','survival24','survival25','survival26');
-  const e=g.spawn('mob',105,100,Foes.species[0]);e.hp=e.max=40;
+  const e=g.spawn('mob',105,100,Foes.species[0]);e.hp=e.max=40;e.armor=0;
   g.player.hp=2;g.hurt('selfBlast',{at:0},.25);assert.equal(g.player.hp,2);assert.equal(e.hp,40);
   g.clock=1;g.hurt('contact',e,1);assert.equal(g.player.hp,1);
   assert.ok(Math.abs(e.hp-(40-g.attackPower*.82))<1e-8);assert.equal(g.passiveHitUntil,5);

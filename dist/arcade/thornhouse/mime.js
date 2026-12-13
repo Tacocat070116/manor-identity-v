@@ -1,13 +1,13 @@
 'use strict';
 const ThornMime=(()=>{
   const {points:healthPoints}=typeof module==='undefined'?ThornHealth:require('./health-display.js');
-  const {TILE_WIDTH:meter,shuffled,isBossRoom}=typeof module==='undefined'?ThornDungeon:require('./dungeon.js');
+  const {W,H,TILE_WIDTH:meter,shuffled,isBossRoom}=typeof module==='undefined'?ThornDungeon:require('./dungeon.js');
   const {inRange}=typeof module==='undefined'?ThornRanges:require('./attack-ranges.js');
   const {champion}=typeof module==='undefined'?ThornMarket:require('./market.js');
   const Paths=typeof module==='undefined'?ThornPaths:require('./attack-paths.js');
   const Shotgun=typeof module==='undefined'?ThornShotgun:require('./toy-shotgun.js');
   const warmup=.75,duration=10,wallHalf=3,gapHalf=18,wallSpeed=2*meter,epsilon=1e-8;
-  const wallTop=14,wallBottom=288;
+  const wallTop=14,wallBottom=H-12;
   const dustLife=.27,shardRadius=.75*meter;
   const minStrikes=15,maxStrikes=45,strikeRadius=1.5*meter,pullRadius=2*meter,plasterHearts=2;
   const titles={joy:'찬사받는 피날레',sorrow:'혹평받는 피날레'};
@@ -31,16 +31,16 @@ const ThornMime=(()=>{
     const wall=initialWall(g.player),bodies=[g.player,...g.enemies,g.room.jar,g.room.smith].filter(Boolean);
     const targets=g.enemies.filter(e=>e.hp>0);
     const spots=[];
-    for(let y=44;y<268;y+=28)for(let x=42;x<445;x+=31)spots.push({x,y});
+    for(let y=44;y<H-32;y+=28)for(let x=42;x<W-35;x+=31)spots.push({x,y});
     for(const e of targets){
       const dir=Math.sign(e.x-wall.x)||wall.direction;
       for(const distance of [18,43,68]){
-        const x=clamp(e.x+dir*(e.r+distance),29,451);
-        const y=clamp(e.y,36,271);
+        const x=clamp(e.x+dir*(e.r+distance),29,W-29);
+        const y=clamp(e.y,36,H-29);
         spots.push({x,y});
         if(!outsideGap(e,wall)){
           // Just outside the opening the solid panel can break a statue beside this enemy.
-          spots.push({x,y:clamp(wall.gap+(Math.sign(e.y-wall.gap)||1)*(gapHalf+1),36,271)});
+          spots.push({x,y:clamp(wall.gap+(Math.sign(e.y-wall.gap)||1)*(gapHalf+1),36,H-29)});
         }
       }
     }
@@ -119,7 +119,7 @@ const ThornMime=(()=>{
         const r=e.r||6;
         if(e.profile?.gait==='fly'||!g.beds.some(b=>touches(e.x,e.y,r,b)))continue;
         let best=null,min=Infinity;
-        for(let y=26;y<=278;y+=6)for(let x=19;x<=461;x+=6){
+        for(let y=26;y<=H-22;y+=6)for(let x=19;x<=W-19;x+=6){
           const d=(x-e.x)**2+(y-e.y)**2;
           if(d<min&&!g.beds.some(b=>touches(x,y,r,b))){best={x,y};min=d}
         }
@@ -184,8 +184,8 @@ const ThornMime=(()=>{
     }
   }
   function initialWall(p){
-    const side=p.x<240?-1:p.x>240?1:p.face||1;
-    return {x:clamp(p.x+side*14,16,464),gap:p.y,direction:side};
+    const side=p.x<W/2?-1:p.x>W/2?1:p.face||1;
+    return {x:clamp(p.x+side*14,16,W-16),gap:p.y,direction:side};
   }
   function formWall(g,z){
     z.wall={...initialWall(g.player),rushing:new Set(),travel:0,velocity:0,effort:0};
@@ -234,7 +234,7 @@ const ThornMime=(()=>{
     if(approach>0||(approach===0&&(e.y===y||Math.abs(x-w.x)>=wallHalf+e.r)))return false;
     const t=wallEntry(w,x,e.x,e.r);
     if(t===null)return false;
-    e.x=clamp(w.x+side*(wallHalf+e.r),16+e.r,464-e.r);
+    e.x=clamp(w.x+side*(wallHalf+e.r),16+e.r,W-16-e.r);
     e.y=y+(e.y-y)*t;
     cancelRush(w,e);
     return true;
@@ -245,7 +245,7 @@ const ThornMime=(()=>{
       if(e.hp<=0||(!rushing&&!outsideGap(e,w)))continue;
       const pad=wallHalf+e.r;
       if(dir*(e.x-prev)<-epsilon||dir*(e.x-w.x)>pad)continue;
-      const to=clamp(w.x+dir*pad,16+e.r,464-e.r);
+      const to=clamp(w.x+dir*pad,16+e.r,W-16-e.r);
       if(rushing)cancelRush(w,e);
       if((to-e.x)*dir<=0)continue;
       // The swept enemy circle can hit only the first statue in its path.
@@ -266,7 +266,7 @@ const ThornMime=(()=>{
   }
   function pushWall(g,z,dt,input,forming){
     const w=z.wall,prev=w.x;
-    w.x=clamp(prev+clamp(input,-1,1)*wallSpeed*dt,16,464);
+    w.x=clamp(prev+clamp(input,-1,1)*wallSpeed*dt,16,W-16);
     const dx=w.x-prev,dir=Math.sign(dx);
     w.previousX=prev;
     w.inFlight=dir&&g.hostile.length?new Set(g.hostile):null;
@@ -306,7 +306,7 @@ const ThornMime=(()=>{
   function blockCrossing(g,e,oldX){
     const w=g.emotion?.wall;if(!w||!outsideGap(e,w))return;
     const side=oldX<w.x?-1:1,limit=wallHalf+e.r;
-    if((e.x-w.x)*side<limit&&Math.abs(oldX-w.x)>=limit-epsilon)e.x=clamp(w.x+side*limit,16+e.r,464-e.r);
+    if((e.x-w.x)*side<limit&&Math.abs(oldX-w.x)>=limit-epsilon)e.x=clamp(w.x+side*limit,16+e.r,W-16-e.r);
   }
   function tick(g,dt,x){
     const z=g.emotion;if(!z||finishIfEmpty(g)||g.clock+epsilon<z.ready)return;

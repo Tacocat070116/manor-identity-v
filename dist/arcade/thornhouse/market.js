@@ -1,7 +1,7 @@
 'use strict';
 const ThornMarket=(()=>{
   const {points:healthPoints}=typeof module==='undefined'?ThornHealth:require('./health-display.js');
-  const {seeded,shuffled}=typeof module==='undefined'?ThornDungeon:require('./dungeon.js');
+  const {W,H,seeded,shuffled}=typeof module==='undefined'?ThornDungeon:require('./dungeon.js');
   const foods=[
     ['들딸기 타르트',`장착 중 최대 체력 +${healthPoints(0.5)} HP. 장착 시 현재 체력은 회복되지 않습니다.`,6],
     ['약초 수프',`전투 방을 2곳 클리어할 때마다 한 개당 ${healthPoints(0.25)} HP를 회복합니다.`,7],
@@ -37,7 +37,7 @@ const ThornMarket=(()=>{
     if(room.type!=='store'||room.jar)return;
     const rng=seeded(room.seed^0x69de40),ids=Object.keys(catalog);
     const stock=['food','pendant'].flatMap(kind=>shuffled(ids.filter(id=>catalog[id].kind===kind),rng).slice(0,2));
-    room.jar={x:rng()<.5?43:437,y:rng()<.5?92:208,stock};
+    room.jar={x:rng()<.5?43:W-43,y:rng()<.5?H/2-58:H/2+58,stock};
   }
   function near(g){const j=g.room.jar;return !!j&&g.room.clear&&Math.hypot(j.x-g.player.x,j.y-g.player.y)<=34}
   const price=(_g,id)=>catalog[id].price;

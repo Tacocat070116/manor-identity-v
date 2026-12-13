@@ -6,7 +6,7 @@ import {loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
 
 const {Run,Dovlin,Grafts,Game}=loadThornhouse('({Run:ThornGame.Run,Dovlin:ThornDovlin,Grafts:ThornGrafts,Game:ThornGame})');
 const effects=vm.runInNewContext(
-  readFileSync(new URL('./dist/arcade/thornhouse/dovlin-effects.js',import.meta.url),'utf8')+';ThornDovlinEffects;',
+  ['native-pixels.js','dovlin-effects.js'].map(file=>readFileSync(new URL('./dist/arcade/thornhouse/'+file,import.meta.url),'utf8')).join('\n')+';ThornDovlinEffects;',
   {ThornDovlin:Dovlin,ThornGame:Game}
 );
 function arena(){
@@ -24,10 +24,10 @@ function burn(g,e){
   g.player.shoot=0;Grafts.fire(g,{x:e.x-g.player.x,y:e.y-g.player.y});
   const b=g.dovlin.bottles.at(-1);advance(g,b.lands);assert.ok(g.dovlin.heat.has(e));
 }
-function render(g,e){
+function render(g,e,leftGap=0,rightGap=0){
   const rects=[],c={save(){},restore(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},fill(){},
     fillRect(x,y,w,h){rects.push({color:this.fillStyle,x,y,w,h})}};
-  effects.status(c,g,e,8,100);
+  effects.status(c,g,e,8,100,leftGap,rightGap);
   const i=rects.findIndex(r=>r.color==='#4e3a32');
   return {rects,track:i<0?null:rects[i],fill:i<0?null:rects[i+1]};
 }
@@ -66,10 +66,13 @@ test('the maximum-stage renewal line stays inside its existing badge beside the 
   const g=arena(),e=dummy(g);burn(g,e);
   for(let i=0;i<4;i++){advance(g,g.clock+1.7);burn(g,e)}
   assert.equal(Dovlin.burnTier(g.clock-g.dovlin.heat.get(e).since),10);
-  e.x=474;e.tipsyUntil=g.clock+2;
-  const shown=render(g,e),track=shown.track;
+  e.x=Game.W-6;e.tipsyUntil=g.clock+2;
+  const shown=render(g,e,17),track=shown.track;
   assert.ok(track);assert.equal(track.h,1);assert.equal(shown.fill.w,track.w);
   assert.ok(shown.rects.every(r=>r.x>=0&&r.x+r.w<=Game.W));
+  assert.ok(shown.rects.every(r=>r.x+r.w<e.x-8-17));
+  e.x=8;
+  assert.ok(render(g,e,0,17).rects.every(r=>r.x>e.x+8+17));
   const tipsy=shown.rects.find(r=>r.color==='#976e94');
   assert.ok(tipsy);assert.ok(track.x+track.w<tipsy.x);
 });

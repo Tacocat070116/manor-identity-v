@@ -1,5 +1,5 @@
 'use strict';
-// Shapes are sampled at the centres of cells in the 480 × 300 world. Only
+// Shapes are sampled at the centres of cells in world space. Only
 // their coverage is binary: paint, transparency, lighting and clipping still
 // composite through Canvas2D. DOM canvas drawing outside the game is untouched.
 const ThornPixels=(()=>{
@@ -377,5 +377,20 @@ const ThornPixels=(()=>{
     c.drawImage=(image,...args)=>transformedImage(c,original,current(),image,args);
     return c;
   }
-  return {context,text,freeze:canvas=>immutable.add(canvas)};
+  // Shared 4 × 7 counters stay sharp at the native pixel pitch.
+  const digitMasks=[
+    [6,9,9,9,9,9,6],[2,6,2,2,2,2,7],[6,9,1,2,4,8,15],[14,1,1,6,1,1,14],
+    [2,6,10,10,15,2,2],[15,8,8,14,1,1,14],[6,8,8,14,9,9,6],
+    [15,1,2,2,4,4,4],[6,9,9,6,9,9,6],[6,9,9,7,1,1,6]
+  ];
+  function digits(c,value,x,y){
+    for(const char of String(value)){
+      const mask=digitMasks[Number(char)];
+      for(let row=0;row<7;row++)for(let col=0;col<4;col++){
+        if(mask[row]&(8>>col))c.fillRect(x+col,y+row,1,1);
+      }
+      x+=5;
+    }
+  }
+  return {context,text,digits,freeze:canvas=>immutable.add(canvas)};
 })();

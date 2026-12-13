@@ -51,7 +51,7 @@ const ThornMercenaryEffects=(()=>{
     const time=still?0:t;
     // Wind-driven banks have wide, sparse silhouettes; never accumulate canvas particles.
     for(let i=0;i<8;i++){
-      const x=wrap(i*103-time*(9+i%3),W+140)-70,y=22+(i*71)%245+Math.sin(time*.7+i)*4;
+      const x=wrap(i*103-time*(9+i%3),W+140)-70,y=22+(i*71)%(H-55)+Math.sin(time*.7+i)*4;
       if(atlas.naturalWidth)c.drawImage(atlas,150+(i%3)*90,148,88,24,Math.round(x),Math.round(y),105,20);
     }
     c.lineWidth=1;

@@ -14,6 +14,7 @@ test('each survivor previews starting equipment and usable, separate specialty s
     const data=profile.read(id);
     assert.equal(data.name,hero.name);
     assert.equal(data.live,false);
+    assert.equal(rows(data.stats)['방어력 관통'],'0');
     assert.equal(rows(data.stats)['체력'],'100 / 100 HP');
     assert.equal(data.skills[0].name,'가시 씨앗');
     assert.equal(rows(data.skills[0].facts)['다음 공격의 자동 조준'],'4m');
@@ -46,9 +47,11 @@ test('a current profile uses the same resources, modifiers, range and exclusive 
   Object.assign(game.talents,{aim:3,breath:2,stride:1});
   Object.assign(game.inventory,{hood:1,amber:1,toyShotgun:1});
   game.shotgunColor='red';
+  game.talents.penetration=3;
   const data=profile.read('mercenary',game),stats=rows(data.stats);
   assert.ok(data.live);
   assert.equal(stats['체력'],'65.625 / 150 HP');
+  assert.equal(stats['방어력 관통'],'0.9');
   assert.equal(stats['공격력'],String(Number(game.attackPower.toFixed(2))));
   assert.equal(stats['일반 공격 속도'],'1.21회/초 · 장전 제외');
   assert.equal(stats['이동 속도'],'약 2.66m/초');

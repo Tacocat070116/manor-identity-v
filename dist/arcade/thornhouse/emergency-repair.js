@@ -1,12 +1,13 @@
 'use strict';
 const ThornRepair=(()=>{
+  const {W,H}=typeof module==='undefined'?ThornDungeon:require('./dungeon.js');
   const temper=typeof module==='undefined'?ThornCoreTempering:require('./core-tempering.js');
   const interval=.12, travel=.075, baseStrikes=8, maxStrikes=16;
   const gap=(a,b)=>Math.hypot(b.x-a.x,b.y-a.y);
   function landing(g,e,heading){
     for(const offset of [0,.35,-.35,.7,-.7,1.05,-1.05,1.45,-1.45]){
       const a=heading+Math.PI+offset,r=e.r+7,x=e.x+r*Math.cos(a),y=e.y+r*Math.sin(a);
-      if(x>=19&&x<=461&&y>=26&&y<=278&&g.clearPath(e,{x,y},6))return {x,y};
+      if(x>=19&&x<=W-19&&y>=26&&y<=H-22&&g.clearPath(e,{x,y},6))return {x,y};
     }
     return null;
   }

@@ -106,7 +106,8 @@ test('all 117 moves agree with the codex, show the correct pose and give 0.82 s 
       assert.equal(entry.sections[i][0],move.name);
       assert.ok(entry.sections[i][1].includes(move.description));
       assert.ok(entry.sections[i][1].includes(move.dodge));
-      e.fire=0;g.enemyStep(e,1/60);
+      // Exercise every effect deliberately. The independent draws are tested below.
+      court.startCast(g,e,e.court.moves[i]);
       const cast=e.cast;
       assert.equal(cast.name,move.name);
       skills.add(cast.name);
@@ -127,8 +128,7 @@ test('all 117 moves agree with the codex, show the correct pose and give 0.82 s 
       assert.equal(e.cast,null,'Unexpected follow-up after '+move.name);
       g.hazards.length=0;
     }
-    e.fire=0;g.enemyStep(e,1/60);
-    assert.equal(e.cast.name,model.moves[0].name);
+    assert.match(entry.effect,/같은 기술이 연속/);
   }
   assert.equal(skills.size,117);
 });
@@ -174,7 +174,7 @@ function canDodge(g,e,cast){
 
 // FLORABYSS_SWEEP=1 adds the four entrances and both attack directions.
 const full=process.env.FLORABYSS_SWEEP==='1';
-const points=full?[[240,48],[439,150],[240,252],[41,150],[271,170]]:[[271,170]];
+const points=full?[[256,48],[471,180],[256,312],[41,180],[287,200]]:[[287,200]];
 const sides=full?[-1,1]:[1];
 test('walking escape exists for all 117 skills at '+points.length+' start(s) and '+sides.length+' direction(s)',()=>{
   let tested=0;const misses=[];
@@ -269,7 +269,7 @@ test('moving hazards use their current geometry for damage, including curved pat
   const modes=new Set();
   for(const slot of slots){
     const {g,e}=encounter(slot);
-    Object.assign(g.player,{x:275,y:191});
+    Object.assign(g.player,{x:291,y:221});
     for(const move of e.court.moves){
       g.hazards.length=0;
       court.createCast(g,e,move);
@@ -289,4 +289,59 @@ test('moving hazards use their current geometry for damage, including curved pat
     }
   }
   assert.equal(modes.size,4);
+});
+
+test('39 bosses draw from the full set with replacement from the opener and use one roll per later cast',()=>{
+  const rolls=[0,1/3,2/3];
+  for(const slot of slots){
+    const {g,e:initial}=encounter(slot);
+    const room=g.room;
+    for(let first=0;first<3;first++){
+      // This walk covers all nine ordered pairs, including repeats of each skill.
+      const expected=[0,0,1,1,2,2,0,2,1,0].map(i=>(first+i)%3);
+      g.rng=()=>rolls[first];
+      g.enter(room.id);const e=g.enemies.find(foe=>foe.court);
+      assert.notEqual(e,initial);
+      const listed=e.court.moves.slice(),header='첫 기술 · '+listed[first][0];
+      let draws=0;
+      g.rng=()=>{draws++;return rolls[expected[draws]]};
+      assert.equal(court.skillName(e),header);
+      e.age=court.entranceTime;
+      assert.equal(court.skillName(e),header);
+      assert.equal(draws,0);
+      for(const [n,i] of expected.entries()){
+        e.fire=0;
+        if(n===4)e.hp=e.max*.49;
+        g.enemyStep(e,1/60);
+        assert.equal(draws,n,e.court.name);
+        assert.equal(court.skillName(e),listed[i][0]);
+        assert.equal(e.cast.name,listed[i][0]);
+        assert.equal(e.openingMove,null);
+        assert.equal(e.court.moves[i],listed[i]);
+        assert.ok(g.hazards.length&&g.hazards.every(h=>h.fxSlot===i&&h.lead===.82));
+        e.cast.time=e.cast.end;g.enemyStep(e,1/60);
+        assert.equal(g.bossStage,null);
+        g.hazards.length=0;
+      }
+    }
+  }
+});
+
+test('shielding, entrance and stun do not consume a queued opener or draw new attacks',()=>{
+  const {g,e}=encounter({rank:'boss',row:12});
+  const opening=court.skillName(e);
+  let draws=0;g.rng=()=>{draws++;return .9};
+  e.fire=0;e.age=0;g.enemyStep(e,1/60);
+  e.age=2;e.shield=true;g.enemyStep(e,1/60);
+  e.shield=false;e.mimeStunUntil=g.clock+1;g.enemyStep(e,1/60);
+  assert.equal(court.skillName(e),opening);
+  assert.ok(!e.cast);
+  e.mimeStunUntil=0;g.enemyStep(e,1/60);
+  assert.equal(opening,'첫 기술 · '+e.cast.name);
+  assert.equal(draws,0);
+  court.interrupt(g,e);e.shield=true;
+  for(let t=0;t<120;t++)g.enemyStep(e,1/60);
+  assert.equal(draws,0);assert.equal(e.cast,null);assert.equal(g.bossStage,null);
+  e.shield=false;e.fire=0;g.enemyStep(e,1/60);
+  assert.equal(draws,1);assert.equal(e.cast.name,e.court.moves[2][0]);
 });

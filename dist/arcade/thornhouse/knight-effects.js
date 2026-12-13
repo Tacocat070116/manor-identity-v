@@ -1,5 +1,6 @@
 'use strict';
 const ThornKnightEffects=(()=>{
+  const {W,H}=ThornDungeon;
   const pink='#f7b8cf',bud='#bd6c8c',pearl='#fff6e8',silver='#e5eff7',shadow='#65576e';
   const tau=Math.PI*2,clamp=n=>Math.max(0,Math.min(1,n));
   function line(c,points,color,width=1){
@@ -23,11 +24,12 @@ const ThornKnightEffects=(()=>{
     }
     rose(c,x,y,Math.max(2,r*.18));
   }
+  // Keep the timing and order of blooms while tracing the room perimeter.
   function perimeter(d){
-    if(d<452)return [14+d,27+4*Math.sin(d*.12)];
-    if(d<720)return [465+3*Math.sin(d*.1),23+d-452];
-    if(d<1172)return [466-(d-720),281+3*Math.sin(d*.13)];
-    return [15+3*Math.sin(d*.12),287-(d-1172)];
+    if(d<452)return [14+d*(W-28)/452,27+4*Math.sin(d*.12)];
+    if(d<720)return [W-15+3*Math.sin(d*.1),23+(d-452)*(H-32)/268];
+    if(d<1172)return [W-14-(d-720)*(W-28)/452,H-19+3*Math.sin(d*.13)];
+    return [15+3*Math.sin(d*.12),H-13-(d-1172)*(H-32)/268];
   }
   const openingRoses=[105,605,1205].map(perimeter);
   const rosesPerDuel=9;
@@ -49,9 +51,9 @@ const ThornKnightEffects=(()=>{
     for(let i=0;i<count;i++){
       const u=(.08+i*.618034+t/(13+i%5))%1;
       const sway=t*(.72+i%3*.13)+i*2.4;
-      const x=Math.round(-9+u*498+Math.sin(sway)*5);
-      const y=Math.round(16+i*83%200+u*48+Math.sin(sway*.9+i)*7);
-      const edge=clamp(Math.max((104-x)/68,(x-376)/68,(84-y)/52,(y-214)/52));
+      const x=Math.round(-9+u*(W+18)+Math.sin(sway)*5);
+      const y=Math.round(16+i*83%(H-100)+u*48+Math.sin(sway*.9+i)*7);
+      const edge=clamp(Math.max((104-x)/68,(x-(W-104))/68,(84-y)/52,(y-(H-86))/52));
       c.globalAlpha=fade*(.35+.38*edge)*clamp(Math.min(u,1-u)*16);
       const curl=Math.sin(sway+i),lean=curl<0?-1:1;
       c.fillStyle=i%3===0?'#f2a5bf':'#e8a4bf';
@@ -70,12 +72,12 @@ const ThornKnightEffects=(()=>{
     if(!fade)return;
     const pledges=h.pledges,elapsed=g.clock-(h.openedAt??h.start),late=clamp((elapsed-5.9)/1.1);
     c.save();c.globalAlpha=fade;
-    const wash=c.createLinearGradient(0,0,0,300);wash.addColorStop(0,'#66668066');wash.addColorStop(.48,'#78647916');wash.addColorStop(1,'#634e6480');
-    c.fillStyle=wash;c.fillRect(0,0,480,300);
-    for(const x of [34,108,365,438]){
-      const light=c.createLinearGradient(x,8,x+47,147);
+    const wash=c.createLinearGradient(0,0,0,H);wash.addColorStop(0,'#66668066');wash.addColorStop(.48,'#78647916');wash.addColorStop(1,'#634e6480');
+    c.fillStyle=wash;c.fillRect(0,0,W,H);
+    for(const x of [34,108,W-115,W-42]){
+      const light=c.createLinearGradient(x,8,x+47,177);
       light.addColorStop(0,'rgba(255,243,219,'+(.27+late*.12)+')');light.addColorStop(1,'rgba(255,247,234,0)');
-      c.fillStyle=light;c.beginPath();c.moveTo(x-8,12);c.lineTo(x+3,12);c.lineTo(x+87,150);c.lineTo(x+49,150);c.fill();
+      c.fillStyle=light;c.beginPath();c.moveTo(x-8,12);c.lineTo(x+3,12);c.lineTo(x+87,180);c.lineTo(x+49,180);c.fill();
       for(const offset of [0,3]){
         c.strokeStyle=offset?'#e7e3eb86':shadow;c.lineWidth=offset?1:3;c.beginPath();c.moveTo(x-12+offset,54);c.lineTo(x-12+offset,24);
         c.quadraticCurveTo(x-12+offset,16,x,7+offset);c.quadraticCurveTo(x+12-offset,16,x+12-offset,24);c.lineTo(x+12-offset,52);c.stroke();
@@ -90,11 +92,11 @@ const ThornKnightEffects=(()=>{
     for(const side of [0,1]){
       for(const off of [0,1]){
         const pts=[];
-        for(let i=0;i<=46;i++)pts.push([10+i*10,(side?280:23)+Math.sin(i*.9+off*2.8)*3.8]);
+        for(let i=0;10+i*10<=W-10;i++)pts.push([10+i*10,(side?H-20:23)+Math.sin(i*.9+off*2.8)*3.8]);
         line(c,pts,off?'#a18d9a':'#615664',off?.8:1.8);
       }
-      for(const x of [16,463]){
-        const pts=[];for(let i=0;i<27;i++)pts.push([x+Math.sin(i*.74+side)*2,22+i*10]);
+      for(const x of [16,W-17]){
+        const pts=[];for(let i=0;22+i*10<=H-18;i++)pts.push([x+Math.sin(i*.74+side)*2,22+i*10]);
         line(c,pts,'#847886');
       }
     }
@@ -107,7 +109,7 @@ const ThornKnightEffects=(()=>{
       }
     }
     if(pledges.length){
-      for(const x of [18,462])for(const y of [26,279]){
+      for(const x of [18,W-18])for(const y of [26,H-21]){
         const halo=c.createRadialGradient(x,y,0,x,y,17+3*pledges.length);
         halo.addColorStop(0,'rgba(255,201,221,'+(.16+.14*late)+')');halo.addColorStop(1,'rgba(245,171,199,0)');
         c.fillStyle=halo;c.fillRect(x-34,y-34,68,68);

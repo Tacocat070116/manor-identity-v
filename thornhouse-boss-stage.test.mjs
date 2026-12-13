@@ -58,10 +58,15 @@ test('39 distinct introductions and 78 scored skills have warnings, legal phases
       const hp=g.player.hp;
       for(let k=0;k<30;k++)g.enemyStep(e,1/24);
       assert.equal(e.cast,undefined);assert.equal(g.hazards.length,0);assert.equal(g.player.hp,hp);
-      assert.equal(Court.choose(g,e,e.court.moves),design.move);
-      for(let i=0;i<6;i++)assert.notEqual(Court.choose(g,e,e.court.moves),design.second);
-      e.hp=e.max*.5;
-      assert.equal(Court.choose(g,e,e.court.moves),design.second);
+      for(const fraction of [1,.5]){
+        e.hp=e.max*fraction;
+        const eligible=e.court.moves.filter(move=>fraction<=.5||move!==design.second);
+        for(const [k,move] of eligible.entries()){
+          g.rng=()=>(k+.5)/eligible.length;
+          assert.equal(Court.choose(g,e,e.court.moves),move);
+          assert.equal(Court.choose(g,e,e.court.moves),move);
+        }
+      }
       for(const move of [design.move,design.second]){
         g.hazards=[];const cast=Court.createCast(g,e,move);moves.add(cast.name);
         assert.ok(cast.end>1.5&&g.hazards.length>0);

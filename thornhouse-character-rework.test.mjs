@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {loadThornhouse, buyTestEngraving} from './scripts/thornhouse-test-engine.mjs';
 
-const {Run, Books, Smith, engravings, Mercenary, Foes} = loadThornhouse(`({
-  Run: ThornGame.Run, Books: ThornBooks, Smith: ThornSmith, engravings: ThornEngravings, Mercenary: ThornMercenary, Foes: ThornFoes
+const {Run, Books, Smith, engravings, Mercenary, Foes, W, H} = loadThornhouse(`({
+  Run: ThornGame.Run, Books: ThornBooks, Smith: ThornSmith, engravings: ThornEngravings, Mercenary: ThornMercenary, Foes: ThornFoes, W: ThornDungeon.W, H: ThornDungeon.H
 })`);
 
 function near(actual, expected, tolerance = 1e-7) {
@@ -37,6 +37,7 @@ function arena(character, ...items) {
 function target(game, x = 350, y = 150) {
   const enemy = game.spawn('bud', x, y);
   enemy.hp = enemy.max = 1000;
+  enemy.armor = 0;
   enemy.xp = 0;
   return enemy;
 }
@@ -346,7 +347,7 @@ test('one call lands 9 aimed and 18 random bombs on fixed simulation deadlines, 
     g.phase = phase; g.step(2); near(g.clock, clock); near(raid.bombs[0].at,fireAt);
   }
   g.phase = 'play'; assert.equal(g.dash(), false); near(g.passiveCastUntil,4);
-  near(g.player.dashTime,0); near(raid.x,240); near(g.player.x,raid.x);
+  near(g.player.dashTime,0); near(raid.x,W/2); near(g.player.x,raid.x);
   // Render stalls can cross many event deadlines in a single scheduler update.
   for (const time of [.69,.7,1.51,2.82,4.77,6,7.699,7.7]) {
     g.clock = time; Mercenary.tick(g);
@@ -360,7 +361,7 @@ test('one call lands 9 aimed and 18 random bombs on fixed simulation deadlines, 
   raid.bombs.forEach((b,i)=>{
     near(b.at,.7+i*7/26); near(b.at-b.warnAt,.7);
     assert.equal(b.aimed,i<9);
-    near(b.x,i<9?(i%2?430:310):19); near(b.y,i<9?150:90);
+    near(b.x,i<9?(i%2?430:310):19); near(b.y,i<9?150:H/2-60);
   });
   const blasts = hits.filter(h=>h.source==='airBlast');
   assert.equal(blasts.filter(h=>h.enemy===nearEnemy).length,5);
@@ -387,7 +388,7 @@ test('a warned position stays fixed after a target moves or dies; clipped fallba
 
 test('precision never reselects the previous enemy, including a lone boss, and skips shielded or out-of-lane enemies',()=>{
   const g=merc(), boss=g.spawn('boss',430,150); boss.summoned=2;
-  const shielded=target(g,80);shielded.shield=true;target(g,310,235);
+  const shielded=target(g,80);shielded.shield=true;target(g,310,H/2+85);
   g.rng=()=>0;g.dash();const raid=g.airRaid;advance(g,2.16);
   assert.equal(raid.warned,9);
   for(const b of raid.bombs.slice(0,9)){
@@ -401,18 +402,18 @@ test('precision never reselects the previous enemy, including a lone boss, and s
 });
 
 test('random shells span the room even from the opposite wall and clip vertically at either end',()=>{
-  for(const [y,top,bottom] of [[26,26,86],[278,218,278]]){
-    const g=merc();g.room.clear=true;g.player.x=461;g.player.y=y;g.rng=()=>0;
+  for(const [y,top,bottom] of [[26,26,86],[H-22,H-82,H-22]]){
+    const g=merc();g.room.clear=true;g.player.x=W-19;g.player.y=y;g.rng=()=>0;
     g.dash();const raid=g.airRaid;
     near(raid.bombs[0].x,19);near(raid.bombs[0].y,top);
     g.rng=()=>.999999;advance(g,.27);
-    near(raid.bombs[1].x,461,.001);near(raid.bombs[1].y,bottom,.001);
+    near(raid.bombs[1].x,W-19,.001);near(raid.bombs[1].y,bottom,.001);
   }
 });
 
 test('one landing deals one hit through cover and refreshes independent fire without moving its tick clock',()=>{
   const g=merc(),e=g.spawn('mob',320,150,Foes.species.find(profile=>profile.gait==='fly'));
-  e.hp=e.max=1000; g.rng=()=>0;
+  e.hp=e.max=1000; e.armor=0; g.rng=()=>0;
   g.beds.push({x:265,y:100,w:12,h:100,solid:true,hp:8});
   const hits=recordHits(g); g.dash(); e.y=250; advance(g,.69);
   e.y=150; advance(g,.01); near(1000-e.hp,2.4);
@@ -428,7 +429,7 @@ test('one landing deals one hit through cover and refreshes independent fire wit
   refreshed.forEach((h,i)=>{assert.equal(h.enemy,foe);near(h.time,1.2+i*.5)});
   // No targets in the zone: all 27 may hit a new arrival, including the last one.
   const last=merc(); last.rng=()=>0; const late=target(last,450,250);
-  last.dash(); advance(last,7.69); late.x=19; late.y=90; advance(last,.01);
+  last.dash(); advance(last,7.69); late.x=19; late.y=H/2-60; advance(last,.01);
   near(1000-late.hp,2.4); near(last.player.dashCD,20);
   advance(last,5); near(1000-late.hp,3.6); near(last.player.dashCD,15);
 });
@@ -497,7 +498,7 @@ test('the flare locks walking and firing on the activation frame, then resumes t
   const g=merc(),p=g.player;target(g,310);p.shoot=0;
   g.step(.01,{dash:true,x:-1,ax:1});
   const {x,y,face}=g.airRaid,volley=p.volley;
-  near(x,240);near(y,150);near(p.x,x);assert.equal(volley,0);assert.equal(p.moving,false);
+  near(x,W/2);near(y,H/2);near(p.x,x);assert.equal(volley,0);assert.equal(p.moving,false);
   advance(g,.68,{x:1,ax:-1});near(p.x,x);near(p.y,y);assert.equal(p.face,face);
   assert.equal(p.volley,0);assert.equal(g.attackTarget,null);
   g.phase='paused';g.step(1,{x:1});g.phase='play';
@@ -510,7 +511,7 @@ test('the flare locks walking and firing on the activation frame, then resumes t
 test('a held exit direction cannot change rooms during the flare pose',()=>{
   const g=merc(),room=g.room,p=g.player;
   const dir=Object.keys(room.doors)[0];
-  const [x,y,dx,dy]=[[240,26,0,-1],[461,150,1,0],[240,278,0,1],[19,150,-1,0]][dir];
+  const [x,y,dx,dy]=[[W/2,26,0,-1],[W-19,H/2,1,0],[W/2,H-22,0,1],[19,H/2,-1,0]][dir];
   p.x=x;p.y=y;room.clear=true;g.dash();
   advance(g,.69,{x:dx,y:dy});
   assert.equal(g.room,room);near(p.x,x);near(p.y,y);
@@ -523,7 +524,7 @@ test('a running water stream or glass straw stops during signaling and reacquire
     advance(g,.03);assert.ok(p.volley>0);
     const hp=e.hp,volley=p.volley;assert.ok(g.dash());
     advance(g,.69);near(e.hp,hp);assert.equal(p.volley,volley);assert.equal(g.waterStream,null);
-    assert.ok(!g.patternStrokes.some(s=>s.weapon===weapon));near(p.x,240);
+    assert.ok(!g.patternStrokes.some(s=>s.weapon===weapon));near(p.x,W/2);
     advance(g,1.1);assert.ok(p.volley>volley);
   }
 });
@@ -571,7 +572,7 @@ test('air strikes and fire obey boss phase thresholds and shields, including for
   advance(g,.5);near(boss.hp,20);
   assert.equal(g.airRaid.bombs.slice(4).some(b=>b.x===boss.x&&b.y===boss.y),false);
   const h=merc(), protectedEnemy=target(h,320);protectedEnemy.shield=true;h.rng=()=>0;h.dash();
-  protectedEnemy.x=19;protectedEnemy.y=90;advance(h,.7);
+  protectedEnemy.x=19;protectedEnemy.y=H/2-60;advance(h,.7);
   near(protectedEnemy.hp,1000);assert.equal(h.airBurns.size,0);
 });
 

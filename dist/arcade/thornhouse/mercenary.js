@@ -1,7 +1,7 @@
 'use strict';
 const ThornMercenary=(()=>{
   const {points:healthPoints}=typeof module==='undefined'?ThornHealth:require('./health-display.js');
-  const {formatMeters}=typeof module==='undefined'?ThornDungeon:require('./dungeon.js');
+  const {W,H,formatMeters}=typeof module==='undefined'?ThornDungeon:require('./dungeon.js');
   const Passives=typeof module==='undefined'?ThornPassives:require('./combat-passives.js');
   const Engravings=typeof module==='undefined'?ThornEngravings:require('./engravings.js');
   const blastRatio=1.2,burnDuration=5,burnInterval=.5,selfDamage=.5;
@@ -42,8 +42,8 @@ const ThornMercenary=(()=>{
   }
   function start(g){
     const {x,y}=g.player,rules=profile(g),duration=lead+rules.bombardment;
-    const raid={rules,duration,interval:rules.bombardment/(rules.count-1),x,y,face:g.player.face,start:g.clock,end:g.clock+duration,left:19,right:461,lastTargetId:null,
-      top:Math.max(26,y-60),bottom:Math.min(278,y+60),warned:0,landed:0,bombs:[]};
+    const raid={rules,duration,interval:rules.bombardment/(rules.count-1),x,y,face:g.player.face,start:g.clock,end:g.clock+duration,left:19,right:W-19,lastTargetId:null,
+      top:Math.max(26,y-60),bottom:Math.min(H-22,y+60),warned:0,landed:0,bombs:[]};
     g.airRaid=raid;warn(g,raid);g.event('supportCall');
   }
   function impact(g,bomb,burnPercent){

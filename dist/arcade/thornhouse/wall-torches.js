@@ -2,7 +2,6 @@
 const ThornWallTorches=(()=>{
   const width=77,height=42,center=38;
   // Both flames clear the minimap and coin counter in portrait view.
-  const mounts=[124,310];
   const cels=[null,[],[]];
   // The outer edge (o), body (+) and yellow core (*) are painted together so
   // each tongue changes silhouette as it curls over and burns away.
@@ -81,7 +80,7 @@ const ThornWallTorches=(()=>{
   }
   function draw(c,floor,seed,time,still){
     if(floor!==1&&floor!==2)return;
-    const frames=cels[floor];
+    const frames=cels[floor],mounts=[124,c.canvas.width-170];
     for(let i=0;i<mounts.length;i++){
       const offset=((seed>>>5)+i*(3+((seed>>>11)&1)))&7;
       const beats=floor===1?8:6;

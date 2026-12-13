@@ -1,6 +1,7 @@
 'use strict';
 // World-space choreography. Coordinates are sampled once, when the cast starts.
 const ThornRepertoire=(()=>{
+  const {W,H}=typeof module==='undefined'?ThornDungeon:require('./dungeon.js');
   const pi=Math.PI,clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
   function fault(a,x,y,angle,length,at,width=13){
     const dx=Math.cos(angle)*length/2,dy=Math.sin(angle)*length/2;
@@ -17,7 +18,7 @@ const ThornRepertoire=(()=>{
     const counter=['cleave','charge','antlers','pincer','swing'].includes(pose)?'stroke':
       ['bloom','float','wing','coil'].includes(pose)?'arc':'disc';
     bosses[name]={size,entrance,pose,call,skill,guide,counter,move:[skill,a=>{
-      const x=clamp(a.px,48,432),y=clamp(a.py,48,252);
+      const x=clamp(a.px,48,W-48),y=clamp(a.py,48,H-48);
       score(a,x,y,a.turn);
     }]};
   }
@@ -43,7 +44,7 @@ const ThornRepertoire=(()=>{
     a.rupture(a.x,a.y,x,y,18,.88);pair(a,x,y,41,20*s,1.35);arch(a,x,y,54,a.aim+pi,1.94);strike(a,x,y,24,2.44);
   });
   role('수로의 파수꽃',91,'tide','bloom','열리는 수문 꽃받침','침전 수로','수문 사이의 틈을 찾아 건너세요. 물이 빠지면 통로가 가로에서 세로로 바뀝니다.',(a,x,y,s)=>{
-    a.rupture(17,y,x-25,y,15,.88);a.rupture(x+25,y,463,y,15,.88);pair(a,x,y,50,0,1.44);a.rupture(x,y-98,x,y-17,14,1.98);a.rupture(x,y+21,x,y+98,14,1.98);
+    a.rupture(17,y,x-25,y,15,.88);a.rupture(x+25,y,W-17,y,15,.88);pair(a,x,y,50,0,1.44);a.rupture(x,y-98,x,y-17,14,1.98);a.rupture(x,y+21,x,y+98,14,1.98);
   });
   role('온실의 심장',99,'pulse','pulse','깨어나는 심실','심실 전복','심실 양쪽이 솟고 안쪽 고리가 맥박칩니다. 열린 혈관으로 빠져나온 뒤 중앙 파열을 피하세요.',(a,x,y,s)=>{
     pair(a,x,y,50,24*s,.82);arch(a,x,y,44,a.aim,1.22);fault(a,x,y,-.48*s,166,1.80,16);strike(a,x,y,25,2.42);
@@ -187,7 +188,7 @@ const ThornRepertoire=(()=>{
     const design=bosses[name];
     design.encore=title;design.encoreGuide=hint;
     design.second=[title,a=>{
-      const px=clamp(a.px,51,429),py=clamp(a.py,53,247),side=a.turn;
+      const px=clamp(a.px,51,W-51),py=clamp(a.py,53,H-53),side=a.turn;
       for(const [kind,dx,dy,at,v,length] of beats){
         const x=px+dx*side,y=py+dy;
         if(kind==='pillar')a.lift(x,y,at);

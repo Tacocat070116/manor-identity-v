@@ -1,6 +1,6 @@
 'use strict';
 const ThornAttackExpansion=(()=>{
-  const {formatMeters,TILE_WIDTH}=typeof module==='undefined'?ThornDungeon:require('./dungeon.js');
+  const {W,H,formatMeters,TILE_WIDTH}=typeof module==='undefined'?ThornDungeon:require('./dungeon.js');
   const Ranges=typeof module==='undefined'?ThornRanges:require('./attack-ranges.js');
   const Books=typeof module==='undefined'?ThornBooks:require('./spellbooks.js');
   const Core=typeof module==='undefined'?ThornCoreTempering:require('./core-tempering.js');
@@ -71,7 +71,7 @@ const ThornAttackExpansion=(()=>{
     // Land on the near side of cover, including the four room borders.
     for(let i=1;i<=n;i++){
       const d=length*i/n,q=at(s,heading.x*d,heading.y*d);
-      if(q.x<16||q.x>464||q.y<23||q.y>282||!g.clearPath(pos,q,1))break;
+      if(q.x<16||q.x>W-16||q.y<23||q.y>H-18||!g.clearPath(pos,q,1))break;
       pos=q;
     }
     return pos;
@@ -424,7 +424,7 @@ const ThornAttackExpansion=(()=>{
     // Each hop samples only its landing. Flights are drawn but do not deal damage.
     const v=unit(s.jumpAngle),origin=s.jumpOrigin,d=s.jumpLength;
     const portion=clamp(phase*3-s.jump,0,1),ground=at(origin,v.x*d*portion,v.y*d*portion);
-    if(ground.x<15||ground.x>465||ground.y<22||ground.y>283||!g.clearPath(origin,ground,1)){s.finished=true;return}
+    if(ground.x<15||ground.x>W-15||ground.y<22||ground.y>H-17||!g.clearPath(origin,ground,1)){s.finished=true;return}
     const airborne=at(ground,0,-(s.cast.melee?4:9)*Math.sin(Math.PI*portion));
     const horseshoe=fused(s,'atk09');
     if(horseshoe)catchBullet(g,s,airborne);

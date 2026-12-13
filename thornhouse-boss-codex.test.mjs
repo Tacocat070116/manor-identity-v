@@ -27,6 +27,9 @@ test('all boss records match their playable encounters, floor health, move names
         const entry=available.find(e=>e.name===who.name);
         assert.ok(entry?.effect.trim(),who.name);
         const enemy=g.spawn(rank,150,120,who.profile);
+        const armor=entry.rows.find(([label])=>label==='방어력')[1];
+        const defense=entry.levels.length===1?String(enemy.armor):guide.floors[floor].split(' · ')[1]+' '+enemy.armor;
+        assert.ok(armor.split(' / ').includes(defense),entry.name);
         const hp=entry.rows.find(([label])=>label.includes('체력'))[1];
         const expected=entry.levels.length===1?String(enemy.max):guide.floors[floor].split(' · ')[1]+' '+enemy.max;
         assert.ok(hp.split(' / ').includes(expected),entry.name);

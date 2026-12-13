@@ -11,11 +11,11 @@ function arena(equip=true){
   Object.assign(g.player,{x:100,y:150,shoot:0});return g;
 }
 function dummy(g,x=160,y=150,r=4){
-  const e=g.spawn('bud',x,y);Object.assign(e,{hp:200,max:200,r});return e;
+  const e=g.spawn('bud',x,y);Object.assign(e,{hp:200,max:200,r,armor:0});return e;
 }
 function coinTarget(g,type='mob',x=160){
   const profile=Foes.champions.find(e=>e.rank===type)||Foes.species[0];
-  const e=g.spawn(type,x,150,profile);Object.assign(e,{hp:200,max:200,r:4,xp:0});return e;
+  const e=g.spawn(type,x,150,profile);Object.assign(e,{hp:200,max:200,r:4,xp:0,armor:0});return e;
 }
 const extraCoins=g=>g.room.drops.filter(d=>d.kind==='coin'&&d.source==='dovlin');
 function advance(g,to,frame=.017){

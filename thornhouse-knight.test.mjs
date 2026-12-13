@@ -8,7 +8,7 @@ function game(){
   const g=new Run(173);g.start('knight');g.offers=['honorSword'];assert.ok(g.choose('honorSword'));
   g.beds=[];g.player.invul=0;g.player.shoot=1000;g.enemyStep=()=>{};g.events=[];return g;
 }
-function spawn(g,hp,max=hp){const e=g.spawn('bud',300+g.enemies.length*10,150);Object.assign(e,{hp,max,baseMax:max,xp:0});return e}
+function spawn(g,hp,max=hp){const e=g.spawn('bud',300+g.enemies.length*10,g.player.y);Object.assign(e,{hp,max,baseMax:max,xp:0,armor:0});return e}
 function until(g,t){while(g.phase==='play'&&g.clock<t-1e-8)g.step(Math.min(1/60,t-g.clock))}
 const strikes=g=>g.events.filter(e=>e.type==='duelStrike').length;
 test('only knight can take the sword; original dash works without it; no engraving offered as a reward',()=>{

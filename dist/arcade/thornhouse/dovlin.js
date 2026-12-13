@@ -1,6 +1,6 @@
 'use strict';
 const ThornDovlin=(()=>{
-  const {TILE_WIDTH:m}=typeof module==='undefined'?ThornDungeon:require('./dungeon.js');
+  const {W,H,TILE_WIDTH:m}=typeof module==='undefined'?ThornDungeon:require('./dungeon.js');
   const Passives=typeof module==='undefined'?ThornPassives:require('./combat-passives.js');
   const Engravings=typeof module==='undefined'?ThornEngravings:require('./engravings.js');
   const Attack=typeof module==='undefined'?ThornAttacks:require('./attacks.js');
@@ -50,8 +50,8 @@ const ThornDovlin=(()=>{
     const p=g.player,range=bottle.attack.range;
     const dx=Math.cos(angle),dy=Math.sin(angle);
     // Clip the ray at the room edge without changing the throw direction.
-    const length=Math.min(reach,range.max,dx>0?(461-p.x)/dx:dx<0?(19-p.x)/dx:Infinity,
-      dy>0?(278-p.y)/dy:dy<0?(26-p.y)/dy:Infinity);
+    const length=Math.min(reach,range.max,dx>0?(W-19-p.x)/dx:dx<0?(19-p.x)/dx:Infinity,
+      dy>0?(H-22-p.y)/dy:dy<0?(26-p.y)/dy:Infinity);
     const lands=bottle.start+(.22+.18*length/range.max)/(1+bottle.rules.speedBonus/100);
     if(Math.abs(dx)>.05)p.face=Math.sign(dx);
     const flight={...bottle,origin:{x:p.x,y:p.y},face:p.face,angle,x:p.x+dx*length,y:p.y+dy*length,

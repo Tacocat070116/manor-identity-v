@@ -58,6 +58,7 @@ function siphonArena(...extras){
 function targetAt(game,distance){
  const enemy=game.spawn('bud',game.player.x+distance,game.player.y);
  enemy.hp=enemy.max=100;
+ enemy.armor=0;
  return enemy;
 }
 function advanceChannel(game,seconds){

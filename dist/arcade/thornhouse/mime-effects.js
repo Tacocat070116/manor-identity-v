@@ -1,7 +1,8 @@
 'use strict';
 // Choreography uses simulation time. All scenery is below combat telegraphs.
 const ThornMimeEffects=(()=>{
-  const tau=2*Math.PI, width=480, height=300, stages=new Map();
+  const {W:width,H:height}=ThornDungeon;
+  const tau=2*Math.PI, stages=new Map();
   const clamp=v=>Math.max(0,Math.min(1,v));
   const ease=v=>{v=clamp(v);return v*v*(3-2*v)};
   function path(c,points){
@@ -43,7 +44,7 @@ const ThornMimeEffects=(()=>{
   function scenery(joy){
     if(stages.has(joy))return stages.get(joy);
     const layer=document.createElement('canvas');layer.width=width;layer.height=height;
-    const c=ThornPixels.context(layer),shade=c.createRadialGradient(240,156,65,240,145,263);
+    const c=ThornPixels.context(layer),shade=c.createRadialGradient(width/2,height/2+6,65,width/2,height/2-5,Math.hypot(width/2,height/2)-20);
     shade.addColorStop(0,joy?'#ffffff06':'#0606061b');
     shade.addColorStop(.67,joy?'#f2f2f213':'#08080842');
     shade.addColorStop(1,joy?'#1414147a':'#030303c4');
@@ -69,8 +70,8 @@ const ThornMimeEffects=(()=>{
         }
       }
       // Upper cornice: twin silver inlays, pin lights and a mask set in the drapery.
-      line(c,[[0,1],[159,1],[175,6],[207,6],[218,2],[240,2]],'#161616',3);
-      line(c,[[0,1],[158,1],[174,5],[207,5],[217,1],[240,1]],'#d9d9d9',1);
+      line(c,[[0,1],[159,1],[175,6],[207,6],[218,2],[width/2,2]],'#161616',3);
+      line(c,[[0,1],[158,1],[174,5],[207,5],[217,1],[width/2,1]],'#d9d9d9',1);
       for(let i=0;i<10;i++){const x=23+i*9,y=7+7*Math.sin(i*Math.PI/11);oval(c,x,y,1,.85,joy?'#fff':'#999')}
       c.save();c.translate(24,14);c.rotate(-.26);mask(c,joy);c.restore();
       // Floor footlights sit outside the playing area, leaving the central door open.
@@ -111,8 +112,8 @@ const ThornMimeEffects=(()=>{
   function wingParticles(c,t,joy){
     for(let i=0;i<26;i++){
       const f=(i*.618034+t*(joy?.08:.055))%1,edge=i%2?1:-1;
-      const x=240+edge*(123+(i*31%105))+Math.sin(f*tau+i)*(joy?11:3);
-      const y=joy?282-f*254:22+f*246;
+      const x=width/2+edge*(width/2-117+(i*31%105))+Math.sin(f*tau+i)*(joy?11:3);
+      const y=joy?height-18-f*(height-46):22+f*(height-54);
       c.save();c.globalAlpha*=Math.sin(f*Math.PI)*.72;
       if(joy){
         c.translate(x,y);c.rotate(i+f*4);c.scale(.35+.65*Math.abs(Math.cos(i+f*tau)),1);

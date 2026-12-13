@@ -11,7 +11,7 @@ test('the responsive world fits at a whole physical zoom, including DPR changes 
   let immersive=false;
   const frame={};
   const getComputedStyle=()=>({width:width+'px',height:height+'px'});
-  const world={width:480,height:300,parentElement:{parentElement:frame},hidden:true,after(){}};
+  const world={width:512,height:360,parentElement:{parentElement:frame},hidden:true,after(){}};
   const sample={setAttribute(){},remove(){},getContext(){return {createImageData(){return {}}}}};
   const css={};
   const style={setProperty(name,value){css[name]=parseFloat(value)}};
@@ -26,28 +26,28 @@ test('the responsive world fits at a whole physical zoom, including DPR changes 
     observe(element){assert.equal(element,frame)}
   };
   const fit=vm.runInNewContext(read('pixel-display.js')+'\nthornPixelFit',{document,window,Event,ResizeObserver,getComputedStyle});
-  assert.equal(css['--field-width'],240);
+  assert.equal(css['--field-width'],256);
   assert.equal(typeof world.presentPixels,'function');
-  for(const [room,dpr,physical] of [[349,2,480],[349,3,960],[698,1.25,480],[960,1,960],[960,2,1920],[203,1,160]]){
+  for(const [room,dpr,physical] of [[349,2,512],[349,3,1024],[698,1.25,512],[960,1,512],[960,2,1536],[203,1,171]]){
     const was=width;
     width=room;window.devicePixelRatio=dpr;
     if(was===width)notifyDensity();else notifyResize();
-    assert.equal(typeof world.presentPixels==='function',physical<480);
+    assert.equal(typeof world.presentPixels==='function',physical<512);
     assert.equal(css['--field-width']*dpr,physical);
-    assert.equal(css['--field-height']*dpr,physical*300/480);
-    assert.equal(css['--world-dot']*dpr,Math.max(1,physical/480));
+    assert.equal(css['--field-height']*dpr,physical===171?120:physical*360/512);
+    assert.equal(css['--world-dot']*dpr,Math.max(1,physical/512));
     assert.ok(css['--field-width']<=room);
   }
   width=0;notifyResize();
   assert.equal(events,7);
-  immersive=true;width=992;notifyResize();
-  assert.equal(css['--field-width'],480);
-  assert.equal(css['--field-height'],300);
-  for(const [w,h,dpr,zoom] of [[512,320,2,2],[568,320,2,2],[667,375,2,2],[844,390,3,3],[1024,768,2,4],[1366,768,2,5],[1920,1080,1,3]]){
+  immersive=true;width=992;height=365;notifyResize();
+  assert.equal(css['--field-width'],512);
+  assert.equal(css['--field-height'],360);
+  for(const [w,h,dpr,zoom] of [[512,320,2,1],[568,320,2,1],[667,375,2,2],[844,390,3,3],[1024,768,2,3],[1366,768,2,4],[1920,1080,1,3]]){
     width=w;height=h;window.devicePixelRatio=dpr;notifyResize();
     const right=css['--field-margin']+css['--field-width']+css['--field-gap']+css['--field-rail'];
-    assert.equal(css['--field-width']*dpr,480*zoom);
-    assert.equal(css['--field-height']*dpr,300*zoom);
+    assert.equal(css['--field-width']*dpr,512*zoom);
+    assert.equal(css['--field-height']*dpr,360*zoom);
     assert.ok(css['--field-margin']>=0&&css['--field-gap']>0);
     assert.ok(css['--field-rail']>=(w===512?30:56));
     assert.ok(right<=w&&css['--field-height']<=h);
@@ -64,7 +64,7 @@ test('the responsive world fits at a whole physical zoom, including DPR changes 
 test('the playable field presents one complete native world on the responsive arena',()=>{
   const markup=read('index.html');
   assert.equal(markup.match(/<canvas\b/g).length,1);
-  assert.match(markup,/<canvas id="world" width="480" height="300"/);
+  assert.match(markup,/<canvas id="world" width="512" height="360"/);
   const css=read('style.css');
   assert.match(css,/\.stage>canvas\{[^}]*width:100%;height:100%;[^}]*object-fit:contain/);
   assert.match(css,/img,canvas\{[^}]*image-rendering:pixelated/);

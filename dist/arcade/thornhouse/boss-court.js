@@ -1,6 +1,6 @@
 'use strict';
 const ThornCourt=(()=>{
-  const {seeded,FLOORS}=typeof module==='undefined'?ThornDungeon:require('./dungeon.js');
+  const {W,H,seeded,FLOORS}=typeof module==='undefined'?ThornDungeon:require('./dungeon.js');
   const tactics=typeof module==='undefined'?ThornTactics:require('./tactics.js');
   const foes=typeof module==='undefined'?ThornFoes:require('./menagerie.js');
   const scores=typeof module==='undefined'?{mini:ThornMiniScores,mid:ThornMidScores,boss:ThornMainScores}:
@@ -39,7 +39,13 @@ const ThornCourt=(()=>{
     ],
     boss:[
       ['접목 자국',a=>{for(const sign of [-1,1]){a.stroke(a.x,a.y,a.px+sign*38,a.py,8,.77);a.stroke(a.px+sign*38,a.py,a.px+sign*10,a.py+37,11,1.22)}a.disc(a.px,a.py+37,24,1.71)}],
-      ['월류 수문',a=>{const ys=[64,115,166,217];for(let i=0;i<ys.length;i++){const y=ys[i],gap=clamp(a.px+(i%2?30:-30),70,410);a.stroke(16,y,gap-33,y,13,.83+i*.28);a.stroke(gap+33,y,464,y,13,.83+i*.28)}}],
+      ['월류 수문',a=>{
+        const first=64,last=H-83;
+        for(let i=0;i<4;i++){
+          const y=first+i*(last-first)/3,gap=clamp(a.px+(i%2?30:-30),70,W-70);
+          a.stroke(16,y,gap-33,y,13,.83+i*.28);a.stroke(gap+33,y,W-16,y,13,.83+i*.28);
+        }
+      }],
       ['뿌리 심박',a=>{for(let i=0;i<3;i++){const r=42+i*27; a.arc(a.x,a.y,r,a.aim+.8*i*a.turn+Math.PI,tau-1.16,9,.8+i*.22)}a.disc(a.x,a.y,26,1.66);a.ring(a.x,a.y,63,8,2.05)}]
     ]
   };
@@ -57,7 +63,7 @@ const ThornCourt=(()=>{
       // here: they follow the same scored attack loop as the roaming guests.
       const actor={gait:'guard',...profile,name:review.name};
       return {rank,index,floor,slot,row,review,name:review.name,profile:actor,moves,
-        design:{size:design.size,call:'첫 기술 · '+moves[0][0]}};
+        design:{size:design.size}};
     }
     return {rank,index,floor,name,profile,slot,design,moves:[design.move,design.second,...classic]};
   }
@@ -94,19 +100,19 @@ const ThornCourt=(()=>{
       cast.end=Math.max(cast.end,hit+live);
     }
     api.rupture=(x,y,x2,y2,width,at)=>area('stroke',{x,y,x2,y2,width,terrain:'fault'},at,.33);
-    api.lift=(x,y,at)=>area('disc',{x:clamp(x,60,420),y:clamp(y,55,244),r:19,terrain:'lift'},at,.29);
+    api.lift=(x,y,at)=>area('disc',{x:clamp(x,60,W-60),y:clamp(y,55,H-56),r:19,terrain:'lift'},at,.29);
     api.disc=(x,y,r,at,live=.22,glide,travel)=>area('disc',{x,y,r,glide,travel},at,live);
     api.stroke=(x,y,x2,y2,width,at,live=.22,glide,travel)=>area('stroke',{x,y,x2,y2,width,glide,travel},at,live);
     api.arc=(x,y,orbit,angle,span,width,at,live=.22)=>area('arc',{x,y,orbit,angle,span,width},at,live);
     api.ring=(x,y,orbit,width,at,live=.22,glide,travel)=>area('ring',{x,y,orbit,width,glide,travel},at,live);
     api.shot=(x,y,angle,speed,at,options={})=>{
       const when=at*tempo;
-      cast.events.push({kind:'shot',x:clamp(x,16,464),y:clamp(y,23,282),angle,speed,when,options});
+      cast.events.push({kind:'shot',x:clamp(x,16,W-16),y:clamp(y,23,H-18),angle,speed,when,options});
       cast.end=Math.max(cast.end,when+.12);
     };
     api.glide=(x,y,at,duration)=>{
       const when=at*tempo;
-      const glide={kind:'glide',sourceX:e.x,x:clamp(x,19,461),y:clamp(y,26,278),when,duration};
+      const glide={kind:'glide',sourceX:e.x,x:clamp(x,19,W-19),y:clamp(y,26,H-22),when,duration};
       cast.events.push(glide);
       cast.end=Math.max(cast.end,when+duration);
       return glide;
@@ -131,17 +137,11 @@ const ThornCourt=(()=>{
       curve:opts.curve||0,life:opts.life??4,bounces:opts.bounce||0,radius:opts.radius??3.5,design:e.court,owner:e.id});
   }
   function choose(g,e,ordinary){
-    const turn=e.courtTurn||0;
-    e.courtTurn=turn+1;
-    if(e.court.review)return e.court.moves[turn%e.court.moves.length];
-    const design=e.court.design;
-    if(turn===0)return design.move;
-    if(e.hp<=e.max*.5&&!e.gaveEncore){e.gaveEncore=true;return design.second}
-    const period=e.court.index>=0?3:e.type==='boss'?5:2;
-    if(turn%period===0)return e.gaveEncore&&turn%(period*2)===period?design.second:design.move;
-    const candidates=ordinary.filter(move=>move!==design.move&&move!==design.second&&move!==e.lastCourtMove);
-    const next=tactics.choose(g,candidates.length?candidates:ordinary);
-    e.lastCourtMove=next;return next;
+    // Draw with replacement. Keep the move array intact: identity selects its FX slot.
+    if(e.court.review)return tactics.choose(g,e.court.moves);
+    // The legacy set gates only its encore by HP. It has no forced opener or cycle.
+    const eligible=e.hp>e.max*.5?ordinary.filter(move=>move!==e.court.design.second):ordinary;
+    return tactics.choose(g,eligible);
   }
   // Reserve enough ground to walk out after reading the tell. Test physical walls,
   // cover and the boss body using the same sliding collision as player movement.
@@ -222,6 +222,7 @@ const ThornCourt=(()=>{
   }
   function startCast(g,e,move){
     if(g.bossStage===e.cast)g.bossStage=null;
+    e.openingMove=null;
     e.cast=createCast(g,e,move);
     if(e.cast.zones.length)g.bossStage=e.cast;
     e.side*=-1;
@@ -229,7 +230,8 @@ const ThornCourt=(()=>{
   }
   const guardianLabels={scissors:'교차 가위날',charge:'돌진',bloom:'가시 개화',lattice:'뿌리 격자',furrow:'가시 고랑',wheel:'나선 가시탄'};
   function skillName(e){
-    if(e.court?.design&&e.age<entranceTime)return e.court.design.call;
+    if(e.openingMove)return '첫 기술 · '+e.openingMove[0];
+    if(e.court?.design&&!e.court.review&&e.age<entranceTime)return e.court.design.call;
     if(e.cast?.replied)return e.cast.name+' · 반격';
     if(e.cast)return e.cast.name;
     if(!(e.wind>0||e.echo>0||e.aftershot||e.charge>0||e.slide>0||e.repeat>0))return '';
@@ -242,7 +244,7 @@ const ThornCourt=(()=>{
       if(e.attackDelay){e.fire+=e.attackDelay;e.attackDelay=0}
       e.fire-=dt;
       if(e.fire<=0){
-        startCast(g,e,choose(g,e,e.court.moves));
+        startCast(g,e,e.openingMove??choose(g,e,e.court.moves));
       }else{
         const dir=tactics.direction(g,e),pace=g.enemySpeed(e,27+g.floor*4)*dt;
         g.move(e,dir.x*pace,dir.y*pace,e.r);

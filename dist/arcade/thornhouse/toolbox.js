@@ -5,7 +5,7 @@ const ThornToolbox = (() => {
   const Ranges=typeof module==='undefined'?ThornRanges:require('./attack-ranges.js');
   const Temper=typeof module==='undefined'?ThornCoreTempering:require('./core-tempering.js');
   const Attack = typeof module === 'undefined' ? ThornAttacks : require('./attacks.js');
-  const {formatMeters}=typeof module==='undefined'?ThornDungeon:require('./dungeon.js');
+  const {W,H,formatMeters}=typeof module==='undefined'?ThornDungeon:require('./dungeon.js');
   const compassReach=6,teethReach=44;
   function compassDescription(factor,hasPrism){
     if(hasPrism)return '이동 속도 +5%. 수정 이빨이 명중 지점에서 2m까지 닿습니다. 그중 '+formatMeters(teethReach*factor)+' 안의 적을 먼저 추적해 최대 셋까지 칩니다.';
@@ -97,7 +97,7 @@ const ThornToolbox = (() => {
     }
     if(!contact)for(const dir of [angle,angle-arc/2,angle+arc/2]){
       const x=p.x+Math.cos(dir)*reach,y=p.y+Math.sin(dir)*reach;
-      if(x<15||x>465||y<22||y>283){contact={x:Math.max(15,Math.min(x,465)),y:Math.max(22,Math.min(y,283))};break}
+      if(x<15||x>W-15||y<22||y>H-17){contact={x:Math.max(15,Math.min(x,W-15)),y:Math.max(22,Math.min(y,H-17))};break}
     }
     if(contact && bag.mirror){
       if(bag.coil){

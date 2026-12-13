@@ -1,9 +1,10 @@
 'use strict';
 const ThornTactics=(()=>{
+  const {W,H}=typeof module==='undefined'?ThornDungeon:require('./dungeon.js');
   const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
   function lead(game,e,seconds){
     const p=game.player,velocity=game.velocity||{x:0,y:0};
-    return {x:clamp(p.x+velocity.x*seconds,22,458),y:clamp(p.y+velocity.y*seconds,29,275)};
+    return {x:clamp(p.x+velocity.x*seconds,22,W-22),y:clamp(p.y+velocity.y*seconds,29,H-25)};
   }
   function choose(game,moves){
     return moves[Math.floor(game.rng()*moves.length)];
@@ -26,7 +27,7 @@ const ThornTactics=(()=>{
       if(flanking||gait==='perch'){
         for(const sign of [side,-side]){
           const pt={x:e.x-forward.y*sign*32,y:e.y+forward.x*sign*32};
-          if(pt.x>20&&pt.x<460&&pt.y>27&&pt.y<276&&game.reaches(pt)&&game.clearPath(e,pt,e.r)){
+          if(pt.x>20&&pt.x<W-20&&pt.y>27&&pt.y<H-24&&game.reaches(pt)&&game.clearPath(e,pt,e.r)){
             x=-forward.y*sign;y=forward.x*sign;break;
           }
         }

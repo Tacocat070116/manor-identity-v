@@ -47,7 +47,29 @@ function showThornCharacterDetails({id,run,inner,openDialog,giveFocus,done,backL
     card.append(summary,body);
     skills.append(card);
   }
-  contents.append(stats,skills);
+  const defense=element('section',undefined,'character-skills armor-detail');
+  const card=element('details'),summary=element('summary');
+  summary.append(element('strong','방어력과 관통력'));
+  const info=element('div',undefined,'profile-skill-body');
+  info.append(element('p','적의 방어력 1당 받는 피해가 1% 줄어듭니다. 방어력 감소는 0까지만 적용됩니다. 그다음 내 관통력만큼 방어력을 무시하고, 남는 관통력 1당 피해가 0.3% 증가합니다.'));
+  if(profile.live){
+    const fmt=n=>String(Number(n.toFixed(2))),targets=new Map();
+    for(const e of run.enemies){
+      if(e.hp<=0)continue;
+      const a=run.armorState(e),name=e.court?.name??e.profile?.name??'적';
+      const result='방어력 '+fmt(a.remaining)+' → '+fmt(a.effective)+' · 피해 '+fmt(100*a.multiplier)+'%';
+      targets.set(name+'|'+result,[name,result]);
+    }
+    if(targets.size){
+      info.append(element('p','현재 방의 적에게 줄 피해 비율입니다. 방어력과 내 관통력만 반영합니다.'),pairs(targets.values(),'profile-facts'));
+    }
+  }
+  card.append(summary,info);defense.append(card);
+  card.ontoggle=()=>{
+    if(card.open&&card.offsetTop+card.offsetHeight>contents.scrollTop+contents.clientHeight)
+      contents.scrollTop=card.offsetTop;
+  };
+  contents.append(stats,defense,skills);
   inner.append(header,contents);
   giveFocus();
 }

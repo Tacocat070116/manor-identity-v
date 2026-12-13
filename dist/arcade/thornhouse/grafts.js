@@ -39,7 +39,8 @@ const ThornGrafts=(()=>{
     stride:{name:'발놀림',effect:'이동 속도',unit:'%',step:4},
     focus:{name:'집중',effect:'공격 속도',unit:'%',step:5.5},
     aim:{name:'정밀 타격',effect:'공격 피해',unit:'%',step:6},
-    breath:{name:'호흡 조절',effect:'데하 재사용 속도',unit:'%',step:7}
+    breath:{name:'호흡 조절',effect:'데하 재사용 속도',unit:'%',step:7},
+    penetration:{name:'방어력 관통',effect:'관통력',unit:'',step:0.3}
   };
   const Utility=typeof module==='undefined'?ThornUtility:require('./utility-relics.js');
   const Survival=typeof module==='undefined'?ThornSurvival:require('./survival-relics.js');
@@ -250,8 +251,8 @@ const ThornGrafts=(()=>{
       if(first&&u===first.u){first.horizontal||=horizontal;first.vertical||=vertical;return}
       first={u,horizontal,vertical,prop};
     }
-    if(tx<15||tx>465)keep(((tx<15?15:465)-x)/dx,true,false);
-    if(ty<22||ty>283)keep(((ty<22?22:283)-y)/dy,false,true);
+    if(tx<15||tx>497)keep(((tx<15?15:497)-x)/dx,true,false);
+    if(ty<22||ty>343)keep(((ty<22?22:343)-y)/dy,false,true);
     for(const prop of g.beds){
       const contact=Paths.box(line,{x:prop.x-padding,y:prop.y-padding,w:prop.w+2*padding,h:prop.h+2*padding});
       if(!contact||first&&contact.u>first.u)continue;
@@ -274,7 +275,7 @@ const ThornGrafts=(()=>{
       b.orbit-=dt;const a=b.orbitStart+(1-b.orbit/.78)*Math.PI*2;
       const x=p.x+Math.cos(a)*27,y=p.y+Math.sin(a)*27;
       // Keep the orbit on the player's side of nearby cover.
-      const blocked=x<15||x>465||y<22||y>283||!g.hasTargetSight(p,{x,y})||!g.clearPath(p,{x,y},2);
+      const blocked=x<15||x>497||y<22||y>343||!g.hasTargetSight(p,{x,y})||!g.clearPath(p,{x,y},2);
       b.x=blocked?p.x:x;b.y=blocked?p.y:y;
       if(!blocked)for(const e of g.enemies)if(g.canBasicAttack(e)&&!b.hit.has(e.id)&&castCanReach(b.attack,e)&&g.hasTargetSight(b,e)&&distance(b,e)<e.r+4){b.hit.add(e.id);Attack.hit(g,e,b.power*Temper.value(g,'moon')/100*(b.attack.scale||1),b.attack,'moon')}
       if(b.orbit>0)return;

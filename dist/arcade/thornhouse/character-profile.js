@@ -30,6 +30,7 @@ const ThornCharacterProfile=(()=>{
     const rows=[
       ['체력',Health.points(hp)+' / '+Health.points(max)+' HP'],
       ['공격력',number(game.attackPower)],
+      ['방어력 관통',number(game.armorPenetration)],
       ['일반 공격 속도',number(rate)+'회/초'+(shotgun?' · 장전 제외':'')],
       ['이동 속도',Dungeon.formatMeters(game.movementSpeed)+'/초'],
       ['스킬 가속',number((1/game.cooldownFactor-1)*100)+'%'+(game.inventory.dovlin?' · 병 교체 제외':'')]

@@ -1,5 +1,6 @@
 'use strict';
 const ThornFoes=(()=>{
+  const {W,H}=typeof module==='undefined'?ThornDungeon:require('./dungeon.js');
   const Mime=typeof module==='undefined'?ThornMime:require('./mime.js');
   const Tactics=typeof module==='undefined'?ThornTactics:require('./tactics.js');
   // Each row owns its silhouette, movement, toughness, and three-action repertoire.
@@ -67,7 +68,7 @@ const ThornFoes=(()=>{
       const center=e.action==='mine'?{x:(p.x+e.x)/2,y:(p.y+e.y)/2}:e.target;
       const count=e.action==='flare'?(elite?4:3):1;
       for(let i=0;i<count;i++){
-        const x=clamp(center.x+(i?Math.cos(e.angle+i*2)*30:0),22,458),y=clamp(center.y+(i?Math.sin(e.angle+i*2)*30:0),29,275);
+        const x=clamp(center.x+(i?Math.cos(e.angle+i*2)*30:0),22,W-22),y=clamp(center.y+(i?Math.sin(e.angle+i*2)*30:0),29,H-25);
         const hazard={owner:e.id,x,y,r:elite?18:13,delay:i*.23,wait:e.wind+(e.action==='mine'?.45:0),live:e.action==='mine'?1.45:.29};
         const placed=Tactics.groundSpike(game,hazard);
         if(e.action==='hop')e.landing=placed;
@@ -127,7 +128,7 @@ const ThornFoes=(()=>{
     const {x:ux,y:uy}=e.route,gait=e.profile.gait,flying=gait==='fly';
     const base=movement[gait]+(game.floor===0&&game.room.depth<=2?1:5)+game.floor*5;
     const pace=game.enemySpeed(e,base)*(e.type==='mid'?1.56:e.type==='mini'?1.45:1)*dt;
-    if(flying){e.x=clamp(e.x+ux*pace,20,460);e.y=clamp(e.y+uy*pace,27,277)}
+    if(flying){e.x=clamp(e.x+ux*pace,20,W-20);e.y=clamp(e.y+uy*pace,27,H-23)}
     else{
       const x=e.x,y=e.y;
       game.move(e,ux*pace,uy*pace,e.r);
@@ -198,7 +199,7 @@ const ThornFoes=(()=>{
       for(const sign of [-1,1])bolt(game,b,a+sign*.28,s,{owner:b.owner});b.life=0;return;
     }
     const prop=!b.rail&&game.beds.find(o=>overlaps(b.x,b.y,b.radius??2,o));
-    const wallX=b.x<15||b.x>465,wallY=b.y<22||b.y>283;
+    const wallX=b.x<15||b.x>W-15,wallY=b.y<22||b.y>H-17;
     if(prop||wallX||wallY){
       if(b.bounces>0){
         if(wallX||(prop&&overlaps(b.x,y,b.radius??2,prop)))b.vx=-b.vx;
