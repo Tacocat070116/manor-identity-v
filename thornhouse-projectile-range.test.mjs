@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
+import {loadCombatHarness} from './scripts/thornhouse-test-engine.mjs';
 
-const {Run,Grafts,Toolbox} = loadThornhouse('({Run:ThornGame.Run,Grafts:ThornGrafts,Toolbox:ThornToolbox})');
+const {Run,Grafts} = loadCombatHarness('({Run:ThornGame.Run,Grafts:ThornGrafts})');
 const east = {x:1,y:0}, neutral = {x:0,y:0};
 
 function arena(...items) {
   const g = new Run(8);
-  g.start('gardener');
+  g.start();
   for (const id of items) {
     g.phase='reward';
     g.offers=[id];
@@ -125,47 +125,14 @@ test('homing ignores a closer hidden enemy and respects the remaining flight bud
   assert.equal(empty.bolts.length,0,'a bounce cannot start a fresh flight budget');
 });
 
-test('a clone acquires and tracks relative to its own body and loses the target behind local cover',()=>{
-  const g=arena(),p=g.player,image={x:320,y:145,volley:0};
-  const personal=target(g,p.x+22,p.y),local=target(g,image.x+38,image.y);
-  g.attackTarget=personal;
-  wall(g,235,100,8,90);
-  Grafts.cloneFire(g,image);
-  assert.equal(image.attackTarget,local);
-  assert.equal(g.attackTarget,personal);
-  assert.equal(image.volley,1);
-  const range=g.attackRange('seed');
-  local.x=image.x+range.ideal+10;
-  Grafts.cloneFire(g,image);
-  assert.equal(image.volley,2);
-  wall(g,image.x+10,image.y-12,2,24);
-  Grafts.cloneFire(g,image);
-  assert.equal(image.attackTarget,null);
-  assert.equal(image.volley,2);
-});
-
-test('delayed toolbox books and returning swings remain within both the original and current body reach',()=>{
-  for(const id of ['bookEcho','bookReturn','crescent']){
-    for(const relocated of [false,true]){
-      const g=arena('toolbox',id),p=g.player;
-      g.rng=()=>0;
-      Grafts.fire(g,east);
-      if(relocated)p.x+=100;
-      const victim=target(g,p.x+25,p.y);
-      advance(g,.25);
-      assert.equal(victim.hp<100,!relocated,id);
-    }
-  }
-});
-
-test('forged reflection current keeps its own reach and can leave the exposed side of a solid wall',()=>{
+test('forging the mirror extends reflection current from the exposed wall face',()=>{
   for(const rank of [0,3]){
-    const g=arena('toolbox','mirror','coil'),p=g.player;
+    const g=arena('mirror','coil'),p=g.player;
     g.smithRanks.mirror=rank;
-    const base=Toolbox.reachFor(g.inventory,g.smithRanks,1);
-    const enemy=target(g,p.x+base+10,p.y);
-    wall(g,p.x+16,p.y+8,4,3);
+    const enemy=target(g,p.x+48,p.y+90);
+    wall(g,p.x+50,p.y-8,4,16);
     Grafts.fire(g,east);
+    advance(g,.5);
     assert.equal(enemy.hp<100,rank===3);
   }
 });
@@ -213,26 +180,5 @@ test('solid cover after an impact blocks the secondary hit, and a missed primary
     Grafts.fire(g,east);advance(g,1.4);
     assert.equal(primary.hp,100);
     assert.equal(beyond.hp,100);
-  }
-});
-
-test('toolbox teeth and seed pods measure exactly two metres from the struck face outside the swing',()=>{
-  for(const items of [['prism'],['prism','compass'],['echo']]){
-    for(const metres of [.5,2,2.01]){
-      const g=arena('toolbox',...items),p=g.player;
-      p.volley=3;
-      const first=target(g,p.x+Toolbox.reachFor(g.inventory,g.smithRanks,4),p.y);
-      const impactX=first.x-first.r;
-      const other=target(g,impactX+metres*34+3,p.y);
-      Grafts.fire(g,east);
-      assert.ok(first.hp<100);
-      assert.equal(other.hp<100,metres<=2,items+' '+metres);
-      if(metres===2){
-        const visible=g.traces.find(t=>t.fx===items[0]);
-        assert.ok(visible);
-        assert.equal(visible.x,impactX);
-        assert.equal(visible.tx,impactX+68);
-      }
-    }
   }
 });

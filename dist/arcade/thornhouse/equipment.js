@@ -12,16 +12,14 @@ const ThornEquipment=(()=>{
   }
 
   function weapon(g){
-    if(g.inventory.dovlin)return 'dovlin';
     const ids=attacks(g);
-    if(!ids.length)return g.inventory.toolbox?'toolbox':'seed';
+    if(!ids.length)return 'seed';
     const fusion=Grafts.active(g.inventory,ids[0]).find(r=>ids.includes(r.a)&&ids.includes(r.b));
     return fusion?.lead||fusion?.a||ids[0];
   }
 
   function plan(g,key){
     const owned=attacks(g),relics=catalog();
-    if(key==='dovlin')return {mode:owned.length?'replace':'equip',retained:[],removed:owned};
     if(relics[key]?.category!=='attack')return {mode:'keep',retained:owned,removed:[]};
     const matches=Grafts.potential(g.inventory,key);
     const attackPair=matches.find(r=>owned.includes(r.a===key?r.b:r.a));
@@ -39,23 +37,18 @@ const ThornEquipment=(()=>{
     Field.stopWater(g);
     // Standalone spellbook shots and marks belong to the equipped book.
     g.bolts=g.bolts.filter(b=>b.book);
-    g.swings.length=g.followSwings.length=g.traces.length=0;
+    g.traces.length=0;
     g.patternStrokes.length=g.patternMarks.length=0;
     g.fieldMemory=new WeakMap();
     g.attackTarget=null;
     g.player.volley=0;
-    // A perfume image keeps its independent firing clock and uses the new weapon on its next cast.
-    for(const image of g.images){
-      image.volley=0;image.attackTarget=null;
-      delete image.lastShot;
-    }
   }
 
   function apply(g,key,decision=plan(g,key)){
     if(decision.mode==='keep')return;
     if(decision.removed.includes(Shotgun.id)||key===Shotgun.id){
       delete g.shotgunColor;
-      for(const owner of [g.player,...g.images])Shotgun.reset(owner);
+      Shotgun.reset(g.player);
     }
     delete g.inventory.seed;
     clearAttacks(g);

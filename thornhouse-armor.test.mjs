@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
-const {Run,Armor,Foes,Grafts}=loadThornhouse('({...ThornGame,Foes:ThornFoes,Grafts:ThornGrafts})');
+import {loadCombatHarness} from './scripts/thornhouse-test-engine.mjs';
+const {Run,Armor,Foes,Grafts}=loadCombatHarness('({...ThornGame,Foes:ThornFoes,Grafts:ThornGrafts})');
 const near=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-8,actual+' != '+expected);
 function game(){
   const g=new Run(173);
-  g.start('knight');g.offers=['honorSword'];assert.ok(g.choose('honorSword'));
+  g.start();g.phase='play';
   g.beds=[];g.player.shoot=999;g.enemyStep=()=>{};
   return g;
 }
@@ -90,18 +90,4 @@ test('no minimum damage, healing, on-hit feedback or shield bypass at zero damag
   assert.equal(g.damage(e,100),0);assert.equal(e.hp,1000);assert.equal(e.flash,0);
   e.shield=true;assert.equal(g.damage(e,100,false,0,undefined,150),0);
   assert.equal(e.hp,1000);
-});
-
-test('six duel hits are mitigated at reservation only, even when armor changes before settlement',()=>{
-  const g=game(),e=dummy(g,7);
-  g.gainXP(g.xpGoal);g.learn('penetration');
-  const attack=g.attackPower;
-  assert.ok(g.dash());assert.ok(g.dash());
-  for(let i=0;i<2*60;i++)g.step(1/60);
-  let expected=0;
-  for(let i=0;i<6;i++)expected+=((1000-expected)*.03+attack*1.35)*.933;
-  near(g.hall.records.get(e).damage,expected);near(e.hp,1000);
-  g.applyArmorReduction(e,'late',100);
-  for(let i=0;i<6*60;i++)g.step(1/60);
-  near(1000-e.hp,expected);
 });

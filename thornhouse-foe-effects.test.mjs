@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
+import {loadCombatHarness as loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
 
 const read=name=>readFileSync(new URL('./dist/arcade/thornhouse/'+name+'.js',import.meta.url),'utf8');
 // Keep real release, collision and material selection. Capture drawing commands
@@ -75,9 +75,6 @@ test('cover stops direct shots, deflects a bank and lets the rail through',()=>{
   g.beds.push({x:190,y:145,w:20,h:70});
   const end=move=>{Foes.warning(g,e,move);return Fx.trace(e,g)[0].point(1)[0]};
   assert.ok(end('jab')<190);assert.ok(end('bank')<e.x);assert.ok(end('rail')>210);
-  const wall={x:211,rushing:new Set()};g.emotion={wall};
-  assert.ok(end('rail')<wall.x);
-  end('dash');assert.equal(wall.rushing.size,0);
 });
 
 test('locked second volleys and burst repeats point along the actual outgoing rays',()=>{

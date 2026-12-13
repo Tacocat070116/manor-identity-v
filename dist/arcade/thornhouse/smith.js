@@ -5,8 +5,6 @@ const ThornSmith=(()=>{
   const Utility=typeof module==='undefined'?ThornUtility:require('./utility-relics.js');
   const Survival=typeof module==='undefined'?ThornSurvival:require('./survival-relics.js');
   const catalog=()=>typeof module==='undefined'?ThornGame.RELICS:require('./engine.js').RELICS;
-  const Engravings=typeof module==='undefined'?ThornEngravings:require('./engravings.js');
-  const Survivors=typeof module==='undefined'?ThornSurvivors:require('./survivors.js');
   const authors=[Core,Field,Utility,Survival];
   const Shotgun=typeof module==='undefined'?ThornShotgun:require('./toy-shotgun.js');
   const Haste=typeof module==='undefined'?ThornHaste:require('./attack-speed.js');
@@ -29,7 +27,7 @@ const ThornSmith=(()=>{
       if(!Object.hasOwn(g.inventory,id)||!g.inventory[id])return null;
       const source=authors.find(module=>Object.hasOwn(module.specs,id));
       if(!source)return null;
-      spec=source.specFor?source.specFor(g,id):source.specs[id];name=Engravings.active(g,id)?.name??catalog()[id].name;
+      spec=source.specFor?source.specFor(g,id):source.specs[id];name=catalog()[id].name;
       rank=g.smithRanks?.[id]||0;
     }else if(kind==='stat'&&Object.hasOwn(statSpecs,id)){
       spec=statSpecs[id];name=spec.name;rank=g.smithStats?.[id]||0;
@@ -58,20 +56,6 @@ const ThornSmith=(()=>{
     if(!q||q.blocked)return false;
     g.coins-=q.cost;Shotgun.setMagazine(g,color);return true;
   }
-  function engravingOffer(g){
-    const base=Survivors.roster[g.character].exclusive,id=Engravings.byBase[base];
-    if(!id)return null;
-    const entry=Engravings.catalog[id],rank=Core.rank(g,base),cost=Engravings.cost;
-    const blocked=g.engraving?'각인 완료':!g.inventory[base]?'전용 유물 필요':g.coins<cost?'코인 부족':'';
-    return {id,base,cost,rank,name:entry.name,description:Engravings.description(entry,rank),blocked};
-  }
-  function engrave(g,id){
-    if(g.phase!=='smith'||!near(g))return false;
-    const offer=engravingOffer(g);
-    if(!offer||offer.id!==id||offer.blocked)return false;
-    g.coins-=offer.cost;g.engraving=id;
-    return true;
-  }
   function potion(g){
     const {hp,max}=g.player;
     return {name:'생명 회복 물약',cost:20,before:hp,after:Math.min(max,hp+1)};
@@ -88,13 +72,12 @@ const ThornSmith=(()=>{
     if(g.phase!=='smith'||!near(g))return false;
     const offer=quote(g,kind,id);
     if(!offer||offer.blocked||offer.rank!==expectedRank||offer.rank>=offer.maxRank||g.coins<offer.cost)return false;
-    const before=g.cooldownFactor;
     const ranks=kind==='stat'?g.smithStats:g.smithRanks;
     ranks[id]=offer.rank+1;g.coins-=offer.cost;
     if(kind==='relic')Core.applied(g,id);
     else if(id==='health'){g.player.max+=1;g.player.hp+=1}
-    g.adjustKnightCooldown(before);return true;
+    return true;
   }
-  return {init,factor,near,options,buy,magazineOffer,buyMagazine,engravingOffer,engrave,potion,buyPotion};
+  return {init,factor,near,options,buy,magazineOffer,buyMagazine,potion,buyPotion};
 })();
 if(typeof module!=='undefined')module.exports=ThornSmith;

@@ -63,7 +63,6 @@ const ThornMarket=(()=>{
     if(g.phase!=='shop'||!near(g)||!available(g,id)||g.coins<price(g,id))return false;
     const kind=catalog[id].kind,held=bag(g,kind),full=count(g,kind)>=limits[kind];
     if(full?!replacements(g,id).includes(replace):replace!==null)return false;
-    const before=g.cooldownFactor;
     g.coins-=price(g,id);
     if(replace){
       held[replace]--;
@@ -72,7 +71,6 @@ const ThornMarket=(()=>{
     held[id]=(held[id]||0)+1;
     const capacity=.5*(Number(id==='food01')-Number(replace==='food01'));
     g.player.max+=capacity;g.player.hp=Math.min(g.player.hp,g.player.max);
-    g.adjustKnightCooldown(before);
     g.phase='play';g.event('purchase',{id,replace});return true;
   }
   function cleared(g){

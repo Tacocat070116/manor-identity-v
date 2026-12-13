@@ -1,9 +1,7 @@
 'use strict';
-// Player-facing roles are tied to the attack form. The range comes from the same
-// equipment preview as targeting, including forge ranks and every third swing.
+// Preview the same range as targeting, including the third shot with a lens.
 const ThornRewardGuide=(()=>{
   const roles={
-    dovlin:'곡사 투척 · 병 교체',
     toyShotgun:'근거리 · 산탄 집중',
     mirror:'벽 반사 · 우회 타격',prism:'분열 · 후열 타격',ember:'단일 집중 · 화상',
     coil:'다수 대상 · 연쇄 타격',crescent:'왕복 · 재타격',moon:'근접 견제 · 공전',
@@ -30,22 +28,7 @@ const ThornRewardGuide=(()=>{
     'atk08:atk03':'테두리 명중 · 봉인','atk15:atk09':'탄환 방어 · 착지 강화','atk16:atk04':'지점 공격 · 경로 타격',
     'atk01:atk11':'근거리 · 벽 충돌','atk06:atk20':'연결 유지 · 추가 피해'
   };
-  const meleeRoles={
-    mirror:'근거리 · 벽 반동',split:'근거리 · 휘두르기 강화',moon:'근거리 · 추가 타격',
-    bloom:'근거리 · 다중 타격',lens:'세 번째 휘두르기 · 사거리 증가',thorn:'근거리 · 공격력 증가',
-    feather:'근거리 · 공격 간격 단축',atk07:'근거리 · 회수 타격',field01:'근거리 · 관통 타격',
-    atk19:'근거리 · 밀쳐내기','field01:field41':'근접 관통 · 처형',
-    'compass:prism':'근거리 · 수정 이빨','split:crescent':'근거리 · 교차 베기','mirror:coil':'벽 타격 · 방전'
-  };
-  const meleeTips={
-    field01:'한 번 휘두를 때 정면의 적을 함께 맞힙니다. 가까운 적부터 피해를 받고 뒤쪽 적에게는 피해가 줄어듭니다.',
-    'field01:field41':'정면의 여러 적에게 한 번에 포크를 꽂습니다. 뒤쪽 적의 포크에는 관통으로 줄어든 피해가 기록됩니다.',
-    atk19:'정면의 적을 찌르다가, 휘두를 범위 옆쪽에 일반 적이 바짝 붙으면 우산을 펼쳐 밀어냅니다.',
-    atk06:'공구함 정면에서 한 적과 연결하면 0.5초마다 피해를 줍니다. 다음 단계까지 1.75 / 2 / 2.25 / 2.5초가 걸리며 최대 5단계입니다. 적이 범위를 벗어나거나 엄폐하면 처음부터 다시 쌓습니다.',
-    'atk06:atk20':'공구함 정면의 한 적에 연결을 유지하면 흡입이 강해지고, 세 번째 흡입마다 다른 공격으로 입힌 피해 일부를 더합니다.'
-  };
   const tips={
-    dovlin:'엄폐물 너머로 감전·화상·폭발 병을 바꿔 던집니다. 기본 황홀해의 폭발로 적에게 피해를 주면 코인을 얻을 수 있습니다.',
     toyShotgun:'가까이에서 4발을 한 적에게 모으면 공격력의 520% 피해를 줍니다. 작거나 먼 적은 탄환 사이로 빗나갈 수 있습니다. 장전 중에는 이동만 가능합니다.',
     crescent:'낫잎이 되돌아오는 경로에 적을 두면 같은 적을 두 번 벨 수 있습니다.',
     moon:'씨앗이 날아가기 전 몸 주위를 한 바퀴 돕니다. 가까이 붙은 적을 이 궤도에 걸치면 먼저 벨 수 있습니다.',
@@ -65,18 +48,16 @@ const ThornRewardGuide=(()=>{
     bloom:'적을 일렬로 세우면 씨앗이 앞의 적을 뚫고 뒤의 적까지 맞힙니다.',
     'atk06:atk20':'한 적에 빨대를 유지하면 흡입이 강해집니다. 세 번 흡입할 때마다 그동안 다른 공격으로 입힌 피해 일부가 더해집니다.'
   };
-  function forAttack(id,bag,fusion,description){
+  function forAttack(id,_bag,fusion,description){
     const key=fusion?fusion.a+':'+fusion.b:id;
-    const role=(bag.toolbox&&meleeRoles[key])||combos[key]||roles[id];
-    // Toolbox-specific effects are already defined by the equipped form.
-    const tip=(bag.toolbox?meleeTips[key]:tips[key])||description;
+    const role=combos[key]||roles[id];
+    const tip=tips[key]||description;
     return {role,tip};
   }
-  function rangeText(game,bag,ranks=game.smithRanks){
+  function rangeText(game,bag){
     const band=sequence=>{
       const lead=game.basicRangeKey(sequence,bag);
-      const melee=bag.toolbox?ThornToolbox.reachFor(bag,ranks,sequence):null;
-      const {ideal,max}=game.attackRange(lead,melee);
+      const {ideal,max}=game.attackRange(lead);
       return '자동 조준 '+ThornDungeon.formatMeters(ideal)+' · 최대 '+ThornDungeon.formatMeters(max);
     };
     const ordinary=band(1),third=bag.lens?band(3):ordinary;
@@ -143,7 +124,7 @@ const ThornRewardGuide=(()=>{
   function attackSummary(game,id,bag,fusion,ranks=game.smithRanks){
     const key=fusion?fusion.a+':'+fusion.b:id;
     if(!hits[id]&&id!=='toyShotgun'&&!fusionHits[key])return null;
-    const stats={inventory:bag,smithRanks:ranks||{}},melee=!!bag.toolbox;
+    const stats={inventory:bag,smithRanks:ranks||{}};
     const core=id=>ThornCoreTempering.value(stats,id);
     const rank=id=>ThornCoreTempering.rank(stats,id);
     const scale=id=>ThornFieldTempering.ratio(stats,id);
@@ -152,9 +133,9 @@ const ThornRewardGuide=(()=>{
     const splitCount=bag.split||0,splitTotal=100+core('split')*splitCount;
     const pierce=(bag.bloom||0)+rank('bloom');
     const field=ThornFieldRelics.rules[id];
-    const flight=weapon=>number(ThornFieldRelics.rules[weapon].duration*(melee?.79:1));
+    const flight=weapon=>number(ThornFieldRelics.rules[weapon].duration);
     const radius=value=>meters(value);
-    const mainReach=game.attackRange(fusion?.lead||id,melee?ThornToolbox.reachFor(bag,ranks||{},1):null).max;
+    const mainReach=game.attackRange(fusion?.lead||id).max;
     const hit=label=>label+' (공격력 비례).';
     const fork='포크 적중 뒤 받는 피해 +10%, 이동 속도 −5%. 실제 포크 피해의 '+percent(70*scale('field41'))+
       '(보스 '+percent(40*scale('field41'))+')를 기록해 남은 체력이 기록량 미만이면 처형; 처형 시 2초간 공격 속도 +30%.';
@@ -170,27 +151,25 @@ const ThornRewardGuide=(()=>{
         ThornShotgun.capacity(game)+'회 사격 후 '+(color.reload??2)+'초 장전; 장전 중 이동만 가능.';
       cadence='초당 '+ThornShotgun.rate(game)+'회 고정 · 공격 속도 미적용';
     }else if(key==='compass:prism'){
-      ability='직격 100%, '+(melee?'다른 적 최대 셋을 긁는 수정 이빨':'뒤로 갈라져 적을 추적하는 파편 3개')+
-        ' 각각 '+percent(core('prism'))+' (공격력 비례). '+ThornGrafts.describe(ThornGame.RELICS,bag,'compass',rank('compass'));
+      ability='직격 100%, 뒤로 갈라져 적을 추적하는 파편 3개 각각 '+percent(core('prism'))+' (공격력 비례). '+ThornGrafts.describe(ThornGame.RELICS,bag,'compass',rank('compass'));
     }else if(key==='split:crescent'){
-      ability=melee?'교차 휘두르기 '+percent(splitTotal)+', 0.19초 뒤 되감기 '+percent(splitTotal*core('crescent')/100)+' (공격력 비례).':
-        (splitCount+1)+'발의 낫잎이 왕복. 나갈 때 한 발 '+percent(splitTotal/(splitCount+1))+
+      ability=(splitCount+1)+'발의 낫잎이 왕복. 나갈 때 한 발 '+percent(splitTotal/(splitCount+1))+
         ', 돌아올 때 '+percent(splitTotal/(splitCount+1)*core('crescent')/100)+' (공격력 비례).';
     }else if(key==='mirror:coil'){
-      const arcReach=melee?ThornToolbox.reachFor(bag,ranks||{},1)*core('mirror')/100:78*core('mirror')/100;
+      const arcReach=78*core('mirror')/100;
       ability='직격 100%. 공격마다 처음 닿은 벽·장애물에서 '+radius(arcReach)+' 안의 적 한 기에 전류 '+percent(core('coil'))+
-        ' (공격력 비례). '+(melee?'정면 70°에서 시전자와 반사면 모두에게 보이는 적을 타격.':'씨앗은 최대 2회 반사.');
+        ' (공격력 비례). 씨앗은 최대 2회 반사.';
     }else if(key==='field01:field41'){
-      ability=(melee?'정면 휘두르기':'직선 관통')+': 첫 적 공격력의 '+damage('field01',75)+', 뒤로 갈수록 피해 15%씩 감소(최대 75% 감소). '+fork;
-      if(!melee)cadence='0.25초마다 고정 타격 · 공격 속도 미적용';
+      ability='직선 관통: 첫 적 공격력의 '+damage('field01',75)+', 뒤로 갈수록 피해 15%씩 감소(최대 75% 감소). '+fork;
+      cadence='0.25초마다 고정 타격 · 공격 속도 미적용';
     }else if(key==='field26:field17'){
       ability='부착 '+damage('field26',77)+'; 3초간 붙은 적이 피해를 받으면 주변에 파동 '+damage('field17',85)+
-        ' (공격력 비례). 파동 반경 '+radius(melee?27:56)+' · 모든 열매가 재발동 대기 1.5초 공유.';
+        ' (공격력 비례). 파동 반경 '+radius(56)+' · 모든 열매가 재발동 대기 1.5초 공유.';
     }else if(key==='field39:field10'){
       ability='0.18초에 톱줄 설치, 접촉 대기 최대 1.2초. 첫 접촉 '+damage('field39',63.18)+
         ', 이후 0.2초마다 '+damage('field10',29.6946)+' × 최대 3회 (공격력 비례). 줄 이탈 시 후속타 중단.';
     }else if(key==='atk02:atk07'){
-      ability=flight('atk02')+'초 뒤 반경 '+radius(melee?10:19)+'에 낙하. 낙하 순간 거리가 멀수록 공격력의 '+
+      ability=flight('atk02')+'초 뒤 반경 '+radius(19)+'에 낙하. 낙하 순간 거리가 멀수록 공격력의 '+
         damage('atk02',74)+'~'+damage('atk02',74+100*scale('atk07'))+' 피해.';
     }else if(key==='atk10:atk18'){
       ability='꽂기 '+damage('atk10',78)+'. 1.2초 안에 적이 꽂힌 방향의 옆으로 '+radius(10)+' 이상 이동하면 '+
@@ -199,10 +178,10 @@ const ThornRewardGuide=(()=>{
       ability='빛줄기가 좌우로 훑어 적마다 한 번 타격. 양 끝 '+damage('atk12',68)+'~중앙 '+
         damage('atk12',68+100*scale('atk05'))+' (공격력 비례). 앞의 적이 뒤의 적을 가림.';
     }else if(key==='atk08:atk03'){
-      ability='반경 '+radius(melee?10:19)+' 육각 틀이 1초간 시전자 쪽으로 초당 0.4m 이동. 테두리 '+damage('atk08')+
+      ability='반경 '+radius(19)+' 육각 틀이 1초간 시전자 쪽으로 초당 0.4m 이동. 테두리 '+damage('atk08')+
         ', 맞은 적이 유지 중 중심으로 들어오면 '+damage('atk03',55)+' 추가 (공격력 비례).';
     }else if(key==='atk15:atk09'){
-      ability='착지 3회 '+[85,94,110].map(value=>damage('atk15',value)).join(' / ')+' (공격력 비례), 반경 '+radius(melee?5:10)+
+      ability='착지 3회 '+[85,94,110].map(value=>damage('atk15',value)).join(' / ')+' (공격력 비례), 반경 '+radius(10)+
         '. 일반 탄환 1발 흡수 시 다음 착지 피해 ×'+number(1+.35*scale('atk09'))+', 반경 2배. 마지막은 전방의 가장 튼튼한 적 조준; 한 적은 한 번 타격.';
     }else if(key==='atk16:atk04'){
       ability='주사위 눈 1→6 순환. 첫 눈 '+damage('atk16')+', 눈 사이를 구르는 진주 '+damage('atk04')+
@@ -216,21 +195,21 @@ const ThornRewardGuide=(()=>{
     }else if(field){
       const d=base=>damage(id,base),raw=base=>hit(d(base));
       const actions={
-        field01:(melee?'정면 타격으로 첫 적 ':'직선 물줄기로 첫 적 ')+d(75)+', 둘째 '+d(63.75)+', 여섯째부터 '+d(18.75)+
+        field01:'직선 물줄기로 첫 적 '+d(75)+', 둘째 '+d(63.75)+', 여섯째부터 '+d(18.75)+
           ' (공격력 비례). 뒤쪽 적마다 피해 15%씩 감소, 최대 75% 감소.',
         field04:'직격 '+d(100)+'. 벽·장애물 충돌 시 양쪽 면을 따라 파편 각 '+d(52)+' (공격력 비례), 파편은 각각 최대 2m.',
         field10:'첫 적에 톱날을 박아 '+d(55)+', 이후 0.2초마다 '+d(25.85)+' × 3회 (공격력 비례).',
         field11:'두 칼날이 교차. 첫 날 '+d(100)+', 같은 적에게 둘째 날 '+d(55)+' (공격력 비례).',
         field16:'X자 절개 '+d(100)+'. 정지해서 공격하고 표적 '+radius(52)+' 안에 다른 적이 없으면 '+raw(155),
         field17:'0.12초 준비 뒤 원형 파동의 테두리로 적마다 한 번 타격. 거리 비례 '+d(72)+'~'+raw(144),
-        field26:'첫 적에 부착 '+d(53)+'. 다른 적이 '+radius(melee?22:37)+' 안에 오면 반경 2m 가시 폭발 '+d(63.6)+
+        field26:'첫 적에 부착 '+d(53)+'. 다른 적이 '+radius(37)+' 안에 오면 반경 2m 가시 폭발 '+d(63.6)+
           '; 없으면 1초 뒤 부착 대상에 '+d(50.35)+' 추가 (공격력 비례).',
-        field28:'전방 최대 '+radius(Math.min(mainReach,(melee?mainReach:ThornFieldRelics.rules.field28.reach)*.53))+
-          '에 석류를 설치해 최대 2초 대기. 0.12초 뒤부터 '+radius(melee?19:34)+' 안의 적을 감지하면 반경 2m 폭발 '+raw(118),
+        field28:'전방 최대 '+radius(Math.min(mainReach,ThornFieldRelics.rules.field28.reach*.53))+
+          '에 석류를 설치해 최대 2초 대기. 0.12초 뒤부터 '+radius(34)+' 안의 적을 감지하면 반경 2m 폭발 '+raw(118),
         field35:'매듭 '+d(100)+' (공격력 비례). 이동 방향으로 비행 경로를 조종하고, 정지하면 마지막 방향 유지.',
         field39:'0.18초에 실 설치, 설치 시작부터 1.2초 유지. 닿은 적마다 한 번 '+d(81)+' (공격력 비례). 첫 장애물에서 멈춤.',
         field41:'직격 100% (공격력 비례). '+fork,
-        field47:'0.55초 충전 후 관통 '+d(148)+'. 충전 중 '+radius(melee?15:29)+' 안에 적이 접근하면 즉시 '+raw(80),
+        field47:'0.55초 충전 후 관통 '+d(148)+'. 충전 중 '+radius(29)+' 안에 적이 접근하면 즉시 '+raw(80),
         field49:'첫 적을 맞혀 '+d(100)+' 피해와 먹점. 다음 공격이 다른 적을 맞히면 두 먹점 사이 적에게 '+raw(58),
         field55:'직격 '+d(100)+'. 빗나갈 때마다 깃털 1개, 최대 3개 저장. 다음 명중 시 표적 뒤로 각각 '+d(36)+
           ' (공격력 비례) 피해의 깃털 발사, 파편 최대 2m.',
@@ -239,63 +218,54 @@ const ThornRewardGuide=(()=>{
         field73:'은빛 잎 '+d(100)+'. 처치 시 명중 지점에서 파편 3갈래, 각각 '+d(45)+' (공격력 비례), 최대 2m.',
         field82:'직격 '+d(100)+'. 다음 공격 0.16초 뒤 지난 공격 경로를 역방향으로 되감아 '+raw(45),
         atk01:'부채살 '+d(100)+' (공격력 비례). 일반 적을 부채가 열리는 쪽으로 '+radius(9)+' 밀어냄.',
-        atk02:flight('atk02')+'초 뒤 반경 '+radius(melee?10:19)+'에 낙하. 바깥 '+d(100)+', 중심 '+radius(7)+' 안은 '+raw(140),
+        atk02:flight('atk02')+'초 뒤 반경 '+radius(19)+'에 낙하. 바깥 '+d(100)+', 중심 '+radius(7)+' 안은 '+raw(140),
         atk03:'첫 적 '+d(100)+'. 2초 안에 같은 적이 원래 위치에서 '+radius(9)+' 이내에 있을 때 다시 명중하면 '+raw(145),
         atk04:'0.16초 간격으로 서로 다른 적 최대 3기 조준. 첫 진주 '+d(100)+', 둘째·셋째 각 '+raw(45),
         atk05:'진자가 좌우로 한 번 흔들려 타격. 양 끝 '+d(76)+'~중앙 '+d(130)+' (공격력 비례). 다음 공격은 반대 방향.',
         atk06:siphon(),
         atk07:'줄을 펼친 뒤 회수할 때만 타격. 맞은 적과 발사 지점의 거리에 비례해 '+d(69)+'~'+raw(131),
-        atk08:'반경 '+radius(melee?10:19)+'의 빈 육각 틀이 1초간 시전자 쪽으로 초당 0.4m 이동. 테두리에 닿은 적마다 한 번 '+raw(100),
+        atk08:'반경 '+radius(19)+'의 빈 육각 틀이 1초간 시전자 쪽으로 초당 0.4m 이동. 테두리에 닿은 적마다 한 번 '+raw(100),
         atk09:'회전 편자 '+d(100)+'. 비행 중 일반 탄환 1발을 지우면 이번 편자 피해 '+raw(135),
         atk10:'첫 적에 핀을 꽂아 '+d(78)+'. 1.2초 안에 적이 꽂힌 자리에서 '+radius(10)+' 이상 이동하면 '+d(42.12)+' 추가 (공격력 비례).',
         atk11:'직격 '+d(100)+'. 일반 적을 최대 '+radius(18)+' 밀며, 벽·장애물에 막힌 비율만큼 최대 '+d(35)+' 추가 (공격력 비례).',
         atk12:'좁은 빛줄기로 좌우를 훑어 적마다 한 번 '+d(100)+' (공격력 비례). 앞의 적이 뒤의 적을 가림.',
-        atk13:'삽날 '+d(100)+'. 부술 장애물을 맞히면 다음 공격이 '+flight('atk13')+'초 뒤 착지하는 흙덩이로 변경: 반경 '+radius(melee?10:26)+'에 '+raw(122),
+        atk13:'삽날 '+d(100)+'. 부술 장애물을 맞히면 다음 공격이 '+flight('atk13')+'초 뒤 착지하는 흙덩이로 변경: 반경 '+radius(26)+'에 '+raw(122),
         atk14:'추 2개, 적마다 '+d(84)+' (공격력 비례). 서로 다른 적 둘을 맞히면 각자 최대 '+radius(14)+' 끌어모음; 보스는 이동하지 않음.',
-        atk15:'반경 '+radius(melee?5:10)+'에 3회 착지: '+[85,94,110].map(d).join(' / ')+
+        atk15:'반경 '+radius(10)+'에 3회 착지: '+[85,94,110].map(d).join(' / ')+
           ' (공격력 비례). 마지막 도약은 전방에서 체력이 가장 많은 적 조준; 한 적은 한 번 타격.',
         atk16:flight('atk16')+'초 뒤 주사위 눈 1→6 순환으로 타격점 생성. 눈마다 반경 '+radius(3)+', 한 적에게 '+d(100)+' (공격력 비례)를 한 번 타격.',
-        atk17:radius(melee?26:66)+' 안에 이웃 적이 없으면 '+d(116)+'. 있으면 축 '+d(65)+', 이웃까지 반원 베기 '+raw(82),
+        atk17:radius(66)+' 안에 이웃 적이 없으면 '+d(116)+'. 있으면 축 '+d(65)+', 이웃까지 반원 베기 '+raw(82),
         atk18:'첫 적 '+d(100)+'. 3초 안에 같은 적을 60° 이상 다른 방향에서 다시 맞히면 '+raw(160),
-        atk19:'정면 찌르기 '+d(100)+'. '+(melee?'정면 타격 범위 가장자리 ':'옆뒤 ')+radius(melee?25:39)+' 안에 일반 적이 있으면 최대 '+radius(Math.min(mainReach,51))+
+        atk19:'정면 찌르기 '+d(100)+'. 옆뒤 '+radius(39)+' 안에 일반 적이 있으면 최대 '+radius(Math.min(mainReach,51))+
           '까지 펼쳐 '+d(81)+' 피해와 '+radius(12)+' 밀쳐내기 (공격력 비례).',
         atk20:'집기 '+d(59)+', 0.6초 뒤 닫기 '+d(42.48)+' (공격력 비례). 집힌 동안 다른 타격으로 잃은 체력을 추가, 공격력의 '+d(60)+' 한도.'
       };
       ability=actions[id];
       if(id==='atk06')cadence=ThornAttackExpansion.sipInterval+'초마다 고정 흡입 · 공격 속도 미적용';
-      if(id==='field01'&&!melee)cadence='0.25초마다 고정 타격 · 공격 속도 미적용';
+      if(id==='field01')cadence='0.25초마다 고정 타격 · 공격 속도 미적용';
     }else{
-      const primary=melee?'휘두르기':'직격';
       const actions={
-        seed:primary+' 100% (공격력 비례).',
-        split:melee?'한 번 휘둘러 '+percent(splitTotal)+' (공격력 비례).':
-          (splitCount+1)+'발을 분산 발사. 한 발 '+percent(splitTotal/(splitCount+1))+', 전탄 '+percent(splitTotal)+' (공격력 비례).',
-        thorn:'유물이 더하는 공격력 +'+number(core('thorn'))+'. '+primary+' 100% (증가한 공격력 비례).',
+        seed:'직격 100% (공격력 비례).',
+        split:(splitCount+1)+'발을 분산 발사. 한 발 '+percent(splitTotal/(splitCount+1))+', 전탄 '+percent(splitTotal)+' (공격력 비례).',
+        thorn:'유물이 더하는 공격력 +'+number(core('thorn'))+'. 직격 100% (증가한 공격력 비례).',
         feather:'한 발 100% (공격력 비례). 공격 간격 −'+percent(100*(1-(1-core('feather')/100)**(bag.feather||1)))+
           ' ('+(bag.feather||1)+'개, 개당 −'+percent(core('feather'))+' 곱연산).',
-        bloom:'적마다 100% (공격력 비례). '+(melee?'휘두르기 사거리 증가, 최대 '+(2+pierce)+'기 타격.':'최대 '+(1+pierce)+'기 직선 관통.'),
-        mirror:melee?'휘두르기 100%. 벽·장애물을 치면 0.11초 뒤 '+percent(core('mirror'))+'로 한 번 되받아치기 (공격력 비례).':
-          '직격 100%. 벽·장애물에서 최대 2회 반사, 첫 반사 뒤 '+percent(core('mirror'))+' (공격력 비례).',
-        prism:primary+' 100%. '+(melee?'명중 지점 2m 안의 다른 적 최대 셋에게 수정 이빨 각각 ':'첫 명중 뒤 후방으로 최대 2m 파편 3개, 각각 ')+percent(core('prism'))+' (공격력 비례).',
-        ember:primary+' 100%, 처음 맞힌 적 한 기에 '+ThornPassives.burnDuration(stats,3)+'초 화상. 0.5초마다 기본 '+percent(ThornPassives.burnDamage(stats,core('ember')/6))+
+        bloom:'적마다 100% (공격력 비례). 최대 '+(1+pierce)+'기 직선 관통.',
+        mirror:'직격 100%. 벽·장애물에서 최대 2회 반사, 첫 반사 뒤 '+percent(core('mirror'))+' (공격력 비례).',
+        prism:'직격 100%. 첫 명중 뒤 후방으로 최대 2m 파편 3개, 각각 '+percent(core('prism'))+' (공격력 비례).',
+        ember:'직격 100%, 처음 맞힌 적 한 기에 '+ThornPassives.burnDuration(stats,3)+'초 화상. 0.5초마다 기본 '+percent(ThornPassives.burnDamage(stats,core('ember')/6))+
           ' (공격력 비례). 화상 유지 1.5초마다 +20%(최대 +60%); 재명중 시 갱신, 둘 이상 화상 시 피해 −25%.',
-        coil:primary+' 100%, 가까운 다른 적 한 기에 전류 '+percent(core('coil'))+' (공격력 비례). '+
-          (melee?'전류도 휘두르기 범위 내.':'전류 탐색 반경 '+radius(78)+'; 발사 지점 최대 사거리 안에서 연쇄.'),
-        crescent:melee?'휘두르기 100%, 0.19초 뒤 같은 범위에 '+percent(core('crescent'))+' (공격력 비례)로 재타격.':
-          '가는 길 100%, 돌아오는 길 '+percent(core('crescent'))+' (공격력 비례). 왕복 경로에서 같은 적을 두 번 타격.',
-        moon:melee?'휘두르기 100%, 정면 '+radius(24)+' 안에 '+percent(core('moon'))+' 추가 (공격력 비례).':
-          '반경 '+radius(27)+'에서 0.78초간 한 바퀴 공전 '+percent(core('moon'))+', 이후 발사 100% (공격력 비례).',
-        lens:primary+' 100%, 세 번째 공격은 '+percent(100+core('lens'))+' (공격력 비례). '+
-          (melee?'세 번째 휘두르기 사거리 증가.':'세 번째 빛살은 최대 3기 관통.'),
-        echo:primary+' 공격력의 100%. 네 번째 공격이 명중하면 명중 지점 2m 안의 다른 적 최대 셋에 명중 피해의 '+percent(core('echo'))+'.'
+        coil:'직격 100%, 가까운 다른 적 한 기에 전류 '+percent(core('coil'))+' (공격력 비례). 전류 탐색 반경 '+radius(78)+'; 발사 지점 최대 사거리 안에서 연쇄.',
+        crescent:'가는 길 100%, 돌아오는 길 '+percent(core('crescent'))+' (공격력 비례). 왕복 경로에서 같은 적을 두 번 타격.',
+        moon:'반경 '+radius(27)+'에서 0.78초간 한 바퀴 공전 '+percent(core('moon'))+', 이후 발사 100% (공격력 비례).',
+        lens:'직격 100%, 세 번째 공격은 '+percent(100+core('lens'))+' (공격력 비례). 세 번째 빛살은 최대 3기 관통.',
+        echo:'직격 공격력의 100%. 네 번째 공격이 명중하면 명중 지점 2m 안의 다른 적 최대 셋에 명중 피해의 '+percent(core('echo'))+'.'
       };
       ability=actions[id];
     }
     if(!ability)return null;
-    let role=combos[key]||summaryRoles[id]||roles[id];
-    if(melee)role=meleeRoles[key]||role;
-    const form=melee&&id!=='toyShotgun'?'공구함 정면 70° · ':'';
-    return {role,summary:[ability,form+cadence,'기본 공격 사거리: '+rangeText(game,bag,ranks)].join('\n')};
+    const role=combos[key]||summaryRoles[id]||roles[id];
+    return {role,summary:[ability,cadence,'기본 공격 사거리: '+rangeText(game,bag)].join('\n')};
   }
   return {forAttack,rangeText,attackSummary,hits,fusionHits};
 })();

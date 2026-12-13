@@ -92,7 +92,7 @@ const ThornPixels=(()=>{
     return mask;
   }
 
-  // Affine animation (a turning shard, a mime's sleeve) samples a destination
+  // Affine animation (a turning shard) samples a destination
   // cell once. Partly transparent source ink survives without coverage fringes.
   const immutable=new WeakSet(),sourceCels=new WeakMap();
   let reader,stamp,stampData,stampInk;
@@ -236,7 +236,7 @@ const ThornPixels=(()=>{
   }
 
   // Signs and combat counters use the game's font at its intended size. Cache
-  // only its covered cells and a one-cell edge for the moving duel counter.
+  // only the covered cells and a one-cell outline.
   const labels=new Map();
   function text(c,label,x,y,ink,edge){
     const key=[label,c.font,c.textBaseline,ink,edge].join('|');

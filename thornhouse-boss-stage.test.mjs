@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
+import {loadCombatHarness as loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
 
 const {Court,Run}=loadThornhouse('({Court:ThornCourt,Run:ThornGame.Run})');
 function arena(rank='mini',i=0,f=0){

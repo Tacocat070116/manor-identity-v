@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
+import {loadCombatHarness as loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
 
 const {Run,Books,Grafts,Field,Attack}=loadThornhouse('({Run:ThornGame.Run,Books:ThornBooks,Grafts:ThornGrafts,Field:ThornFieldRelics,Attack:ThornAttacks})');
 const titles=Object.keys(Books.catalog);
@@ -118,7 +118,7 @@ test('each half-second hit uses the stage reached at its timestamp, independent 
  }
 });
 test('an interrupted five-stage siphon cannot carry damage, a fractional tick or stacks to the next target',()=>{
- for(const cause of ['range','cover','shield','dead','removed','dash','signal']){
+ for(const cause of ['range','cover','shield','dead','removed','dash','pauseAttacks']){
   const game=siphonArena(),e=targetAt(game,65);
   Grafts.fire(game,{x:0,y:0});advanceChannel(game,8.6);
   assert.equal(game.patternStrokes[0].siphonStage,5);
@@ -128,7 +128,7 @@ test('an interrupted five-stage siphon cannot carry damage, a fractional tick or
   if(cause==='dead')e.hp=0;
   if(cause==='removed')game.enemies=[];
   if(cause==='dash')game.player.dashTime=.5;
-  if(cause==='signal')Grafts.aimAndFire(game,{x:0,y:0},true);
+  if(cause==='pauseAttacks')Grafts.aimAndFire(game,{x:0,y:0},true);
   const previous=e.hp;advanceChannel(game,.65);
   assert.equal(e.hp,previous);assert.equal(game.patternStrokes.length,0);
   e.hp=0;game.beds=[];game.player.dashTime=0;
@@ -146,32 +146,21 @@ test('pausing exploration freezes the ongoing siphon; resuming advances the same
  g.phase='play';for(let i=0;i<5;i++)g.step(.02);
  assert.equal(channel.siphonStage,2);
 });
-test('siphon range follows the actual caster and respects toolbox reach and facing',()=>{
- const melee=siphonArena('toolbox','bookEcho'),ahead=targetAt(melee,90),back=targetAt(melee,-24);
- Grafts.fire(melee,{x:1,y:0});assert.equal(melee.player.volley,0);
- ahead.x=melee.player.x+30;Grafts.fire(melee,{x:1,y:0});
- assert.equal(melee.patternStrokes[0].latched,ahead);
- assert.equal(melee.swings.length,1);advanceChannel(melee,.5);
- assert.ok(ahead.hp<100);assert.equal(back.hp,100);
- const g=siphonArena(),image={x:85,y:g.player.y,volley:0,until:10},enemy=targetAt(g,95);
- Grafts.cloneFire(g,image);assert.equal(image.volley,0);
- enemy.x=image.x+60;Grafts.cloneFire(g,image);
- assert.equal(image.volley,1);assert.equal(g.patternStrokes[0].latched,enemy);
- advanceChannel(g,.5);assert.ok(enemy.hp<100);
- image.until=g.clock;const before=enemy.hp;advanceChannel(g,.45);assert.equal(enemy.hp,before);
+test('the straw uses the current player position for both acquisition and a sustained channel',()=>{
+ const game=siphonArena(),target=targetAt(game,200),auto={x:0,y:0};
+ Grafts.fire(game,auto);assert.equal(game.patternStrokes.length,0);
+ game.player.x+=135;Grafts.fire(game,auto);
+ assert.equal(game.patternStrokes[0].latched,target);
+ advanceChannel(game,.5);assert.ok(target.hp<100);
+ const previous=target.hp;
+ game.player.x-=135;advanceChannel(game,.6);
+ assert.equal(game.patternStrokes.length,0);assert.equal(target.hp,previous);
 });
-test('sustaining a straw keeps regular book procs once per three pulses and preserves perfume double scaling',()=>{
+test('sustaining a straw keeps regular book procs once per three pulses',()=>{
  const book=siphonArena('bookEcho'),e=targetAt(book,50);
  Grafts.fire(book,{x:0,y:0});advanceChannel(book,3);
  assert.equal(book.player.volley,2);assert.equal(book.bookQueue.length,2);
  assert.equal(book.patternStrokes.length,1);assert.ok(e.hp<100);
-
- const g=siphonArena('bookEcho'),image={x:85,y:g.player.y,volley:0,until:10};
- const victim=targetAt(g,50);victim.x=image.x+25;
- Grafts.cloneFire(g,image);advanceChannel(g,9);
- // Doubles deal 75% of player attack and copy half the growth above the first tier.
- nearly(100-victim.hp,g.attackPower*.75*(18*.4+.5*(4*.2+4*.5+5*1+2*1.45)));
- assert.equal(g.bookQueue.length,0);
 });
 test('the wick fusion settles each three-pulse window once and never carries used bonus to the next window',()=>{
  const trials=[0,.4,20].map(external=>{

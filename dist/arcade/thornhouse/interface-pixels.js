@@ -1,9 +1,8 @@
 'use strict';
 // Menus keep their original layout and accessible images. Paint the artwork at
-// the same dot pitch as the field, including the portraits cut from sprite sheets.
+// the same dot pitch as the field, including boss portraits cut from sprite sheets.
 (()=>{
-  const engraving='.slot.engraved,.item-detail.engraved';
-  const selector='img,.boss-art>span,.cover-art,.ending-image,.dash-mark,.ward-icon,'+engraving;
+  const selector='img,.boss-art>span,.cover-art,.ending-image,.ward-icon';
   const canv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
   const surfaces=new Map(),sources=new Map(),visible=new Set(),dirty=new Set();
   let queued=false;
@@ -39,44 +38,23 @@
     }
     return img;
   }
-  // The shield, engraving glint and ability glyphs are authored in CSS. Sample those same
-  // polygons, rounded rectangles and square shadow stamps at world-cell centres.
-  function glyphLayer(style,single){
-    const w=parseFloat(style.width),h=parseFloat(style.height);
-    const left=single?0:parseFloat(style.left),top=single?0:parseFloat(style.top);
-    if(style.display==='none'||(!single&&style.content==='none')||!(w>0&&h>0))return [];
-    const path=new Path2D(),clip=single?style.getPropertyValue('--mark-outline').trim():style.clipPath;
+  // Sample the ward's CSS outline at world-cell centres.
+  function wardGlyph(style,w,h,width,height){
+    const clip=style.getPropertyValue('--mark-outline').trim(),ink=style.getPropertyValue('--mark-ink').trim();
+    const key=['ward',clip,ink,w,h,width,height].join('/');
+    if(surfaces.has(key))return surfaces.get(key);
+    const ctx=canv(w,h).getContext('2d'),path=new Path2D();
     const length=(str,size)=>parseFloat(str)*(str.endsWith('%')?size/100:1);
     if(clip.startsWith('polygon(')){
       for(const [i,point] of clip.slice(8,-1).split(',').entries()){
         const [x,y]=point.trim().split(/\s+/);
-        path[i?'lineTo':'moveTo'](length(x,w),length(y,h));
+        path[i?'lineTo':'moveTo'](length(x,width),length(y,height));
       }
       path.closePath();
-    }else if(parseFloat(style.borderTopLeftRadius)>0){
-      const radii=[style.borderTopLeftRadius,style.borderTopRightRadius,style.borderBottomRightRadius,style.borderBottomLeftRadius];
-      path.roundRect(0,0,w,h,radii.map(r=>({x:length(r,w),y:length(r,h)})));
-    }else path.rect(0,0,w,h);
-    const layers=[];
-    // These glyphs use only hard, zero-blur shadows.
-    const shadows=Array.from(style.boxShadow.matchAll(/(rgba?\([^)]+\))\s+(-?[\d.]+)px\s+(-?[\d.]+)px/g));
-    for(const [,ink,x,y] of shadows.reverse())layers.push({path,x:left+Number(x),y:top+Number(y),ink});
-    layers.push({path,x:left,y:top,ink:single?style.getPropertyValue('--mark-ink').trim():style.backgroundColor});
-    return layers;
-  }
-
-  function glyph(el,w,h,width,height){
-    const shield=el.matches('.ward-icon'),star=el.matches(engraving),button=el.parentElement;
-    const key=['glyph',shield?'shield':star?'engraving':button.dataset.bottle||'dash',button.className,button.disabled,w,h].join('/');
-    if(surfaces.has(key))return surfaces.get(key);
-    const ctx=canv(w,h).getContext('2d');
-    const layers=shield||star?glyphLayer(getComputedStyle(el,star?'::before':null),true):
-      [...glyphLayer(getComputedStyle(el,'::before'),false),...glyphLayer(getComputedStyle(el,'::after'),false)];
-    for(const layer of layers){
-      ctx.fillStyle=layer.ink;
-      for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-        if(ctx.isPointInPath(layer.path,(x+.5)*width/w-layer.x,(y+.5)*height/h-layer.y))ctx.fillRect(x,y,1,1);
-      }
+    }else path.rect(0,0,width,height);
+    ctx.fillStyle=ink;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      if(ctx.isPointInPath(path,(x+.5)*width/w,(y+.5)*height/h))ctx.fillRect(x,y,1,1);
     }
     const value='url("'+ctx.canvas.toDataURL()+'")';
     if(surfaces.size>=240)surfaces.delete(surfaces.keys().next().value);
@@ -88,17 +66,8 @@
     if(!el.isConnected||!visible.has(el))return;
     const cs=getComputedStyle(el),rect=ThornControls.logicalRect(el,turned);
     if(!rect.width||!rect.height)return;
-    if(el.matches(engraving)){
-      const star=getComputedStyle(el,'::before');
-      const width=parseFloat(star.width),height=parseFloat(star.height);
-      const w=Math.max(1,Math.round(width/pitch)),h=Math.max(1,Math.round(height/pitch));
-      el.style.setProperty('--glint-art',glyph(el,w,h,width,height));
-      el.style.setProperty('--glint-size',(w*pitch)+'px '+(h*pitch)+'px');
-      el.classList.add('fitted-glint');
-      return;
-    }
     const photo=el.matches('.cover-art,.ending-image'),sprite=el.dataset.pixelSheet;
-    const mark=el.matches('.ward-icon,.dash-mark');
+    const mark=el.matches('.ward-icon');
     const img=mark?null:el.tagName==='IMG'?el:sourceOf(sprite||(el.classList.contains('dawn')?'art/dawn.png':'art/conservatory.png'));
     if(img&&(!img.complete||!img.naturalWidth))return;
     const px=k=>parseFloat(cs.getPropertyValue(k))||0;
@@ -118,7 +87,7 @@
     const {width:w,height:h}=fit;
     const cssW=w*pitch,cssH=h*pitch;
     const style=el.style;
-    style.setProperty('--pixel-art',mark?glyph(el,w,h,width,height):artwork(img,[sx,sy,sw,sh],fit));
+    style.setProperty('--pixel-art',mark?wardGlyph(cs,w,h,width,height):artwork(img,[sx,sy,sw,sh],fit));
     style.setProperty('--pixel-size',cssW+'px '+cssH+'px');
     if(!photo){
       const align=(n,start)=>start+pitch*Math.round((n-start)/pitch);
@@ -168,13 +137,5 @@
   const refit=()=>{for(const el of visible)schedule(el)};
   window.addEventListener('resize',refit);
   window.addEventListener('thorn-pixel-pitch',refit);
-  // fastHUD can assign the current bottle repeatedly while the game ticks.
-  // Redraw this glyph only when its appearance has actually changed.
-  const dash=document.getElementById('dash'),mark=dash.querySelector('.dash-mark');
-  let previous='';
-  new MutationObserver(()=>{
-    const key=[dash.className,dash.disabled,dash.dataset.bottle].join('|');
-    if(key!==previous){previous=key;if(visible.has(mark))schedule(mark)}
-  }).observe(dash,{attributes:true,attributeFilter:['class','disabled','data-bottle']});
   visit(document.body,true);
 })();

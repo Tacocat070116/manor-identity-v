@@ -85,14 +85,6 @@ const ThornPaths=(()=>{
     }
     return {u:lo,axis};
   }
-  const toolboxArc=Math.PI*70/180;
-  function inSwing(origin,heading,e,reach){
-    const dx=e.x-origin.x,dy=e.y-origin.y,d=Math.hypot(dx,dy);
-    if(d>reach+e.r)return false;
-    if(d<=e.r)return true;
-    const relative=Math.atan2(dy,dx)-heading;
-    return Math.abs(Math.atan2(Math.sin(relative),Math.cos(relative)))<=toolboxArc/2+Math.asin(e.r/d);
-  }
-  return {frame,intersects,circleEntry,bodyContact,box,inSwing,toolboxArc};
+  return {frame,intersects,circleEntry,bodyContact,box};
 })();
 if(typeof module!=='undefined')module.exports=ThornPaths;

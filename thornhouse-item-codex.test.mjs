@@ -1,25 +1,30 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
+import {loadCombatHarness, loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
 
 const base=new URL('./dist/arcade/thornhouse/',import.meta.url);
 const read=name=>readFileSync(new URL(name,base),'utf8');
-const {codex,game,relics,market,books,junk,engravings,fusions}=loadThornhouse(
-  read('reward-guide.js')+'\n'+read('item-codex.js')+`\n({
+const code=read('reward-guide.js')+'\n'+read('item-codex.js')+'\n';
+const {codex,game,relics,market,books,junk,fusions}=loadCombatHarness(code+`({
     codex:ThornCodex,game:new ThornGame.Run(47),relics:ThornGame.RELICS,market:ThornMarket.catalog,
-    books:ThornBooks.catalog,junk:ThornTrinkets.catalog,engravings:ThornEngravings.catalog,
+    books:ThornBooks.catalog,junk:ThornTrinkets.catalog,
     fusions:ThornGrafts.active(Object.fromEntries(Object.keys(ThornGame.RELICS).map(id=>[id,1])))
   })`);
 const all=codex.entries(game),byId=new Map(all.map(e=>[e.id,e]));
 const row=(id,label)=>byId.get(id).rows.find(([key])=>key===label)?.[1];
+
+test('all entries can be inspected with an empty roster without starting a run',()=>{
+  const titleCatalog=loadThornhouse(code+'ThornCodex.entries(new ThornGame.Run(47))');
+  assert.deepEqual(JSON.parse(JSON.stringify(titleCatalog)),JSON.parse(JSON.stringify(all)));
+  assert.deepEqual(new Set(Object.keys(codex.groups)),new Set(all.map(e=>e.group)));
+});
 
 test('codex covers the playable catalogs and each craftable combination, with real artwork and numerical rules',()=>{
   assert.equal(all.length,byId.size);
   for(const [id,item] of Object.entries({...relics,...market,...books,...junk})){
     const e=byId.get(id);assert.equal(e.name,item.name);assert.equal(e.arts[0],item.art||id);
   }
-  assert.equal(all.filter(e=>e.group==='engraving').length,Object.keys(engravings).length);
   assert.equal(all.filter(e=>e.group==='fusion').length,fusions.length);
   for(const {a,b,name} of fusions){
     const e=byId.get(a+':'+b);assert.equal(e.name,name);assert.equal(e.arts.length,2);
@@ -34,18 +39,26 @@ test('codex covers the playable catalogs and each craftable combination, with re
 });
 
 test('codex distinguishes per-hit damage, conditions, rank values and book probabilities without altering the run',()=>{
-  game.start('gardener');
-  const states=()=>JSON.stringify([game.inventory,game.smithRanks,game.engraving,game.player,game.book,game.offers,game.clock]);
+  game.start();
+  const states=()=>JSON.stringify([game.inventory,game.smithRanks,game.player,game.book,game.offers,game.clock]);
   const before=states();codex.entries(game);assert.equal(states(),before);
   assert.match(row('atk06','기본 공격력 계수'),/0\.5초당 40% → 60% → 90% → 140% → 185%/);
   assert.match(byId.get('atk06').effect,/틱당 공격력의 40% → 60% → 90% → 140% → 185%/);
   assert.match(row('field01','기본 공격력 계수'),/첫 적 75%/);
   assert.match(byId.get('field41').effect,/70%.*40%.*30%/);
-  assert.match(byId.get('hood').forge[0][1],/^20초 → 19.5초 → 19초 → 18.5초$/);
   assert.equal(row('bookReturn','귀환 확률 · 1권 → 2권 → 3권'),'20% → 35% → 50%');
-  assert.match(byId.get('roseSword').sections.flat().join(' '),/135%/);
-  assert.match(row('roseSword','각인 조건'),/100코인/);
   assert.equal(row('food01','상점 가격'),market.food01.price+'코인');
+});
+
+test('equipped field weapons do not replace preview ranges for other catalog items',()=>{
+  const g=new game.constructor(47);g.start();
+  g.inventory={atk07:1};g.fieldSlots=['atk07'];
+  assert.equal(g.basicRangeKey(1),'atk07');
+  assert.match(row('seed','사거리'),/자동 조준 4m · 최대 5m/);
+  for(const entry of codex.entries(g)){
+    const range=entry.rows.find(([key])=>key==='사거리')?.[1];
+    assert.equal(range,row(entry.id,'사거리'),entry.id);
+  }
 });
 
 test('search combines the category with names, effects and ingredient names, independent of whitespace',()=>{
@@ -56,17 +69,15 @@ test('search combines the category with names, effects and ingredient names, ind
   assert.equal(codex.matches(all,'','').length,all.length);
 });
 
-test('haste guidance evaluates a complete fusion while preserving the current fixed weapon and active skill',()=>{
+test('haste guidance evaluates a complete fusion while preserving the current fixed weapon',()=>{
   const g=new game.constructor(47);
-  g.inventory={toyShotgun:1,brokenMask:1};
+  g.inventory={toyShotgun:1};
   const before=JSON.stringify(g.inventory);
   const catalog=new Map(codex.entries(g).map(e=>[e.id,e]));
   const notice=id=>catalog.get(id).rows.find(([key])=>key==='현재 공속 적용')?.[1];
-  assert.match(notice('utility06'),/현재 보유 기술에도 적용되지 않습니다/);
-  assert.match(notice('utility06:utility24'),/찬사받는 피날레 타수에는 적용됩니다/);
-  assert.match(notice('utility21:utility22'),/찬사받는 피날레 타수에는 적용됩니다/);
+  for(const id of ['utility06','utility06:utility24','utility21:utility22']){
+    assert.match(notice(id),/현재 일반 공격에는 적용되지 않음/);
+    assert.equal(row(id,'현재 공속 적용'),undefined);
+  }
   assert.equal(JSON.stringify(g.inventory),before);
-  g.inventory={dovlin:1};
-  const fusion=codex.entries(g).find(e=>e.id==='utility06:utility24');
-  assert.match(fusion.rows.find(([key])=>key==='현재 공속 적용')[1],/현재 보유 기술에도 적용되지 않습니다/);
 });

@@ -30,10 +30,7 @@ const ThornShotgun=(()=>{
   }
   function setMagazine(g,color){
     g.shotgunColor=color;
-    const rounds=capacity(g);
-    for(const owner of [g.player,...g.images]){
-      if(owner.shellsUsed>=rounds)beginReload(g,owner);
-    }
+    if(g.player.shellsUsed>=capacity(g))beginReload(g,g.player);
   }
   function ready(g,owner){
     return remaining(g,owner)<=1e-8&&(!owner.lastScatter||g.clock+1e-8>=owner.lastScatter.at+1/rate(g));

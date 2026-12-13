@@ -210,7 +210,7 @@ const ThornCourt=(()=>{
       const elapsed=Math.min(motion.left,dt),t=elapsed*g.moveRate(e);
       // Split rapid glides so even the fastest lunge respects solid pots and walls.
       const steps=Math.max(1,Math.ceil(Math.hypot(motion.vx,motion.vy)*t/5));
-      for(let i=0;i<steps;i++)if(g.moveRush(e,motion.vx*t/steps,motion.vy*t/steps))break;
+      for(let i=0;i<steps;i++)g.moveRush(e,motion.vx*t/steps,motion.vy*t/steps);
       motion.glide.sourceX=e.x;
       motion.left-=elapsed;if(motion.left<=0)cast.motion=null;
     }
@@ -255,7 +255,7 @@ const ThornCourt=(()=>{
   }
   const entranceTime=1.32;
   function retireShelves(g,owner){
-    const groups=new Set([g.beds,g.room?.props,g.emotion?.original]);
+    const groups=new Set([g.beds,g.room?.props]);
     for(const props of groups){
       if(!props)continue;
       for(let k=props.length-1;k>=0;k--){

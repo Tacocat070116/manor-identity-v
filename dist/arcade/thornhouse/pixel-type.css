@@ -60,7 +60,7 @@
 /* Keep paragraphs and multi-line explanations in the platform reading face.
    Names, section headings, numerical stats and buttons stay in Galmuri. */
 .guide-list, .control-list dd, .reward-summary, .combo-note, .trade-copy small,
-.item-detail p:not(.tempered-value), .profile-skill-body p,
+.item-detail p:not(.tempered-value),
 .codex-page p, .codex-facts dd, .talent-note,
 dialog:is([data-kind="ending"], [data-kind="end"], [data-kind="reward"],
           [data-kind="stairs"], [data-kind="minimap"]) #modal-inner > p {

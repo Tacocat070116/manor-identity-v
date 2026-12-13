@@ -4,7 +4,7 @@ const ThornShotgunEffects=(()=>{
   const colours={k:'#28212e',w:'#753c39',r:'#ad5540',o:'#dc8c55',b:'#a16d45',g:'#dbad63',
     l:'#fbe1a0',d:'#20454b',t:'#327778',j:'#5cb1a4',h:'#b6e1cb',s:'#43505a'};
   // The two heights of the muzzle, brass ferrules and stepped walnut stock are
-  // painted on the same pixel grid as the survivor. The fore-end travels separately.
+  // painted on the same pixel grid as the field. The fore-end travels separately.
   const rows=[
     '                      kk  ',
     '            kkkkkkkkkkgkkk',
@@ -75,19 +75,10 @@ const ThornShotgunEffects=(()=>{
       rect(c,x,alt?-4:3,2,1,'#ffde90');rect(c,x-3,alt?3:-3,1,1,'#ffeebe');
     }
   }
-  function brace(c,g,owner,still){
-    const shot=owner.lastScatter;
-    if(still||!shot)return;
-    const kick=1-clamp((g.clock-shot.at)/.16);
-    if(kick<=0)return;
-    // The upper body takes the recoil while the feet stay planted.
-    c.translate(owner.x,owner.y+7);
-    c.transform(1,0,.12*kick*Math.cos(shot.angle),1-.05*kick,0,0);
-    c.translate(-owner.x,-owner.y-7);
-  }
-  function held(c,g,owner,still){
+  function held(c,g,still){
+    const owner=g.player;
     const shot=owner.lastScatter,age=shot?Math.max(0,g.clock-shot.at):Infinity;
-    const target=owner===g.player?g.attackTarget:owner.attackTarget;
+    const target=g.attackTarget;
     const hasTarget=target&&target.hp>0;
     const aim=shot&&age<.38?shot.angle:hasTarget?Math.atan2(target.y-owner.y,target.x-owner.x):
       owner.face<0?Math.PI-.16:.16;
@@ -136,5 +127,5 @@ const ThornShotgunEffects=(()=>{
     rect(c,-2,-2,3,4,'#544b48');rect(c,-3,-1,5,2,'#544b48');
     rect(c,-2,-1,3,2,b.tint||'#c8d7c5');rect(c,-1,-1,2,1,'#fff6da');
   }
-  return {brace,held,pellet};
+  return {held,pellet};
 })();

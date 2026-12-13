@@ -36,10 +36,8 @@ const ThornFoeEffects=(()=>{
   const paths=new WeakMap();
   function trace(e,game){
     if(groundOnly.has(e.action))return [];
-    const wall=game.emotion?.wall;
     const probe={
       floor:game.floor,room:game.room,beds:game.beds,player:{x:-1000,y:-1000},
-      emotion:wall?{wall:{x:wall.x,rushing:new Set()}}:null,
       hostile:[],hazards:[],rng:()=>1,event(){},hurt(){},
       move:(body,x,y,r)=>game.move(body,x,y,r),moveRush:ThornGame.Run.prototype.moveRush,
       enemySpeed:(body,speed)=>game.enemySpeed(e,speed)
@@ -115,12 +113,12 @@ const ThornFoeEffects=(()=>{
     // The disc is both the warning and the actual landing for these attacks.
     if(groundOnly.has(e.action))return;
     const stage=e.aftershot||e.repeat||e.target;
-    const wall=game.emotion?.wall?.x,cover=game.beds.length;
+    const cover=game.beds.length;
     const rate=['dash','trail','hook'].includes(e.action)?game.enemySpeed(e,1):0;
     let cached=paths.get(e);
     if(!cached||cached.stage!==stage||cached.target!==e.target||cached.x!==e.x||cached.y!==e.y||
-        cached.cover!==cover||cached.wall!==wall||cached.rate!==rate||cached.action!==e.action){
-      cached={stage,target:e.target,x:e.x,y:e.y,action:e.action,cover,wall,rate,lines:trace(e,game)};
+        cached.cover!==cover||cached.rate!==rate||cached.action!==e.action){
+      cached={stage,target:e.target,x:e.x,y:e.y,action:e.action,cover,rate,lines:trace(e,game)};
       paths.set(e,cached);
     }
     const wait=e.aftershot?.wait??(e.repeat>0?e.volleyWait:e.wind);

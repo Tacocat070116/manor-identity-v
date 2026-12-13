@@ -44,8 +44,7 @@ const ThornBossMotion=(()=>{
   const footY=e=>Math.round(e.y+e.r*.75);
   const phase=(unit,count)=>Math.min(count-1,Math.floor(Math.max(0,unit)*count));
 
-  // Decode only ranks visible in this encounter. A repaired ally can bring
-  // another rank into the same room. Unused sheets lose their strong reference.
+  // Decode visible ranks and release each sheet once the encounter ends.
   function sheet(id){
     const rank=rankOf(id),cell=ThornBossStage.nativeCell(id);
     let im=images.get(rank);
@@ -66,11 +65,10 @@ const ThornBossMotion=(()=>{
         if(next?.bossIdentity&&!next.clear){upcoming=next;break}
       }
     }
-    if(!images.size&&!upcoming&&!game.room.bossIdentity&&!game.repairAllies?.length&&!game.defeatMarks?.length)return;
+    if(!images.size&&!upcoming&&!game.room.bossIdentity&&!game.defeatMarks?.length)return;
     const active=new Set();
     function use(id){if(id?.design&&!id.review){active.add(rankOf(id));sheet(id)}}
     for(const e of game.enemies)use(e.court);
-    for(const a of game.repairAllies||[])use(a.body?.court);
     for(const m of game.defeatMarks||[])use(m.design);
     if(!active.size&&upcoming&&!upcoming.clear)use(upcoming.bossIdentity);
     for(const rank of images.keys())if(!active.has(rank))images.delete(rank);
@@ -108,8 +106,6 @@ const ThornBossMotion=(()=>{
     let state,frame,face=e.courtFacing||profile(id).face;
     if(e.age<ThornCourt.entranceTime){
       state='entrance';frame=34+(still?4:phase(e.age/ThornCourt.entranceTime,5));
-    }else if(e.mimeStunUntil>t){
-      state='stun';frame=31+(still?1:phase((Math.max(0,e.mimeStunUntil-t)/.55)%1,3));
     }else{
       const attack=ThornBossPhrasing.pick(e,ThornBossStage.strikeFrame(e,still));
       if(attack>=0){
@@ -127,15 +123,6 @@ const ThornBossMotion=(()=>{
       }else [state,frame]=travelPose(e,t,still);
     }
     return base(id,e.x,e.y,e.r,face,state,frame);
-  }
-  function repaired(a,t,still=false){
-    const e=a.body,id=e.court;
-    if(id.review)return base(id,a.x,a.y,e.r,0,'ally',t-a.courtHitAt<.18?2:0);
-    const face=a.courtFacing||e.courtFacing||profile(id).face;
-    let [state,frame]=travelPose({court:id,stepping:a.stepping,strideTravel:a.strideTravel},t,still);
-    const since=t-(a.courtHitAt??-Infinity);
-    if(since>=0&&since<.24){state='castA';frame=18+(still?0:phase(since/.24,3))}
-    return base(id,a.x,a.y,e.r,face,state,frame);
   }
   function defeated(mark,t,still=false){
     const id=mark.design;
@@ -176,5 +163,5 @@ const ThornBossMotion=(()=>{
     c.drawImage(image,x,y,n,n,-n/2,1-n,n,n);
     c.restore();return true;
   }
-  return {profile,scale,footY,sample,repaired,defeated,prepare,sheet,source,modelFrame,draw};
+  return {profile,scale,footY,sample,defeated,prepare,sheet,source,modelFrame,draw};
 })();

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
+import {loadCombatHarness} from './scripts/thornhouse-test-engine.mjs';
 
-const {Run, Grafts, overlaps} = loadThornhouse('({Run:ThornGame.Run, Grafts:ThornGrafts, overlaps:ThornGame.overlaps})');
+const {Run, Grafts, overlaps} = loadCombatHarness('({Run:ThornGame.Run, Grafts:ThornGrafts, overlaps:ThornGame.overlaps})');
 
 function equip(game, id, confirmation) {
   game.phase = 'reward';
@@ -78,8 +78,8 @@ test('changing the attack relic preserves planted ink and same-target underlines
 });
 
 test('food and pendant swaps validate the old item and price, charge once, and can be bought again',()=>{
-  const {Run,Market}=loadThornhouse('({Run:ThornGame.Run,Market:ThornMarket})');
-  const g=new Run(22);g.start('knight');g.coins=200;g.room.clear=true;
+  const {Run,Market}=loadCombatHarness('({Run:ThornGame.Run,Market:ThornMarket})');
+  const g=new Run(22);g.start();g.coins=200;g.room.clear=true;
   const ids=['food01','food04','food06','food07','pendant05','pendant07'];
   g.room.jar={x:g.player.x,y:g.player.y,stock:[...ids]};
   function buy(id,old){g.phase='shop';return Market.purchase(g,id,old)}

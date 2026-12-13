@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
+import {loadCombatHarness} from './scripts/thornhouse-test-engine.mjs';
 
 const read=name=>readFileSync(new URL('./dist/arcade/thornhouse/'+name+'.js',import.meta.url),'utf8');
-const scripts=['boss-stage','motion-mini','motion-mid','motion-main','boss-motion','florabyss-art','florabyss-review','encore-art','dovlin-effects'];
-const {env,Run,court,motion,scene,foes}=loadThornhouse(scripts.map(read).join('\n')+`
+const scripts=['boss-stage','motion-mini','motion-mid','motion-main','boss-motion','florabyss-art','florabyss-review','encore-art'];
+const {env,Run,Attack,court,motion,scene,foes}=loadCombatHarness(scripts.map(read).join('\n')+`
   (function(){class Image {}
   const ThornPixels={context:canvas=>canvas.getContext('2d')};
   ${read('scene').replace('return {Painter,artUrl};','return {enemyBody,celShadow,mobFrame,healthBar};')}
-  return ({env:globalThis,Run:ThornGame.Run,court:ThornCourt,motion:ThornBossMotion,scene:ThornScene,foes:ThornFoes})})();
+  return ({env:globalThis,Run:ThornGame.Run,Attack:ThornAttacks,court:ThornCourt,motion:ThornBossMotion,scene:ThornScene,foes:ThornFoes})})();
 `);
 
 // Capture native pixels from the sprite decoder and the shadow projector.
@@ -27,7 +27,12 @@ env.document={createElement(){
 }};
 function draw(g,e,still){
   const calls=[];
-  scene.enemyBody({save(){},restore(){},drawImage(...args){calls.push(args)}},e,g,g.clock,still);
+  const ctx={
+    save(){},restore(){},translate(){},scale(){},
+    beginPath(){},moveTo(){},lineTo(){},closePath(){},fill(){},fillRect(){},
+    drawImage(...args){calls.push(args)}
+  };
+  scene.enemyBody(ctx,e,g,g.clock,still);
   return calls;
 }
 
@@ -69,12 +74,14 @@ test('39 current bosses cast visible shadows and flash red on the exact idle, wi
   }
 });
 
-test('all 60 normal enemies flash through mime ink and retain their fatal hit cel until the mark fades',()=>{
-  const g=new Run(53);g.start();g.phase='play';g.clock=1.4;
+test('all 60 normal enemies flash on direct and residual damage and retain their fatal hit cel until the mark fades',()=>{
+  const g=new Run(53);g.start();g.phase='play';g.clock=1.4;g.inventory.ember=1;
   for(const profile of foes.species){
     const e=g.spawn('mob',148,134,profile);e.age=2;e.stepping=true;
-    for(const source of ['plaster','umbrella','seed']){
-      assert.ok(g.damage(e,.1,false,0,source)>0);
+    for(const strike of [()=>Attack.hit(g,e,.1,Attack.volley()),()=>Attack.updateBurns(g,.5)]){
+      const hp=e.hp;
+      e.flash=0;strike();
+      assert.ok(e.hp<hp&&e.flash>0,profile.name);
       for(const still of [true,false]){
         const [body,red]=draw(g,e,still);
         assert.equal(red[0].ink,'#ff494c',profile.name);
@@ -89,22 +96,17 @@ test('all 60 normal enemies flash through mime ink and retain their fatal hit ce
   }
 });
 
-test('field HP bars omit armor on both sides while bartender status markers still appear',()=>{
-  const game={inventory:{},clock:1,dovlin:{heat:new Map()}};
+test('field HP bars omit armor on both sides',()=>{
   for(const type of ['mob','bud','mini','mid','boss'])for(const x of [8,256,504]){
     const e={type,x,y:130,r:7,armor:17,hp:5,barHp:8,max:10};
     const rects=[];
     const c={save(){},restore(){},fillRect(x,y,w,h){rects.push({x,y,w,h,ink:this.fillStyle})}};
-    scene.healthBar(c,e,game);
+    scene.healthBar(c,e);
     const bounds=rects[0],width=type==='boss'?43:['mini','mid'].includes(type)?34:21;
     assert.equal(bounds.w,width+2);
     assert.ok(rects.every(r=>r.x>=bounds.x&&r.x+r.w<=bounds.x+bounds.w&&
       r.y>=bounds.y&&r.y+r.h<=bounds.y+bounds.h),type);
     assert.equal(rects.find(r=>r.ink==='#ed7955').w,Math.ceil(width*.5));
     assert.equal(rects.find(r=>r.ink==='#ffd9a0').w,Math.ceil(width*.8));
-    game.inventory.dovlin=1;e.tipsyUntil=2;rects.length=0;
-    scene.healthBar(c,e,game);
-    assert.ok(rects.some(r=>r.ink==='#976e94'),type);
-    delete game.inventory.dovlin;
   }
 });

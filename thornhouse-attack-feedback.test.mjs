@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
+import {loadCombatHarness as loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
 
 const {Run,combat}=loadThornhouse('({Run:ThornGame.Run,combat:ThornGrafts})');
 const east={x:1,y:0};
 function arena(...ids){
-  const g=new Run(9);
+  const g=new Run(9);g.start();
   g.beds=[];g.enemies=[];Object.assign(g.player,{x:100,y:145});
   for(const id of ids){
     g.phase='reward';g.offers=[id];assert.ok(g.choose(id),id);
@@ -50,7 +50,7 @@ test('water generates contact foam for each actual recipient of a pulse, none at
   combat.fire(g,{x:0,y:1});step(g,1/60);
   assert.ok(marks(g,'flow').length);assert.equal(marks(g,'waterHit').length,0);
 });
-test('the bell is silent through windup, then hits near before far once even at low frame rates, with cover and toolbox sector respected',()=>{
+test('the bell is silent through windup, then hits near before far once even at low frame rates, with cover respected',()=>{
   for(const frame of [1/10,1/30,1/120]){
     const g=arena('field17'),nearby=dummy(g,123),far=dummy(g,196),behind=dummy(g,100,195);
     block(g,91,163,18,4);combat.fire(g,east);
@@ -59,8 +59,6 @@ test('the bell is silent through windup, then hits near before far once even at 
     assert.ok(marks(g,'chimeHit').length);
     const hp=nearby.hp;step(g,.7,frame);near(nearby.hp,hp);assert.ok(far.hp<hp);near(behind.hp,100);
   }
-  const g=arena('toolbox','field17'),front=dummy(g,120),back=dummy(g,80);
-  combat.fire(g,east);near(front.hp,100);step(g,.6);assert.ok(front.hp<100);near(back.hp,100);
 });
 test('the shovel loads from breakable scenery then lands one clod at the fixed marked site',()=>{
   const g=arena('atk13');block(g,123,132,8,26,1);

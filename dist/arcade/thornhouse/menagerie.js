@@ -1,7 +1,6 @@
 'use strict';
 const ThornFoes=(()=>{
   const {W,H}=typeof module==='undefined'?ThornDungeon:require('./dungeon.js');
-  const Mime=typeof module==='undefined'?ThornMime:require('./mime.js');
   const Tactics=typeof module==='undefined'?ThornTactics:require('./tactics.js');
   // Each row owns its silhouette, movement, toughness, and three-action repertoire.
   // Each floor has 20 art IDs. Preserve the original 54 attack timings.
@@ -98,12 +97,7 @@ const ThornFoes=(()=>{
       case 'hop':{
         // Move along the warned route, stopping at the first solid obstacle.
         const len=d(e,e.target)*game.moveRate(e),steps=Math.ceil(len/4);
-        for(let i=0;i<steps;i++){
-          if(game.moveRush(e,Math.cos(a)*len/steps,Math.sin(a)*len/steps)){
-            game.hazards=game.hazards.filter(h=>h!==e.landing);
-            break;
-          }
-        }
+        for(let i=0;i<steps;i++)game.moveRush(e,Math.cos(a)*len/steps,Math.sin(a)*len/steps);
         e.landing=null;
         break;
       }
@@ -164,7 +158,7 @@ const ThornFoes=(()=>{
       e.charge-=dt;e.chargeAge+=dt;
       if(e.action==='hook')e.dashAngle+=e.side*2.7*dt;
       const old={x:e.x,y:e.y},speed=game.enemySpeed(e,(e.profile.rank==='mob'?166:e.type==='mid'?254:242)+game.floor*7);
-      if(game.moveRush(e,Math.cos(e.dashAngle)*speed*dt,Math.sin(e.dashAngle)*speed*dt))return;
+      game.moveRush(e,Math.cos(e.dashAngle)*speed*dt,Math.sin(e.dashAngle)*speed*dt);
       if(d(old,e)<.1)e.charge=0;
       if(e.action==='trail'&&(e.trailTick-=dt)<=0){e.trailTick=.18;Tactics.groundSpike(game,{owner:e.id,mobAction:fieldAction(e),x:e.x,y:e.y,r:9,wait:Tactics.windup(.42),live:.7})}
     }else if(e.slide>0){e.slide-=dt;const travel=game.enemySpeed(e,88)*dt;game.moveRush(e,Math.cos(e.slideAngle)*travel,Math.sin(e.slideAngle)*travel)}
@@ -203,8 +197,6 @@ const ThornFoes=(()=>{
     const x=b.x,y=b.y;
     if(b.curve){const a=Math.atan2(b.vy,b.vx)+b.curve*dt,s=Math.hypot(b.vx,b.vy);b.vx=Math.cos(a)*s;b.vy=Math.sin(a)*s}
     b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
-    const w=game.emotion?.wall;
-    if(w&&Mime.interceptProjectile(game,b,x,y))return;
     if(b.forkAfter&&((b.forkAfter-=dt)<=0)){
       const a=Math.atan2(b.vy,b.vx),s=Math.hypot(b.vx,b.vy);
       for(const sign of [-1,1])bolt(game,b,a+sign*.28,s,{owner:b.owner});b.life=0;return;
@@ -217,7 +209,7 @@ const ThornFoes=(()=>{
         if(wallY||(prop&&!overlaps(b.x,y,b.radius??2,prop)))b.vy=-b.vy;
         b.x=x;b.y=y;b.bounces--;
       }else b.life=0;
-    }else if(d(b,game.player)<4+(b.radius??3.5)&&(!w||(b.x-w.x)*(game.player.x-w.x)>0)){
+    }else if(d(b,game.player)<4+(b.radius??3.5)){
       game.hurt('projectile',b);b.life=0;
     }
   }

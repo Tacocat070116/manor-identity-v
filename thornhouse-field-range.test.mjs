@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
+import {loadCombatHarness} from './scripts/thornhouse-test-engine.mjs';
 
-const {Run,combat,field,foes,overlaps}=loadThornhouse(
-  '({Run:ThornGame.Run,combat:ThornGrafts,field:ThornFieldRelics,foes:ThornFoes,overlaps:ThornGame.overlaps})'
+const {Run,combat,field,foes}=loadCombatHarness(
+  '({Run:ThornGame.Run,combat:ThornGrafts,field:ThornFieldRelics,foes:ThornFoes})'
 );
 const idle={x:0,y:0},east={x:1,y:0};
 const weapons=[
@@ -13,6 +13,7 @@ const weapons=[
 
 function room(...inventory){
   const game=new Run(19);
+  game.start();
   game.beds=[];Object.assign(game.player,{x:100,y:145});
   for(const id of inventory){
     game.phase='reward';game.offers=[id];assert.ok(game.choose(id),id);
@@ -23,7 +24,7 @@ function enemy(g,x,y=g.player.y){
   return Object.assign(g.spawn('mob',x,y,foes.species[0]),{hp:100,max:100,r:4,armor:0});
 }
 function step(g,frames){
-  for(let i=0;i<frames;i++){g.clock+=1/60;combat.update(g,1/60,overlaps)}
+  for(let i=0;i<frames;i++){g.clock+=1/60;combat.update(g,1/60)}
 }
 function stone(g,x=110,y=139,w=.1,h=12){
   g.beds.push({kind:'stone',x,y,w,h,hp:Infinity});
@@ -76,20 +77,6 @@ test('firefly and abacus recheck fixed cover after launch and cannot pick a targ
   }
 });
 
-test('a clone field cast uses its own cover and lock independent of the player',()=>{
-  const g=room('field01'),image={x:170,y:145,volley:0,until:8};
-  const e=enemy(g,200);stone(g,154);
-  combat.aimAndFire(g,idle,false);
-  assert.equal(g.player.volley,0);
-  combat.cloneFire(g,image);
-  assert.equal(image.volley,1);assert.equal(image.attackTarget,e);
-  e.x=image.x+g.attackRange('field01').max+e.r;
-  combat.cloneFire(g,image);
-  assert.equal(image.volley,2);
-  e.x+=1;combat.cloneFire(g,image);
-  assert.equal(image.volley,2);assert.equal(image.attackTarget,null);
-});
-
 test('active straw breaks on thin permanent cover while a saw planted before an enemy retreats finishes its three ticks',()=>{
   const siphon=room('atk06'),near=enemy(siphon,140);
   combat.fire(siphon,idle);
@@ -124,15 +111,12 @@ test('a mine triggered inside primary range hits across the old limit but stops 
   assert.equal(tooFar.hp,100);
 });
 
-test('toolbox straw channel consumes the actual extended swing range',()=>{
-  const g=room('toolbox','atk06');
-  g.player.pierce=3;
-  const reach=combat.targetPlan(g,idle).reach;
-  const target=enemy(g,g.player.x+reach);
-  assert.equal(combat.targetPlan(g,idle).target,null);
-  target.x-=18;combat.aimAndFire(g,idle,false);
+test('an active straw connection holds to its exact outer range',()=>{
+  const g=room('atk06'),range=g.attackRange('atk06');
+  const target=enemy(g,g.player.x+range.ideal+4);
+  combat.aimAndFire(g,idle,false);
   assert.equal(g.attackTarget,target);
-  target.x=g.player.x+reach+target.r;
+  target.x=g.player.x+range.max+target.r;
   step(g,30);
   assert.ok(target.hp<100);
   assert.equal(field.activeSiphon(g,g.player).latched,target);
@@ -157,8 +141,8 @@ test('automatic aim puts a curved head or one of the two lanes on small stationa
     assert.equal(plan.angle,0,id);
     combat.fire(g,east);step(g,60);
     assert.equal(dummy.hp,100,id+' retains the gap between manually aimed lanes');
-    combat.cloneFire(g,{x:p.x,y:p.y,volley:0,until:8});step(g,60);
-    assert.ok(dummy.hp<100,id+' clone');
+    combat.fire(g,idle);step(g,60);
+    assert.ok(dummy.hp<100,id+' automatic aim corrects for the gap');
   }
 });
 

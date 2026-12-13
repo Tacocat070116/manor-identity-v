@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
+import {loadCombatHarness as loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
 
 const Run = loadThornhouse('ThornGame.Run');
 

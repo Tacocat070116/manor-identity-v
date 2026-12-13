@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
+import {loadCombatHarness} from './scripts/thornhouse-test-engine.mjs';
 
-const {Run, Utility, Foes, Trinkets} = loadThornhouse(
-  '({Run:ThornGame.Run, Utility:ThornUtility, Foes:ThornFoes, Trinkets:ThornTrinkets})'
+const {Run, Foes} = loadCombatHarness(
+  '({Run:ThornGame.Run, Foes:ThornFoes})'
 );
 function game(...relics) {
   const g = new Run(127);

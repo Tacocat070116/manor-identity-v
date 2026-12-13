@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
+import {loadCombatHarness as loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
 
 const base=new URL('./dist/arcade/thornhouse/',import.meta.url);
 // Keep the private scripts after the core engine, just as in the review entry point.
@@ -327,16 +327,15 @@ test('39 bosses draw from the full set with replacement from the opener and use 
   }
 });
 
-test('shielding, entrance and stun do not consume a queued opener or draw new attacks',()=>{
+test('shielding and entrance do not consume a queued opener or draw new attacks',()=>{
   const {g,e}=encounter({rank:'boss',row:12});
   const opening=court.skillName(e);
   let draws=0;g.rng=()=>{draws++;return .9};
   e.fire=0;e.age=0;g.enemyStep(e,1/60);
   e.age=2;e.shield=true;g.enemyStep(e,1/60);
-  e.shield=false;e.mimeStunUntil=g.clock+1;g.enemyStep(e,1/60);
   assert.equal(court.skillName(e),opening);
   assert.ok(!e.cast);
-  e.mimeStunUntil=0;g.enemyStep(e,1/60);
+  e.shield=false;g.enemyStep(e,1/60);
   assert.equal(opening,'첫 기술 · '+e.cast.name);
   assert.equal(draws,0);
   court.interrupt(g,e);e.shield=true;

@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
+import {loadCombatHarness} from './scripts/thornhouse-test-engine.mjs';
 
-const {Run, combat, foes, overlaps, court} = loadThornhouse(
-  '({Run:ThornGame.Run,combat:ThornGrafts,foes:ThornFoes,overlaps:ThornGame.overlaps,court:ThornCourt})'
+const {Run, combat, foes, court} = loadCombatHarness(
+  '({Run:ThornGame.Run,combat:ThornGrafts,foes:ThornFoes,court:ThornCourt})'
 );
 
 function encounter(...relics) {
   const game = new Run(15);
+  game.start();
   game.beds = [];
   Object.assign(game.player, {x:100, y:145});
   for (const id of relics) {
@@ -30,12 +31,12 @@ function fire(game) {
 function advance(game, frames) {
   for (let i = 0; i < frames; i++) {
     game.clock += 1 / 60;
-    combat.update(game, 1 / 60, overlaps);
+    combat.update(game, 1 / 60);
   }
 }
 
-test('toolbox abacus deals full, 45%, and 45% damage to three successive targets', () => {
-  const game = encounter('toolbox', 'atk04');
+test('abacus deals full, 45%, and 45% damage to three successive targets', () => {
+  const game = encounter('atk04');
   const targets = [110, 116, 125, 132].map(x => enemy(game, x));
   fire(game);
   advance(game, 2);
@@ -46,34 +47,31 @@ test('toolbox abacus deals full, 45%, and 45% damage to three successive targets
   assert.deepEqual(targets.map(e => e.hp), [98, 99.1, 99.1, 100]);
 });
 
-test('melee tape hits on retraction; a planted pomegranate can burst behind the swing only after detonation', () => {
-  for (const id of ['atk07','field28']) {
-    const game = encounter('toolbox', id);
-    const front = enemy(game, 121);
-    const rear = enemy(game, 81);
-    fire(game);
-    advance(game, 6);
-    assert.equal(front.hp, 100, id);
-    advance(game, 55);
-    assert.ok(front.hp < 100, id);
-    assert.equal(rear.hp, id==='field28' ? 97.64 : 100, id);
-  }
+test('tape hits only on retraction, and only on the cast side', () => {
+  const game = encounter('atk07');
+  const front = enemy(game, 121), rear = enemy(game, 81);
+  fire(game);
+  advance(game, 12);
+  assert.equal(front.hp, 100);
+  advance(game, 24);
+  assert.ok(front.hp < 100);
+  assert.equal(rear.hp, 100);
 });
 
-test('a toolbox honeycomb leaves its center hollow and lasts a full second', () => {
-  const game = encounter('toolbox', 'atk08');
-  const center = enemy(game, 125, 145, 1);
-  const rim = enemy(game, 125, 154, 1);
+test('a hollow honeycomb deals damage on the rim for one second', () => {
+  const game = encounter('atk08');
+  const center = enemy(game, 155, 145, 1);
+  const rim = enemy(game, 155, 161, 1);
   fire(game);
   advance(game, 1);
   assert.equal(center.hp, 100);
   assert.equal(rim.hp, 98);
   advance(game, 53);
-  assert.equal(center.hp, 98);
-  const late = enemy(game, game.patternStrokes[0].center.x, 154, 1);
+  const x = game.patternStrokes[0].center.x;
+  const late = enemy(game, x, 161, 1);
   advance(game, 13);
   assert.equal(late.hp, 98);
-  const after = enemy(game, 125, 154, 1);
+  const after = enemy(game, x, 161, 1);
   advance(game, 2);
   assert.equal(after.hp, 100);
 });
@@ -161,7 +159,7 @@ test('honeycomb starts at an off-axis target and drifts 0.4m/s toward the caster
     assert.ok(Math.hypot(start.x-target.x,start.y-target.y)<1e-8);
     target.x+=40;
     function update(frames){
-      for(let i=0;i<frames;i++){g.clock+=1/fps;combat.update(g,1/fps,overlaps)}
+      for(let i=0;i<frames;i++){g.clock+=1/fps;combat.update(g,1/fps)}
     }
     update(fps/2);
     assert.ok(Math.abs(Math.hypot(start.x-frame.center.x,start.y-frame.center.y)-6.8)<1e-7);

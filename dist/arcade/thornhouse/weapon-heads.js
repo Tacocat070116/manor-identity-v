@@ -310,7 +310,6 @@ mlwwwwlllmmmd
   // Empty sockets remain visible, so a single lit feather reads as one of three.
   const socketArt={
     feather:['#e4c77c','#fff2bd',['...x','..xX','.xXx','xXx.','x...']],
-    stride:['#9fe4b8','#dcffe3',['x...','Xx..','.Xx.','Xx..','x...']],
     ember:['#9ea9ff','#f0ecff',['..x.','.xX.','xXXX','xXxx','.xx.']],
     underline:['#f2c67b','#fff2be',['....','..x.','.Xx.','XXXX','....']],
     soil:['#bd8d59','#ffe0ac',['....','.x..','xXx.','xXxx','.xxx']],
@@ -350,7 +349,7 @@ mlwwwwlllmmmd
       x+=w+2;
     }
   }
-  function casterStatus(ctx,g,owner,clone){
+  function casterStatus(ctx,g,owner){
     const bag=g.inventory,mem=g.fieldMemory.get(owner);
     // These are fixed floor positions, even if the tagged enemy walks away.
     if(bag.field49&&mem?.ink){
@@ -368,24 +367,17 @@ mlwwwwlllmmmd
     const groups=[];
     if(bag.field55&&mem?.feathers)groups.push(['feather',3,mem.feathers]);
     if(bag.atk13&&mem?.soil)groups.push(['soil',1,1]);
-    if(!clone&&bag.toolbox&&owner.toolboxUntil>g.clock&&owner.toolboxStacks)
-      groups.push(['stride',3,owner.toolboxStacks]);
     // Display the ready round only. A field weapon has its own cast instead of these seed effects.
     if(!g.fieldSlots.length){
       if(bag.lens&&owner.volley%3===2)groups.push(['lens',1,1]);
       if(bag.echo&&owner.volley%4===3)groups.push(['pod',1,1]);
     }
-    // A toolbox can stack stride while the glass straw already displays its channel at +11.
-    const offset=bag.atk06?25:clone&&owner.y+27>=ctx.canvas.height?-37:clone?20:12;
+    const offset=bag.atk06?25:12;
     statusRow(ctx,owner,offset,groups);
   }
   function status(ctx,g){
     ctx.save();
-    if(g.player.hp>0)casterStatus(ctx,g,g.player,false);
-    for(const image of g.images){
-      if(image.floor!==g.floor||image.room!==g.roomId||image.until<=g.clock)continue;
-      ctx.globalAlpha=.78;casterStatus(ctx,g,image,true);ctx.globalAlpha=1;
-    }
+    if(g.character&&g.player.hp>0)casterStatus(ctx,g,g.player);
     for(const e of g.enemies){
       if(e.hp<=0)continue;
       const burn=e.burn,mark=g.book?.id==='bookMark'&&g.bookMarkTarget===e.id&&g.bookMarkCount;

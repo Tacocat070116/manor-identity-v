@@ -1,29 +1,28 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {loadThornhouse, buyTestEngraving} from './scripts/thornhouse-test-engine.mjs';
+import {loadCombatHarness} from './scripts/thornhouse-test-engine.mjs';
 
-const {Run, relics, roster, equipment, grafts, smith, market, books, trinkets, engravings, dungeon, mercenary} = loadThornhouse(`({
-  Run: ThornGame.Run, relics: ThornGame.RELICS, roster: ThornSurvivors.roster,
+const {Run, relics, equipment, grafts, smith, market, books, trinkets, dungeon} = loadCombatHarness(`({
+  Run: ThornGame.Run, relics: ThornGame.RELICS,
   equipment: ThornEquipment, grafts: ThornGrafts, smith: ThornSmith,
-  market: ThornMarket, books: ThornBooks, trinkets: ThornTrinkets, engravings: ThornEngravings,
-  dungeon: ThornDungeon, mercenary: ThornMercenary
+  market: ThornMarket, books: ThornBooks, trinkets: ThornTrinkets,
+  dungeon: ThornDungeon
 })`);
 
-function start(character = 'gardener') {
+function start() {
   const game = new Run(123);
-  game.start(character);
+  game.start();
   return game;
 }
 
 function take(game, id) {
-  if (engravings.catalog[id]) return assert.ok(buyTestEngraving(game, smith, id), id);
   game.phase = 'reward';
   game.offers = [id];
   assert.ok(game.choose(id), id);
 }
 
-test('every inventory entry has its own visible name, effect and usable artwork', () => {
+test('every item has its own visible name, effect and usable artwork', () => {
   const ids = new Set();
   const names = new Set();
   const icons = new Set();
@@ -42,8 +41,10 @@ test('every inventory entry has its own visible name, effect and usable artwork'
       assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [26, 26], id);
     }
   }
-  assert.ok(ids.has("immortalHood"));
-  assert.equal(ids.size, 195);
+  assert.equal(ids.size, 185);
+  for (const item of Object.values(relics)) {
+    assert.ok(['attack', 'utility', 'survival', 'equipment'].includes(item.category), item.name);
+  }
 });
 
 test('world distances use one brick per metre across tooltips, fusions and forge ranks', () => {
@@ -53,46 +54,30 @@ test('world distances use one brick per metre across tooltips, fusions and forge
   assert.equal(dungeon.formatMeters(10), '약 0.29m');
   const descriptions = [
     ...Object.values(relics).map(item => item.description),
-    ...grafts.active(Object.fromEntries(Object.keys(relics).map(id => [id, 1]))).map(pair => pair.description),
-    ...mercenary.sections().map(([,body]) => body)
+    ...grafts.active(Object.fromEntries(Object.keys(relics).map(id => [id, 1]))).map(pair => pair.description)
   ];
   for (const id of Object.keys(relics)) {
-    descriptions.push(grafts.describe(relics, {toolbox:1}, id, 3));
+    descriptions.push(grafts.describe(relics, {[id]:1}, id, 3));
     const atMax = passives.liveDescription(id, 3);
     if (atMax) descriptions.push(atMax);
   }
   for (const text of descriptions) assert.doesNotMatch(text, /[0-9.]\s*px|픽셀/i);
   assert.match(relics.atk10.description, /약 0\.29m 이상/);
-  assert.match(relics.roseSword.description, /반경 약 1\.06m/);
-  assert.match(mercenary.sections().map(([,body]) => body).join(' '), /반경 약 0\.65m/);
   assert.match(grafts.describe(relics, {}, 'compass', 3), /7\.6m/);
-  assert.match(grafts.describe(relics, {toolbox:1}, 'compass', 3), /0\.24m/);
-  assert.match(grafts.describe(relics, {toolbox:1,prism:1}, 'compass', 3), /1\.76m/);
+  assert.match(grafts.describe(relics, {prism:1}, 'compass', 3), /2m.*6\.8라디안/);
 });
 
 test('each obtainable relic reaches its pickup limit and all three quoted smith upgrades', () => {
   for (const [id, relic] of Object.entries(relics)) {
-    const base = engravings.catalog[id]?.base || id;
-    const owner = Object.entries(roster).find(([, hero]) => hero.exclusive === base);
-    const game = start(owner?.[0]);
+    const game = start();
     if (id === 'seed') {
       assert.equal(game.inventory.seed, 1);
       assert.equal(game.canChoose(id), false);
       continue;
     }
-    if (owner) {
-      for (const other of Object.keys(roster).filter(name => name !== owner[0])) {
-        assert.equal(start(other).canChoose(id), false, id);
-      }
-    }
-    if (base !== id) {
-      assert.equal(game.canChoose(id), false);
-      take(game, base);
-    }
     for (let count = 1; count <= relic.limit; count++) {
       take(game, id);
-      assert.equal(game.inventory[base], count, id);
-      if (base !== id) assert.equal(game.engraving, id);
+      assert.equal(game.inventory[id], count, id);
     }
     assert.equal(game.canChoose(id), false, id);
     if (relic.category === 'attack') assert.equal(equipment.weapon(game), id);
@@ -102,8 +87,8 @@ test('each obtainable relic reaches its pickup limit and all three quoted smith 
     assert.ok(game.tool(), id);
     assert.equal(game.phase, 'smith');
     game.coins = 200;
-    const quote = () => smith.options(game, 'relic').find(option => option.id === base);
-    if (['honorSword','toyShotgun','dovlin'].includes(base)) {
+    const quote = () => smith.options(game, 'relic').find(option => option.id === id);
+    if (id === 'toyShotgun') {
       assert.equal(quote(), undefined);
       continue;
     }
@@ -113,13 +98,48 @@ test('each obtainable relic reaches its pickup limit and all three quoted smith 
       assert.ok(offer.label && Number.isFinite(offer.before) && Number.isFinite(offer.after), id);
       assert.notEqual(offer.after, offer.before, id);
       const balance = game.coins;
-      assert.ok(smith.buy(game, 'relic', base, rank), id);
+      assert.ok(smith.buy(game, 'relic', id, rank), id);
       assert.equal(game.coins, balance - offer.cost, id);
       assert.equal(quote().before, offer.after, id);
-      assert.equal(smith.buy(game, 'relic', base, rank), false, id);
+      assert.equal(smith.buy(game, 'relic', id, rank), false, id);
     }
-    assert.equal(smith.buy(game, 'relic', base, 3), false, id);
+    assert.equal(smith.buy(game, 'relic', id, 3), false, id);
   }
+});
+
+test('market and forge bonuses affect the next dash without rescaling a running cooldown', () => {
+  const game = start();
+  take(game, 'amber');
+  game.beds = [];
+  game.room.clear = true;
+  game.coins = 200;
+  game.player.dashCD = 2;
+  const {x, y} = game.player;
+  game.phase = 'shop';
+  game.room.jar = {x, y, stock:['food08']};
+  assert.ok(market.purchase(game, 'food08'));
+  assert.equal(game.player.dashCD, 2);
+  assert.ok(Math.abs(game.skillCooldown - 5 * .91 / 1.05) < 1e-8);
+  game.phase = 'smith';
+  game.room.smith = {x, y};
+  assert.ok(smith.buy(game, 'relic', 'amber', 0));
+  assert.equal(game.player.dashCD, 2);
+  assert.ok(Math.abs(game.skillCooldown - 5 * .90 / 1.05) < 1e-8);
+});
+
+test('unknown inventory keys cannot be offered or forged', () => {
+  const game = start();
+  const missing = 'removedItem';
+  game.inventory[missing] = 1;
+  assert.equal(game.canChoose(missing), false);
+  assert.ok(!game.drawRelics({count:200}).includes(missing));
+  game.phase = 'smith';
+  game.room.clear = true;
+  game.room.smith = {x:game.player.x, y:game.player.y};
+  game.coins = 200;
+  assert.ok(!smith.options(game, 'relic').some(item => item.id === missing));
+  assert.equal(smith.buy(game, 'relic', missing, 0), false);
+  assert.equal(game.coins, 200);
 });
 
 test('both pickup orders expose the same effect to both components of every fusion', () => {
@@ -164,7 +184,7 @@ test('each jar item is purchased through the displayed offer and deducted exactl
   }
 });
 
-const {passives,utility,survival}=loadThornhouse('({passives:ThornPassives,utility:ThornUtility,survival:ThornSurvival})');
+const {passives,utility,survival}=loadCombatHarness('({passives:ThornPassives,utility:ThornUtility,survival:ThornSurvival})');
 const checks={
   '공격력':'attack','일반 공격 속도':'haste','이동 속도':'move','진행 중인 기술 대기시간 감소 속도':'recharge',
   '일반 적 이동 속도 감소':'slow','적 피격 후 무적 시간':'invul','보스급 적에게 주는 피해':'boss',

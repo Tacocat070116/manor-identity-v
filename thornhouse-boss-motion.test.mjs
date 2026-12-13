@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {inflateSync} from 'node:zlib';
-import {gameEntry,loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
+import {gameEntry,loadCombatHarness as loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
 
 const base = new URL('./dist/arcade/thornhouse/', import.meta.url);
 const source = name => readFileSync(new URL(name, base), 'utf8');
@@ -141,7 +141,7 @@ test('each named skill, native release and counter selects its own registered co
   assert.equal(moves,225);assert.equal(counters,39);
 });
 
-test('entrance, real damage, stun, defeat and repaired allies preserve the boss floor anchor', () => {
+test('entrance, real damage and defeat preserve the boss floor anchor', () => {
   for (const id of roster) {
     const {game,enemy} = encounter(id);
     const floor = () => Math.round(enemy.y + enemy.r * .75);
@@ -152,14 +152,7 @@ test('entrance, real damage, stun, defeat and repaired allies preserve the boss 
     enemy.courtFacing = -1;
     game.damage(enemy,1);
     assert.equal(Motion.sample(enemy,game.clock).state,'hurt',id.name);
-    enemy.mimeStunUntil = game.clock + .5;
-    assert.equal(Motion.sample(enemy,game.clock,true).state,'stun',id.name);
-    enemy.stepping = true;
-    const ally = {body:enemy, x:enemy.x+10, y:enemy.y+5, stepping:true, strideTravel:3};
-    assert.equal(Motion.repaired(ally,game.clock).state,'walk',id.name);
-    ally.courtHitAt = game.clock;
-    assert.equal(Motion.repaired(ally,game.clock).state,'castA',id.name);
-    assert.equal(Motion.repaired(ally,game.clock).footY,floor()+5,id.name);
+    assert.equal(Motion.sample(enemy,game.clock,true).footY,floor(),id.name);
     // Floor 3 guardians have two health-gated summoning phases before they can die.
     enemy.summoned = 2;
     game.damage(enemy,enemy.max*3);

@@ -1,21 +1,10 @@
 'use strict';
 // The reward card answers what changes on pickup. Exact values come from the live tooltip.
 const ThornRewardCopy=(()=>{
-  const {points:healthPoints}=typeof module==='undefined'?ThornHealth:require('./health-display.js');
   const items={
-    toolbox:'일반 공격이 공구함을 휘두르는 근접 공격으로 바뀝니다. 적중 시 체력을 회복하고, 체력이 가득 차면 보호막을 얻습니다. 데하가 긴급 수리로 바뀌어 적 뒤를 오가며 빠르게 공격합니다.',
-    hood:'최대 체력이 늘어나고 전투 중 한동안 체력 피해를 받지 않으면 체력을 회복합니다. 데하가 지원 요청으로 바뀌며, 넓은 구역을 폭격해 적에게 폭발과 화상 피해를 줍니다.',
-    perfume:'데하가 향수로 변경되며 사용 시 조향사의 분신이 생성되어 조향사를 보호하고 함께 공격합니다.',
-    honorSword:'데하가 승부로 변경되며 사용 시 전당을 펼쳐 대결투를 시작합니다. 대결투는 최대 체력이 가장 높은 적을 연속으로 베고, 전당이 끝나면 피해를 한꺼번에 줍니다.',
-    brokenMask:`데하가 감정 분출로 바뀌며 다음 감정이 표시됩니다. 공연 중 석고 체력 ${healthPoints(2)} HP를 얻습니다. 기쁨은 우산으로 주변을 타격하고, 슬픔은 석고벽으로 적을 밀어 석고상을 깨뜨립니다.`,
-    dovlin:'일반 공격이 수상한 도블린으로 변경되어 공격 속도가 고정됩니다. 데하 대신 다음!을 사용해 감전시키는 병, 불태우는 병, 적을 취하게 해 코인을 떨어뜨리는 병으로 바꿉니다.',
-    engravedDovlin:'병을 던지면 잠시 뒤 무작위 병을 하나 더 던집니다. 감전과 화상이 강해지고 폭발 범위가 넓어지며, 기본 황홀해 병에서 더 많은 코인을 얻을 수 있습니다.',
-    immortalHood:'굳은 의지로 체력을 더 자주 회복합니다. 지원 요청의 폭격이 오래 이어지고 더 많은 폭탄이 적을 겨냥하며, 화상도 강해집니다.',
-    roseSword:'풍요의 전당에서 첫 대결투는 명예로운 심장을 소모하지 않습니다. 대결투를 한 번 더 쓸 수 있고, 마지막 검격은 결투 상대 주위의 적까지 벱니다.',
     seed:'가까운 적에게 가시 씨앗을 발사합니다.',
     compass:'이동 속도가 오르고, 날아가는 씨앗이 가까운 적을 향해 휘어집니다.',
     amber:'기술을 더 자주 쓸 수 있고, 기술을 쓰면 잠시 이동 속도가 오릅니다.',
-    shears:'데하 도중 스친 적을 공격합니다. 이 공격이 적중하면 잠시 일반 공격 속도가 오릅니다.',
     vial:'최대 체력이 늘고 체력을 즉시 회복합니다. 체력이 절반 이하일 때 전투 방을 클리어하면 체력을 조금 더 회복합니다.',
     toyShotgun:'정면으로 산탄을 퍼뜨립니다. 가까운 적에게는 여러 발을 모아 맞힐 수 있습니다. 발사 속도는 고정되며 탄창을 비우면 장전합니다.',
     mirror:'씨앗이 벽이나 장애물에 튕겨 다른 각도에서 적을 맞힙니다.',
@@ -92,26 +81,8 @@ const ThornRewardCopy=(()=>{
     bookMark:'같은 적을 연속으로 세 번 먼저 맞히면 밑줄이 터져 추가 피해를 줍니다.',
     bookFrost:'처음 맞힌 적의 발을 서리로 덮어 잠시 느려지게 합니다.'
   };
-  const melee={
-    seed:'가까운 적을 향해 공구함을 휘두릅니다.',compass:'이동 속도와 공구함 사거리가 늘어나고, 가까운 적 쪽으로 조준이 보정됩니다.',
-    shears:'긴급 수리로 적을 맞히면 잠시 일반 공격 속도가 오릅니다.',
-    mirror:'공구함으로 벽이나 장애물을 맞히면 정면으로 한 번 더 후려칩니다.',
-    split:'공구함을 휘두를 때 주는 피해가 증가합니다.',thorn:'공구함의 기본 공격력이 오릅니다.',feather:'공구함을 더 자주 휘두릅니다.',
-    bloom:'공구함이 더 멀리 닿고 한 번에 맞힐 수 있는 적이 늘어납니다.',lens:'세 번째 휘두르기는 더 멀리 닿고 더 강하게 때립니다.',
-    crescent:'공구함을 휘두른 뒤 되감아 같은 범위를 한 번 더 칩니다.',prism:'처음 맞힌 자리에서 수정 이빨이 돋아 가까운 다른 적들을 긁습니다.',
-    moon:'공구함을 휘두를 때 정면에 바짝 붙은 적을 한 번 더 칩니다.',
-    field01:'공구함으로 정면의 적들을 한꺼번에 때립니다. 앞쪽의 적이 가장 큰 피해를 받습니다.',
-    atk19:'접은 우산으로 정면을 찌릅니다. 정면 범위 가장자리에 일반 적이 바짝 붙으면 우산을 펼쳐 밀어냅니다.',
-    'compass:prism':'처음 맞힌 자리에서 수정 이빨이 갈라져 가까운 다른 적을 추적합니다.',
-    'split:crescent':'공구함을 비스듬히 휘두른 뒤 반대쪽에서 되감아 교차하는 두 궤적으로 적을 벱니다.',
-    'mirror:coil':'공구함이 벽이나 장애물을 치면 부딪힌 자리에서 정면의 적에게 전류가 흐릅니다.',
-    'field01:field41':'공구함을 휘둘러 정면의 적들에게 포크를 꽂습니다. 남은 체력이 기록한 포크 피해보다 낮은 적은 처형됩니다.',
-    bookReturn:'일정 확률로 공구함을 되감아 방금 휘두른 자리를 한 번 더 때립니다.'
-  };
-  function summary(game,id,fusion){
-    const engraving=ThornEngravings.active(game,id);
-    const key=fusion?fusion.a+':'+fusion.b:engraving?.art||id;
-    if(game.inventory.toolbox&&melee[key])return melee[key];
+  function summary(id,fusion){
+    const key=fusion?fusion.a+':'+fusion.b:id;
     if(items[key])return items[key];
     return ThornPassives.brief(id,fusion) || ThornMarket.catalog[id]?.description;
   }

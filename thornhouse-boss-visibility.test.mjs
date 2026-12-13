@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
+import {loadCombatHarness as loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
 
 const {Dungeon, Run, Court, Foes} = loadThornhouse(
   '({Dungeon:ThornDungeon,Run:ThornGame.Run,Court:ThornCourt,Foes:ThornFoes})'

@@ -3,14 +3,11 @@ const ThornAttackExpansion=(()=>{
   const {W,H,formatMeters,TILE_WIDTH}=typeof module==='undefined'?ThornDungeon:require('./dungeon.js');
   const Ranges=typeof module==='undefined'?ThornRanges:require('./attack-ranges.js');
   const Books=typeof module==='undefined'?ThornBooks:require('./spellbooks.js');
-  const Core=typeof module==='undefined'?ThornCoreTempering:require('./core-tempering.js');
   const sipPercents=[40,60,90,140,185],stageDurations=[1.75,2,2.25,2.5],sipInterval=.5;
   const sipDamageText=sipPercents.join('% → ')+'%';
   const pinReleaseDistance=10;
   const tau=2*Math.PI;
   const rules={};
-  // The shape supplies the toolbox grip and trail material. Timing, geometry and contacts
-  // below are authored per weapon and are shared by player, toolbox and perfume casts.
   function weapon(id,name,description,shape,glyph,color,reach,width,duration){
     rules[id]={name,description,shape,glyph,color,reach,width,duration};
   }
@@ -90,7 +87,7 @@ const ThornAttackExpansion=(()=>{
     const mem=s.cast.memory;
     switch(s.weapon){
       case 'atk02':case 'atk08':case 'atk16':
-        s.center=landing(g,s,targetable);s.followPlayer=false;
+        s.center=landing(g,s,targetable);
         if(s.weapon==='atk02')s.tape=fused(s,'atk07');
         if(s.weapon==='atk08'){
           s.duration=rules.atk08.duration;
@@ -110,31 +107,31 @@ const ThornAttackExpansion=(()=>{
         s.beads=0;break;
       case 'atk05': {
         const d=distance(s,landing(g,s,targetable)),a=unit(s.angle);
-        s.pivot=at(s,d*a.x,d*a.y);s.followPlayer=false;break;
+        s.pivot=at(s,d*a.x,d*a.y);break;
       }
-      case 'atk07':s.tip=landing(g,s,targetable,s.reach*.17);s.followPlayer=false;break;
-      case 'atk12':s.pendulum=fused(s,'atk05');s.followPlayer=false;break;
+      case 'atk07':s.tip=landing(g,s,targetable,s.reach*.17);break;
+      case 'atk12':s.pendulum=fused(s,'atk05');break;
       case 'atk13':
         if(s.cast.soil===undefined){s.cast.soil=!!mem.soil;mem.soil=false}
-        if(s.cast.soil){s.center=landing(g,s,targetable);s.followPlayer=false}
+        if(s.cast.soil){s.center=landing(g,s,targetable)}
         else s.detail='furrow';
         break;
       case 'atk14':
         s.maxHits=2;s.power*=.84;break;
       case 'atk15':
-        s.jump=0;s.jumpOrigin={x:s.x,y:s.y};s.jumpAngle=s.angle;s.followPlayer=false;
+        s.jump=0;s.jumpOrigin={x:s.x,y:s.y};s.jumpAngle=s.angle;
         s.jumpLength=s.reach/3;break;
       case 'atk17':{
-        s.pivotEnemy=candidates(g,s,targetable,.39)[0];s.followPlayer=false;
+        s.pivotEnemy=candidates(g,s,targetable,.39)[0];
         if(!s.pivotEnemy)break;
         const p=s.pivotEnemy;
-        const other=g.enemies.filter(e=>e!==p&&targetable(g,s,p,e)&&distance(e,p)<(s.cast.melee?26:66)&&g.clearPath(p,e,1))
+        const other=g.enemies.filter(e=>e!==p&&targetable(g,s,p,e)&&distance(e,p)<66&&g.clearPath(p,e,1))
           .sort((a,b)=>distance(p,a)-distance(p,b))[0];
         if(other){s.radius=distance(p,other);s.bearing=angleTo(p,other)}
         break;
       }
       case 'atk19':{
-        const flank=g.enemies.filter(e=>ordinary(e)&&targetable(g,s,s,e)&&distance(s,e)<(s.cast.melee?25:39)&&
+        const flank=g.enemies.filter(e=>ordinary(e)&&targetable(g,s,s,e)&&distance(s,e)<39&&
           Math.abs(delta(angleTo(s,e),s.angle))>Math.PI*.34&&g.clearPath(s,e,1)).sort((a,b)=>distance(a,s)-distance(b,s))[0];
         if(flank){s.open=true;s.angle=angleTo(s,flank);s.reach=Math.min(s.reach,51);s.power*=.81}
         break;
@@ -167,34 +164,33 @@ const ThornAttackExpansion=(()=>{
   function modifier(g,s,e){
     switch(s.weapon){
       case 'atk02':
-        if(s.tape)return .74+s.cast.partnerRatio*clamp(distance(s.cast.owner,s.center)/s.originalReach,0,1)*s.scale;
-        return distance(e,s.center)<7?1+.4*s.scale:1;
+        if(s.tape)return .74+s.cast.partnerRatio*clamp(distance(s.cast.owner,s.center)/s.originalReach,0,1);
+        return distance(e,s.center)<7?1+.4:1;
       case 'atk03':{
         const seal=s.cast.memory.seal;
-        return seal&&seal.enemy===e&&g.clock<seal.until&&distance(seal,e)<=9?1+.45*s.scale:1;
+        return seal&&seal.enemy===e&&g.clock<seal.until&&distance(seal,e)<=9?1+.45:1;
       }
-      case 'atk04':return s.beads===1?1:.45*s.scale;
-      case 'atk05':return .76+.54*Math.cos(Math.PI*(clamp(s.age/s.duration,0,1)-.5))*s.scale;
-      case 'atk07':return .69+.62*clamp(distance(s.cast.origin,e)/s.originalReach,0,1)*s.scale;
-      case 'atk09':return s.loaded?1+.35*s.scale:1;
-      case 'atk12':return s.pendulum?.68+s.cast.partnerRatio*s.scale*Math.max(0,Math.sin(Math.PI*s.age/s.duration)):1;
-      case 'atk13':return s.cast.soil?1+.22*s.scale:1;
-      case 'atk15':return (s.jump===0?.85:s.jump===1?.94:1+.10*s.scale)*(s.loaded?1+.35*s.scale*s.cast.partnerRatio:1);
+      case 'atk04':return s.beads===1?1:.45;
+      case 'atk05':return .76+.54*Math.cos(Math.PI*(clamp(s.age/s.duration,0,1)-.5));
+      case 'atk07':return .69+.62*clamp(distance(s.cast.origin,e)/s.originalReach,0,1);
+      case 'atk09':return s.loaded?1+.35:1;
+      case 'atk12':return s.pendulum?.68+s.cast.partnerRatio*Math.max(0,Math.sin(Math.PI*s.age/s.duration)):1;
+      case 'atk13':return s.cast.soil?1+.22:1;
+      case 'atk15':return (s.jump===0?.85:s.jump===1?.94:1+.10)*(s.loaded?1+.35*s.cast.partnerRatio:1);
       case 'atk16':return s.pearlInMotion?s.cast.partnerRatio/s.cast.mainScale:1;
-      case 'atk17':return e===s.pivotEnemy?(s.radius?.65:1+.16*s.scale):.82;
+      case 'atk17':return e===s.pivotEnemy?(s.radius?.65:1+.16):.82;
       case 'atk18':{
         const wedge=s.cast.memory.wedges?.get(e);
         s.openWedge=!!wedge&&g.clock<wedge.until&&Math.abs(delta(s.angle,wedge.angle))>=Math.PI/3;
-        return s.openWedge?1+.60*s.scale:1;
+        return s.openWedge?1+.60:1;
       }
       default:return 1;
     }
   }
   function pushIntoCover(g,s,e,heading,length,ratio){
     if(!ordinary(e)||e.hp<=0)return;
-    const intended=length*s.scale;
-    const blocked=1-Math.min(1,moveBody(g,e,heading,intended)/intended);
-    if(blocked>.06)g.damage(e,s.cast.power*ratio*.35*s.scale*blocked,s.cast.melee);
+    const blocked=1-Math.min(1,moveBody(g,e,heading,length)/length);
+    if(blocked>.06)g.damage(e,s.cast.power*ratio*.35*blocked);
   }
   function onHit(g,s,e){
     const mem=s.cast.memory;
@@ -202,7 +198,7 @@ const ThornAttackExpansion=(()=>{
       case 'atk01':{
         const sideways=s.angle+Math.PI/2*s.sign;
         if(fused(s,'atk11'))pushIntoCover(g,s,e,sideways,18,s.cast.partnerRatio);
-        else moveBody(g,e,sideways,9*s.scale);
+        else moveBody(g,e,sideways,9);
         break;
       }
       case 'atk03':
@@ -210,7 +206,7 @@ const ThornAttackExpansion=(()=>{
         else mem.seal={enemy:e,x:e.x,y:e.y,until:g.clock+2};
         break;
       case 'atk08':
-        if(s.waxMarks&&distance(s.center,e)>(s.cast.melee?10:19)*.45)s.waxMarks.add(e.id);
+        if(s.waxMarks&&distance(s.center,e)>19*.45)s.waxMarks.add(e.id);
         break;
       case 'atk10':case 'atk20':
         s.latched=e;s.latchAge=0;s.startHp=e.hp;s.foot={x:e.x,y:e.y};break;
@@ -218,7 +214,7 @@ const ThornAttackExpansion=(()=>{
       case 'atk14':
         if(!s.hook)s.hook=e;
         else if(s.hook!==e&&g.canBasicAttack(s.hook)&&g.canBasicAttack(e)&&g.hasTargetSight(e,s.hook)&&g.clearPath(e,s.hook,2)){
-          const first=s.hook,a=angleTo(e,first),inward=Math.min(14*s.scale,distance(e,first)*.35);
+          const first=s.hook,a=angleTo(e,first),inward=Math.min(14,distance(e,first)*.35);
           moveBody(g,e,a,inward);moveBody(g,first,a+Math.PI,inward);
         }
         break;
@@ -227,7 +223,7 @@ const ThornAttackExpansion=(()=>{
         if(s.openWedge)mem.wedges.delete(e);else mem.wedges.set(e,{angle:s.angle,until:g.clock+3});
         break;
       case 'atk19':
-        if(s.open)moveBody(g,e,angleTo(s,e),12*s.scale);
+        if(s.open)moveBody(g,e,angleTo(s,e),12);
         break;
     }
   }
@@ -254,9 +250,9 @@ const ThornAttackExpansion=(()=>{
     trace(g,s,owner,q,api);api.mark(g,s,visible,true,.08);s.tail=q;
   }
   function fields(g,s,dt,hit,api){
-    const t=clamp(s.age/s.duration,0,1),p=s.center,melee=s.cast.melee;
+    const t=clamp(s.age/s.duration,0,1),p=s.center;
     if(s.weapon==='atk02'||s.weapon==='atk13'){
-      const radius=melee?10:s.weapon==='atk02'?19:26;
+      const radius=s.weapon==='atk02'?19:26;
       if(s.tape)trace(g,s,s.cast.owner,p,api,dt*1.2);
       const soil=s.weapon==='atk13';
       if(soil)drawRing(g,s,api,p,radius,12,dt,'soilAim');
@@ -279,7 +275,7 @@ const ThornAttackExpansion=(()=>{
         const next=at(p,(owner.x-p.x)*fraction,(owner.y-p.y)*fraction);
         if(g.hasTargetSight(p,next,true)&&g.clearPath(p,next,1))Object.assign(p,next);
       }
-      const r=melee?10:19;
+      const r=19;
       for(let i=0;i<6;i++){
         const a=i*tau/6,b=(i+1)*tau/6,q=at(p,r*Math.cos(a),r*Math.sin(a)),z=at(p,r*Math.cos(b),r*Math.sin(b));
         if(!g.clearPath(p,q,1)||!g.clearPath(p,z,1))continue;
@@ -291,7 +287,7 @@ const ThornAttackExpansion=(()=>{
           if(!s.waxMarks.has(e.id)||!api.targetable(g,s,p,e)||distance(p,e)>r*.45||!g.clearPath(p,e,1))continue;
           s.waxMarks.delete(e.id);
           drawRing(g,s,api,e,5,6,.14);
-          hit(g,e,s.cast.power*.55*s.cast.partnerRatio*s.scale,s.cast.attack,'pattern');
+          hit(g,e,s.cast.power*.55*s.cast.partnerRatio,s.cast.attack,'pattern');
         }
       }
       if(t>=1)s.finished=true;
@@ -303,7 +299,7 @@ const ThornAttackExpansion=(()=>{
     }
     const patterns=[[[0,0]],[[-1,-1],[1,1]],[[-1,-1],[0,0],[1,1]],[[-1,-1],[1,-1],[-1,1],[1,1]],
       [[-1,-1],[1,-1],[0,0],[-1,1],[1,1]],[[-1,-1],[1,-1],[-1,0],[1,0],[-1,1],[1,1]]];
-    const spread=melee?5:9;
+    const spread=9;
     const pips=patterns[s.dieFace-1].map(([x,y])=>at(p,x*spread,y*spread));
     if(fused(s,'atk04')){
       for(const pip of pips)if(g.clearPath(p,pip,1))drawRing(g,s,api,pip,2,4,dt*1.2);
@@ -341,9 +337,8 @@ const ThornAttackExpansion=(()=>{
     return stage;
   }
   function siphon(g,s,dt,hit,api){
-    const c=s.cast,e=s.latched,owner=c.owner,clone=c.attack.clone;
-    const interrupted=clone?owner.until<=g.clock:g.player.dashTime>0||g.repair;
-    if(interrupted||!g.enemies.includes(e)||!api.targetable(g,s,owner,e)||!g.clearPath(owner,e,1)){
+    const c=s.cast,e=s.latched,owner=c.owner;
+    if(owner.dashTime>0||!g.enemies.includes(e)||!api.targetable(g,s,owner,e)||!g.clearPath(owner,e,1)){
       s.finished=true;return;
     }
     s.latchAge+=dt;
@@ -351,21 +346,21 @@ const ThornAttackExpansion=(()=>{
     while(s.nextSip<=s.latchAge+1e-8&&g.canBasicAttack(e)){
       // Replacement of the old three-pulse casts keeps one book cast/first-hit per group.
       // Only the connection's damage stage persists across that boundary.
-      if(s.sips>0&&s.sips%3===0&&!clone){
+      if(s.sips>0&&s.sips%3===0){
         const heading=angleTo(owner,e);
-        c.attack.first=null;c.attack.bookHeading=heading;
+        c.attack.first=null;
         c.attack.origin={x:owner.x,y:owner.y};
         c.attack.sequence=++owner.volley;owner.shoot=g.attackInterval;
-        Books.cast(g,heading,[],c.reach);
+        Books.cast(g,heading);
       }
-      const power=g.attackPower*(clone?Core.value(g,'perfume')/100:1);
+      const power=g.attackPower;
       const release=s.sips%3===2;
       const borrowed=fused(s,'atk20')&&release?
         Math.min(power*.60*c.partnerRatio,Math.max(0,s.startHp-e.hp-s.drained)):0;
       if(borrowed>0)showHead(g,s,e,api,.16,'atk20');
       const percent=sipPercents[siphonStage(s.nextSip)-1];
-      const damage=power*c.mainScale*(sipPercents[0]+(percent-sipPercents[0])*s.scale)/100;
-      s.drained+=hit(g,e,damage+borrowed*s.scale,c.attack,'pattern');
+      const damage=power*c.mainScale*percent/100;
+      s.drained+=hit(g,e,damage+borrowed,c.attack,'pattern');
       if(release){s.startHp=e.hp;s.drained=0}
       s.sips++;
       s.nextSip+=sipInterval;
@@ -382,13 +377,13 @@ const ThornAttackExpansion=(()=>{
       showHead(g,s,at(s.foot,1,-1),api);
       if(gap>=pinReleaseDistance){
         const power=s.crossPin?s.power/s.cast.mainScale*s.cast.partnerRatio*.87:s.power*.54;
-        hit(g,e,power*s.scale,s.cast.attack,'pattern');s.finished=true;
+        hit(g,e,power,s.cast.attack,'pattern');s.finished=true;
       }else if(s.latchAge>=1.2)s.finished=true;
     }else{
       showHead(g,s,at(e,0,-e.r),api);
       if(s.latchAge>=.60){
         const base=s.power/.59,loss=Math.max(0,s.startHp-e.hp);
-        hit(g,e,s.power*.72*s.scale+Math.min(base*.60,loss)*s.scale,s.cast.attack,'pattern');s.finished=true;
+        hit(g,e,s.power*.72+Math.min(base*.60,loss),s.cast.attack,'pattern');s.finished=true;
       }
     }
   }
@@ -414,7 +409,7 @@ const ThornAttackExpansion=(()=>{
     const start=s.previousTip||s,dx=tip.x-start.x,dy=tip.y-start.y;
     s.previousTip=tip;
     const i=g.hostile.findIndex(b=>{
-      if(b.rail||b.life<=0||!Ranges.inRange(s.cast.melee?g.player:s.rangeOrigin,b,s.cast.range.max)||!g.hasTargetSight(start,b))return false;
+      if(b.rail||b.life<=0||!Ranges.inRange(s.rangeOrigin,b,s.cast.range.max)||!g.hasTargetSight(start,b))return false;
       const u=clamp(((b.x-start.x)*dx+(b.y-start.y)*dy)/(dx*dx+dy*dy||1),0,1);
       return Math.hypot(b.x-start.x-u*dx,b.y-start.y-u*dy)<s.width+3&&g.clearPath(start,b,1);
     });
@@ -425,12 +420,12 @@ const ThornAttackExpansion=(()=>{
     const v=unit(s.jumpAngle),origin=s.jumpOrigin,d=s.jumpLength;
     const portion=clamp(phase*3-s.jump,0,1),ground=at(origin,v.x*d*portion,v.y*d*portion);
     if(ground.x<15||ground.x>W-15||ground.y<22||ground.y>H-17||!g.clearPath(origin,ground,1)){s.finished=true;return}
-    const airborne=at(ground,0,-(s.cast.melee?4:9)*Math.sin(Math.PI*portion));
+    const airborne=at(ground,0,-9*Math.sin(Math.PI*portion));
     const horseshoe=fused(s,'atk09');
     if(horseshoe)catchBullet(g,s,airborne);
     showHead(g,s,airborne,api,.075,horseshoe?'atk09':s.visualId);
     if(portion<1)return;
-    const radius=(s.cast.melee?5:10)*(s.loaded?1+s.scale:1);
+    const radius=s.loaded?20:10;
     stamp(g,s,ground,radius,hit,api);drawRing(g,s,api,ground,radius,6);
     s.loaded=false;s.previousTip=ground;
     s.jumpOrigin=ground;s.jump++;

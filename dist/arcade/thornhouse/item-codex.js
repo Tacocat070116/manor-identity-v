@@ -1,13 +1,13 @@
 'use strict';
 const ThornCodex=(()=>{
   const {points:healthPoints}=ThornHealth;
-  const groups={equipment:'기본 장비',attack:'공격 유물',utility:'유틸 유물',survival:'생존 유물',character:'전용 유물',engraving:'각인',fusion:'합성 유물',item:'잡동사니',book:'마법서',food:'음식',pendant:'팬던트',magazine:'색 탄창',supplies:'소모품·획득물'};
+  const groups={equipment:'기본 장비',attack:'공격 유물',utility:'유틸 유물',survival:'생존 유물',fusion:'합성 유물',item:'잡동사니',book:'마법서',food:'음식',pendant:'팬던트',magazine:'색 탄창',supplies:'소모품·획득물'};
   const {hits,fusionHits}=ThornRewardGuide;
   function entry(id,name,group,arts,effect){
     return {id,name,group,arts,effect,rows:[],sections:[],forge:[]};
   }
-  function forgeRows(inventory,engraving=null){
-    const preview={inventory,engraving,smithRanks:{}};
+  function forgeRows(inventory){
+    const preview={inventory,smithRanks:{}};
     return ThornSmith.options(preview,'relic').map(offer=>{
       const values=[];
       for(let rank=0;rank<=offer.maxRank;rank++){
@@ -21,31 +21,19 @@ const ThornCodex=(()=>{
   function entries(game){
     const relics=ThornGame.RELICS,all=[];
     for(const [id,item] of Object.entries(relics)){
-      const engraving=ThornEngravings.catalog[id],base=engraving?.base||id,bag={[base]:1};
+      const bag={[id]:1};
       const effect=ThornPassives.liveDescription(id,0)??ThornGrafts.describe(relics,bag,id);
-      const e=entry(id,item.name,engraving?'engraving':item.category,[item.art||id],effect);
+      const e=entry(id,item.name,item.category,[item.art||id],effect);
       if(id===ThornShotgun.id){
         e.effect=ThornShotgun.shotText;
         e.rows.push(['기본 공격력 계수',ThornShotgun.hitText]);
         e.sections.push(['한계점',ThornShotgun.limitText],['색칠놀이',ThornShotgun.paintText],
           ...Object.values(ThornShotgun.colors).map(c=>[c.name,c.effect]));
       }
-      if(id==='brokenMask'){e.effect=ThornMime.summary;e.sections=ThornMime.sections.slice()}
-      if(base==='dovlin'){e.effect=engraving?.description??ThornDovlin.summary;e.sections=ThornDovlin.details(engraving)}
       if(hits[id])e.rows.push(['기본 공격력 계수',hits[id]]);
-      if(item.category==='attack'||['dovlin','seed','toolbox','compass'].includes(base))e.rows.push(['사거리',ThornRewardGuide.rangeText(game,bag,{})]);
-      if(base==='hood'){e.effect=engraving?.description??ThornMercenary.summary;e.sections=ThornMercenary.sections(20,engraving)}
-      if(base==='honorSword'){
-        const parts=ThornKnight.details(engraving);
-        if(!engraving)e.effect=parts[0][1];
-        e.sections=parts.slice(1);
-      }
-      if(ThornToolbox.descriptions[id]&&id!=='toolbox')e.sections.push(['공구함 장착 시',ThornGrafts.describe(relics,{...bag,toolbox:1},id)]);
-      const owner=Object.values(ThornSurvivors.roster).find(ch=>ch.exclusive===base);
-      if(owner)e.rows.push(['전용 생존자',owner.name]);
-      if(engraving)e.rows.push(['각인 조건',relics[base].name+' 보유 · 대장장이 '+ThornEngravings.cost+'코인']);
+      if(item.category==='attack'||['seed','compass'].includes(id))e.rows.push(['사거리',ThornRewardGuide.rangeText(game,bag)]);
       if(item.limit>1)e.rows.push(['최대 보유',item.limit+'개']);
-      e.forge=forgeRows(bag,engraving?id:null);
+      e.forge=forgeRows(bag);
       all.push(e);
     }
     const bag=Object.fromEntries(Object.keys(relics).map(id=>[id,1]));
@@ -54,12 +42,10 @@ const ThornCodex=(()=>{
       const e=entry(key,name,'fusion',[relics[a].art||a,relics[b].art||b],ThornGrafts.describeCombo(pair,recipe));
       e.rows.push(['합성 재료',relics[a].name+' + '+relics[b].name]);
       if(fusionHits[key]){
-        e.rows.push(['기본 공격력 계수',fusionHits[key]],['사거리',ThornRewardGuide.rangeText(game,pair,{})]);
+        e.rows.push(['기본 공격력 계수',fusionHits[key]],['사거리',ThornRewardGuide.rangeText(game,pair)]);
       }else{
         for(const id of [a,b])e.sections.push([relics[id].name,ThornPassives.liveDescription(id,0)??relics[id].description]);
       }
-      const melee=ThornGrafts.describeCombo({...pair,toolbox:1},recipe);
-      if(melee!==e.effect)e.sections.push(['공구함 장착 시',melee]);
       e.forge=forgeRows(pair);all.push(e);
     }
     for(const [id,item] of Object.entries(ThornTrinkets.catalog)){
@@ -67,8 +53,6 @@ const ThornCodex=(()=>{
     }
     for(const [id,item] of Object.entries(ThornBooks.catalog)){
       const e=entry(id,item.name,'book',[item.art],ThornBooks.description(id,1));
-      const melee=ThornBooks.description(id,1,true);
-      if(melee!==e.effect)e.sections.push(['공구함 장착 시 · 1권',melee]);
       const label=id==='bookFrost'?'이동 속도 감소':id==='bookReturn'?'귀환 확률':'공격력 계수';
       e.rows.push([label+' · 1권 → 2권 → 3권',item.values.map(n=>n+'%').join(' → ')]);
       all.push(e);
@@ -80,7 +64,7 @@ const ThornCodex=(()=>{
     }
     for(const [color,mag] of Object.entries(ThornShotgun.colors)){
       const key='mag-'+color,e=entry(key,mag.name,'magazine',[key],mag.effect);
-      e.rows.push(['전용 유물',ThornShotgun.relic.name],['장착·교체',ThornShotgun.price+'코인 · 한 색만 장착']);
+      e.rows.push(['사용 장비',ThornShotgun.relic.name],['장착·교체',ThornShotgun.price+'코인 · 한 색만 장착']);
       all.push(e);
     }
     const potion=ThornSmith.potion({player:{hp:0,max:2}});
@@ -96,7 +80,7 @@ const ThornCodex=(()=>{
     for(const e of all){
       const ingredients=e.id.split(':');
       const preview=e.group==='fusion'?{...game,inventory:{...game.inventory,...Object.fromEntries(ingredients.map(id=>[id,1]))}}:game;
-      const notice=e.id==='dovlin'||e.id===ThornShotgun.id?ThornHaste.status(game).notice:
+      const notice=e.id===ThornShotgun.id?ThornHaste.status(game).notice:
         [...new Set(ingredients.map(id=>ThornHaste.notice(preview,id)).filter(Boolean))].join(' ');
       if(notice)e.rows.push(['현재 공속 적용',notice]);
     }

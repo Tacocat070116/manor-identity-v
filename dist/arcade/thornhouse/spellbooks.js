@@ -1,6 +1,5 @@
 'use strict';
 const ThornBooks=(()=>{
-  const Paths=typeof module==='undefined'?ThornPaths:require('./attack-paths.js');
   const Ranges=typeof module==='undefined'?ThornRanges:require('./attack-ranges.js');
   const ranges={blast:32,chain:85};
   const catalog={
@@ -14,7 +13,6 @@ const ThornBooks=(()=>{
   };
   for(const [id,entry] of Object.entries(catalog)){entry.category='book';entry.art=id}
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-  const angleTo=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x);
   function canTake(g,id){return Object.hasOwn(catalog,id)&&(g.book?.id!==id||g.book.rank<3)}
   function plan(g,id){
     const held=g.book;
@@ -51,63 +49,46 @@ const ThornBooks=(()=>{
     g.book={id,rank:next.rank};
     return true;
   }
-  function description(id,rank,melee=false){
+  function description(id,rank){
     const n=catalog[id].values[rank-1];
-    if(melee&&id==='bookFork')return '정면 70° 안에서 왼쪽과 오른쪽을 번갈아 추가로 칩니다. 해당 방향의 적 한 기에게 공격력의 '+n+'% 피해를 줍니다.';
-    if(melee&&id==='bookEcho')return '공구함을 휘두른 방향으로 0.12초 뒤 한 번 더 쳐 공격력의 '+n+'% 피해를 줍니다.';
-    if(melee&&id==='bookReturn')return '공구함을 휘두르면 '+n+'% 확률로 0.19초 뒤 되감아 쳐 공격력의 60% 피해를 줍니다.';
     return catalog[id].effect(n);
   }
   function power(g){return catalog[g.book.id].values[g.book.rank-1]/100}
   function trace(g,a,b,fx){g.traces.push({x:a.x,y:a.y,tx:b.x,ty:b.y,fx,life:.16})}
   function visible(g,origin,e){return g.canBasicAttack(e)&&g.hasTargetSight(origin,e)&&g.clearPath(origin,e,1)}
   function valid(g,spell,e){
-    return Ranges.inRange(spell.origin,e,spell.range.max)&&visible(g,spell,e)&&
-      (!spell.melee||Paths.inSwing(g.player,spell.angle,e,spell.reach)&&g.reaches(e));
+    return Ranges.inRange(spell.origin,e,spell.range.max)&&visible(g,spell,e);
   }
   function release(g,s){
     if(s.blast){
       g.burst(s.x,s.y,'#d2afff',12);
       for(const e of g.enemies)if(dist(s,e)<=ranges.blast+e.r&&valid(g,s,e))g.damage(e,s.power,false,0,'book');
-    }else if(s.melee){
-      if(g.repair||g.player.dashTime>0)return;
-      const p=g.player;
-      const e=g.enemies.filter(e=>Ranges.inRange(s.origin,e,s.range.max)&&visible(g,p,e)&&Paths.inSwing(p,s.angle,e,s.reach))
-        .sort((a,b)=>dist(p,a)-dist(p,b))[0];
-      g.swings.push({x:p.x,y:p.y,angle:s.angle,arc:Paths.toolboxArc,reach:s.reach,kind:'swing',fx:s.fx,life:.14,duration:.14});
-      if(e)g.damage(e,s.power,true,0,'book');
     }else{
       g.bolts.push({x:s.x,y:s.y,vx:Math.cos(s.angle)*220,vy:Math.sin(s.angle)*220,speed:220,heading:s.angle,
-        power:s.power,age:0,travel:0,life:2.8,hit:new Set(),pierce:0,attack:{scale:1,range:s.range,origin:s.origin},fx:s.fx,
+        power:s.power,age:0,travel:0,life:2.8,hit:new Set(),pierce:0,attack:{range:s.range,origin:s.origin},fx:s.fx,
         book:true,leaf:!!s.returnOnly,returnOnly:s.returnOnly,bookReturn:s.returnOnly?1:0});
     }
   }
-  function cast(g,angle,bolts=[],reach=39){
+  function cast(g,angle,bolts=[]){
     if(!g.book)return;
-    const id=g.book.id,p=g.player,ratio=power(g),melee=!!g.inventory.toolbox;
-    const range=g.attackRange(g.basicRangeKey(p.volley),melee?reach:null),origin={x:p.x,y:p.y};
-    const spell={...origin,origin,range,angle,power:g.attackPower*ratio,reach,melee,fx:'prism'};
+    const id=g.book.id,p=g.player,ratio=power(g);
+    const range=g.attackRange(g.basicRangeKey(p.volley)),origin={x:p.x,y:p.y};
+    const spell={...origin,origin,range,angle,power:g.attackPower*ratio,fx:'prism'};
     if(id==='bookFork'){
       g.bookSide=-(g.bookSide||-1);
-      if(melee){
-        // The extra edge stays within the toolbox's frontal sector.
-        const side=g.enemies.filter(e=>valid(g,spell,e)&&Math.sin(angleTo(p,e)-angle)*g.bookSide>=0)
-          .sort((a,b)=>dist(p,a)-dist(p,b))[0];
-        if(side){trace(g,p,side,'prism');g.damage(side,spell.power,true,0,'book')}
-      }else{spell.angle+=g.bookSide*.32;release(g,spell)}
+      spell.angle+=g.bookSide*.32;release(g,spell);
     }else if(id==='bookEcho'){g.bookQueue.push({...spell,at:g.clock+.12,fx:'echo'})}
     else if(id==='bookReturn'){
       if(bolts.length){for(const b of bolts)if(g.rng()<ratio){b.bookReturn=.60;b.bookCrescent=b.leaf;b.leaf=true}}
       else if(g.rng()<ratio){spell.power=g.attackPower*.60;spell.fx='crescent';spell.returnOnly=true;
-        if(melee)g.bookQueue.push({...spell,at:g.clock+.19});else release(g,spell)}
+        release(g,spell)}
     }
   }
   function firstHit(g,e,attack){
-    if(!g.book||attack.clone)return;
+    if(!g.book)return;
     const id=g.book.id,p=g.player,n=g.attackPower*power(g);
-    const range=attack.range??g.attackRange(g.basicRangeKey(p.volley),attack.melee?attack.reach:null);
-    const spell={x:e.x,y:e.y,origin:attack.origin??{x:p.x,y:p.y},range,
-      melee:attack.melee,reach:attack.reach,angle:attack.bookHeading??angleTo(p,e)};
+    const range=attack.range??g.attackRange(g.basicRangeKey(p.volley));
+    const spell={x:e.x,y:e.y,origin:attack.origin??{x:p.x,y:p.y},range};
     if(id==='bookFuse'){
       g.bookQueue.push({...spell,power:n,blast:true,at:g.clock+.55});g.burst(e.x,e.y,'#d2afff',4);
     }else if(id==='bookChain'){

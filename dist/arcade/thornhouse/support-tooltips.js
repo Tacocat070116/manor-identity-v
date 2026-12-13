@@ -126,19 +126,19 @@ const ThornSupportTooltips=(()=>{
       sections:[...details,['합성 추가 효과',bonus],...capDetails([a,b,...ThornPassives.effectsFor({inventory:bag},fusion.a).filter(e=>e.partner===fusion.b)])]
     };
   }
-  function rangeText(game,bag,ranks){
+  function rangeText(game,bag){
     if(typeof ThornRewardGuide==='undefined'||typeof game.basicRangeKey!=='function'||typeof game.attackRange!=='function')return '';
-    return ThornRewardGuide.rangeText(game,bag,ranks);
+    return ThornRewardGuide.rangeText(game,bag);
   }
-  function book(game,id,bag,ranks,options){
+  function book(game,id,bag,options){
     const held=options.mode==='held';
     const rank=Math.max(1,Math.min(3,options.bookRank??(held?(game.book?.id===id?game.book.rank:1):ThornBooks.plan(game,id).rank)));
-    const full=ThornBooks.description(id,rank,!!bag.toolbox);
+    const full=ThornBooks.description(id,rank);
     const distance=ThornDungeon.formatMeters;
     let summary=full;
     if(id==='bookFuse')summary=summary.replace('주변에','주위 '+distance(ThornBooks.ranges.blast)+' 안에');
     if(id==='bookChain')summary=summary.replace('가까운 다른 적 한 기에게',distance(ThornBooks.ranges.chain)+' 안의 다른 적 한 기에게');
-    const reach=rangeText(game,bag,ranks);
+    const reach=rangeText(game,bag);
     summary=rank+'권: '+summary+(reach?' 기본 공격 사거리 내 적용: '+reach+'.':' 기본 공격 사거리 안에서 적용됩니다.');
     const label=id==='bookFrost'?'이동 속도 감소':id==='bookReturn'?'귀환 확률':'공격력 계수';
     const sections=[
@@ -154,8 +154,8 @@ const ThornSupportTooltips=(()=>{
     const preview={inventory:bag,smithRanks:ranks},rank=rankOf(ranks,id);
     let full=ThornGrafts.describe(ThornGame.RELICS,bag,id,rank),summary=full,role;
     if(id==='compass'){
-      role=bag.toolbox?'근접 교전·조준 보정':'이동하는 적·유도 보정';
-      const reach=rangeText(game,bag,ranks);
+      role='이동하는 적·유도 보정';
+      const reach=rangeText(game,bag);
       if(reach)summary+=' '+reach+'.';
       return {role,summary,sections:[['유도·조준 규칙',full]]};
     }
@@ -171,23 +171,11 @@ const ThornSupportTooltips=(()=>{
       summary=`최대 체력 총 +${health} HP(${count}개 보유 기준). 획득 즉시 ${healthPoints(0.5)} HP 회복. 전투 방 클리어 시 체력이 절반 이하면 ${healthPoints(0.25)} HP 회복(보유 개수와 무관하게 1회).`;
       return {role,summary,sections:[['장착·회복 규칙',ThornGame.RELICS[id].description],['중복과 강화',`최대 ${ThornGame.RELICS[id].limit}개. 한 개당 최대 체력 +${healthPoints(0.5)} HP, 강화 단계당 최대 체력 +${healthPoints(ThornCoreTempering.specs.vial.step)} HP.`]]};
     }
-    if(id==='shears'){
-      role='긴급 수리·공격 연계';
-      const damage=num(ThornCoreTempering.value(preview,id));
-      if(bag.toolbox){
-        summary='긴급 수리 적중 후 3초간 일반 공격 속도 +10%.'+(damage?' 긴급 수리 1타마다 고정 피해 +'+damage+'.':'');
-      }else{
-        role='이동 경로·기술 후 공격';
-        summary=full.replace('100% + 1','100% + '+damage);
-        full=summary;
-      }
-      return {role,summary,sections:[['상세 효과',full]]};
-    }
     return null;
   }
   function summarize(game,id,bag=game.inventory,ranks=game.smithRanks,fusion=null,options={}){
     bag=bag||{};ranks=ranks||{};
-    if(ThornBooks.catalog[id])return book(game,id,bag,ranks,options);
+    if(ThornBooks.catalog[id])return book(game,id,bag,options);
     const item=ThornTrinkets.catalog[id]||ThornMarket.catalog[id];
     if(item){
       const sections=[];
@@ -199,7 +187,7 @@ const ThornSupportTooltips=(()=>{
     if(fusion&&(!baseEffect(bag,fusion.a)||!baseEffect(bag,fusion.b)))return null;
     const result=passive(id,bag,ranks,fusion);
     if(result)return result;
-    return ['compass','amber','vial','shears'].includes(id)?core(game,id,bag,ranks):null;
+    return ['compass','amber','vial'].includes(id)?core(game,id,bag,ranks):null;
   }
   return {summarize};
 })();

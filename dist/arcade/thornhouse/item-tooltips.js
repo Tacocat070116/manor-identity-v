@@ -9,8 +9,7 @@ const ThornItemTooltips=(()=>{
     if(!item)return null;
     const preview=context(game,bag,ranks);
     fusion=fusion||ThornGrafts.active(bag,id)[0]||null;
-    const text=ThornCharacterTooltips.summarize(preview,id,bag,ranks)
-      ||ThornRewardGuide.attackSummary(preview,id,bag,fusion,ranks)
+    const text=ThornRewardGuide.attackSummary(preview,id,bag,fusion,ranks)
       ||ThornSupportTooltips.summarize(preview,id,bag,ranks,fusion,{mode});
     if(!text)throw new Error('Missing item tooltip: '+id);
     const sections=(text.sections||[]).map(([title,body])=>[title,body]);
@@ -18,7 +17,7 @@ const ThornItemTooltips=(()=>{
       let full=ThornGame.RELICS[id]?(ThornPassives.liveDescription(id,ranks[id]||0)??ThornGrafts.describe(ThornGame.RELICS,bag,id,ranks[id]||0)):item.description;
       if(fusion)full=[ThornPassives.liveDescription(id,ranks[id]||0),ThornGrafts.describeCombo(bag,fusion)].filter(Boolean).join(' ');
       if(id===ThornShotgun.id){
-        full=(bag.toolbox?ThornToolbox.descriptions[id]+' ':'')+ThornShotgun.description(preview);
+        full=ThornShotgun.description(preview);
         sections.push(['색 탄창',ThornShotgun.paintText],...Object.values(ThornShotgun.colors).map(m=>[m.name,m.effect]));
       }
       const tempered=[id,...(fusion?[fusion.a,fusion.b]:[])].some(key=>ranks[key]>0);
@@ -27,12 +26,9 @@ const ThornItemTooltips=(()=>{
       if(fusion?.a==='compass')sections.push(['현재 유도·조준 효과',ThornGrafts.describe(ThornGame.RELICS,bag,'compass',ranks.compass||0)]);
     }
     if(item.limit>1)sections.push(['보유 제한','최대 '+item.limit+'개까지 보유할 수 있습니다.']);
-    const name=ThornEngravings.active(preview,id)?.name??item.name;
-    const owner=ThornSurvivors.roster[game.character]?.name||'자신';
-    const clean=value=>String(value).replaceAll('정원사 주위',owner+' 주위');
-    const brief=ThornRewardCopy.summary(preview,id,fusion);
+    const brief=ThornRewardCopy.summary(id,fusion);
     if(!brief)throw new Error('Missing reward copy: '+id);
-    return {name,role:text.role.replace(/\s*·\s*/g,' · '),summary:clean(brief),mechanics:clean(text.summary),sections:sections.map(([title,body])=>[title,clean(body)])};
+    return {name:item.name,role:text.role.replace(/\s*·\s*/g,' · '),summary:brief,mechanics:text.summary,sections};
   }
   function reward(game,id){
     const book=!!ThornBooks.catalog[id],relic=!!ThornGame.RELICS[id];

@@ -50,11 +50,11 @@ const ThornRelicEffects=(()=>{
   }
   const strawTints=['#a7d9eb','#78e0dc','#91ecc4','#ecdb98','#ffd177'];
   function siphon(ctx,s){
-    const owner=s.cast.owner,e=s.latched,stage=s.siphonStage,clone=s.cast.attack.clone;
+    const owner=s.cast.owner,e=s.latched,stage=s.siphonStage;
     if(s.finished||!stage||!e||e.hp<=0)return;
     const tint=strawTints[stage-1],dx=e.x-owner.x,dy=e.y-owner.y,len=Math.hypot(dx,dy);
     const start=Math.min(6,len*.25),end=len-Math.min(e.r*.55,len*.25);
-    ctx.save();ctx.globalAlpha=clone?.64:.95;
+    ctx.save();ctx.globalAlpha=.95;
     ctx.translate(owner.x,owner.y);ctx.rotate(Math.atan2(dy,dx));
     // The bent mouthpiece stays at the caster. Liquid returns along the clear bore.
     const bend=Math.min(8,(end-start)*.32),join=start+bend;
@@ -78,10 +78,9 @@ const ThornRelicEffects=(()=>{
     if(stage>1&&sinceRise>=0&&sinceRise<.2)glint(ctx,end,0,Math.ceil(3*(1-sinceRise/.2)),pearl);
     ctx.restore();
 
-    // Keep both gauges readable when the perfume double overlaps its owner.
     const x=Math.round(owner.x)-10;
-    const y=Math.round(owner.y)+(owner.y+23<=ctx.canvas.height?(clone?18:11):(clone?-37:-30));
-    ctx.save();ctx.globalAlpha=clone?.83:1;
+    const y=Math.round(owner.y)+(owner.y+23<=ctx.canvas.height?11:-30);
+    ctx.save();
     dot(ctx,x,y,21,5,'#25313a');
     for(let i=0;i<5;i++)dot(ctx,x+1+4*i,y+1,3,3,i<stage?tint:'#566365');
     ctx.restore();
@@ -118,7 +117,7 @@ const ThornRelicEffects=(()=>{
   // stand in the same stream. The free end of a jet never produces a hit flash.
   function contact(ctx,m){
     const life=m.life/m.maxLife,age=1-life;
-    ctx.save();ctx.translate(m.tx,m.ty);ctx.rotate(m.angle);ctx.globalAlpha=life*(m.clone?.54:1);
+    ctx.save();ctx.translate(m.tx,m.ty);ctx.rotate(m.angle);ctx.globalAlpha=life;
     if(m.detail==='waterHit'){
       const size=1+age*5;
       for(const side of [-1,1]){
@@ -218,7 +217,7 @@ const ThornRelicEffects=(()=>{
       if(!stroke.burrWave&&stroke.visualId==='field17'&&stroke.shape==='ring'&&stroke.age>=0&&stroke.age<.26){
         const phase=Math.min(1,stroke.age/.12),strike=stroke.age-.12;
         const swing=strike<0?-.75*phase:.65*Math.cos(strike*26)*(1-strike/.14);
-        ctx.save();ctx.globalAlpha=(stroke.cast.attack.clone?.54:1)*Math.min(1,(.26-stroke.age)*16);
+        ctx.save();ctx.globalAlpha=Math.min(1,(.26-stroke.age)*16);
         ctx.translate(stroke.x+Math.cos(stroke.angle)*8,stroke.y-4+Math.sin(stroke.angle)*6);
         ctx.rotate(swing);
         ThornWeaponHeads.draw(ctx,'field17',0,4,0,game.clock,1);
@@ -227,14 +226,14 @@ const ThornRelicEffects=(()=>{
     }
     for(const m of game.patternMarks){
       const dx=m.tx-m.x,dy=m.ty-m.y,len=Math.hypot(dx,dy);
-      const fade=Math.max(0,m.life/m.maxLife),opacity=(m.clone?.50:1)*fade;
+      const fade=Math.max(0,m.life/m.maxLife);
       if(m.detail==='waterHit'||m.detail==='chimeHit'||m.detail==='wireHit'){contacts.push(m);continue}
       if(m.head&&fade>.35)heads.set(m.tipKey,m);
       if(len<.45)continue;
       ctx.save();ctx.translate(m.x,m.y);ctx.rotate(Math.atan2(dy,dx));
-      ctx.lineCap='butt';ctx.lineJoin='round';ctx.globalAlpha=opacity*.81;
+      ctx.lineCap='butt';ctx.lineJoin='round';ctx.globalAlpha=fade*.81;
       if(m.beam){
-        water(ctx,len,m,game.clock,opacity);
+        water(ctx,len,m,game.clock,fade);
         if(m.lane===0&&len>12&&m.visualId==='field01')ThornWeaponHeads.draw(ctx,'field01',7,0,0,game.clock,.65);
       }
       else material(ctx,len,m,game.clock,fade);
@@ -247,7 +246,7 @@ const ThornRelicEffects=(()=>{
     for(const m of heads.values()){
       const fade=Math.min(1,m.life/m.maxLife*1.35);
       const dx=m.tx-m.x,dy=m.ty-m.y,angle=Math.hypot(dx,dy)>1?Math.atan2(dy,dx):m.angle;
-      ctx.save();ctx.globalAlpha=fade*(m.clone?.57:1);
+      ctx.save();ctx.globalAlpha=fade;
       if((m.beam&&!m.harpoon)||m.detail==='wireSet'||m.detail==='wire'||m.visualId==='atk12'){
         ctx.restore();continue;
       }
@@ -265,9 +264,9 @@ const ThornRelicEffects=(()=>{
         const pulse=(time*1.6)%1;
         ctx.globalAlpha*=1-pulse;ctx.strokeStyle=m.color;ctx.lineWidth=1;ctx.beginPath();
         ctx.ellipse(m.tx,y+2,4+5*pulse,2+pulse,0,0,tau);ctx.stroke();
-        ctx.globalAlpha=fade*(m.clone?.57:1);
+        ctx.globalAlpha=fade;
       }
-      if(!ThornWeaponHeads.draw(ctx,id,m.tx,y,angle,time,m.clone?.80:1)&&!expansionTip(ctx,id,m.tx,y,angle,m.clone?.80:1)){
+      if(!ThornWeaponHeads.draw(ctx,id,m.tx,y,angle,time,1)&&!expansionTip(ctx,id,m.tx,y,angle,1)){
         ctx.translate(m.tx,y);ctx.rotate(angle);
         facet(ctx,[[-4,-2],[0,-2],[4,0],[0,2],[-4,1]],m.color);
         line(ctx,[[-2,0],[2,0]],pearl);

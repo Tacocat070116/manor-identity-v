@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
+import {loadCombatHarness} from './scripts/thornhouse-test-engine.mjs';
 
-const {Run, Survival, Foes} = loadThornhouse('({Run: ThornGame.Run, Survival: ThornSurvival, Foes: ThornFoes})');
+const {Run, Foes} = loadCombatHarness('({Run: ThornGame.Run, Foes: ThornFoes})');
 
 function arena(...ids) {
   const g = new Run(542);
   g.start();
-  g.choose(g.offers[0]);
+  g.phase='play';
   g.enter(g.rooms.find(room => room.type === 'fight').id);
   g.beds = [];
   g.enemies = [];
@@ -35,12 +35,12 @@ test('each morning dew increases capacity and heals half a heart', () => {
   assert.equal(g.canChoose('vial'),false);
 });
 
-
-test('multiple reductions cannot stack on the same hit; self damage cannot trigger the enemy counter',()=>{
+test('multiple reductions cannot stack on the same hit and only actual HP loss triggers the counter',()=>{
   const g=arena('survival07','survival24','survival25','survival26');
   const e=g.spawn('mob',105,100,Foes.species[0]);e.hp=e.max=40;e.armor=0;
-  g.player.hp=2;g.hurt('selfBlast',{at:0},.25);assert.equal(g.player.hp,2);assert.equal(e.hp,40);
-  g.clock=1;g.hurt('contact',e,1);assert.equal(g.player.hp,1);
+  g.player.hp=2;g.hurt('contact',e,.25);assert.equal(g.player.hp,2);assert.equal(e.hp,40);
+  assert.equal(Object.keys(g.guardReady).length,1);assert.equal(g.passiveHitUntil,0);
+  g.clock=1;g.player.invul=0;g.hurt('contact',e,1);assert.equal(g.player.hp,1);
   assert.ok(Math.abs(e.hp-(40-g.attackPower*.82))<1e-8);assert.equal(g.passiveHitUntil,5);
 });
 
@@ -48,8 +48,9 @@ test('pulse ward is spent before HP, expires and never stacks on repeated inputs
   const g=arena('survival05'),e=g.spawn('bud',250,150);g.player.hp=2;
   assert.ok(g.dash());assert.equal(g.castWard,.25);g.player.invul=0;
   g.hurt('contact',e,.5);assert.equal(g.player.hp,1.75);assert.equal(g.castWard,0);
-  g.player.dashCD=0;g.dash();assert.equal(g.castWard,0);
-  g.clock=10;g.player.dashCD=0;g.dash();g.clock=14;g.player.invul=0;
+  g.clock=1;g.player.dashTime=0;g.player.dashCD=0;assert.ok(g.dash());assert.equal(g.castWard,0);
+  g.clock=10;g.player.dashTime=0;g.player.dashCD=0;assert.ok(g.dash());assert.equal(g.castWard,.25);
+  g.clock=14;g.player.invul=0;
   g.hurt('contact',e,.5);assert.equal(g.player.hp,1.25);
 });
 

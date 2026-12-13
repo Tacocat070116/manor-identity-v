@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
-const {Run,Grafts,Smith,Shotgun,tile,overlaps}=loadThornhouse('({Run:ThornGame.Run,Grafts:ThornGrafts,Smith:ThornSmith,Shotgun:ThornShotgun,tile:ThornDungeon.TILE_WIDTH,overlaps:ThornGame.overlaps})');
+import {loadCombatHarness} from './scripts/thornhouse-test-engine.mjs';
+const {Run,Grafts,Smith,Shotgun,tile}=loadCombatHarness('({Run:ThornGame.Run,Grafts:ThornGrafts,Smith:ThornSmith,Shotgun:ThornShotgun,tile:ThornDungeon.TILE_WIDTH})');
 const aim={x:1,y:0};
 function take(g,id,replace){
   g.phase='reward';g.offers=[id];assert.ok(g.choose(id,replace?{replace}:undefined));
 }
 function arena(){
-  const g=new Run(735);g.start('gardener');take(g,'toyShotgun');
+  const g=new Run(735);g.start();take(g,'toyShotgun');
   g.beds=[];g.enemies=[];g.room.clear=true;g.room.drops=[];
   Object.assign(g.player,{x:150,y:150,shoot:0});return g;
 }
@@ -27,26 +27,24 @@ test('4 independent pellets share one volley and one book trigger; overlapping c
   const [a,b,c,d]=g.bolts;
   for(const pellet of g.bolts){near(pellet.speed,364);near(pellet.power,2.6);assert.equal(pellet.attack,a.attack)}
   for(const diff of [b.heading-a.heading,c.heading-b.heading,d.heading-c.heading])near(diff*180/Math.PI,11.25);
-  near(a.heading,-d.heading);Grafts.update(g,.18,overlaps);
+  near(a.heading,-d.heading);Grafts.update(g,.18);
   near(50-e.hp,10.4);assert.equal(g.bookMarkCount,1);
 });
 test('3m acquisition, retained lock and projectile endpoint share a hard cap; cover blocks pellets',()=>{
-  for(const toolbox of [0,1]){
-    const g=arena();if(toolbox)take(g,'toolbox');
-    const e=g.spawn('bud',g.player.x+3*tile+4,g.player.y);Object.assign(e,{r:4,hp:100,max:100});
-    assert.equal(Grafts.targetPlan(g,{x:0,y:0}).target,e);
-    g.attackTarget=e;e.x+=.01;assert.equal(Grafts.targetPlan(g,{x:0,y:0}).target,null);
-    fire(g);const pellets=g.bolts.slice();Grafts.update(g,1,overlaps);
-    assert.equal(g.bolts.length,0);assert.equal(e.hp,100);
-    for(const b of pellets)near(Math.hypot(b.x-g.player.x,b.y-g.player.y),3*tile);
-    e.x=g.player.x+30;g.clock+=2;g.beds=[{x:g.player.x+8,y:120,w:4,h:60,hp:Infinity}];
-    assert.equal(Grafts.targetPlan(g,{x:0,y:0}).target,null);fire(g);Grafts.update(g,.5,overlaps);assert.equal(e.hp,100);
-  }
+  const g=arena();
+  const e=g.spawn('bud',g.player.x+3*tile+4,g.player.y);Object.assign(e,{r:4,hp:100,max:100});
+  assert.equal(Grafts.targetPlan(g,{x:0,y:0}).target,e);
+  g.attackTarget=e;e.x+=.01;assert.equal(Grafts.targetPlan(g,{x:0,y:0}).target,null);
+  fire(g);const pellets=g.bolts.slice();Grafts.update(g,1);
+  assert.equal(g.bolts.length,0);assert.equal(e.hp,100);
+  for(const b of pellets)near(Math.hypot(b.x-g.player.x,b.y-g.player.y),3*tile);
+  e.x=g.player.x+30;g.clock+=2;g.beds=[{x:g.player.x+8,y:120,w:4,h:60,hp:Infinity}];
+  assert.equal(Grafts.targetPlan(g,{x:0,y:0}).target,null);fire(g);Grafts.update(g,.5);assert.equal(e.hp,100);
 });
 test('the fan stays centered on the selected aim on successive volleys at maximum range',()=>{
   const bearing=.36;
-  for(const toolbox of [false,true])for(const manualOffset of [null,0,.019]){
-    const g=arena();if(toolbox)take(g,'toolbox');
+  for(const manualOffset of [null,0,.019]){
+    const g=arena();
     const distance=3*tile+4;
     const enemy=g.spawn('bud',g.player.x+distance*Math.cos(bearing),g.player.y+distance*Math.sin(bearing));
     Object.assign(enemy,{hp:100,max:100,r:4});
@@ -70,7 +68,7 @@ test('a pellet aimed directly at the 3m edge hits on fine or coarse updates; a n
     const angle=bearing+(aligned?5.625*Math.PI/180:0);
     Grafts.aimAndFire(g,{x:Math.cos(angle),y:Math.sin(angle)},false);
     assert.equal(g.bolts.length,4);
-    for(let elapsed=0;elapsed<.6;elapsed+=frame)Grafts.update(g,frame,overlaps);
+    for(let elapsed=0;elapsed<.6;elapsed+=frame)Grafts.update(g,frame);
     near(100-e.hp,aligned?g.attackPower*1.3:0);
   }
 });
@@ -79,7 +77,7 @@ test('both inner yellow pellets graze a target at the true range limit regardles
     const g=arena();Shotgun.setMagazine(g,'yellow');
     const e=g.spawn('bud',g.player.x+3*tile+8,g.player.y);
     Object.assign(e,{hp:100,max:100,r:8,armor:0});Grafts.aimAndFire(g,{x:0,y:0},false);
-    for(let elapsed=0;elapsed<.6;elapsed+=frame)Grafts.update(g,frame,overlaps);
+    for(let elapsed=0;elapsed<.6;elapsed+=frame)Grafts.update(g,frame);
     near(100-e.hp,2*g.attackPower*1.3);
   }
 });
@@ -112,14 +110,11 @@ test('15-coin color swaps replace the prior effect, reject duplicates and insuff
   take(g,'thorn',['toyShotgun']);assert.equal(g.reloading,false);assert.equal(g.shotgunColor,undefined);
   forge(g);g.coins=100;assert.equal(Smith.buyMagazine(g,'blue'),false);
 });
-test('all active character skills respect the reload; each perfume double uses its own ammunition',()=>{
-  for(const id of ['toolbox','perfume','hood','honorSword','brokenMask']){
-    const g=arena();g.inventory[id]=1;four(g);
-    assert.equal(g.dash(),false);assert.equal(g.player.dashCD,0);assert.equal(g.tool(),false);
-  }
-  const g=arena();g.inventory.perfume=1;g.spawn('bud',165,150);const image={x:151,y:150,volley:0};
-  Grafts.cloneFire(g,image);assert.equal(g.bolts.length,4);near(g.bolts[0].power,1.95);
-  assert.equal(image.shellsUsed,1);assert.equal(g.player.shellsUsed,undefined);
+test('reloading blocks a dash and interactions until the reload ends',()=>{
+  const g=arena();four(g);
+  assert.equal(g.dash(),false);assert.equal(g.player.dashCD,0);assert.equal(g.tool(),false);
+  g.clock=g.player.reloadUntil;
+  assert.ok(g.dash());assert.ok(g.player.dashTime>0);
 });
 
 test('a 20% smaller pellet grazes the target at its new contact radius',()=>{
@@ -127,19 +122,18 @@ test('a 20% smaller pellet grazes the target at its new contact radius',()=>{
     const g=arena();fire(g);
     const bolt=g.bolts[0],angle=bolt.heading,r=3,across=r+offset;
     const e=g.spawn('bud',bolt.x+35*Math.cos(angle)-across*Math.sin(angle),bolt.y+35*Math.sin(angle)+across*Math.cos(angle));
-    Object.assign(e,{r,hp:100,max:100});g.bolts=[bolt];Grafts.update(g,.16,overlaps);
+    Object.assign(e,{r,hp:100,max:100});g.bolts=[bolt];Grafts.update(g,.16);
     assert.equal(e.hp<100,offset<2.4);
   }
 });
 test('switching away after four blue shots starts a reload, and switching back cannot cancel it',()=>{
-  const g=arena();Shotgun.setMagazine(g,'blue');const dummy=g.spawn('bud',168,150);
-  dummy.hp=100;const image={x:151,y:150,volley:0};g.images=[image];
-  for(let i=0;i<4;i++){g.clock=i/.75;fire(g);Grafts.cloneFire(g,image)}
-  assert.equal(g.reloading,false);assert.equal(image.shellsUsed,4);
+  const g=arena();Shotgun.setMagazine(g,'blue');
+  for(let i=0;i<4;i++){g.clock=i/.75;fire(g)}
+  assert.equal(g.reloading,false);assert.equal(g.player.shellsUsed,4);
   Shotgun.setMagazine(g,'yellow');const deadline=g.clock+2;
-  Shotgun.setMagazine(g,'blue');fire(g);Grafts.cloneFire(g,image);
-  near(g.player.reloadUntil,deadline);near(image.reloadUntil,deadline);
-  assert.equal(g.player.volley,4);assert.equal(image.volley,4);
-  g.clock=deadline;fire(g);Grafts.cloneFire(g,image);
-  assert.equal(g.player.shellsUsed,1);assert.equal(image.shellsUsed,1);
+  Shotgun.setMagazine(g,'blue');fire(g);
+  near(g.player.reloadUntil,deadline);
+  assert.equal(g.player.volley,4);
+  g.clock=deadline;fire(g);
+  assert.equal(g.player.shellsUsed,1);
 });
