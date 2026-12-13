@@ -1209,22 +1209,29 @@ const FlorabyssReview=(()=>{
   }
   // The red contour is the initial footprint. Separate dotted arrows give
   // direction, including the bend of a moving orb. They cannot deal damage.
-  function guide(c,h){
-    if(!h.travel||h.wait<=0||h.delay>0||h.live<=0)return;
-    const type=h.travel.mode;
+  function guidePath(c,read,tip){
     function pixel(x,y,size=2){
       x=Math.round(x);y=Math.round(y);
       c.fillStyle='#341929';c.fillRect(x-1,y-1,size+2,size+2);
       c.fillStyle='#ffabb1';c.fillRect(x,y,size,size);
     }
-    function path(read){
-      let p=read(0),a=read(.5),b=read(1);
-      const len=Math.hypot(a[0]-p[0],a[1]-p[1])+Math.hypot(b[0]-a[0],b[1]-a[1]);
-      const n=Math.min(62,Math.max(3,Math.floor(len/7)));
-      for(let i=1;i<n;i++){p=read(i/n);pixel(...p)}
-      const ang=Math.atan2(b[1]-p[1],b[0]-p[0]);
-      for(let i=0;i<=5;i++)for(const s of [-1,1])pixel(b[0]-Math.cos(ang+s*.55)*i,b[1]-Math.sin(ang+s*.55)*i,1);
+    let p=read(0),a=read(.5),b=read(1);
+    const len=Math.hypot(a[0]-p[0],a[1]-p[1])+Math.hypot(b[0]-a[0],b[1]-a[1]);
+    const n=Math.min(62,Math.max(3,Math.floor(len/7)));
+    for(let i=1;i<n;i++){p=read(i/n);pixel(...p)}
+    const ang=Math.atan2(b[1]-p[1],b[0]-p[0]);
+    for(let i=0;i<=5;i++)for(const s of [-1,1])pixel(b[0]-Math.cos(ang+s*.55)*i,b[1]-Math.sin(ang+s*.55)*i,1);
+    // Short field arrows need a continuous edge over the dark outline.
+    if(tip){
+      c.fillStyle=tip;
+      for(let i=0;i<=5;i++)for(const s of [-1,1])
+        c.fillRect(Math.round(b[0]-Math.cos(ang+s*.55)*i),Math.round(b[1]-Math.sin(ang+s*.55)*i),1,1);
     }
+  }
+  function guide(c,h){
+    if(!h.travel||h.wait<=0||h.delay>0||h.live<=0)return;
+    const type=h.travel.mode;
+    const path=read=>guidePath(c,read);
     if(type==='crest'){
       for(let k=0;k<4;k++)path(t=>{const r=motion(h,t).orbit;return [h.x+r*Math.cos(k*1.5707963),h.y+r*Math.sin(k*1.5707963)]});
     }else {
@@ -3536,5 +3543,5 @@ const FlorabyssReview=(()=>{
     return surface;
   }
 
-  return {at,sprite,motion,placed,guide,terrain,blocks,press,walk,ground,exists,hard};
+  return {at,sprite,motion,placed,guide,guidePath,terrain,blocks,press,walk,ground,exists,hard};
 })();

@@ -2623,25 +2623,6 @@ function entrance(c,f,type,side,open,t,v=0){
  const x=[256,512,256,0][side],y=[0,180,360,180][side];
  c.save();c.translate(x,y);c.rotate(side*Math.PI/2);c.drawImage(door(f,type,open,t,v),-40,0);c.restore()
 }
-// Keep locks and room emblems above the HUD. The open passage already has
-// its direction on the door itself, so leave the floor in front of it bare.
-function southSeal(c,f,type,open,t,v){
- const cap=type==='boss'||type==='mid'||type==='mini';
- if(open&&!cap&&!marks[type])return;
- const {box}=toolkit(c),tile=door(f,type,open,t,v);
- const dark=['#10171d','#09151d','#100e1b'][f],rim=['#87917a','#558686','#786079'][f];
- c.save();c.translate(256,318);
- const w=cap?16:10;
- for(let n=0;n<17;n++){
-  const hw=w-Math.max(0,5-n);box(-hw,n,hw*2,1,dark);
-  if(n<15&&n>0){box(1-hw,n,1,1,rim);box(hw-2,n,1,1,rim)}
- }
- box(5-w,0,2*w-10,1,rim);
- if(cap)c.drawImage(tile,27,0,26,12,-13,1,26,12);
- else if(marks[type])c.drawImage(tile,12,7,11,11,-5,2,11,11);
- else {box(-3,6,7,6,'#99633c');box(-2,3,5,1,'#e3ba72');box(-2,4,1,2,'#e3ba72');box(2,4,1,2,'#e3ba72');box(0,7,1,3,'#ffe3a5')}
- c.restore()
-}
 // All ordinary and special rooms already have a position when the floor is made.
 // Only the two late guardian rooms are unplaced. Use door links, never creation order.
 function partition(rooms,start,count,rng){
@@ -2785,7 +2766,7 @@ function planArt(rooms,level,seed,seeded,shuffled,slots){
    room.gardenArt=plan
  }
 }
-return {floors,list,groups,canvas,fit,drawProp,prop,base,animate,door,entrance,southSeal,index,assign,extend,planArt,zoneInk,toolkit};
+return {floors,list,groups,canvas,fit,drawProp,prop,base,animate,door,entrance,index,assign,extend,planArt,zoneInk,toolkit};
 
 })();
 if(typeof module!=='undefined')module.exports=Abyss;

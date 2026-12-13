@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
 
-test('queued pickup shadows retain their own silhouettes through actor movement and collection',()=>{
+function shadowRenderer(){
   // A deferred compositor holds the source canvas until the whole frame is ready.
   // Record those references, which an immediate pixel copy would fail to exercise.
   function context(canvas){
@@ -15,13 +15,14 @@ test('queued pickup shadows retain their own silhouettes through actor movement 
           if(i>=0&&i<canvas.width&&j>=0&&j<canvas.height)this.ink.add(j*canvas.width+i);
         }
       },
-      drawImage(image){this.image=image},
+      drawImage(image,...args){this.image=image;this.sx=args.length===8?args[0]:0},
       createImageData(w,h){return {width:w,height:h,data:new Uint8ClampedArray(w*h*4)}},
       getImageData(x,y,w,h){
         const pixels=this.createImageData(w,h);
         if(this.ink)for(const pos of this.ink)pixels.data[pos*4+3]=255;
         if(!this.image)return pixels;
-        const k=Math.floor(w/2),m=Math.floor(h/2);
+        // Distinguish five source rectangles on the smith sprite sheet.
+        const k=Math.floor(w/2)+Math.floor(this.sx/44),m=Math.floor(h/2);
         pixels.data[(m*w+k)*4+3]=255;
         pixels.data[((m+1)*w+k)*4+3]=255;
         return pixels;
@@ -34,11 +35,39 @@ test('queued pickup shadows retain their own silhouettes through actor movement 
   }
   const code=readFileSync(new URL('./dist/arcade/thornhouse/scene.js',import.meta.url),'utf8');
   const art=readFileSync(new URL('./dist/arcade/thornhouse/encore-art.js',import.meta.url),'utf8');
-  const shadow=vm.runInNewContext(art+'\n'+code.replace('return {Painter,artUrl};','return {groundShadows};')+'\nThornScene.groundShadows',{
+  return vm.runInNewContext(art+'\n'+code.replace('return {Painter,artUrl};','return {groundShadows};')+'\nThornScene.groundShadows',{
     document:{createElement:()=>{const canvas={},ctx=context(canvas);canvas.getContext=()=>ctx;return canvas}},ThornPixels:{context},Image,
     ThornGame:{W:512,H:360},ThornDungeon:{},ThornDovlinEffects:{pose:()=>null},
     ThornMercenary:{signalRemaining:()=>0}
   });
+}
+
+test('queued shop and smith shadows survive player draws, pose changes and room changes',()=>{
+  const shadow=shadowRenderer();
+  const game={player:{x:300,y:90,face:1},character:'mime',beds:[],enemies:[],images:[],defeatMarks:[],inventory:{}};
+  const frames=[],queued=[];
+  const out={drawImage(source){queued.push(source)}};
+  for(const side of [0,1]){
+    game.room={jar:{x:side?469:43,y:122},smith:{x:side?40:472,y:246},drops:[]};
+    for(const [pose,time] of [0,.6,.91,1,1.2,1.4].entries()){
+      game.clock=time;game.player.x+=7;queued.length=0;
+      shadow(out,game,pose,null);
+      assert.equal(queued.length,3);
+      assert.equal(new Set(queued).size,3,'merchant silhouettes must never alias the player canvas');
+      const [jar,smith]=queued;
+      const slot=pose%5;
+      frames[slot]??=smith;
+      assert.equal(smith,frames[slot]);
+      assert.equal(jar.revision,1);
+      assert.ok(jar.pixels.some(v=>v));
+    }
+  }
+  assert.equal(new Set(frames.map(c=>c.pixels.toString())).size,5);
+  assert.ok(frames.every(c=>c.revision===1));
+});
+
+test('queued pickup shadows retain their own silhouettes through actor movement and collection',()=>{
+  const shadow=shadowRenderer();
   const kinds=['coin','heart','shard','well','relic'];
   const game={room:{drops:kinds.map((kind,i)=>({kind,x:30+i*55,y:140}))},
     player:{x:300,y:90,face:1},character:'mime',clock:0,beds:[],enemies:[],images:[],defeatMarks:[],inventory:{}};

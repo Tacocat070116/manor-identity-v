@@ -60,6 +60,11 @@ const ThornFoes=(()=>{
       default:return [a];
     }
   }
+  // A visual tag travels with a shot after the source dies or starts a different
+  // cast. Never set a boss design on it: that would switch collision solvers.
+  function fieldAction(e){
+    return e.mobAction||(!e.court&&(e.type==='mob'||e.type==='bud')?e.action:null);
+  }
   function warning(game,e,action=Tactics.choose(game,e.profile.moves)){
     const p=game.player,elite=e.profile.rank==='mini'||e.profile.rank==='mid';
     e.action=action;
@@ -75,14 +80,14 @@ const ThornFoes=(()=>{
       const count=e.action==='flare'?(elite?4:3):1;
       for(let i=0;i<count;i++){
         const x=clamp(center.x+(i?Math.cos(e.angle+i*2)*30:0),22,W-22),y=clamp(center.y+(i?Math.sin(e.angle+i*2)*30:0),29,H-25);
-        const hazard={owner:e.id,x,y,r:elite?18:13,delay:i*.23,wait:e.wind+(e.action==='mine'?.45:0),live:e.action==='mine'?1.45:.29};
+        const hazard={owner:e.id,mobAction:fieldAction(e),x,y,r:elite?18:13,delay:i*.23,wait:e.wind+(e.action==='mine'?.45:0),live:e.action==='mine'?1.45:.29};
         const placed=Tactics.groundSpike(game,hazard);
         if(e.action==='hop')e.landing=placed;
       }
     }
   }
   function bolt(game,e,a,speed,opts={}){
-    game.hostile.push({owner:e.id,x:e.x,y:e.y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,life:5,...opts});
+    game.hostile.push({owner:e.id,mobAction:fieldAction(e),x:e.x,y:e.y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,life:5,...opts});
   }
   function release(game,e){
     e.wind=0;
@@ -161,7 +166,7 @@ const ThornFoes=(()=>{
       const old={x:e.x,y:e.y},speed=game.enemySpeed(e,(e.profile.rank==='mob'?166:e.type==='mid'?254:242)+game.floor*7);
       if(game.moveRush(e,Math.cos(e.dashAngle)*speed*dt,Math.sin(e.dashAngle)*speed*dt))return;
       if(d(old,e)<.1)e.charge=0;
-      if(e.action==='trail'&&(e.trailTick-=dt)<=0){e.trailTick=.18;Tactics.groundSpike(game,{owner:e.id,x:e.x,y:e.y,r:9,wait:Tactics.windup(.42),live:.7})}
+      if(e.action==='trail'&&(e.trailTick-=dt)<=0){e.trailTick=.18;Tactics.groundSpike(game,{owner:e.id,mobAction:fieldAction(e),x:e.x,y:e.y,r:9,wait:Tactics.windup(.42),live:.7})}
     }else if(e.slide>0){e.slide-=dt;const travel=game.enemySpeed(e,88)*dt;game.moveRush(e,Math.cos(e.slideAngle)*travel,Math.sin(e.slideAngle)*travel)}
     else if(e.aftershot){
       const follow=e.aftershot;

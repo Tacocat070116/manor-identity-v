@@ -1,0 +1,68 @@
+/* Galmuri 2.40.3 by Lee Minseo (quiple/galmuri), SIL OFL 1.1.
+   See art/Galmuri-OFL.txt for the license of both unmodified webfonts. */
+@font-face {
+  font-family: "Galmuri11";
+  src: url(art/Galmuri11.woff2) format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Galmuri11";
+  src: url(art/Galmuri11-Bold.woff2) format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+/* Reuse the console's type variables so menus moved into the live dialog,
+   counters and controls all keep the same face during a run. */
+:root {
+  --reading-font: system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --pixel-font: "Galmuri11", var(--reading-font);
+  --sans: var(--pixel-font);
+  --mono: "Galmuri11", ui-monospace, monospace;
+}
+.brand > span, .cover-copy h1, .run-wallet b, .talent-plus {
+  font-family: var(--pixel-font);
+}
+
+/* Galmuri's native grid is 12px. Keep the display type on whole multiples
+   and leave the default gap between the last column and the next syllable. */
+.cover-copy h1 {
+  letter-spacing: 0;
+  font-size: clamp(48px, 7vw, 72px);
+  font-size: round(nearest, clamp(48px, 7vw, 72px), 12px);
+}
+@media (orientation: landscape) and (max-height: 400px) {
+  .cover-copy h1 { font-size: 48px; }
+}
+@media (orientation: landscape) and (max-height: 366px) {
+  .cover-copy h1 { font-size: 36px; }
+}
+
+/* Leave room for "MAX +12" next to the attack value in the split stat row.
+   Narrow rails already give each value a full row. */
+@container field-controls (width > 78px) and (aspect-ratio > 1/6) {
+  .field-profile .growth-hud.overflow #level {
+    margin-right: 2cqw;
+    font-size: min(3.1cqh, 8.2cqw);
+  }
+}
+
+/* Long item names set the height for their entire row. Allow the search
+   field to wrap below the filters before native select arrows cover labels. */
+.codex-grid { grid-auto-rows: max-content; }
+.codex-filters select { flex-basis: 140px; }
+.boss-filters select:first-child { flex-basis: 110px; }
+.boss-filters select:nth-child(2) { flex-basis: 196px; }
+.codex-filters input { flex-basis: 186px; }
+#relic-filter { padding-inline: 4px 18px; font-size: 12px; }
+
+/* Keep paragraphs and multi-line explanations in the platform reading face.
+   Names, section headings, numerical stats and buttons stay in Galmuri. */
+.guide-list, .control-list dd, .reward-summary, .combo-note, .trade-copy small,
+.item-detail p:not(.tempered-value), .profile-skill-body p,
+.codex-page p, .codex-facts dd, .talent-note,
+dialog:is([data-kind="ending"], [data-kind="end"], [data-kind="reward"],
+          [data-kind="stairs"], [data-kind="minimap"]) #modal-inner > p {
+  font-family: var(--reading-font);
+}

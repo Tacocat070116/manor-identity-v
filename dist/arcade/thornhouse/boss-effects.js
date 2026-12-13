@@ -228,17 +228,19 @@ const ThornBossEffects = (() => {
     }
     c.fill(rim.clearance);
   }
+  // Use the same warning ink and late flash for floor hazards and moving tells.
+  function reviewRim(c,solid,dashes,wait){
+    c.save();
+    c.fillStyle=reviewInk.shade;
+    c.translate(0,1);c.fill(solid);c.translate(0,-1);
+    c.fillStyle=wait>0?reviewInk.ink:reviewInk.light;c.fill(solid);
+    if(wait>0){c.fillStyle=wait<=.22?reviewInk.light:reviewInk.dash;c.fill(dashes)}
+    c.restore();
+  }
   function rim(c,h,id,aboveActor=false){
     if(h.delay>0||h.live<=0)return;
     const {solid,dashes}=contour(h),s=style(id),warning=h.wait>0;
-    if(id.review){
-      c.save();
-      c.fillStyle=s.shade;
-      c.translate(0,1);c.fill(solid);c.translate(0,-1);
-      c.fillStyle=warning?s.ink:s.light;c.fill(solid);
-      if(warning){c.fillStyle=h.wait<=.22?s.light:s.dash;c.fill(dashes)}
-      c.restore();return;
-    }
+    if(id.review)return reviewRim(c,solid,dashes,h.wait);
     c.save();
     c.translate(0,1);c.fillStyle=warning?'#30242bd6':aboveActor?'#251f2bad':'#251f2b62';c.fill(solid);c.translate(0,-1);
     c.fillStyle=warning?'#b5906c85':s.light+(aboveActor?'af':'57');c.fill(solid);
@@ -2264,5 +2266,5 @@ const ThornBossEffects = (() => {
     ThornBossImpactArt.track(c,e.court,w.x+dx*.35,w.y+dy*.35,Math.min(30,d+9),Math.min(13,e.r*.72),a,p,e.court.slot);
     c.restore();
   }
-  return {bloom,style,footprint,ellipseRows,clearRim,rim,area,residue,cast,missile,burst,wake,arrow,hook,stamp,paintObject};
+  return {bloom,style,reviewHatch,reviewRim,footprint,ellipseRows,clearRim,rim,area,residue,cast,missile,burst,wake,arrow,hook,stamp,paintObject};
 })();

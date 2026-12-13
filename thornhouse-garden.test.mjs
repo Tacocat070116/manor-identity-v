@@ -119,25 +119,28 @@ test('all nine native door markings are distinct in both open and closed states 
   }
 });
 
-test('the south passage has one arrow on the open door and no second plaque on the floor',()=>{
+test('south gates draw their lock or crest only on the door in all 21 zones',()=>{
   function surface(){
     const marks=[];
     const ctx={save(){},restore(){},scale(){},translate(){},rotate(){},
-      drawImage(img){marks.push(img)},fillRect(...args){marks.push(args)}};
+      drawImage(...args){marks.push(args)},fillRect(...args){marks.push(args)}};
     return {marks,getContext:()=>ctx};
   }
   const art=loadModule('garden.js',{document:{createElement:surface}});
-  for(let floor=0;floor<3;floor++)for(let zone=0;zone<7;zone++){
-    const field=surface(),ctx=field.getContext();
-    art.southSeal(ctx,floor,'fight',true,0,zone);
-    assert.equal(field.marks.length,0);
-    art.entrance(ctx,floor,'fight',2,true,0,zone);
-    assert.equal(field.marks.length,1);
-    assert.equal(field.marks[0],art.door(floor,'fight',true,0,zone));
-    for(const type of ['fight','mini','mid','boss','start','store','rest','vault','smith']){
-      field.marks.length=0;
-      art.southSeal(ctx,floor,type,type!=='fight',0,zone);
-      assert.ok(field.marks.length>0,'retain lock or destination for '+type);
+  // Exercise the scene compositor, where the duplicate floor seal used to be drawn.
+  const src=readFileSync(new URL('./dist/arcade/thornhouse/scene.js',import.meta.url),'utf8');
+  const gate=vm.runInNewContext(src.replace('return {Painter,artUrl};','return {gate};')+'\nThornScene.gate',{
+    Abyss:art,Image:class {},ThornGame:{W:512,H:360},ThornDungeon:{}
+  });
+  const types=['fight','mini','mid','boss','start','store','rest','vault','smith'];
+  for(let floor=0;floor<3;floor++)for(let gardenIndex=0;gardenIndex<7;gardenIndex++){
+    for(const type of types)for(const open of [false,true]){
+      const field=surface(),destination=type==='smith'?{type:'fight',smith:{}}:{type};
+      gate(field.getContext(),2,open,false,0,destination,false,{gardenIndex},floor);
+      assert.equal(field.marks.length,1,`floor ${floor}, zone ${gardenIndex}, ${type}, open ${open}`);
+      const [image,x,y]=field.marks[0];
+      assert.equal(image,art.door(floor,type,open,0,gardenIndex));
+      assert.deepEqual([x,y],[-40,0]);
     }
   }
 });

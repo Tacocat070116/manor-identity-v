@@ -132,7 +132,7 @@ const ThornGame=(()=>{
         if(r.type==='boss')r.name=r.bossIdentity.name;
       }
     }
-    resetArena(){this.bossStage=null;Dovlin.reset(this);this.bossClearPending=false;this.courtImpacts=[];this.courtResidue=[];this.faults=[];Repair.finish(this);this.bookQueue=[];this.bookMarkTarget=null;this.heroEffects=[];this.waterStream=null;this.fieldMemory=new WeakMap();this.attackTarget=null;this.velocity={x:0,y:0};this.patternStrokes=[];this.patternMarks=[];this.enemies=[];this.defeatMarks=[];this.bolts=[];this.swings=[];this.followSwings=[];this.traces=[];this.hostile=[];this.particles=[];this.hazards=[];this.beds=[];this.nav=null;this.navKey='';this.wave=0;this.nextWave=0;this.waveDelay=0;this.stairArmed=false;this.nextAttackCue=0}
+    resetArena(){this.bossStage=null;Dovlin.reset(this);this.bossClearPending=false;this.courtImpacts=[];this.mobImpacts=[];this.courtResidue=[];this.faults=[];Repair.finish(this);this.bookQueue=[];this.bookMarkTarget=null;this.heroEffects=[];this.waterStream=null;this.fieldMemory=new WeakMap();this.attackTarget=null;this.velocity={x:0,y:0};this.patternStrokes=[];this.patternMarks=[];this.enemies=[];this.defeatMarks=[];this.bolts=[];this.swings=[];this.followSwings=[];this.traces=[];this.hostile=[];this.particles=[];this.hazards=[];this.beds=[];this.nav=null;this.navKey='';this.wave=0;this.nextWave=0;this.waveDelay=0;this.stairArmed=false;this.nextAttackCue=0}
     get room(){return this.rooms[this.roomId]}
     get theme(){return FLOORS[this.floor]}
     get shardCost(){return 7+this.crafted*3}
@@ -942,6 +942,7 @@ const ThornGame=(()=>{
       if(this.inventory.dovlin)Dovlin.update(this,dt);
       Grafts.update(this,dt,overlaps,pauseAttacks);
       if(this.courtImpacts.length)this.courtImpacts=this.courtImpacts.filter(f=>this.clock-f.at<.2);
+      if(this.mobImpacts.length)this.mobImpacts=this.mobImpacts.filter(f=>this.clock-f.at<.18);
       const hostileCount=this.hostile.length,royal=hostileCount&&this.enemies.find(e=>e.court);
       for(let i=0;i<hostileCount;i++){
         const bolt=this.hostile[i];
@@ -953,7 +954,12 @@ const ThornGame=(()=>{
         }
         const incomingX=bolt.vx,incomingY=bolt.vy;
         Foes.projectile(this,bolt,dt,overlaps);
-        if(design&&(bolt.life<=0||bolt.bounces<bounces))this.courtImpact(design,bolt.x,bolt.y,'impact',Math.atan2(incomingY,incomingX));
+        if(bolt.life<=0||bolt.bounces<bounces){
+          if(design)this.courtImpact(design,bolt.x,bolt.y,'impact',Math.atan2(incomingY,incomingX));
+          else if(bolt.mobAction&&this.mobImpacts.length<18){
+            this.mobImpacts.push({x:bolt.x,y:bolt.y,angle:Math.atan2(incomingY,incomingX),action:bolt.mobAction,at:this.clock});
+          }
+        }
       }
       if(this.phase!=='play')return;
       // Resolve damage before combat healing.

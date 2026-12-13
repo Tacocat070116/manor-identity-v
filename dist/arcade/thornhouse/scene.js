@@ -12,9 +12,22 @@ const ThornScene=(()=>{
   const survivorArt=new Set(heroes.flatMap(hero=>[hero,hero+'-motion']));
   const worldArt=new Set(['menagerie','champions','guardian-regalia','boss-mini-court','boss-mid-court','boss-main-court','greenhouse-smith','shop-jar','root-bud']);
   const artRevisions={"court-finale":"be001ab7dde6","mime-turn":"0c1bc3581567","bartender-action":"b0274051adff","bartender-motion":"3e2b10784b1f","bartender-portrait":"7de63e3d9524","bartender":"db3b7cb306a1","dovlin":"8abbd66057eb","toyShotgun":"43797a75ab49","mag-red":"0473d8260421","mag-yellow":"ec7c2270e7b9","mag-blue":"0c7d4ee44d9b","court-neutral":"08f8270b642b","champions":"b5f1d1d8600e","guardian-regalia":"b2309cdad338","boss-mini-court":"0f133cfc8b15","boss-mid-court":"61150c817072","boss-main-court":"6484b22053fc","court-strikes":"08a145cff0a7","gardener":"bb153542b716","gardener-motion":"eb71bea94772","gardener-portrait":"fce1e1ee351a","knight":"339cb686b0c3","knight-motion":"c6cdcf4f0b96","knight-portrait":"42e4b32157dd","mercenary":"49f107b9b6e1","mercenary-motion":"a48a7942a27d","mercenary-portrait":"1ab384ef1067","perfumer":"a8ca73a7efb4","perfumer-motion":"7f1462d72333","perfumer-portrait":"bda52b5e86ce","mime":"a0179d7af693","mime-motion":"afe9300027cf","mime-portrait":"4b5761b427c0","greenhouse-smith":"2bbd203662e7","shop-jar":"9e32766d3a53","air-support":"c3e971c04ab5","review-door-details":"9fef06cc0e48"};
-  const artUrl=id=>'art/'+id+'.png?v='+(artRevisions[id]||(id==='hood'?'1ed63dc42afc':survivorArt.has(id)?'bc9c07d5f43f':worldArt.has(id)?'e8267614dc57':'3b12de08cda2'));
+  // Match the field pickup artwork in the HUD, shop, map and item codex.
+  // Freeze one frame per resource rather than encoding each time a menu opens.
+  const resourceIcons=new Map();
+  function artUrl(id){
+    if(id==='coin'||id==='spark'){
+      const kind=id==='coin'?'coin':'shard';
+      if(!resourceIcons.has(kind)){
+        const frame=EncoreArt.drop(kind,EncoreArt.defaults[kind],0);
+        resourceIcons.set(kind,frame.toDataURL());
+      }
+      return resourceIcons.get(kind);
+    }
+    return 'art/'+id+'.png?v='+(artRevisions[id]||(id==='hood'?'1ed63dc42afc':survivorArt.has(id)?'bc9c07d5f43f':worldArt.has(id)?'e8267614dc57':'3b12de08cda2'));
+  }
   const courtSheets=['court-neutral',...['mini','mid','main'].map(rank=>'fx-'+rank+'-court')];
-  for(const id of [...courtSheets,'mime-turn','bartender-action',...heroes,...heroes.map(id=>id+'-motion'),'shop-jar','greenhouse-smith','coin','guardian-regalia','heart','bloom','root-bud','spark','menagerie','champions','toolbox']){
+  for(const id of [...courtSheets,'mime-turn','bartender-action',...heroes,...heroes.map(id=>id+'-motion'),'shop-jar','greenhouse-smith','guardian-regalia','heart','bloom','root-bud','menagerie','champions','toolbox']){
     const im=new Image();im.src=artUrl(id);sprites[id]=im;
   }
   function rect(c,x,y,w,h,ink){c.fillStyle=ink;c.fillRect(Math.round(x),Math.round(y),w,h)}
@@ -54,12 +67,16 @@ const ThornScene=(()=>{
     }else c.drawImage(sheet,column*survivorCell,row*survivorCell,survivorCell,survivorCell,-half,-half,survivorCell,survivorCell);
     c.restore();
   }
-  function smith(c,station,time){
+  // The same frame selects both the visible hammer pose and its shadow.
+  const smithFrames=Array.from({length:5},(_,i)=>({sx:i*44}));
+  function smithFrame(time){
+    const cycle=time%1.65;
+    return smithFrames[cycle<.49?0:cycle<.85?1:cycle<.96?2:cycle<1.08?3:cycle<1.27?4:0];
+  }
+  function smith(c,station,frame){
     const sheet=sprites['greenhouse-smith'];
     if(!sheet.complete||!sheet.naturalWidth)return;
-    const cycle=time%1.65;
-    const pose=cycle<.49?0:cycle<.85?1:cycle<.96?2:cycle<1.08?3:cycle<1.27?4:0;
-    c.drawImage(sheet,pose*44,0,44,34,Math.round(station.x)-21,Math.round(station.y)-32,44,34);
+    c.drawImage(sheet,frame.sx,0,44,34,Math.round(station.x)-21,Math.round(station.y)-32,44,34);
   }
   function merchantMarkings(c,station,isSmith){
     const {x,y}=station;
@@ -74,7 +91,7 @@ const ThornScene=(()=>{
 
     // Place upper-room signs underneath the counter, clear of the combat HUD.
     const label=isSmith?'대장장이':'항아리 상점';
-    c.font='bold 15px system-ui, sans-serif';
+    c.font='bold 15px Galmuri11, system-ui, sans-serif';
     const width=Math.ceil(c.measureText(label).width)+25;
     const left=Math.round(Math.max(4,Math.min(W-width-4,x-width/2)));
     const top=y<H/2?y+12:y-(isSmith?55:44);
@@ -358,10 +375,15 @@ const ThornScene=(()=>{
         ctx=>rock?ThornBossGeology.shelf(ctx,b,t,still,bg):drawProp(ctx,b),rock?null:b,key);
     }
     if(game.roomEmotion&&game.emotion.wall)plasterShadow(c,game.emotion.wall,still);
+    // A deferred draw must never sample the hero's later write to outputTile.
+    // Keep one immutable mask per merchant cel, independent of the room.
     if(room.jar)stamp(c,room.jar.x-18,room.jar.y-22,36,38,13,6,false,
-      ctx=>sprite(ctx,'shop-jar',room.jar.x,room.jar.y-4,32));
-    if(room.smith)stamp(c,room.smith.x-25,room.smith.y-36,50,42,18,9,false,
-      ctx=>smith(ctx,room.smith,t));
+      ctx=>sprite(ctx,'shop-jar',room.jar.x,room.jar.y-4,32),sprites['shop-jar']);
+    if(room.smith){
+      const frame=smithFrame(t);
+      stamp(c,room.smith.x-25,room.smith.y-36,50,42,18,9,false,
+        ctx=>smith(ctx,room.smith,frame),frame);
+    }
     for(const item of room.drops)dropShadow(c,item,t);
     for(const e of game.enemies){
       if(e.court?.review)celShadow(c,ThornBossMotion.modelFrame(ThornBossMotion.sample(e,t,still)),true);
@@ -440,47 +462,26 @@ const ThornScene=(()=>{
     }
     c.restore();
   }
-  function tell(c,e,game){
-    const floor=game.floor;
-    const area=['mine','hop','mortar','flare','bloom','lattice','furrow'].includes(e.action);
-    const royal=!!royalSizes[e.type],fx=e.court&&ThornBossEffects.style(e.court);
-    if(fx){
-      if(e.action==='hop'&&e.target)ThornBossEffects.arrow(c,e.x,e.y,e.target.x,e.target.y,fx);
-      if(e.action==='hook'){ThornBossEffects.hook(c,e,game);return}
-    }
-    if(area)return;
-    if(e.action==='pincer'||(e.action==='fork'&&!royal)){
-      const a=e.angle,dx=Math.cos(a),dy=Math.sin(a);
-      for(const sign of [-1,1]){
-        const start=e.action==='pincer'?15*sign:0;
-        if(fx&&e.action==='pincer'){
-          const x=e.x-dy*start,y=e.y+dx*start;
-          const a=Math.atan2(e.target.y-y,e.target.x-x);
-          ThornBossEffects.arrow(c,x,y,x+50*Math.cos(a),y+50*Math.sin(a),fx);continue;
-        }
-        const bend=e.action==='fork'?sign*.28:0;
-        for(let n=6;n<=(royal?68:44);n+=6){
-          const spread=start*(1-n/65),branch=Math.max(0,n-23);
-          rect(c,e.x+dx*n-dy*(spread+bend*branch),e.y+dy*n+dx*(spread+bend*branch),2,2,'#ffad75');
-        }
+  function guardianTell(c,e,game){
+    const fx=ThornBossEffects.style(e.court);
+    if(e.action==='hook')return ThornBossEffects.hook(c,e,game);
+    if(e.action==='hop'&&e.target)return ThornBossEffects.arrow(c,e.x,e.y,e.target.x,e.target.y,fx);
+    if(['mine','mortar','flare','bloom','lattice','furrow'].includes(e.action))return;
+    if(e.action==='pincer'){
+      for(const side of [-15,15]){
+        const x=e.x-Math.sin(e.angle)*side,y=e.y+Math.cos(e.angle)*side;
+        const a=Math.atan2(e.target.y-y,e.target.x-x);
+        ThornBossEffects.arrow(c,x,y,x+50*Math.cos(a),y+50*Math.sin(a),fx);
       }
       return;
     }
-    const rush=['dash','hook','trail','charge','rail'].includes(e.action);
-    let offsets=e.profile?ThornFoes.rays(e):ThornGame.angles(e,floor);
-    if(e.aftershot)offsets=e.aftershot.angles;
+    const length=['dash','trail','charge','rail'].includes(e.action)?105:70;
+    let offsets=e.aftershot?.angles||(e.profile?ThornFoes.rays(e):ThornGame.angles(e,game.floor));
     if(e.echo>0)offsets=offsets.map(a=>a+e.echoTurn);
     if(e.action==='charge')offsets=[e.angle];
     for(const a of offsets){
-      const length=rush?105:royal?70:42;
-      if(fx){
-        ThornBossEffects.arrow(c,e.x+Math.cos(a)*10,e.y+Math.sin(a)*10,e.x+Math.cos(a)*length,e.y+Math.sin(a)*length,fx);
-        continue;
-      }
-      for(let n=12;n<length;n+=7){
-        const turn=e.action==='hook'?-e.side*n/165:0;
-        rect(c,e.x+Math.cos(a+turn)*n,e.y+Math.sin(a+turn)*n,rush?3:2,2,rush?'#ffac65':'#ff995ce0');
-      }
+      const dx=Math.cos(a),dy=Math.sin(a);
+      ThornBossEffects.arrow(c,e.x+dx*10,e.y+dy*10,e.x+dx*length,e.y+dy*length,fx);
     }
   }
   function leaf(c,x,y,rand,large=false){
@@ -593,11 +594,6 @@ const ThornScene=(()=>{
       rect(c,w*.45+2,h-3,3,1,'#d8ae81');
     }
     c.restore();
-  }
-  function stairs(c,t){
-    rect(c,cx-19,cy-14,38,29,'#89787d');rect(c,cx-17,cy-12,34,25,'#221f2a');
-    for(let i=0;i<5;i++){const w=29-i*4;rect(c,cx-w/2,cy+10-i*4,w,2,['#b19b98','#99878a','#796b76','#615567','#4e4556'][i])}
-    const y=cy-13+Math.floor(Math.sin(t*3));path(c,[[cx-3,y],[cx,y+3],[cx+3,y]],'#e8c49d');
   }
   const gateStyles={
     mini:{stone:'#787682',edge:'#d4cadb',jewel:'#b6c6ea',points:1},
@@ -930,103 +926,6 @@ const ThornScene=(()=>{
     for(const k of [-1,1])path(c,[[p.x-9*p.dx+k*nx*5,p.y-9*p.dy+k*ny*5],[p.x-4*p.dx+k*nx*6,p.y-4*p.dy+k*ny*6]],'#c4d7ec');
     c.restore();
   }
-  function spike(c,x,y,height,width,lean){
-    if(height<1)return;
-    const tx=x+lean,ty=y-height;
-    path(c,[[x-width,y],[x-width*.9,y-height*.36],[tx,ty],[x+width*.75,y-height*.34],[x+width,y]],'#472a31',true);
-    path(c,[[x-width+1,y-1],[x-width*.65,y-height*.4],[tx,ty+1],[x+width*.3,y-height*.15],[x,y]],'#dc8258',true);
-    path(c,[[x+width*.35,y-1],[x+width*.15,y-height*.38],[tx,ty+1],[x+width*.65,y-height*.3],[x+width-1,y]],'#9c4f42',true);
-    if(height>5)path(c,[[tx,ty+1],[x-width*.35,y-height*.37]],'#ffe1aa');
-  }
-  function groundAttack(c,h,clock){
-    if(h.delay>0)return;
-    const active=h.wait<=0,age=Math.max(0,-h.wait);
-    const rise=Math.min(1,age/.065),retract=Math.min(1,h.live/.09);
-    const height=active?Math.max(.2,rise*retract):0;
-    const warning=clamp01(1-h.wait/.8);
-    const keyline=active?'#ffe1ad':'#ff8e83';
-    if(h.shape==='lane'){
-      const vertical=h.h>h.w,long=vertical?h.h:h.w,short=vertical?h.w:h.h;
-      c.save();c.beginPath();c.rect(13,22,W-26,H-37);c.clip();
-      c.beginPath();c.rect(h.x,h.y,h.w,h.h);c.clip();
-      rect(c,h.x,h.y,h.w,h.h,active?'#b6543b89':'#e44d5a42');
-      const across=(n,col)=>vertical?rect(c,h.x+n,h.y,1,h.h,col):rect(c,h.x,h.y+n,h.w,1,col);
-      across(0,keyline);across(short-1,keyline);
-      for(let n=0,i=0;n<long;n+=19,i++){
-        const x=h.x+(vertical?short/2:n+8),y=h.y+(vertical?n+11:short-3),side=i%2?-1:1;
-        if(!active){
-          const hx=h.x+(vertical?1:n),hy=h.y+(vertical?n:1);
-          path(c,[[hx,hy+8],[hx+8,hy]],'#f6ae7655');
-        }
-        if(vertical)path(c,[[x-side*2,y-10],[x+side*2,y-4],[x-side,y],[x+side*2,y+8]],'#723f3e');
-        else path(c,[[x-10,y-2],[x-4,y-4],[x,y-2],[x+8,y-3]],'#723f3e');
-        path(c,[[x-3,y+1],[x,y-2],[x+3,y+1]],active?'#ffd09b':'#d39370');
-        if(active)spike(c,x,y,(vertical?14:10)*height,3.2,side*3);
-        else if(warning>.62)rect(c,x-4,y-3-warning*3,2,1,'#d0a07b');
-      }
-      c.restore();return;
-    }
-    const {x,y,r}=h;
-    const lean=(Math.floor(x+y)%2?1:-1);
-    c.save();
-    c.beginPath();c.arc(x,y,r,0,Math.PI*2);
-    c.fillStyle=active?'#c95c3f63':'#e64e5b35';c.fill();
-    if(!active){c.strokeStyle='#431e2c';c.lineWidth=3;c.stroke()}
-    c.strokeStyle=keyline;c.lineWidth=active?1:1.5;c.stroke();c.clip();
-    if(!active)for(let offset=-r*2;offset<r*2;offset+=8){
-      path(c,[[x+offset-r,y+r],[x+offset+r,y-r]],'#f8858658');
-    }
-    for(let n=0;n<5;n++){
-      const a=n*Math.PI*.4+lean*.32,dx=Math.cos(a),dy=Math.sin(a);
-      const len=r*(active?.97:.42+.54*warning),bend=(n%2?1:-1)*2;
-      const pts=[[x+dx*2,y+dy*2],[x+dx*len*.46-dy*bend,y+dy*len*.46+dx*bend],[x+dx*len*.7,y+dy*len*.7],[x+dx*len,y+dy*len]];
-      path(c,pts,'#482c32');path(c,[pts[1],[pts[2][0],pts[2][1]-1],pts[3]],active?'#faaa78':'#c58b6d');
-    }
-    if(!active){
-      const rr=Math.max(1,(1-warning*.78)*(r-1));
-      c.strokeStyle='#ffa09b';c.setLineDash([3,3]);c.beginPath();c.arc(x,y,rr,0,Math.PI*2);c.stroke();
-      if(warning>.58)for(const s of [-1,1]){
-        const tremor=Math.round(Math.sin(clock*20+s)*1.2);
-        rect(c,x+s*r*.38+tremor,y-2-warning*3,2,2,'#cb9f7a');
-      }
-    }else{
-      const base=y+r*.31;
-      spike(c,x-r*.38,base-1,r*.67*height,Math.max(2,r*.2),-r*.22);
-      spike(c,x+r*.42,base-1,r*.81*height,Math.max(2,r*.18),r*.17);
-      spike(c,x,base+2,r*1.11*height,Math.max(3,r*.28),lean*r*.21);
-      if(age<.19){
-        const hop=Math.sin(Math.min(1,age/.19)*Math.PI)*r*.31;
-        rect(c,x-r*.61,base-hop,3,2,'#c99069');rect(c,x+r*.61,base-hop-2,2,2,'#efd1a3');
-      }
-    }
-    c.restore();
-  }
-  function hostileShot(c,b){
-    c.save();c.translate(Math.round(b.x),Math.round(b.y));
-    const angle=Math.atan2(b.vy,b.vx);
-    c.rotate(angle);
-
-
-    if(b.rail){
-      path(c,[[-14,-1],[-8,-3],[-2,-2],[0,-1]],'#b55341');path(c,[[-14,1],[-8,3],[-2,2],[0,1]],'#f6b985');
-      path(c,[[-16,0],[-4,-2],[1,0],[-4,2]],'#763936',true);rect(c,-12,0,11,1,'#ffd39c');
-    }else if(b.forkAfter>0){
-      for(const sign of [-1,1]){
-        path(c,[[-9,sign*5],[-6,sign*2],[-1,sign],[-4,sign*4]],'#8a443d',true);
-        path(c,[[-9,sign*5],[-6,sign*2],[-3,sign]],'#ffc085');
-      }
-    }else if(b.bounces>0){
-      path(c,[[-6,-3],[-3,-5],[1,-5]],'#f4ad79');path(c,[[-6,3],[-3,5],[1,5]],'#f4ad79');
-    }else if(b.curve){
-      const side=Math.sign(b.curve);
-      path(c,[[-8,side*4],[-8,side*2],[-6,0],[-3,-side]],'#de7859');
-    }
-    // The dark rim survives over pale sprites; the split tail points away from travel.
-    path(c,[[-6,-3],[-2,-3],[0,-5],[3,-3],[5,0],[3,3],[0,5],[-2,3],[-6,3],[-4,0]],'#3a1723',true);
-    path(c,[[-4,-2],[-1,-2],[0,-4],[4,0],[0,4],[-1,2],[-4,2],[-2,0]],'#ff7649',true);
-    path(c,[[-1,-2],[2,-1],[3,0],[0,2],[-2,0]],'#ffedaf',true);
-    c.restore();
-  }
   function prints(c,t){
     c.save();
     c.shadowColor='#49ffca';c.shadowBlur=3+Math.sin(t*3)*.8;
@@ -1039,7 +938,6 @@ const ThornScene=(()=>{
     c.restore();
   }
   function gate(c,side,clear,crossed,t,other,trail,room,floor){
-    if(side===2)Abyss.southSeal(c,floor,other.smith?'smith':other.type,clear,t,room.gardenIndex||0);
     Abyss.entrance(c,floor,other.smith?'smith':other.type,side,clear,t,room.gardenIndex||0);
     c.save();
     const pos=[[cx,17],[W-10,cy],[cx,H-10],[10,cy]][side];
@@ -1245,11 +1143,15 @@ const ThornScene=(()=>{
       c.restore();
     }
     if(e.court)ThornBossEffects.wake(c,e,t,still);
+    else ThornFoeEffects.wake(c,e,game,still);
   }
   function enemySignals(c,e,game,still){
     const royal=!!royalSizes[e.type];
     if(e.cast)ThornBossEffects.cast(c,e,still);
-    else if(e.wind>0||e.aftershot||e.echo>0||(royal&&e.repeat>0))tell(c,e,game);
+    else if(e.wind>0||e.aftershot||e.echo>0||e.repeat>0){
+      if(e.court)guardianTell(c,e,game);
+      else ThornFoeEffects.signal(c,e,game,still);
+    }
     if(e.flash>0){
       hitMark(c,e.x,e.y-4,e.flash,royal,e.mimeInk);
       if(e.court?.review)return;
@@ -1327,7 +1229,7 @@ const ThornScene=(()=>{
       c.drawImage(this.bg,0,0);
       Abyss.animate(c,game.floor,Abyss.index(game),still?0:t);
       for(const [d,id] of Object.entries(room.doors))gate(c,Number(d),room.clear,room.crossed[d]||game.rooms[id].visited,still?0:t,game.rooms[id],Number(d)===game.trailDoor,room,this.canal?1:game.floor);
-      if(room.type==='boss'&&room.clear&&game.floor<2)stairs(c,t);
+      if(room.type==='boss'&&room.clear&&game.floor<ThornGame.FLOORS.length-1)ThornGardenStairs.draw(c,game,still);
       if(room.smith)merchantMarkings(c,room.smith,true);
       if(room.jar)merchantMarkings(c,room.jar,false);
       if(game.roomEmotion)ThornMimeEffects.stage(c,game,still);
@@ -1370,13 +1272,13 @@ const ThornScene=(()=>{
           if(area!==h)(movingAreas??=new Map()).set(h,area);
           ThornBossEffects.area(c,area,design,still);
         }
-        else groundAttack(c,h,t);
+        else ThornFoeEffects.ground(c,h,game.floor,still);
       }
 
       // Sort each elevation by its ground contact. Flying bodies clear scenery; their shadows stay on the floor.
       const world=[];
       for(const b of game.beds)world.push({foot:b.y+b.h,draw:()=>b.courtShelf&&b.kind==='stone'?ThornBossGeology.shelf(c,b,t,still,this.bg):drawProp(c,b)});
-      if(room.smith)world.push({foot:room.smith.y,draw:()=>smith(c,room.smith,t)});
+      if(room.smith)world.push({foot:room.smith.y,draw:()=>smith(c,room.smith,smithFrame(t))});
       if(room.jar)world.push({foot:room.jar.y+9,draw:()=>sprite(c,'shop-jar',room.jar.x,room.jar.y-4,32)});
       for(const item of room.drops)world.push({foot:item.y+5,draw:()=>dropBody(c,item,t)});
       const allies=game.repairAllies||[];
@@ -1469,10 +1371,10 @@ const ThornScene=(()=>{
       for(const f of game.particles)rect(c,f.x,f.y,2,1,f.color);
       for(const b of game.bolts)friendlyShot(c,b,t,still);
       for(const flash of game.courtImpacts)ThornBossEffects.burst(c,flash,t,still);
+      for(const f of game.mobImpacts)ThornFoeEffects.impact(c,f,t,still);
       for(const b of game.hostile){
         const design=designFor(b);
         if(design)ThornBossEffects.missile(c,b,design,t,still);
-        else hostileShot(c,b);
       }
       ThornKnightEffects.focus(c,game,still);
       for(const a of allies){
@@ -1495,10 +1397,14 @@ const ThornScene=(()=>{
         path(c,[[x-5,tip-dir*6],[x+5,tip-dir*6],[x,tip+dir]],'#311922',true);
         path(c,[[x-3,tip-dir*5],[x+3,tip-dir*5],[x,tip-dir]],'#ff4b58',true);
       }
+      // A rising field shot can pass directly behind its owner's HP and target marker.
+      for(const b of game.hostile)if(!designFor(b))ThornFoeEffects.shot(c,b,t,still);
       if(p.hurtFlash>0)playerImpact(c,p,still);
       // Reproduce the full collision edge above high cover and skill effects.
-      if(boss?.court.review)for(const h of game.hazards){
-        if(h.design?.review)ThornBossEffects.rim(c,movingAreas?.get(h)||h,h.design,true);
+      for(const h of game.hazards){
+        const design=designFor(h);
+        if(design?.review)ThornBossEffects.rim(c,movingAreas?.get(h)||h,design,true);
+        else if(!design)ThornFoeEffects.ground(c,h,game.floor,still,true);
       }
       c.canvas?.presentPixels?.();
     }

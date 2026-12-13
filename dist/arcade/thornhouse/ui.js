@@ -40,7 +40,7 @@
    osc.connect(gain);gain.connect(audio.destination);osc.start(t);osc.stop(t+len+.015);
  }
  function soundButton(){
-   const button=$('sound');button.querySelector('img').src='art/'+(sound?'sound':'mute')+'.png';
+   const button=$('sound');button.querySelector('img').src='art/garden-ui-'+(sound?'sound':'mute')+'.png';
    button.setAttribute('aria-pressed',String(sound));button.title=sound?'효과음 끄기':'효과음 켜기';button.setAttribute('aria-label',button.title);
  }
  function musicSettings(){
@@ -239,6 +239,9 @@
    wardLabel.hidden=!ward;
    if(ward)$('ward-value').textContent='보호막 '+ward+' HP';
  }
+ const coinIcon=ThornScene.artUrl('coin');
+ $('wallet-coin').src=coinIcon;
+ $('wallet-shard').src=ThornScene.artUrl('spark');
  const coinReadouts=[$('coins'),$('arena-coins')],shardProgress=$('shards'),shardsLeft=$('arena-shards');
  function syncResources(){
    const coins=String(game.coins),cost=game.shardCost,progress=game.shards+' / '+cost;
@@ -326,7 +329,7 @@
    toolButton.disabled=locked||!toolName;
    if(toolName&&$('tool-caption').textContent!==toolName){
      $('tool-caption').textContent=toolName;
-     $('tool-icon').src=trade?'art/coin.png':'art/toolbox.png';
+     $('tool-icon').src=trade?coinIcon:'art/toolbox.png';
    }
    const label=kind==='smith'?'대장장이 구매':kind==='shop'?'항아리 상점 구매':toolName;
    if(toolName&&toolButton.getAttribute('aria-label')!==label)toolButton.setAttribute('aria-label',label);
@@ -408,8 +411,8 @@
      ammo.style.color=ThornShotgun.colors[game.shotgunColor]?.tint||'';
    }
    syncHealth();syncResources();interactionHUD();skillHUD();
-   // Leave enemies, the player and the south door visible beneath the field overlays.
-   health.classList.toggle('near-player',p.y>ThornGame.H-42&&Math.abs(p.x-ThornGame.W/2)<117);
+   // Fade before the player reaches the meter (33px offset + 18px image + 14px clearance).
+   health.classList.toggle('near-player',p.y>ThornGame.H-65&&Math.abs(p.x-ThornGame.W/2)<117);
    pad.classList.toggle('near-player',(p.x-ThornGame.W*.15)**2+(p.y-ThornGame.H*.77)**2<60**2);
    const boss=game.enemies.find(e=>['boss','mini','mid'].includes(e.type));
    $('boss-hud').hidden=!boss;
@@ -433,7 +436,7 @@
    mini:['map-crown-mini','미니보스'],mid:['map-crown-mid','중간보스'],boss:['map-crown-boss','메인 보스']
  };
  function markerArt(key){
-   const img=document.createElement('img');img.alt='';img.src='art/'+mapMarkers[key][0]+'.png';return img;
+   const img=document.createElement('img');img.alt='';img.src=ThornScene.artUrl(mapMarkers[key][0]);return img;
  }
  function roomMarkers(room){
    const keys=[];
@@ -684,7 +687,7 @@
    badge.src='art/'+icon+'.png';badge.alt='';heading.prepend(badge);
    const wallet=document.createElement('div');wallet.className='smith-wallet';
    const purse=document.createElement('span');purse.textContent=title;
-   const coin=document.createElement('img');coin.src='art/coin.png';coin.alt='';
+   const coin=document.createElement('img');coin.src=coinIcon;coin.alt='';
    const balance=document.createElement('strong');balance.textContent=game.coins.toLocaleString('ko-KR')+'코인';
    wallet.append(purse,coin,balance);inner.append(wallet);
    const list=document.createElement('div');list.className='trade-list';list.tabIndex=0;list.setAttribute('aria-label','거래 목록');
@@ -821,7 +824,7 @@
  function fieldLibrary(){
    openDialog('library','도감');
    const row=actions();
-   for(const [name,icon,guide] of [['아이템 도감','book',ThornCodex],['보스 도감','map-crown-boss',ThornBossCodex]]){
+   for(const [name,icon,guide] of [['아이템 도감','garden-ui-book',ThornCodex],['보스 도감','map-crown-boss',ThornBossCodex]]){
      const option=button(row,name,false,()=>openCodex(fieldLibrary,null,guide));
      const img=document.createElement('img');img.alt='';img.src=ThornScene.artUrl(icon);option.prepend(img);
    }
