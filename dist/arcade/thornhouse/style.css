@@ -499,7 +499,7 @@ html.immersive-play,html.immersive-play body{overflow:hidden;overscroll-behavior
 .immersive-play #world{touch-action:none}
 
 /* Field overlays follow the stage when the browser rotates. */
-body:not(.playing) .stick,.hud :is(.field-attack,.field-heart){display:none}
+body:not(.playing) .stick,.hud :is(.field-attack,.field-health){display:none}
 .stage .stick{
   position:absolute;left:15%;top:77%;transform:translate(-50%,-50%);z-index:1;
   width:clamp(56px,17%,26cqh);aspect-ratio:1;border-radius:50%;touch-action:none;
@@ -521,30 +521,13 @@ body:not(.playing) .stick,.hud :is(.field-attack,.field-heart){display:none}
 .stage .health{
   position:absolute;bottom:calc(10 * var(--u));left:50%;transform:translateX(-50%);width:calc(172 * var(--u));min-width:140px;
   padding:0;border:0;min-height:0;pointer-events:none;display:flex;gap:3px;align-items:center;
-  flex-direction:column-reverse;filter:drop-shadow(0 var(--u) var(--u) #0b0713a8)
+  flex-direction:column-reverse
 }
 .stage .health.near-player{opacity:.35}
 .stage .health-row{display:contents}
-.stage #health-label{display:none}
-.stage .health-meter{
-  position:relative;display:grid;place-items:center;width:100%;min-width:0;min-height:15px;aspect-ratio:172/18;
-  isolation:isolate;color:#fff1ce;--hp-color:#d76b80
-}
-.stage .health-meter.will{--hp-color:#80b48b}
-.stage .health-track{position:absolute;inset:16% 2.4%;height:auto;background:#432537;z-index:-2}
-.stage .health-track:before{
-  background:linear-gradient(#fff6 15%,transparent 15% 30%,#190c2644 78%,#190c2666 90%),var(--hp-color)
-}
-.stage .health-meter:before{
-  content:"";position:absolute;inset:0;z-index:-1;background:url(art/hud-life.png) center/100% 100% no-repeat;image-rendering:pixelated
-}
-.field-heart{position:absolute;left:5%;width:calc(16 * var(--u));height:calc(16 * var(--u))}
-.stage #health-value{
-  margin-left:calc(16 * var(--u));font:700 max(10px,calc(11 * var(--u)))/1 "Thorn HUD Gothic",var(--mono);
-  transform:translateY(calc(2 * var(--u)));
-  text-shadow:var(--u) var(--u) #1d0f19,0 var(--u) #24101b,calc(-.6 * var(--u)) 0 #441728;
-  letter-spacing:calc(.6 * var(--u))
-}
+.stage :is(#health-label,#health-value,.health-track){display:none}
+.stage .health-meter{display:block;width:100%;min-width:0}
+.stage .field-health{display:block;width:100%;height:auto}
 .stage :is(.health-extra,#shotgun-ammo){white-space:nowrap;padding:2px 5px;margin:0;background:#211725d9}
 .stage .battle-hud{top:2%;right:1.7%}
 .stage .run-wallet{gap:calc(4 * var(--u));text-shadow:var(--u) var(--u) #110b17,0 calc(2 * var(--u)) var(--u) #0a0711}
@@ -556,7 +539,6 @@ body:not(.playing) .stick,.hud :is(.field-attack,.field-heart){display:none}
 .stage .boss-hud{transition:opacity .12s;bottom:auto;top:1.5%;left:50%;transform:translateX(-50%);right:auto;max-width:54%}
 @media(prefers-reduced-motion:no-preference){
   .stage :is(.stick,.health){transition:opacity .16s}
-  .stage .health-track:before{transition:width .12s}
 }
 
 /* The menu and action buttons keep the original shell, down-state, charge

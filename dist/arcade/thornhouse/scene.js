@@ -644,21 +644,6 @@ const ThornScene=(()=>{
     }
     return Math.max(3,Math.round(e.y-(royalSizes[e.type]?royalSizes[e.type]/2+6:23)));
   }
-  function armorBadge(c,game,e,x,y,w){
-    // The shield shows shared armor, before the player's personal penetration.
-    const defense=e.armorReductions?game.armorState(e,0).remaining:e.armor??0;
-    const value=Math.ceil(defense),wide=10+String(value).length*5;
-    const onLeft=x>wide+2,left=onLeft?x-wide-2:x+w+2,top=Math.max(1,y-3);
-    const edge='#181623',light='#b5e4e8';
-    rect(c,left,top+1,wide,7,edge);rect(c,left+1,top,wide-2,9,edge);
-    rect(c,left+1,top+1,7,4,light);
-    rect(c,left+2,top+5,5,1,light);rect(c,left+3,top+6,3,1,light);
-    rect(c,left+4,top+7,1,1,light);
-    rect(c,left+2,top+2,5,3,'#518093');rect(c,left+3,top+5,3,1,'#518093');
-    rect(c,left+3,top+2,1,2,'#8bc6c4');
-    c.fillStyle='#dcf9f4';ThornPixels.digits(c,value,left+9,top+1);
-    ThornDovlinEffects.status(c,game,e,w/2,y,onLeft?wide+2:0,onLeft?0:wide+2);
-  }
   function healthBar(c,e,game){
     const pending=game.hall?.records.get(e)?.damage||0;
     const elite=e.type==='boss'||e.type==='mid'||e.type==='mini';
@@ -671,7 +656,7 @@ const ThornScene=(()=>{
     rect(c,x,y,ratio(e.hp),1,'#ffb981');
     if(pending>0){const left=ratio(Math.max(0,e.hp-pending));rect(c,x+left,y,ratio(e.hp)-left,h,'#ed9fc0');rect(c,x+left,y,1,h,'#fff3f3')}
     if(elite)for(let i=1;i<4;i++)rect(c,x+w*i/4,y,1,h,'#582c2b');
-    armorBadge(c,game,e,x,y,w);
+    ThornDovlinEffects.status(c,game,e,w/2,y);
   }
   function hitMark(c,x,y,remaining,big,mimeInk=null){
     const progress=1-Math.min(1,remaining/.19),radius=(big?12:7)+progress*6;

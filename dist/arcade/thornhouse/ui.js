@@ -212,9 +212,12 @@
 
  }
  for(const tab of document.querySelectorAll('.bag-tabs [data-bag]'))tab.onclick=()=>{category=tab.dataset.bag;syncInventory()};
+ const drawHealth=ThornHealth.fieldMeter($('player-health'));
  function syncHealth(){
    const p=game.player,will=!!game.inventory.hood;
    const current=ThornHealth.points(p.hp),max=ThornHealth.points(p.max);
+   // Keep the sweep on the combat clock, independent of the DOM value cache.
+   drawHealth(current,max,noMotion.matches?2:game.clock);
    const plasterActive=!!game.roomEmotion&&game.clock<game.emotion.until;
    const plaster=ThornHealth.points(ThornMime.plasterHealth(game));
    const ward=ThornHealth.points((game.clock<p.wardUntil?p.ward:0)+(game.clock<game.castWardUntil?game.castWard:0));

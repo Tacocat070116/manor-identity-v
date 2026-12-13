@@ -4,11 +4,11 @@ import test from 'node:test';
 import {loadThornhouse} from './scripts/thornhouse-test-engine.mjs';
 
 const read=name=>readFileSync(new URL('./dist/arcade/thornhouse/'+name+'.js',import.meta.url),'utf8');
-const scripts=['boss-stage','motion-mini','motion-mid','motion-main','boss-motion','florabyss-art','florabyss-review','encore-art'];
+const scripts=['boss-stage','motion-mini','motion-mid','motion-main','boss-motion','florabyss-art','florabyss-review','encore-art','dovlin-effects'];
 const {env,Run,court,motion,scene,foes}=loadThornhouse(scripts.map(read).join('\n')+`
   (function(){class Image {}
   const ThornPixels={context:canvas=>canvas.getContext('2d')};
-  ${read('scene').replace('return {Painter,artUrl};','return {enemyBody,celShadow,mobFrame};')}
+  ${read('scene').replace('return {Painter,artUrl};','return {enemyBody,celShadow,mobFrame,healthBar};')}
   return ({env:globalThis,Run:ThornGame.Run,court:ThornCourt,motion:ThornBossMotion,scene:ThornScene,foes:ThornFoes})})();
 `);
 
@@ -86,5 +86,25 @@ test('all 60 normal enemies flash through mime ink and retain their fatal hit ce
     g.damage(e,10000);
     const {mob}=g.defeatMarks.at(-1);
     assert.deepEqual(scene.mobFrame(mob,mob.at,false),live);
+  }
+});
+
+test('field HP bars omit armor on both sides while bartender status markers still appear',()=>{
+  const game={inventory:{},clock:1,dovlin:{heat:new Map()}};
+  for(const type of ['mob','bud','mini','mid','boss'])for(const x of [8,256,504]){
+    const e={type,x,y:130,r:7,armor:17,hp:5,barHp:8,max:10};
+    const rects=[];
+    const c={save(){},restore(){},fillRect(x,y,w,h){rects.push({x,y,w,h,ink:this.fillStyle})}};
+    scene.healthBar(c,e,game);
+    const bounds=rects[0],width=type==='boss'?43:['mini','mid'].includes(type)?34:21;
+    assert.equal(bounds.w,width+2);
+    assert.ok(rects.every(r=>r.x>=bounds.x&&r.x+r.w<=bounds.x+bounds.w&&
+      r.y>=bounds.y&&r.y+r.h<=bounds.y+bounds.h),type);
+    assert.equal(rects.find(r=>r.ink==='#ed7955').w,Math.ceil(width*.5));
+    assert.equal(rects.find(r=>r.ink==='#ffd9a0').w,Math.ceil(width*.8));
+    game.inventory.dovlin=1;e.tipsyUntil=2;rects.length=0;
+    scene.healthBar(c,e,game);
+    assert.ok(rects.some(r=>r.ink==='#976e94'),type);
+    delete game.inventory.dovlin;
   }
 });
