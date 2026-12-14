@@ -1,9 +1,8 @@
 .px-lobby {max-width:900px}
 html[data-arcade] .beta-badge{color:var(--ivory);background:#20282b;border-color:var(--brass)}
-.px-heading .beta-badge{padding:4px 6px;border-radius:2px;font-size:.625rem}
+/* Shared styling for the automatic redirect fallback page. */
 .px-guide-panel{border:1px solid #777569;background:#192326;box-shadow:0 0 0 3px #0d1417,0 12px 30px #070a0c75}
 .px-guide-banner small{color:#d4bd94;font:normal .87rem/1.6 var(--arc-pixel)}
-.px-guide-banner h2{display:block;margin:3px 0 5px;font:700 clamp(1.55rem,3.3vw,2.5rem)/1.25 var(--arc-display);color:var(--ivory)}
 .px-guide-banner {position:relative;isolation:isolate;border-bottom:1px solid #65675e}
 .px-guide-banner .px-cover {display:block;height:clamp(115px,18vw,190px);background:#263238 url('assets/arcade/conservatory.png') center/cover no-repeat;image-rendering:pixelated}
 .px-guide-banner .px-cover::before {content:'';position:absolute;inset:0;background:linear-gradient(90deg,#0d161df2,#0c151ba1 48%,transparent)}
@@ -12,5 +11,10 @@ html[data-arcade] .beta-badge{color:var(--ivory);background:#20282b;border-color
 .px-guide-copy .px-beta {display:inline-flex;align-items:center;gap:9px;color:#f1d19c;font-size:1.1rem}
 .px-guide-copy .px-beta::before {content:"";display:block;width:7px;height:7px;transform:rotate(45deg);background:#ebbb78}
 .px-guide-copy>p {color:#d6dfda;margin:10px 0 0;line-height:1.75;text-wrap:pretty}
-.px-menu-start {display:inline-flex;align-items:center;justify-content:center;width:min(100%,245px);box-sizing:border-box;margin-top:18px;text-decoration:none}
+.px-menu-start {
+ display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;
+ width:min(100%,260px);min-height:58px;font-size:1.125rem;letter-spacing:.04em;
+ text-decoration:none;border-color:#d3a78c
+}
+@media(hover:hover){.px-menu-start:hover{border-color:#f2d39a;color:#fff8e6}}
 .px-menu-start:focus-visible {outline:3px solid #f1d69d;outline-offset:3px}

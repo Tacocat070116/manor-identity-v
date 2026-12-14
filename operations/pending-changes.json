@@ -1433,6 +1433,14 @@
         "청부업자 루언 벨스크를 추가했습니다. 전투 중에도 캐릭터의 40×48픽셀 원본을 사용합니다."
       ],
       "announcement": "pending"
+    },
+    {
+      "date": "2026-12-14",
+      "scope": "florabyss-entry-button",
+      "summary": [
+        "아케이드에서 심연화원 소개를 없애고 화면 가운데에 입장 버튼만 표시합니다."
+      ],
+      "announcement": "pending"
     }
   ]
 }
