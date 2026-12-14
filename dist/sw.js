@@ -1,5 +1,5 @@
 // Generated alongside the versioned app resources by the existing release script.
-importScripts('./offline-files.js?v=7a0bf0741ce67d91');
+importScripts('./offline-files.js?v=b2017679c1e5b8e2');
 
 const scope = self.registration.scope;
 const namespace = 'manor-offline:' + scope + ':';

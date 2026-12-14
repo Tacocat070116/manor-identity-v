@@ -9,6 +9,8 @@ html[data-arcade] .beta-badge{color:var(--ivory);background:#20282b;border-color
 .px-guide-banner .px-cover::before {content:'';position:absolute;inset:0;background:linear-gradient(90deg,#0d161df2,#0c151ba1 48%,transparent)}
 .px-guide-banner>div {position:absolute;left:clamp(16px,4vw,40px);bottom:19%}
 .px-guide-copy{padding:clamp(18px,4vw,38px)}
-.px-guide-copy .px-renewal {display:inline-flex;align-items:center;gap:9px;color:#f1d19c;font-size:1.1rem}
-.px-guide-copy .px-renewal::before {content:"";display:block;width:7px;height:7px;transform:rotate(45deg);background:#ebbb78}
+.px-guide-copy .px-beta {display:inline-flex;align-items:center;gap:9px;color:#f1d19c;font-size:1.1rem}
+.px-guide-copy .px-beta::before {content:"";display:block;width:7px;height:7px;transform:rotate(45deg);background:#ebbb78}
 .px-guide-copy>p {color:#d6dfda;margin:10px 0 0;line-height:1.75;text-wrap:pretty}
+.px-menu-start {display:inline-flex;align-items:center;justify-content:center;width:min(100%,245px);box-sizing:border-box;margin-top:18px;text-decoration:none}
+.px-menu-start:focus-visible {outline:3px solid #f1d69d;outline-offset:3px}

@@ -10,8 +10,9 @@ export function mountArcade(root){
   <section class="px-guide-panel" aria-labelledby="thornhouse-title">
    <div class="px-guide-banner"><span class="px-cover" aria-hidden="true"></span><div><small>Florabyss · 탐험 로그라이크</small><h2 id="thornhouse-title">심연화원</h2></div></div>
    <div class="px-guide-copy">
-    <strong class="px-renewal">리뉴얼 중</strong>
-    <p>전투 시스템과 캐릭터를 전면 개편하고 있습니다.<br>리뉴얼 기간에는 심연화원에 입장할 수 없습니다.</p>
+    <strong class="px-beta">비공개 베타</strong>
+    <p>청부업자 루언 벨스크와 함께 화원을 탐사하세요.<br>입장하려면 다음 화면에서 발급받은 베타 코드를 입력하세요.</p>
+    <a class="px-button px-menu-start" href="./arcade/thornhouse/">심연화원 입장</a>
    </div>
   </section></section>`;
  return ()=>{win.clearTimeout(timer);wipe.remove();delete doc.documentElement.dataset.arcade};
