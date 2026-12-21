@@ -3,6 +3,8 @@
 const page='https://tacocat070116.github.io/manor-identity-v/florabyss-login.html';
 const config='https://manor-feedback.tacocat070116.chatgpt.site/api/auth/config';
 const destination='https://manor-thornhouse-arcade-beta.tacocat070116.chatgpt.site/google/return';
+const callback='https://tacocat070116.github.io/manor-identity-v/google-return.html';
+const storageKey='florabyss.redirect.v1';
 const token=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
 
 function challenge(location,history){
@@ -23,28 +25,12 @@ async function clientId(fetcher){
  return data.clientId;
 }
 
-function googleLibrary(){
- if(globalThis.google?.accounts?.id)return Promise.resolve(globalThis.google.accounts.id);
- return new Promise((resolve,reject)=>{
-  const script=document.createElement('script');
-  script.src='https://accounts.google.com/gsi/client';
-  script.referrerPolicy='strict-origin-when-cross-origin';
-  const timer=setTimeout(failed,12000);
-  function failed(){clearTimeout(timer);script.remove();reject(Error());}
-  script.onerror=failed;
-  script.onload=()=>{
-   clearTimeout(timer);
-   if(!globalThis.google?.accounts?.id)return failed();
-   resolve(globalThis.google.accounts.id);
-  };
-  document.head.append(script);
- });
-}
-
-export async function openFlorabyssLogin({view=window,fetcher=fetch,load=googleLibrary}={}){
+// Remember only a short-lived correlation value in this tab. Google sends
+// the ID token to the registered return page, never to persistent storage.
+export async function openFlorabyssLogin({view=window,fetcher=fetch}={}){
  const {location,history,document}=view;
  const el=id=>document.getElementById(id);
- const status=el('status'),button=el('google'),cancel=el('cancel'),retry=el('retry'),help=el('help');
+ const status=el('status'),cancel=el('cancel'),retry=el('retry');
  let request;
  try{
   if(view.top===view&&location.origin+location.pathname===page&&!location.search)request=challenge(location,history);
@@ -53,58 +39,38 @@ export async function openFlorabyssLogin({view=window,fetcher=fetch,load=googleL
   status.textContent='심연화원에서 로그인을 다시 시작해 주세요.';
   return;
  }
-
  let done=false,attempt=0;
- function finish(result){
+ cancel.hidden=false;
+ cancel.onclick=()=>{
   if(done)return;
   done=true;
-  button.replaceChildren();
-  cancel.hidden=retry.hidden=help.hidden=true;
-  status.textContent='심연화원으로 돌아갑니다.';
-  const fragment=new URLSearchParams({...result,state:request.state});
-  location.replace(destination+'#'+fragment);
- }
- cancel.hidden=false;
- cancel.onclick=()=>finish({error:'cancelled'});
-
+  location.replace(destination+'#'+new URLSearchParams({error:'cancelled',state:request.state}));
+ };
  async function prepare(){
   if(done)return;
   const current=++attempt;
-  const active=()=>!done&&attempt===current;
-  function failed(){
-   if(!active())return;
-   ++attempt;
-   button.replaceChildren();
-   help.hidden=true;
-   retry.hidden=false;
-   status.textContent='Google에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.';
-  }
-  retry.hidden=help.hidden=true;
+  retry.hidden=true;
   status.textContent='Google 로그인을 준비하고 있어요.';
   try{
    const id=await clientId(fetcher);
-   if(!active())return;
-   const google=await load();
-   if(!active())return;
-   google.initialize({
-    client_id:id,nonce:request.nonce,auto_select:false,ux_mode:'popup',
-    callback(response){
-     if(!active())return;
-     const credential=response?.credential;
-     if(typeof credential!=='string'||credential.length>8192||!/^[-_a-zA-Z0-9]+\.[-_a-zA-Z0-9]+\.[-_a-zA-Z0-9]+$/.test(credential))return failed();
-     finish({credential});
-    }
-   });
-   status.textContent='탐사 기록을 저장할 Google 계정을 선택하세요.';
-   help.hidden=false;
-   google.renderButton(button,{
-    type:'standard',theme:'outline',text:'signin_with',shape:'rectangular',size:'large',locale:'ko',
-    width:Math.min(320,Math.floor(button.getBoundingClientRect().width)||280)
-   });
-  }catch{failed();}
+   if(done||current!==attempt)return;
+   const state='fb1_'+Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
+   const data=JSON.stringify({state,gameState:request.state,at:Date.now()});
+   view.sessionStorage.setItem(storageKey,data);
+   if(view.sessionStorage.getItem(storageKey)!==data)throw Error();
+   const auth=new URL('https://accounts.google.com/o/oauth2/v2/auth');
+   auth.search=new URLSearchParams({client_id:id,redirect_uri:callback,response_type:'id_token',
+    response_mode:'fragment',scope:'openid',state,nonce:request.nonce,prompt:'select_account'}).toString();
+   status.textContent='Google 계정 선택 화면으로 이동합니다.';
+   location.replace(auth.href);
+   done=true;
+  }catch{
+   if(done||current!==attempt)return;
+   retry.hidden=false;
+   status.textContent='연결 상태와 브라우저의 사이트 데이터 허용 여부를 확인한 뒤 다시 시도해 주세요.';
+  }
  }
  retry.onclick=prepare;
  await prepare();
 }
-
 if(globalThis.document&&globalThis.window)openFlorabyssLogin();

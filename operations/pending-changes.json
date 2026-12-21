@@ -1449,6 +1449,14 @@
         "심연화원에 Google 로그인 화면을 추가했습니다. 게임 로그인은 MANOR와 별도로 처리됩니다."
       ],
       "announcement": "pending"
+    },
+    {
+      "date": "2026-12-21",
+      "scope": "florabyss-google-same-tab",
+      "summary": [
+        "심연화원의 Google 로그인은 현재 탭에서 계정을 선택하고 게임으로 돌아옵니다. MANOR 계정과 탐사 기록은 별도로 관리됩니다."
+      ],
+      "announcement": "pending"
     }
   ]
 }

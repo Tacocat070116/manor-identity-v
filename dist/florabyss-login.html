@@ -5,18 +5,17 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' https://accounts.google.com/gsi/style; font-src 'self'; frame-src https://accounts.google.com/gsi/; connect-src https://manor-feedback.tacocat070116.chatgpt.site/api/auth/config https://accounts.google.com/gsi/; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src https://manor-feedback.tacocat070116.chatgpt.site/api/auth/config; base-uri 'none'; form-action 'none'">
 <title>심연화원 로그인</title>
 <link rel="stylesheet" href="florabyss-login.css?v=cfe3c085ec22">
-<script type="module" src="florabyss-login.js?v=faee044c25aa"></script>
+<script type="module" src="florabyss-login.js?v=2879ddbe5d3f"></script>
 </head>
 <body>
 <main>
 <header><span aria-hidden="true"></span>FLORABYSS</header>
 <h1>심연화원 로그인</h1>
 <p role="status" id="status" aria-live="polite">Google 로그인을 준비하고 있어요.</p>
-<div id="google"></div>
-<p id="help" hidden>로그인 창이 열리지 않으면 브라우저에서 팝업을 허용해 주세요.</p>
+<p id="help">이 탭에서 Google 계정을 선택하면 심연화원으로 돌아옵니다.</p>
 <button type="button" id="retry" hidden>다시 시도</button>
 <button type="button" id="cancel" hidden>취소</button>
 <noscript>로그인하려면 이 브라우저에서 JavaScript를 허용해 주세요.</noscript>
