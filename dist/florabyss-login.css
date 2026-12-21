@@ -1,0 +1,16 @@
+@font-face{font-family:Bloom;src:url('./assets/arcade/pixel.woff') format('woff');font-display:swap}
+:root{color-scheme:dark;background:#0c0c18;font:100%/1.65 system-ui,"Apple SD Gothic Neo",sans-serif;color:#fff0d3}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 10%,#332339,transparent 68%),linear-gradient(#151321,#0c0c18);word-break:keep-all}
+main{width:min(100%,26rem);padding:2rem clamp(1rem,7vw,2.75rem);text-align:center}
+header{display:flex;align-items:center;justify-content:center;gap:1.1rem;color:#ebb48c;font:1rem/1.4 Bloom,monospace;letter-spacing:.32em}
+header span{display:block;width:4px;height:4px;background:#fff4ca;box-shadow:0 -4px #ffc58a,0 -8px #dd8c77,0 4px #ffc58a,0 8px #dd8c77,4px 0 #ffc58a,-4px 0 #ffc58a}
+h1{font:normal clamp(2rem,9.5vw,2.8rem)/1.5 Bloom,system-ui,sans-serif;margin:.45em 0 .35em;text-shadow:0 4px #502d45}
+p{margin:0;color:#d7c7d5;font-size:1rem}
+#google{max-width:320px;margin:1.6rem auto 0}
+#help{color:#ada2b8;font-size:.87rem;margin:1rem auto 0;max-width:18rem}
+button{font:inherit;min-height:44px;padding:.45rem 1.25rem;border-radius:4px;border:1px solid #e1b58c;background:#573644;color:#fff1d7;cursor:pointer}
+#cancel{display:block;border-color:transparent;background:none;color:#d7c7d5;margin:.75rem auto 0}
+button:hover,#cancel:hover{color:white;text-decoration:underline;text-underline-offset:.25em}
+button:focus-visible{outline:3px solid #ffe49a;outline-offset:4px}
+[hidden]{display:none!important}

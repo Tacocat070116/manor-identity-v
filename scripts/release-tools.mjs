@@ -131,14 +131,14 @@ export function refreshPackage(root=process.cwd()){
  // Standalone login callbacks need the same transitive cache keys as the app.
  for(const file of fs.readdirSync(dist).filter(file=>file.endsWith('.html')))visit(path.join(dist,file));
  // Cache the exact URLs requested by this build. Large statistics bundles
- // and the separate OAuth return document stay on their normal network path.
+ // and standalone login pages stay on their normal network path.
  const worker=path.join(dist,'sw.js');
  if(fs.existsSync(worker)){
   const coreData=new Set(['catalog.json','specialties.json','introductions.json','releases.json','data.json','character-skills.json']);
   const offline=[];
   for(const [file,digest] of done){
    const relative=path.relative(dist,file).split(path.sep).join('/');
-   if(relative.startsWith('google-return.'))continue;
+   if(relative.startsWith('google-return.')||relative.startsWith('florabyss-login.'))continue;
    if(coreData.has(relative)||/\.(?:js|css|svg)$/.test(relative))offline.push(relative+'?v='+digest.slice(0,12));
   }
   const arcadeAssets=['conservatory.png','pixel.woff'].map(name=>'assets/arcade/'+name);
