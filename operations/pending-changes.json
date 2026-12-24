@@ -1457,6 +1457,14 @@
         "심연화원의 Google 로그인은 현재 탭에서 계정을 선택하고 게임으로 돌아옵니다. MANOR 계정과 탐사 기록은 별도로 관리됩니다."
       ],
       "announcement": "pending"
+    },
+    {
+      "date": "2026-12-24",
+      "scope": "manor-arcade-tab-removal",
+      "summary": [
+        "PC와 모바일의 MANOR 카테고리 메뉴에서 아케이드 탭을 제거했습니다."
+      ],
+      "announcement": "pending"
     }
   ]
 }

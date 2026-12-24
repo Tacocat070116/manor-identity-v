@@ -190,6 +190,7 @@ test('Arcade bookmarks and in-page navigation mount the MANOR lobby and dispose 
  assert.equal(bookmark.context.location.hash,'#v=arcade');
  assert.equal(bookmark.context.document.title,'아케이드 · MANOR');
  assert.deepEqual(bookmark.views,['arcade']);
+ assert.doesNotMatch(bookmark.nodes.get('#header').innerHTML,/data-view="arcade"|href="#v=arcade"|아케이드 베타|icon-gamepad/);
  assert.deepEqual(bookmark.arcadeMounts,[bookmark.nodes.get('#page-body')]);
  bookmark.context.location.hash='#v=patchnotes';bookmark.context.app.readRoute();await bookmark.context.app.render();
  assert.equal(bookmark.arcadeDisposals(),1);
@@ -215,25 +216,18 @@ test('patchnotes deep link, shared version, filters and return navigation work i
  assert.equal(context.document.title,'MANOR 업데이트 · MANOR');
  for(const selector of ['#header','#footer','#page-body'])assert.ok(nodes.get(selector).innerHTML.includes('BETA v'+log.version),selector);
  const header=nodes.get('#header').innerHTML;
- assert.equal((header.match(/class="nav-item /g)||[]).length,8,'desktop and mobile share all eight categories');
+ assert.equal((header.match(/class="nav-item /g)||[]).length,7,'desktop and mobile share all seven categories');
  assert.ok(header.includes('href="#v=recovery"'));
  assert.ok(header.includes('data-action="latest-update"'));assert.ok(header.includes('icon-megaphone'));
  assert.ok(header.includes('href="#v=laboratory"'));assert.ok(header.includes('icon-flask'));
- const arcadeLinks=[...header.matchAll(/<a\b[^>]*data-view="arcade"[^>]*>[\s\S]*?<\/a>/g)].map(match=>match[0]);
- assert.equal(arcadeLinks.length,1);
- const [arcade]=arcadeLinks;
- assert.match(arcade,/href="#v=arcade"/);
- assert.match(arcade,/aria-label="아케이드 베타"/);
- assert.doesNotMatch(arcade,/target=|새 창/);
- assert.match(arcade,/<span class="beta-badge">BETA<\/span>/);
- assert.equal((arcade.match(/class="beta-badge"/g)||[]).length,1);
- assert.match(arcade,/icon-gamepad/);
+ assert.deepEqual([...header.matchAll(/data-view="([^"]+)"/g)].map(m=>m[1]),['explore','matchup','compare','statistics','laboratory','feedback','recovery']);
+ assert.doesNotMatch(header,/href="#v=arcade"|아케이드|icon-gamepad|beta-badge/);
  assert.ok(!header.includes('data-view="patchnotes"'));assert.ok(!header.includes('data-action="global-search"'));
  assert.ok(header.includes('aria-controls="category-panel"'));
  for(const selector of ['#header','#footer','#page-body'])assert.ok(!nodes.get(selector).innerHTML.includes('#v=gamepatches'),'game-patch links are removed from '+selector);
  assert.ok(header.includes('aria-expanded="false"'));
  assert.ok(header.includes('aria-hidden="true" inert'));
- assert.equal((header.match(/tabindex="-1"/g)||[]).length,8);
+ assert.equal((header.match(/tabindex="-1"/g)||[]).length,7);
  assert.ok(!/desktop-nav|mobile-nav/.test(header));
  assert.equal((nodes.get('#page-body').innerHTML.match(/<article class="panel release-card/g)||[]).length,log.releases.length);
  assert.equal(fetches.length,4);assert.ok(!fetches.some(url=>url.startsWith('patches/')));assert.ok(!fetches.some(url=>/matches|ranked/.test(url)));
@@ -251,7 +245,6 @@ test('patchnotes deep link, shared version, filters and return navigation work i
   assert.equal(views.at(-1),'explore');
   assert.ok(!header.includes('data-view="'+retired+'"'));
  }
- assert.doesNotMatch(header.replace(arcade,''),/beta-badge/,'only the Arcade category carries a beta badge');
  context.location.hash='#v=recovery';context.app.readRoute();await context.app.render();
  assert.equal(context.document.title,'로그인 · MANOR');assert.equal(recoveryMounts.length,1);
  context.location.hash='#v=patchnotes';context.app.readRoute();await context.app.render();assert.equal(recoveryDisposals(),1);
