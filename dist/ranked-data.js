@@ -1,4 +1,4 @@
-import {selectRanked} from './statistics-model.js?v=da7a6f69a1d6';
+import {selectRanked} from './statistics-model.js?v=2f38f3c74053';
 
 // One repository per app session owns partition requests and hydrated rows.
 // Failed requests are evicted; successful requests retain no raw tuple arrays.

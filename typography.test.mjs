@@ -35,7 +35,7 @@ test('skill names are emphasized without quotation marks and retain Korean parti
  assert.deepEqual(parts.filter(p=>p.strong).map(p=>p.text),['강풍','층운','따뜻한 비']);
  assert.equal(parts.map(p=>p.text).join(''),'강풍으로 밀고 층운을 사용한 뒤 따뜻한 비로 회복합니다.');
  assert.deepEqual(inlineTextParts('‘층운’과 따뜻한 비를 씁니다.',skillNamesFor('c45')).filter(p=>p.strong).map(p=>p.text),['층운','따뜻한 비']);
- assert.equal(Object.keys(characterSkillNames).length,89);
+ assert.equal(Object.keys(characterSkillNames).length,90);
 });
 
 test('scoped skill matching preserves ordinary words, URLs and unmatched text',()=>{

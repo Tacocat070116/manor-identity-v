@@ -12,6 +12,7 @@ import json
 from pathlib import Path
 import re
 import shutil
+import sqlite3
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -38,6 +39,36 @@ def percentage(value):
 def write(path, value):
     blob = (json.dumps(value, ensure_ascii=False, separators=(',', ':')) + '\n').encode()
     path.write_bytes(gzip.compress(blob, mtime=0) if path.suffix == '.gz' else blob)
+
+
+def read_observation(path, item):
+    # The publisher moved from individual JSON files to per-document SQLite
+    # archives. Use only the winrate table and its declared optional fields.
+    if path.suffix != '.db':
+        raw_bytes = gzip.decompress(path.read_bytes())
+        assert hashlib.sha256(raw_bytes).hexdigest() == item['sha256']
+        return json.loads(raw_bytes)
+    assert hashlib.sha256(path.read_bytes()).hexdigest() == item['sourceSha256']
+    connection = sqlite3.connect(path.resolve().as_uri() + '?mode=ro', uri=True)
+    try:
+        connection.row_factory = sqlite3.Row
+        connection.execute('PRAGMA trusted_schema=OFF')
+        assert connection.execute('PRAGMA quick_check').fetchone()[0] == 'ok'
+        doc = connection.execute('SELECT * FROM document WHERE id = 1').fetchone()
+        assert doc['family'] == 'winrate' and doc['content_sha256'] == item['contentSha256']
+        data = json.loads(doc['envelope'])
+        rows = [dict(r) for r in connection.execute(
+            'SELECT name,start_time,end_time,season,camp_id,hero_id,part,week_num,'
+            'win_rate,ping_rate,use_rate,ban_rate,field_mask FROM winrate_fact ORDER BY ord')]
+        for row in rows:
+            mask = row.pop('field_mask')
+            assert mask & 8
+            if not mask & 1:
+                row.pop('ban_rate')
+        assert len(rows) == doc['row_count'] == item['rows']
+        return dict(data, data=rows)
+    finally:
+        connection.close()
 
 
 def main():
@@ -78,19 +109,21 @@ def main():
         name = item['name']
         if not re.fullmatch(r'(?:Week_)?S\d+-\d{6}\.json', name):
             continue  # Separately compare the existing Asia archives; no new season.
-        raw_path = args.raw_dir / 'ranked' / (name + '.gz')
-        raw_bytes = gzip.decompress(raw_path.read_bytes())
-        assert hashlib.sha256(raw_bytes).hexdigest() == item['sha256']
-        raw = json.loads(raw_bytes)
+        sqlite = 'sourceSha256' in item
+        raw_name = Path(name).stem + '.db' if sqlite else name + '.gz'
+        raw_path = args.raw_dir / 'ranked' / raw_name
+        raw = read_observation(raw_path, item)
         assert raw['success'] is True and raw['code'] == 200 and raw['data']
         family = 'weekly' if name.startswith('Week_') else 'season'
         group['rawSources'].append(dict(
-            url=item['url'], path=str((output / 'raw' / (name + '.gz')).relative_to(ROOT)),
+            url=item['url'], path=str((output / 'raw' / raw_name).relative_to(ROOT)),
             family=family, checkedAt=args.date, collectedAt=args.date,
             sourceId=source_id, lineageId='netease-cn-ranked-wechat',
-            sha256=item['sha256'], bytes=item['bytes'], rowCount=len(raw['data']),
-            gzipSha256=item['gzipSha256'], compression='gzip', rawPublication='local-only'))
-        shutil.copyfile(raw_path, output / 'raw' / (name + '.gz'))
+            rowCount=len(raw['data']), rawPublication='local-only',
+            **(dict(sha256=item['sourceSha256'], bytes=item['sourceBytes'], format='sqlite',
+                    contentSha256=item['contentSha256']) if sqlite else
+               dict(sha256=item['sha256'], bytes=item['bytes'], gzipSha256=item['gzipSha256'], compression='gzip'))))
+        shutil.copyfile(raw_path, output / 'raw' / raw_name)
         buckets = defaultdict(list)
         for row in raw['data']:
             original = row['name']
@@ -130,6 +163,16 @@ def main():
             assert dataset['id'] not in known_ids, ('Already imported cohort', dataset['id'])
             dataset['rows'] = sorted(rows, key=lambda r: r['characterId'])
             group['datasets'].append(dataset)
+    # A first weekly window can cover exactly the same days as a cumulative
+    # snapshot. Mark an alias only if every reported character and rate agrees.
+    seasonal = {d['id']: d for d in group['datasets'] if d['periodKind'] == 'season-cumulative'}
+    for dataset in group['datasets']:
+        if dataset['periodKind'] == 'weekly' and dataset['id'] in seasonal:
+            twin = seasonal[dataset['id']]
+            assert dataset['rows'] == twin['rows'], ('Conflicting first week', dataset['id'])
+            dataset['sameObservationAs'] = twin['id']
+            dataset['id'] += '-weekly'
+    assert len({d['id'] for d in group['datasets']}) == len(group['datasets'])
     group['meta'] = dict(collectedAt=args.date, rowCount=sum(len(d['rows']) for d in group['datasets']),
                          datasetCount=len(group['datasets']), complete=True,
                          scope='Reviewed published files; not a count of all games')

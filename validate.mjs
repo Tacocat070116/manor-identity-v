@@ -34,10 +34,11 @@ Object.assign(db.meta,specialties.meta);
 for(const ch of db.characters)Object.assign(ch,specialties.characters[ch.id]);
 const c=n=>db.characters.find(x=>x.name===n),ids=new Set(db.characters.map(c=>c.id));
 const allowedSpecialties={생존자:['어그로','커버','구출','운영','해독'],감시자:['사냥','캠핑','운영']};
-assert.equal(db.characters.length,89);assert.equal(ids.size,89);
-assert.equal(matches.length,17296);assert.equal(bans.length,17066);
+assert.equal(db.characters.length,90);assert.equal(ids.size,90);
+assert.equal(matches.length,17932);assert.equal(bans.length,17527);
 const matchupReview=JSON.parse(fs.readFileSync('research/matchups/2026-10-19/summary.json','utf8'));
 const situationReview=JSON.parse(fs.readFileSync('research/matchups/2026-10-27/situation-review.json','utf8'));
+const decemberGuide=JSON.parse(fs.readFileSync('research/refresh/2026-12-27/guide-patch-review.json','utf8'));
 const guidePatchReview=JSON.parse(fs.readFileSync('research/refresh/2026-11-13/guide-patch-review.json','utf8'));
 const survivorReview=JSON.parse(fs.readFileSync('research/refresh/2026-11-13/survivor-review.json','utf8'));
 const hunterReview=JSON.parse(fs.readFileSync('research/refresh/2026-11-13/hunter-review.json','utf8'));
@@ -64,7 +65,7 @@ const evidenceIds=new Set(db.matchups.map(m=>m.id));
 for(const comment of retired.community)assert.ok(evidenceIds.has(comment.evidence),comment.id+' reachable community reference');
 for(const m of db.matchups){
  const pairReviewed=[...situationReview.matchupEdits,...situationReview.added].some(e=>e.id===m.id);
- assert.equal(m.reviewedAt,naverBroad.added.includes(m.id)||naverBroad.matchupChanges[m.id]?naverBroad.date:naverExpansion.added.includes(m.id)?naverExpansion.date:naverReview.matchupChanges[m.id]||naverReview.added.includes(m.id)?naverReview.date:hunterReview.matchupChanges[m.id]?hunterReview.date:survivorReview.matchupChanges[m.id]?survivorReview.date:guidePatchReview.matchupChanges[m.id]?guidePatchReview.date:pairReviewed?situationReview.date:db.meta.matchupReviewedAt,m.id+' review date');
+ assert.equal(m.reviewedAt,decemberGuide.matchupChanges[m.id]?decemberGuide.date:naverBroad.added.includes(m.id)||naverBroad.matchupChanges[m.id]?naverBroad.date:naverExpansion.added.includes(m.id)?naverExpansion.date:naverReview.matchupChanges[m.id]||naverReview.added.includes(m.id)?naverReview.date:hunterReview.matchupChanges[m.id]?hunterReview.date:survivorReview.matchupChanges[m.id]?survivorReview.date:guidePatchReview.matchupChanges[m.id]?guidePatchReview.date:pairReviewed?situationReview.date:db.meta.matchupReviewedAt,m.id+' review date');
  assert.equal(c(m.hunter)?.side,'감시자',m.id+' hunter side');
  assert.equal(c(m.survivor)?.side,'생존자',m.id+' survivor side');
  if(m.status==='보류')assert.equal(m.advantage,null,m.id+' unresolved direction');
@@ -86,7 +87,7 @@ for(const ch of db.characters){
  assert.ok(ch.difficulty>=1&&ch.difficulty<=5);
  assert.ok(fs.existsSync('dist/'+ch.portrait),ch.name+' portrait');
  assert.equal(new Set(ch.sources).size,ch.sources.length,ch.name+' unique source URLs');
- assert.equal(ch.matchupReviewedAt,situationReview.reviewedPair.includes(ch.name)?situationReview.date:db.meta.matchupReviewedAt,ch.name+' matchup review');
+ assert.equal(ch.matchupReviewedAt,ch.id==='c90'?null:situationReview.reviewedPair.includes(ch.name)?situationReview.date:db.meta.matchupReviewedAt,ch.name+' matchup review');
  for(const item of ch.hard){const opposite=ch.easy.find(other=>other.name===item.name);if(opposite){const a=db.matchups.find(m=>m.id===item.evidence),b=db.matchups.find(m=>m.id===opposite.evidence);assert.notEqual(a.id,b.id);assert.ok(a.condition&&b.condition&&a.condition!==b.condition,ch.name+' opposing directions require distinct conditions');}}
  for(const kind of ['hard','easy']){
   assert.equal(new Set(ch[kind].map(i=>i.name)).size,ch[kind].length,ch.name+' unique opponents');
@@ -103,16 +104,16 @@ for(const ch of db.characters){
 for(const row of matches){assert.ok(ids.has(row[2]));assert.equal(row[3].length,4);assert.equal(new Set(row[3]).size,4);row[3].forEach(id=>assert.ok(ids.has(id)));}
 for(const row of bans){assert.ok(ids.has(row[2]));row[3].forEach(id=>assert.ok(ids.has(id)));assert.ok(row[3].length>=1);}
 const hull=statsFor(matches,c('훌라발루'),{days:0});
-assert.equal(hull.appearances,736);assert.equal(hull.results,736);assert.equal(hull.win,313);assert.equal(hull.draw,309);assert.equal(hull.loss,114);assert.equal(hull.unknown,0);
+assert.equal(hull.appearances,772);assert.equal(hull.results,772);assert.equal(hull.win,327);assert.equal(hull.draw,325);assert.equal(hull.loss,120);assert.equal(hull.unknown,0);
 const prediction=queryBanRecords(bans,[c('의사').id,c('샤먼').id],{days:0});
-assert.equal(prediction.base,17066);assert.equal(prediction.matched,11);
+assert.equal(prediction.base,17527);assert.equal(prediction.matched,11);
 assert.equal(prediction.groups[0].id,c('광기의 눈').id);
 assert.equal(prediction.groups[0].count,3);
 assert.equal(prediction.groups.reduce((n,x)=>n+x.count,0),11);
 assert.ok(prediction.groups.every(x=>x.count>0&&!('score' in x)));
 assert.equal(queryBanRecords(bans,[],{days:0}).groups.length,0);
 assert.ok(queryBanRecords(bans,[c('의사').id,c('의사').id]).error);
-const none=queryBanRecords(bans,[c('신동').id],{days:30});assert.equal(none.matched,0);assert.equal(none.groups.length,0);
+const none=queryBanRecords(bans,[c('편집자').id],{days:30});assert.equal(none.matched,0);assert.equal(none.groups.length,0);
 const excluded=queryBanRecords(bans,[c('의사').id,c('샤먼').id],{days:0,excluded:[c('광기의 눈').id]});assert.ok(!excluded.groups.some(x=>x.id===c('광기의 눈').id));assert.equal(excluded.matched,8);
 const fixture=Array.from({length:100},(_,i)=>['2026-10-01','테스트 맵','h',['s','s2','s3','s4'],'IVL',i<40?'승':i<70?'무':'패',2]);
 assert.equal(statsFor(fixture,{id:'h',side:'감시자'}).winRate,.4);
@@ -286,7 +287,7 @@ for(const result of context.audit.personaGuides){
 }
 assert.ok(context.audit.unmappedPersona.includes('새 인격 + 확인 중')&&!context.audit.unmappedPersona.includes('<img'),'unknown builds preserve readable text');
 for(const html of [context.audit.openingBanFilters,context.audit.observedBanFilters]){
- assert.match(html,/기록 최신 2026-11-08/,'both ban ranges show the current latest record');
+ assert.match(html,/기록 최신 2026-12-27/,'both ban ranges show the current latest record');
  assert.doesNotMatch(html,/2026-10-26|2026-10-05/,'dated collection history is not used as the current latest record');
 }
 assert.equal(context.audit.retiredSourceRoute,'explore','retired source routes return to the catalog');
@@ -340,8 +341,8 @@ for(const result of context.audit.roleCards){
 }
 assert.deepEqual(Array.from(context.audit.resetExplore),['전체','','',false]);
 for(const html of context.audit.templates){assert.ok(html.length>100);assert.ok(!html.includes('undefined'));assert.ok(!html.includes('NaN'));}
-fs.writeFileSync('qa-summary.json',JSON.stringify({status:'passed',characters:89,portraits:89,templateVariants:context.audit.checked,matchRecords:matches.length,banRecords:bans.length,goldenCases:['훌라발루 707/707/302','의사+샤먼 5판, 광기의 눈 12.2113946894%'],visualBrowserQA:'not available; not performed'},null,2));
-console.log('PASS: 89 portraits, 445 character template variants, data integrity, result direction, sample gates, date/map/tournament filtering, observed ban counts and pagination, exclusions, URL sanitization, and native-sheet golden cases.');
+fs.writeFileSync('qa-summary.json',JSON.stringify({status:'passed',characters:90,portraits:90,templateVariants:context.audit.checked,matchRecords:matches.length,banRecords:bans.length,goldenCases:['훌라발루 772/772/327','의사+샤먼 11반경기 중 광기의 눈 3회'],visualBrowserQA:'not available; not performed'},null,2));
+console.log('PASS: 90 portraits, 450 character template variants, data integrity, result direction, sample gates, date/map/tournament filtering, observed ban counts and pagination, exclusions, URL sanitization, and native-sheet golden cases.');
 
 for(const {c:cid,kind,item,html} of context.audit.summaries){
  const c=db.characters.find(c=>c.id===cid),resolved=compendium.summaryEvidence(db.matchups,c,item,kind);

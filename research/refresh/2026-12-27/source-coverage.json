@@ -1,0 +1,149 @@
+{
+  "checkedAt": "2026-12-27",
+  "baseline": "ac40006d97cbef839741d2afd975c5d2fc32d7d5",
+  "guide": "guide-patch-review.json",
+  "ranked": {
+    "china": {
+      "input": {
+        "path": "research/refresh/2026-12-27/china/ranked-additions.json.gz",
+        "sha256": "eb8611a38842434653e5f5d96c146c2aebd3ee114d4e8a787aa9bdd7dc67f66a"
+      },
+      "manifest": "https://website.homeworkkun.top/胜率数据/data/manifest.json",
+      "periodEnd": "2026-12-26",
+      "netRows": 36037,
+      "netDatasets": 411,
+      "excludedWeeklyDuplicates": {
+        "datasets": 9,
+        "rows": 717,
+        "period": "2026-11-19~2026-11-25"
+      },
+      "notes": "중국 S45 종료분과 S46 승률 자료만 정규화했습니다. 랭크별로 기재된 캐릭터 수와 날짜가 다릅니다. 같은 기간에 값이 일치하는 주간표와 누적표는 중복 집계하지 않습니다."
+    },
+    "asia": {
+      "input": {
+        "path": "research/refresh/2026-12-27/asia/s44.json.gz",
+        "sha256": "e649893887a277a43033bc26340257aa02d8d21d5717d782e3beff6ce49a5e60"
+      },
+      "sources": [
+        {
+          "id": "wiki-discord-asia-s44-survivors",
+          "name": "IdentityV 5ch Wiki · 아시아 S44 생존자 공개 통계",
+          "url": "https://wikiwiki.jp/identity5ch/前シーズン勝率-サバイバー",
+          "origin": "Discord 아시아 서버 통계의 공개 위키 전사표",
+          "notes": "승리 비율은 무승부를 포함한 전체 결과 기준입니다. 실제 경기 수와 정확한 집계 기간은 공개되지 않았습니다. 원본 이미지와 전수 대조하지 못했습니다."
+        },
+        {
+          "id": "wiki-discord-asia-s44-hunters",
+          "name": "IdentityV 5ch Wiki · 아시아 S44 감시자 공개 통계",
+          "url": "https://wikiwiki.jp/identity5ch/前シーズン勝率-ハンター",
+          "origin": "Discord 아시아 서버 통계의 공개 위키 전사표",
+          "notes": "승리 비율은 무승부를 포함한 전체 결과 기준입니다. 실제 경기 수와 정확한 집계 기간은 공개되지 않았습니다. 원본 이미지와 전수 대조하지 못했습니다."
+        }
+      ],
+      "season": "S44",
+      "netRows": 792,
+      "netDatasets": 9,
+      "notes": "공개 표에 적힌 52명과 36명을 수록했습니다. 신동과 편집자는 미기재이며 집계일·실제 경기 수는 확인되지 않습니다. 아시아 S45 양 진영 통계는 확인하지 못했습니다."
+    },
+    "notes": "비율 행은 캐릭터별 공개 집계입니다. 실제 게임 수나 중복 없는 모집단의 크기는 알 수 없습니다."
+  },
+  "tournament": {
+    "sources": [
+      {
+        "id": "match-log",
+        "url": "https://identityv-match-log.vercel.app",
+        "sha256": "5427c8529fd017d0dda19104d59c87cebb63c82be68cd602ace5a462ebb694b0",
+        "snapshotPath": "research/refresh/2026-12-27/match-log.json.gz",
+        "matches": 435,
+        "records": 2542
+      },
+      {
+        "id": "bwiki-all",
+        "url": "https://website.homeworkkun.top/赛事数据展示/data/sqlite/all.db",
+        "sha256": "de92a0d4b64f53b9da5ac0b30f9e10833638af6d94ca2eb9fd189b271b32724e",
+        "records": 16701,
+        "publishedAt": null,
+        "withheldByPublisher": {}
+      },
+      {
+        "id": "7614334fcf89500d",
+        "url": "https://ossmatchdata.homeworkkun.top/matchdata/v1/tournaments/7614334fcf89500d.db.gz",
+        "sha256": "1035d517ec07cc069a5dfeb9548901816eb6e829d4be528eaeba499ca810fe3b",
+        "records": 44,
+        "publishedAt": "2026-12-27T16:20:39",
+        "withheldByPublisher": {
+          "dropped_matches": 1,
+          "dropped_records": 16,
+          "dropped_incomplete": 0
+        }
+      },
+      {
+        "id": "17f9b4c828b884e6",
+        "url": "https://ossmatchdata.homeworkkun.top/matchdata/v1/tournaments/17f9b4c828b884e6.db.gz",
+        "sha256": "9e0f73665d4ac3a5ebc7a2f27291d9a8083407e1192c771f2988e0296bdce00c",
+        "records": 326,
+        "publishedAt": "2026-12-20T08:27:14",
+        "withheldByPublisher": {
+          "dropped_matches": 0,
+          "dropped_records": 26,
+          "dropped_incomplete": 0
+        }
+      },
+      {
+        "id": "df75394b69bd7916",
+        "url": "https://ossmatchdata.homeworkkun.top/matchdata/v1/tournaments/df75394b69bd7916.db.gz",
+        "sha256": "cded7aa99fe7ea2691517e51c60bd832ebde2cec9d85273d5f6a2ef734c681a8",
+        "records": 550,
+        "publishedAt": "2026-12-22T00:46:15",
+        "withheldByPublisher": {
+          "dropped_matches": 0,
+          "dropped_records": 46,
+          "dropped_incomplete": 0
+        }
+      },
+      {
+        "id": "2e6f1bfd308e4cae",
+        "url": "https://ossmatchdata.homeworkkun.top/matchdata/v1/tournaments/2e6f1bfd308e4cae.db.gz",
+        "sha256": "38a39d8353a9b22e12aea2dabe122200e82eaa2acd49eac5ac7c3b1927236339",
+        "records": 62,
+        "publishedAt": "2026-12-18T22:03:39",
+        "withheldByPublisher": {
+          "dropped_matches": 9,
+          "dropped_records": 70,
+          "dropped_incomplete": 3
+        }
+      }
+    ],
+    "matchIndex": "https://ossmatchdata.homeworkkun.top/matchdata/v1/index.json",
+    "sourceFacts": {
+      "path": "research/refresh/2026-12-27/tournament/normalized-observations.json.gz",
+      "sha256": "3573d9b1f60d0eb2b9b2cd732c22995ab667f88e649f48706cc40e1475496485"
+    },
+    "review": "tournament/source-disagreements.json",
+    "byLeague": {
+      "IJL": 223,
+      "IVT": 117,
+      "IVL": 226,
+      "IVC": 70
+    },
+    "before": {
+      "matches": 17296,
+      "details": 17170,
+      "openingBans": 17066,
+      "observedBans": 17119
+    },
+    "after": {
+      "matches": 17932,
+      "details": 17806,
+      "openingBans": 17527,
+      "observedBans": 17747,
+      "latestMatch": "2026-12-27",
+      "unknownResults": 21
+    },
+    "newHalfGameConflicts": 14,
+    "resolved": 1,
+    "newConflictingMetrics": 137,
+    "newConflictingBans": 6,
+    "notes": "경기 날짜, 리그, 대진, 세트, 전후반으로 대조했습니다. 신규 기록에서 밴이 서로 다르면 전체 밴을 양쪽에서 제외합니다. 선밴 명단이 다른 쪽의 전체 밴에 포함되지 않으면 선밴도 제외합니다. 개인 수치가 다르면 해당 값은 미기재로 처리합니다. 기존 결과 미확인 21건을 유지합니다. 자료에 없는 경기와 개인별 미기재 값은 집계하지 않습니다."
+  }
+}

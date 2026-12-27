@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-10-19",
+  "checkedAt": "2026-12-27",
   "releaseBasis": "글로벌 서버 최초 획득 가능일. 정수·이벤트 선행 획득을 포함하며 중국 서버·테스트 서버·상점 후속 판매일은 제외. 최초 캐릭터는 글로벌 iOS 서비스 개시일로 묶고 같은 날은 가나다순.",
   "aliasBasis": "KO/EN 본명, EN/JA 직업명, 한국어 축약·표기 변형 및 검색 편의용 별명. 공식 표시명을 바꾸지 않으며 같은 본명을 공유하는 생존자·감시자는 함께 검색한다. 별칭은 검색용 편집 사전이며 모두 공식 명칭이나 통용 빈도가 높은 호칭이라는 뜻은 아니다.",
   "userAliases": {
@@ -1448,6 +1448,26 @@
         "https://www.identityvgame.com/en/news/announcement/20210812/35288_965839.html",
         "https://www.identityvgame.com/jp/news/update/20210811/35356_965768.html",
         "https://www.identityvgame.com/jp/news/update/20251216/35356_965770.html"
+      ]
+    },
+    "c90": {
+      "name": "편집자",
+      "aliases": [
+        "로이 카페이",
+        "로이 카페",
+        "Roy Kafe",
+        "Chief Editor",
+        "出版編集者",
+        "出版编辑",
+        "出版編輯",
+        "ロイ・カフィ",
+        "罗伊·卡斐"
+      ],
+      "releaseDate": "2026-12-10",
+      "sources": [
+        "https://www.identityvgame.com/en/news/announcement/20261209/35288_1322574.html",
+        "https://www.identityvgame.com/jp/news/update/20261209/35356_1322567.html",
+        "https://www.youtube.com/watch?v=yOziCKC01qQ"
       ]
     }
   }

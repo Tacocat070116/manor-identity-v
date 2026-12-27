@@ -27,8 +27,8 @@ test('all imported rows retain their source rates, characters and distinct cohor
  const inputs=JSON.parse(gunzipSync(fs.readFileSync('research/ranked/normalized-inputs.json.gz')));
  const original=new Map([...inputs.cn.datasets,...inputs.global.datasets].map(d=>[d.id,d]));
  for(const spec of refresh.ranked)for(const d of input(spec.path).datasets)original.set(d.id,d);
- assert.equal(catalog.datasets.length,1325);
- assert.equal(catalog.datasets.reduce((n,d)=>n+d.rows.length,0),109321);
+ assert.equal(catalog.datasets.length,1745);
+ assert.equal(catalog.datasets.reduce((n,d)=>n+d.rows.length,0),146150);
  assert.ok(catalog.datasets.every(d=>['asia','cn'].includes(d.server)));
  assert.equal(new Set(catalog.datasets.map(d=>d.id)).size,catalog.datasets.length);
  for(const d of catalog.datasets){
@@ -48,10 +48,10 @@ test('all imported rows retain their source rates, characters and distinct cohor
 
 test('rank selection keeps sources distinct and old excluded snapshot links fall back safely',()=>{
  const asia=selectRanked(catalog,{server:'asia',tier:'all'});
- assert.equal(asia.dataset.season,'S43');assert.equal(asia.dataset.rows.length,87);
- assert.equal(asia.dataset.rows.filter(r=>r.side==='생존자').length,51);
+ assert.equal(asia.dataset.season,'S44');assert.equal(asia.dataset.rows.length,88);
+ assert.equal(asia.dataset.rows.filter(r=>r.side==='생존자').length,52);
  const cn=selectRanked(catalog,{server:'cn',tier:'all'});
- assert.equal(cn.dataset.season,'S45');assert.equal(cn.dataset.excludeFromDefault,false);
+ assert.equal(cn.dataset.season,'S46');assert.equal(cn.dataset.excludeFromDefault,false);
  const reviewId='cn-s44-20260702-20260804-all';
  const review=selectRanked(catalog,{server:'cn',season:'S44',tier:'all',snapshot:reviewId});
  assert.notEqual(review.dataset.id,reviewId);assert.notEqual(review.dataset.status,'needs-review');assert.equal(review.dataset.excludeFromDefault,false);
@@ -109,7 +109,7 @@ test('live app routes load only selected season files and render all three scope
  let html=nodes.get('#page-body').innerHTML;
  assert.match(html,/id="ranked-title"/);assert.match(html,/id="tournament-title"/);
  assert.doesNotMatch(html,/href="https?:|출처 ↗|수집 범위|\bdownload(?:[ =>])|ranked\/statistics.zip/);
- assert.ok(fetches.some(x=>x.startsWith('ranked/asia-s43.json')));
+ assert.ok(fetches.some(x=>x.startsWith('ranked/asia-s44.json')));
  assert.ok(!fetches.some(x=>x.startsWith('ranked/cn-')));
  app.state.statistics.scope='ranked';await app.render();html=nodes.get('#page-body').innerHTML;
  assert.match(html,/id="ranked-title"/);assert.doesNotMatch(html,/id="tournament-title"/);
@@ -139,14 +139,14 @@ test('ranked import survives partial network failure without hiding tournament r
  const {context,nodes,app}=runtime();const fetch=context.fetch;
  context.fetch=async url=>url.startsWith('ranked/')?{ok:false}:fetch(url);
  await app.boot();const html=nodes.get('#page-body').innerHTML;
- assert.match(html,/랭킹전 자료를 불러오지 못했습니다/);assert.match(html,/id="tournament-title"/);assert.match(html,/17,296/);
+ assert.match(html,/랭킹전 자료를 불러오지 못했습니다/);assert.match(html,/id="tournament-title"/);assert.match(html,/17,932/);
 });
 
 test('ranked cohorts deduplicate equivalent daily/weekly observations without pooling periods',()=>{
  const keys=catalog.datasets.map(d=>JSON.stringify([d.server,d.season,d.tier,d.periodStart,d.periodEnd,d.periodKind]));
  assert.equal(new Set(keys).size,keys.length);
- const equivalents=input(refresh.ranked[0].path).datasets.filter(d=>d.sameObservationAs);
- assert.equal(equivalents.length,7);assert.equal(catalog.meta.equivalentRowsRemoved,556);
+ const equivalents=refresh.ranked.flatMap(spec=>input(spec.path).datasets).filter(d=>d.sameObservationAs);
+ assert.equal(equivalents.length,16);assert.equal(catalog.meta.equivalentRowsRemoved,1273);
  for(const alias of equivalents){
   assert.ok(!catalog.datasets.some(d=>d.id===alias.id));
   const canonical=catalog.datasets.find(d=>d.id===alias.sameObservationAs);assert.ok(canonical);
@@ -163,7 +163,7 @@ test('ranked cohorts deduplicate equivalent daily/weekly observations without po
 });
 
 test('new ranked coverage preserves source dates, unknown denominators and missing characters',()=>{
- for(const [server,rows,cohorts] of [['asia',1267,15],['cn',108054,1310]]){
+ for(const [server,rows,cohorts] of [['asia',2059,24],['cn',144091,1721]]){
   const datasets=catalog.datasets.filter(d=>d.server===server);
   assert.equal(datasets.length,cohorts);assert.equal(datasets.reduce((n,d)=>n+d.rows.length,0),rows);
  }
@@ -176,9 +176,9 @@ test('new ranked coverage preserves source dates, unknown denominators and missi
   assert.ok(catalog.datasets.some(p=>p.server===d.server&&p.season===d.season&&p.tier===d.tier&&p.periodEnd==='2026-10-28'&&p.periodKind===d.periodKind));
  }
  const asia=catalog.datasets.filter(d=>d.server==='asia');
- assert.deepEqual([...new Set(asia.map(d=>d.season))].sort(),['S36','S37','S38','S43']);
+ assert.deepEqual([...new Set(asia.map(d=>d.season))].sort(),['S36','S37','S38','S43','S44']);
  assert.ok(asia.filter(d=>d.season==='S43').every(d=>!d.asOf&&!d.periodEnd&&d.rows.length===87&&!d.rows.some(r=>r.id==='c60'||r.id==='c80')));
- assert.ok(catalog.datasets.every(d=>(!d.periodEnd||d.periodEnd<='2026-11-12')&&(!d.asOf||d.asOf<='2026-11-12')));
+ assert.ok(catalog.datasets.every(d=>(!d.periodEnd||d.periodEnd<='2026-12-26')&&(!d.asOf||d.asOf<='2026-12-26')));
 });
 
 test('season loads use content hashes and the existing controls display the expanded ranked archive',async()=>{
@@ -186,10 +186,10 @@ test('season loads use content hashes and the existing controls display the expa
   assert.equal(createHash('sha256').update(fs.readFileSync('dist/'+path)).digest('hex').slice(0,12),hash,path);
  }
  const {context,nodes,fetches,app}=runtime();
- context.location.hash='#v=statistics&scope=ranked&server=cn&season=S45&tier=all';await app.boot();
+ context.location.hash='#v=statistics&scope=ranked&server=cn&season=S46&tier=all';await app.boot();
  const html=nodes.get('#page-body').innerHTML;
- assert.match(html,/109,321/);assert.match(html,/2026-11-12/);assert.doesNotMatch(html,/undefined|NaN|community-evidence/);
- assert.ok(fetches.some(url=>url.startsWith('ranked/cn-s45.json?v=')));
+ assert.match(html,/146,150/);assert.match(html,/2026-12-26/);assert.doesNotMatch(html,/undefined|NaN|community-evidence/);
+ assert.ok(fetches.some(url=>url.startsWith('ranked/cn-s46.json?v=')));
  assert.ok(!fetches.some(url=>url.includes('map-cn-')));
  for(const url of fetches.filter(url=>url.startsWith('ranked/')&&!url.startsWith('ranked/index.json'))){
   const [path,query]=url.split('?');assert.equal(query,'v='+catalog.assetVersions[path]);
@@ -201,10 +201,10 @@ test('retired score archives and excluded map inputs are absent',()=>{
  assert.ok(!catalog.mapDatasets);assert.ok(!Object.keys(catalog.assetVersions).some(p=>p.includes('/map-')));
  assert.ok(!refresh.badges);assert.ok(!catalog.badgesPath);assert.ok(!Object.keys(catalog.assetVersions).some(p=>p.includes('badges')));
  assert.ok(!fs.readdirSync('dist/ranked').some(p=>p.startsWith('badges')));
- const cn=selectRanked(catalog,{server:'cn',season:'S45',tier:'all'});assert.equal(cn.dataset.periodEnd,'2026-11-12');assert.equal(cn.dataset.periodKind,'season-cumulative');assert.equal(cn.dataset.rows.length,89);
+ const cn=selectRanked(catalog,{server:'cn',season:'S45',tier:'all'});assert.equal(cn.dataset.periodEnd,'2026-11-18');assert.equal(cn.dataset.periodKind,'season-cumulative');assert.equal(cn.dataset.rows.length,89);
  const s44=selectRanked(catalog,{server:'cn',season:'S44',tier:'all'});assert.notEqual(s44.dataset.status,'needs-review');
  const keys=catalog.datasets.map(d=>JSON.stringify([d.server,d.season,d.tier,d.periodStart,d.periodEnd,d.periodKind]));assert.equal(new Set(keys).size,keys.length);
- assert.equal(catalog.meta.equivalentRowsRemoved,556);
+ assert.equal(catalog.meta.equivalentRowsRemoved,1273);
  const equivalent=input(refresh.ranked[0].path).datasets.filter(d=>d.sameObservationAs);assert.equal(equivalent.length,7);for(const d of equivalent){assert.ok(!catalog.datasets.some(x=>x.id===d.id));assert.ok(catalog.datasets.find(x=>x.id===d.sameObservationAs).alsoPublishedAs.includes('weekly'));}
 });
 
@@ -232,7 +232,7 @@ test('old recognition-score links load ranked statistics without requesting reti
  const {context,app,nodes,fetches}=runtime();
  context.location.hash='#v=statistics&scope=ranked&server=cn&season=S45&tier=all&badge=cn-badge-20250918';
  await app.boot();const html=nodes.get('#page-body').innerHTML;
- assert.match(html,/36명의 캐릭터/);assert.match(html,/2026-11-12/);
+ assert.match(html,/36명의 캐릭터/);assert.match(html,/2026-11-18/);
  assert.doesNotMatch(html,/인지 점수|자료 다시 불러오기|undefined|NaN/);
  assert.ok(!fetches.some(url=>url.includes('badge')));
  app.syncStatisticsRoute();assert.doesNotMatch(context.location.hash,/badge=/);
@@ -261,7 +261,7 @@ test('startup loads the compact catalogue and hydrates full guides once on deman
  const {context,app,fetches,nodes}=runtime();context.location.hash='#v=explore';await app.boot();
  assert.ok(fetches.some(url=>url.startsWith('catalog.json')));
  assert.ok(!fetches.some(url=>/^(data|character-skills|matches|bans|tournament-details)\.json/.test(url)));
- assert.match(nodes.get('#explorer-results').innerHTML,/89명의 캐릭터/);
+ assert.match(nodes.get('#explorer-results').innerHTML,/90명의 캐릭터/);
  context.location.hash='#v=character&c=c58';app.readRoute();await app.render();
  assert.match(nodes.get('#page-body').innerHTML,/부엉이/);
  assert.match(nodes.get('#page-body').innerHTML,/함께하면 좋은 생존자/);
@@ -279,7 +279,7 @@ test('ranked-only views never download hidden tournament records and preserve ov
   assert.ok(!fetches.some(url=>/^(matches|bans|tournament-details)\.json/.test(url)),route);
   const html=nodes.get(route.includes('v=character')?'#character-content':'#page-body').innerHTML;
   assert.match(html,/랭킹전/);assert.doesNotMatch(html,/undefined|NaN/);
-  if(route==='#v=statistics'){assert.match(html,/17,296/);assert.match(html,/2026-11-08/);}
+  if(route==='#v=statistics'){assert.match(html,/17,932/);assert.match(html,/2026-12-27/);}
  }
 });
 
@@ -323,7 +323,7 @@ test('catalogue faction filters preserve the mounted carousel and only update ca
  assert.match(nodes.get('#explorer-results').innerHTML,/36명의 캐릭터/);
  assert.equal(buttons[1]['aria-pressed'],'true');assert.equal(buttons[0]['aria-pressed'],'false');
  handlers.click({target:{closest:()=>buttons[2]}});
- assert.match(nodes.get('#explorer-results').innerHTML,/53명의 캐릭터/);
+ assert.match(nodes.get('#explorer-results').innerHTML,/54명의 캐릭터/);
  assert.equal(mounts,1);assert.equal(disposals,0);assert.equal(nodes.get('#page-body').innerHTML,page);
 });
 test('statistics code stays off the home route and failed imports remain retryable',async()=>{
@@ -336,4 +336,18 @@ test('statistics code stays off the home route and failed imports remain retryab
  context.location.hash='#v=compare&a=c16&b=c15';app.readRoute();await app.render();
  assert.equal(features.filter(name=>name==='statistics').length,1);
  assert.match(nodes.get('#page-body').innerHTML,/캐릭터 비교/);
+});
+
+test('Asia S44 and China S46 preserve missing characters, the latest snapshot and the equivalent first week',()=>{
+ const asia=catalog.datasets.filter(d=>d.server==='asia'&&d.season==='S44');
+ assert.equal(asia.length,9);
+ assert.ok(asia.every(d=>!d.periodEnd&&!d.asOf&&d.rows.length===88&&!d.rows.some(r=>['c60','c90'].includes(r.id))));
+ const china=catalog.datasets.filter(d=>d.server==='cn'&&d.season==='S46');
+ const latest=china.filter(d=>d.periodEnd==='2026-12-26');
+ assert.equal(latest.length,9);
+ assert.ok(latest.every(d=>d.rows.length===90&&rankedCharacter(d,'c90')&&d.sampleSize===null));
+ const week=china.filter(d=>d.periodStart==='2026-11-19'&&d.periodEnd==='2026-11-25');
+ assert.equal(week.length,9);
+ assert.equal(week.reduce((n,d)=>n+d.rows.length,0),717);
+ assert.ok(week.every(d=>d.periodKind==='season-cumulative'&&d.alsoPublishedAs.includes('weekly')));
 });

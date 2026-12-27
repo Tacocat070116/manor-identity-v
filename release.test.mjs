@@ -319,3 +319,22 @@ test('release categories use one stable order in history and the latest dialog w
  }
  assert.deepEqual(changes,original);
 });
+
+test('the December edit removes only the requested items and keeps them out of the announcement queue',()=>{
+ const record=JSON.parse(fs.readFileSync('operations/release-copy-edits.json','utf8')).edits.find(x=>x.requestedAt==='2026-12-27'&&x.releaseId==='beta-1-13-0');
+ const prior=JSON.parse(execFileSync('git',['show',record.sourceCommit+':dist/releases.json'],{encoding:'utf8'}));
+ assert.equal(releaseDigest(prior),record.beforeSha256);
+ const edited=prior.releases.find(x=>x.id===record.releaseId);
+ assert.deepEqual(record.removedChangeIndexes,[0,1,2,17,18,19,20,21,22,23,24,25]);
+ edited.changes=edited.changes.filter((_,i)=>!record.removedChangeIndexes.includes(i));
+ edited.title='캐릭터 스킬 도감과 홈 화면 설치';
+ assert.equal(releaseDigest(prior),record.afterSha256);
+ assert.equal(edited.changes.length,14);
+ assert.deepEqual(log.releases.find(x=>x.id===edited.id),edited);
+ const excluded=/아케이드|장원의 돌발전|가시온실|심연화원|arcade|thornhouse|florabyss/i;
+ assert.doesNotMatch(JSON.stringify(log.releases),excluded);
+ for(const file of fs.readdirSync('operations',{recursive:true}).filter(f=>/^pending.*\.json$/.test(f))){
+  assert.doesNotMatch(file,excluded);
+  assert.doesNotMatch(fs.readFileSync(path.join('operations',file),'utf8'),excluded);
+ }
+});

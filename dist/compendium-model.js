@@ -1,4 +1,4 @@
-import {filterRows,cutoff} from './model.js?v=89308651af5f';
+import {filterRows,cutoff} from './model.js?v=60df53155bc6';
 
 // Guide arrays are read-only snapshots. Reuse their lookup tables across cards
 // and filters; a new snapshot gets its own index and old snapshots can be freed.

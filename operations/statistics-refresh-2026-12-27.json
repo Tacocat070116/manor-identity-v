@@ -1,0 +1,47 @@
+{
+  "checkedAt": "2026-12-27",
+  "baseline": "ac40006d97cbef839741d2afd975c5d2fc32d7d5",
+  "version": "1.14.0",
+  "audit": "research/refresh/2026-12-27/source-coverage.json",
+  "integration": "research/refresh/2026-12-27/integration.json",
+  "ranked": {
+    "before": {
+      "rows": 109321,
+      "datasets": 1325
+    },
+    "after": {
+      "rows": 146150,
+      "datasets": 1745
+    },
+    "chinaLatest": "2026-12-26",
+    "asiaLatestSeason": "S44"
+  },
+  "tournament": {
+    "before": {
+      "matches": 17296,
+      "details": 17170,
+      "openingBans": 17066,
+      "observedBans": 17119
+    },
+    "after": {
+      "matches": 17932,
+      "details": 17806,
+      "openingBans": 17527,
+      "observedBans": 17747,
+      "latestMatch": "2026-12-27",
+      "unknownResults": 21
+    },
+    "byLeague": {
+      "IJL": 223,
+      "IVT": 117,
+      "IVL": 226,
+      "IVC": 70
+    },
+    "increments": {
+      "addedMatches": 636,
+      "addedDetails": 636,
+      "addedObservedBans": 628,
+      "addedOpeningBans": 461
+    }
+  }
+}

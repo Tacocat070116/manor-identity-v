@@ -19,7 +19,7 @@ test('ban query counts only observed subset matches without smoothing or invente
  assert.ok(r.groups.every(g=>!('score' in g)&&g.count>0));
 });
 test('ban query combines time, map, tournament and exclusions and handles empty selections',()=>{
- assert.equal(queryBanRecords(fixture,['s1'],{days:30}).matched,2);
+ assert.equal(queryBanRecords(fixture,['s1'],{days:30,reference:'2026-10-22'}).matched,2);
  const r=queryBanRecords(fixture,['s1'],{map:'A',tournament:'IVL'});assert.equal(r.matched,1);
  assert.equal(queryBanRecords(fixture,['s1'],{excluded:['h1']}).matched,1);
  assert.ok(queryBanRecords(fixture,['s1','s1']).error);assert.ok(queryBanRecords(fixture,[]).error);
@@ -45,7 +45,7 @@ test('content gate catches isolated role, introduction and guide edits until a w
  const {contentBundles,contentFingerprint,validateContentReviews}=await import('./scripts/content-consistency.mjs');
  const original=contentBundles(db,read('dist/specialties.json'),read('dist/introductions.json'));
  const register=read('research/editorial/content-review.json');
- assert.equal(validateContentReviews(original,register),89);
+ assert.equal(validateContentReviews(original,register),90);
  for(const field of ['specialties','specialtyReasons','introduction','strengths','use','hold','caution']){
   const changed=structuredClone(original),bundle=changed.get('c24');
   if(Array.isArray(bundle[field]))bundle[field]=[...bundle[field],'다른 설명'];
@@ -56,7 +56,7 @@ test('content gate catches isolated role, introduction and guide edits until a w
   delete reviewed.characters.c24.baselineFingerprint;
   assert.throws(()=>validateContentReviews(changed,reviewed,original),/변경 전/);
   reviewed.characters.c24.baselineFingerprint=contentFingerprint(original.get('c24'));
-  assert.equal(validateContentReviews(changed,reviewed,original),89);
+  assert.equal(validateContentReviews(changed,reviewed,original),90);
  }
 });
 

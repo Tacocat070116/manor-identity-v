@@ -18,14 +18,15 @@ const find=q=>characters.filter(c=>matchesCharacter(c,q)).map(c=>c.id);
 test('Korean, English keyboard, mixed input, initials and requested nicknames find the same character',()=>{
  for(const query of ['붉은 나비','붉은나비','  붉은  나비  ','qnfrdmsskql','QNFRDMSSKQL','붉은skql','ㅂㅇㄴㅂ','ᄇᄋᄂᄇ','미치코빠칭코','미치코 빠칭코','GEISHA','Michiko'])assert.ok(find(query).includes('c15'),query);
  for(const query of ['블러디퀸','블퀸','마리','akfl','Mary','bloody queen','ㅂㄹㄷㅋ'])assert.deepEqual(find(query),['c16'],query);
+ for(const query of ['편집자','로이 카페이','Roy Kafe','Chief Editor','出版编辑'])assert.deepEqual(find(query),['c90'],query);
  assert.equal(keyboardSearchKey('붉은 나비'),'qnfrdmsskql');
  assert.ok(find('클레오').includes('c53'));assert.ok(find('Cléo Decroux').includes('c53'));
  assert.equal(find('존재하지않는캐릭터이름').length,0);
  assert.equal(find('<script>bad</script>').length,0);
- assert.equal(find('   ').length,89);
+ assert.equal(find('   ').length,90);
 });
 
-test('all 89 characters have searchable curated aliases and preserve identities with shared real names',()=>{
+test('all 90 characters have searchable curated aliases and preserve identities with shared real names',()=>{
  const source=read('research/search/characters.json');
  assert.deepEqual(Object.keys(characterSearchData).sort(),characters.map(c=>c.id).sort());
  assert.ok(Object.values(characterSearchData).reduce((n,c)=>n+c.aliases.length,0)>500);
@@ -44,7 +45,7 @@ test('all 89 characters have searchable curated aliases and preserve identities 
 
 test('default sorting uses global release order, supports both directions and keeps missing dates last',()=>{
  const input=[...characters],result=sortCharacters(input);
- assert.deepEqual(result.slice(0,6).map(c=>c.id),['c60','c11','c53','c33','c80','c24']);
+ assert.deepEqual(result.slice(0,7).map(c=>c.id),['c90','c60','c11','c53','c33','c80','c24']);
  assert.deepEqual(input,characters,'sorting never mutates the catalogue');
  assert.ok(result.indexOf(byId.c19)>result.indexOf(byId.c58));
  assert.ok(result.indexOf(byId.c57)>result.indexOf(byId.c08)&&result.indexOf(byId.c57)<result.indexOf(byId.c15));
@@ -78,13 +79,13 @@ test('live app input/change handlers apply search and sorting in catalogue, comp
  Object.assign(context,synergyModel,{mountResearchHighlights:()=>()=>{}});context.loadFeature=async()=>context;vm.runInNewContext(source+'\nglobalThis.app={boot,state,openPicker,updateExplorer};',context);
  const app=context.app;await app.boot();assert.equal(app.state.sort,'release');
  const ids=selector=>[...nodes.get(selector).innerHTML.matchAll(/data-id="(c\d+)"/g)].map(m=>m[1]);
- app.updateExplorer();assert.equal(ids('#explorer-results')[0],'c60');
+ app.updateExplorer();assert.equal(ids('#explorer-results')[0],'c90');
  handlers.input({target:{id:'character-search',value:'qnfrdmsskql'}});assert.deepEqual(ids('#explorer-results'),['c15']);
  handlers.input({target:{id:'character-search',value:''}});
  handlers.change({target:{id:'character-sort',value:'name',dataset:{}}});assert.equal(ids('#explorer-results')[0],'c01');
  app.state.favoriteOnly=true;app.state.favorites.add('c16');
  handlers.input({target:{id:'character-search',value:'마리'}});assert.deepEqual(ids('#explorer-results'),['c16']);
- app.openPicker();assert.equal(ids('#picker-results')[0],'c60','favorites do not override release sorting');
+ app.openPicker();assert.equal(ids('#picker-results')[0],'c90','favorites do not override release sorting');
  handlers.input({target:{id:'picker-search',value:'미치코빠칭코'}});assert.deepEqual(ids('#picker-results'),['c15']);
  context.document.querySelector('#picker-search').value='';
  handlers.change({target:{id:'picker-sort',value:'name',dataset:{}}});assert.equal(ids('#picker-results')[0],'c01');

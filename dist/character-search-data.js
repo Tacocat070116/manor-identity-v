@@ -1029,5 +1029,19 @@ export const characterSearchData={
    "患者"
   ],
   "releaseDate": "2021-08-12"
+ },
+ "c90": {
+  "aliases": [
+   "로이 카페이",
+   "로이 카페",
+   "Roy Kafe",
+   "Chief Editor",
+   "出版編集者",
+   "出版编辑",
+   "出版編輯",
+   "ロイ・カフィ",
+   "罗伊·卡斐"
+  ],
+  "releaseDate": "2026-12-10"
  }
 };

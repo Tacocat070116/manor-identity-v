@@ -153,9 +153,9 @@ meta = {
         '공식 통계의 공개 전사·보관본입니다. 실제 경기 수는 공개되지 않았으며 원본 이미지를 모두 대조한 자료는 아닙니다.',
         '중국의 일별·주별·시즌 누적 자료는 기간이 겹칠 수 있으므로 합산하지 않습니다.',
         '정정이 확인되지 않은 중국 S44 누적 자료는 통계에서 제외했습니다.',
-        '아시아 S43 양 진영과 S36~S38 보관본을 수록했습니다. 중국과 아시아의 시즌 번호는 서로 다릅니다.',
+        '아시아 S43·S44 양 진영과 S36~S38 보관본을 수록했습니다. 중국과 아시아의 시즌 번호는 서로 다릅니다.',
     ],
-    'unavailable': ['아시아 S44 공개 통계', '아시아 S39~S42 완전한 보관본', '한국 유저만의 통계', '개별 랭킹전 전적과 실제 경기 수', '캐릭터별 맵·인격 통계']
+    'unavailable': ['아시아 S45 공개 통계', '아시아 S39~S42 완전한 보관본', '한국 유저만의 통계', '개별 랭킹전 전적과 실제 경기 수', '캐릭터별 맵·인격 통계']
 }
 source_ids = {sid for d in audit_datasets for sid in [d['sourceId'], *d.get('sourceIds', [])]}
 public_sources = [dict(s, notes=' '.join(s['notes']) if isinstance(s.get('notes'), list) else s.get('notes', '')) for sid,s in sources.items() if sid in source_ids]

@@ -1,0 +1,2507 @@
+{
+  "checkedAt": "2026-12-27",
+  "previous": "research/refresh/2026-11-12/tournament/source-disagreements.json",
+  "resolved": [
+    {
+      "ids": [
+        "303-4",
+        "bwiki-385734b2c97f9d87fa65"
+      ],
+      "reason": "11월 1일 ZETA–DFM 2세트 후반의 감시자 기록이 같아졌습니다. 두 자료에서 일치한 1건만 수록합니다."
+    }
+  ],
+  "newConflictingPairs": [
+    [
+      "bwiki-7a4e245d62aede2bce02",
+      "436-2"
+    ],
+    [
+      "bwiki-0292b1e9fd136c33866b",
+      "365-5"
+    ],
+    [
+      "bwiki-86caa3761cf62b792f26",
+      "385-4"
+    ],
+    [
+      "bwiki-48f4d24d913976cc6d8f",
+      "343-5"
+    ],
+    [
+      "bwiki-baba96517b2d6ba5d244",
+      "378-3"
+    ],
+    [
+      "bwiki-232d379e15d95d33649b",
+      "362-3"
+    ],
+    [
+      "bwiki-dd21896e45403314fe8c",
+      "377-5"
+    ],
+    [
+      "bwiki-08da47688b7efc425308",
+      "377-6"
+    ],
+    [
+      "bwiki-c7ef3eec76512d147e4a",
+      "411-1"
+    ],
+    [
+      "bwiki-06b966b1d0047a4803fd",
+      "411-2"
+    ],
+    [
+      "bwiki-4cc80c1785d6bda98ecf",
+      "447-2"
+    ],
+    [
+      "bwiki-06988523d7cee862f529",
+      "447-3"
+    ],
+    [
+      "bwiki-5c482a9569de9e4b1aa5",
+      "447-4"
+    ],
+    [
+      "bwiki-ab214f1c501e43499c88",
+      "382-2"
+    ]
+  ],
+  "records": [
+    {
+      "id": "bwiki-40e3b09f2ba494a2c074",
+      "identity": [
+        "2020IVL秋季赛常规赛",
+        "CPG_GR_124",
+        "BO3",
+        "上"
+      ],
+      "row": [
+        "2020-12-04",
+        "호수 마을",
+        "c13",
+        [
+          "c64",
+          "c51",
+          "c72",
+          "c82"
+        ],
+        "IVL",
+        "패",
+        3
+      ],
+      "reason": "동일 날짜·대회·반경기에 대응하는 기존 기록과 캐릭터 구성 또는 맵이 다릅니다. 새 경기로 중복 추가하지 않고 원문 재검증 전까지 보류합니다."
+    },
+    {
+      "id": "bwiki-30dda97dcf60762ae59b",
+      "identity": [
+        "2020IVL秋季赛常规赛",
+        "CPG_GR_124",
+        "BO3",
+        "下"
+      ],
+      "row": [
+        "2020-12-04",
+        "호수 마을",
+        "c32",
+        [
+          "c58",
+          "c51",
+          "c64",
+          "c76"
+        ],
+        "IVL",
+        "승",
+        1
+      ],
+      "reason": "동일 날짜·대회·반경기에 대응하는 기존 기록과 캐릭터 구성 또는 맵이 다릅니다. 새 경기로 중복 추가하지 않고 원문 재검증 전까지 보류합니다."
+    },
+    {
+      "id": "bwiki-b0bb2922d173c1a7100c",
+      "identity": [
+        "2020IVL秋季赛常规赛",
+        "WBG_CPG_1212",
+        "BO1",
+        "上"
+      ],
+      "row": [
+        "2020-12-12",
+        "성심 병원",
+        "c05",
+        [
+          "c43",
+          "c58",
+          "c57",
+          "c82"
+        ],
+        "IVL",
+        "무",
+        2
+      ],
+      "reason": "동일 날짜·대회·반경기에 대응하는 기존 기록과 캐릭터 구성 또는 맵이 다릅니다. 새 경기로 중복 추가하지 않고 원문 재검증 전까지 보류합니다."
+    },
+    {
+      "id": "bwiki-cbb76fb4069aad8f9fb0",
+      "identity": [
+        "2020IVL秋季赛常规赛",
+        "WBG_CPG_1212",
+        "BO1",
+        "下"
+      ],
+      "row": [
+        "2020-12-12",
+        "성심 병원",
+        "c32",
+        [
+          "c82",
+          "c51",
+          "c57",
+          "c64"
+        ],
+        "IVL",
+        "승",
+        0
+      ],
+      "reason": "동일 날짜·대회·반경기에 대응하는 기존 기록과 캐릭터 구성 또는 맵이 다릅니다. 새 경기로 중복 추가하지 않고 원문 재검증 전까지 보류합니다."
+    },
+    {
+      "id": "bwiki-7dc1fbbe178b06e5c65e",
+      "identity": [
+        "2020IVL秋季赛常规赛",
+        "WBG_CPG_1212",
+        "BO3",
+        "上"
+      ],
+      "row": [
+        "2020-12-12",
+        "에버슬리핑 타운",
+        "c13",
+        [
+          "c64",
+          "c72",
+          "c51",
+          "c82"
+        ],
+        "IVL",
+        "패",
+        3
+      ],
+      "reason": "동일 날짜·대회·반경기에 대응하는 기존 기록과 캐릭터 구성 또는 맵이 다릅니다. 새 경기로 중복 추가하지 않고 원문 재검증 전까지 보류합니다."
+    },
+    {
+      "id": "bwiki-22394c13830a82d2ac74",
+      "identity": [
+        "2020IVL秋季赛常规赛",
+        "WBG_CPG_1212",
+        "BO3",
+        "下"
+      ],
+      "row": [
+        "2020-12-12",
+        "에버슬리핑 타운",
+        "c16",
+        [
+          "c57",
+          "c51",
+          "c84",
+          "c64"
+        ],
+        "IVL",
+        "무",
+        2
+      ],
+      "reason": "동일 날짜·대회·반경기에 대응하는 기존 기록과 캐릭터 구성 또는 맵이 다릅니다. 새 경기로 중복 추가하지 않고 원문 재검증 전까지 보류합니다."
+    },
+    {
+      "id": "bwiki-7be7c46d433df75545cb",
+      "identity": [
+        "2025IJL夏季赛常规赛",
+        "FL_DFM_61",
+        "BO3",
+        "上"
+      ],
+      "row": [
+        "2025-06-01",
+        "군수 공장",
+        "c18",
+        [
+          "c39",
+          "c44",
+          "c45",
+          "c52"
+        ],
+        "IJL",
+        "패",
+        3
+      ],
+      "reason": "동일 날짜·대회·반경기에 대응하는 기존 기록과 캐릭터 구성 또는 맵이 다릅니다. 새 경기로 중복 추가하지 않고 원문 재검증 전까지 보류합니다."
+    },
+    {
+      "id": "bwiki-76b3f470a6b0479a9138",
+      "identity": [
+        "2025IVL夏季赛常规赛",
+        "GR_Wolves_66",
+        "BO2",
+        "上"
+      ],
+      "row": [
+        "2025-06-06",
+        "달빛강 공원",
+        "c25",
+        [
+          "c89",
+          "c62",
+          "c37",
+          "c47"
+        ],
+        "IVL",
+        "무",
+        2
+      ],
+      "reason": "동일 날짜·대회·반경기에 대응하는 기존 기록과 캐릭터 구성 또는 맵이 다릅니다. 새 경기로 중복 추가하지 않고 원문 재검증 전까지 보류합니다."
+    },
+    {
+      "id": "bwiki-a86c780e6e2b687fd112",
+      "identity": [
+        "2026COA预选赛",
+        "GW_GR_38",
+        "BO2",
+        "上"
+      ],
+      "row": [
+        "2026-03-08",
+        "에버슬리핑 타운",
+        "c27",
+        [
+          "c67",
+          "c75",
+          "c52",
+          "c79"
+        ],
+        "COA",
+        "승",
+        1
+      ],
+      "reason": "동일 날짜·대회·반경기에 대응하는 기존 기록과 캐릭터 구성 또는 맵이 다릅니다. 새 경기로 중복 추가하지 않고 원문 재검증 전까지 보류합니다."
+    },
+    {
+      "id": "bwiki-4add1037635ab1ac84da",
+      "identity": [
+        "2026IJL秋季赛常规赛",
+        "FL_ZETA_118",
+        "BO3",
+        "下"
+      ],
+      "row": [
+        "2026-11-08",
+        "성심 병원",
+        "c22",
+        [
+          "c64",
+          "c40",
+          "c53",
+          "c50"
+        ],
+        "IJL",
+        "패",
+        3
+      ],
+      "reason": "동일 날짜·대회·반경기에 대응하는 기존 기록과 캐릭터 구성 또는 맵이 다릅니다. 새 경기로 중복 추가하지 않고 원문 재검증 전까지 보류합니다."
+    },
+    {
+      "id": "bwiki-321d0a2aea4ebdf63aae",
+      "identity": [
+        "2026IVL夏季赛季后赛",
+        "GR_ACT_820",
+        "BO5",
+        "上"
+      ],
+      "row": [
+        "2026-08-20",
+        "에버슬리핑 타운",
+        "c31",
+        [
+          "c74",
+          "c43",
+          "c72",
+          "c65"
+        ],
+        "IVL",
+        "패",
+        3
+      ],
+      "reason": "동일 날짜·대회·반경기에 대응하는 기존 기록과 캐릭터 구성 또는 맵이 다릅니다. 새 경기로 중복 추가하지 않고 원문 재검증 전까지 보류합니다."
+    },
+    {
+      "id": "bwiki-b03b00a261db9f1dfaa9",
+      "identity": [
+        "2026IVL夏季赛季后赛",
+        "GR_ACT_820",
+        "BO5",
+        "下"
+      ],
+      "row": [
+        "2026-08-20",
+        "에버슬리핑 타운",
+        "c17",
+        [
+          "c43",
+          "c42",
+          "c85",
+          "c89"
+        ],
+        "IVL",
+        "무",
+        2
+      ],
+      "reason": "동일 날짜·대회·반경기에 대응하는 기존 기록과 캐릭터 구성 또는 맵이 다릅니다. 새 경기로 중복 추가하지 않고 원문 재검증 전까지 보류합니다."
+    },
+    {
+      "id": "bwiki-bc0156cb240b6b0ba9fa",
+      "identity": [
+        "2026IVL夏季赛季后赛",
+        "MRC_GG_820",
+        "BO4",
+        "上"
+      ],
+      "row": [
+        "2026-08-20",
+        "차이나타운",
+        "c22",
+        [
+          "c43",
+          "c47",
+          "c52",
+          "c87"
+        ],
+        "IVL",
+        "무",
+        2
+      ],
+      "reason": "동일 날짜·대회·반경기에 대응하는 기존 기록과 캐릭터 구성 또는 맵이 다릅니다. 새 경기로 중복 추가하지 않고 원문 재검증 전까지 보류합니다."
+    },
+    {
+      "id": "bwiki-09cdc3c83cd250eb7dce",
+      "identity": [
+        "2026IVL秋季赛常规赛",
+        "FPX.ZQ_WBG_1023",
+        "BO2",
+        "上"
+      ],
+      "row": [
+        "2026-10-23",
+        "차이나타운",
+        "c09",
+        [
+          "c45",
+          "c62",
+          "c80",
+          "c68"
+        ],
+        "IVL",
+        "승",
+        1
+      ],
+      "reason": "동일 날짜·대회·반경기에 대응하는 기존 기록과 캐릭터 구성 또는 맵이 다릅니다. 새 경기로 중복 추가하지 않고 원문 재검증 전까지 보류합니다."
+    },
+    {
+      "id": "bwiki-d39871a54abc13e5ecc8",
+      "identity": [
+        "2026IVL秋季赛常规赛",
+        "GR_ACT_1023",
+        "BO2",
+        "上"
+      ],
+      "row": [
+        "2026-10-23",
+        "달빛강 공원",
+        "c36",
+        [
+          "c82",
+          "c55",
+          "c88",
+          "c68"
+        ],
+        "IVL",
+        "무",
+        2
+      ],
+      "reason": "동일 날짜·대회·반경기에 대응하는 기존 기록과 캐릭터 구성 또는 맵이 다릅니다. 새 경기로 중복 추가하지 않고 원문 재검증 전까지 보류합니다."
+    },
+    {
+      "id": "bwiki-dc778db716c0fb267a6b",
+      "identity": [
+        "2026IVL秋季赛常规赛",
+        "GR_ACT_1023",
+        "BO2",
+        "下"
+      ],
+      "row": [
+        "2026-10-23",
+        "달빛강 공원",
+        "c33",
+        [
+          "c40",
+          "c80",
+          "c64",
+          "c53"
+        ],
+        "IVL",
+        "무",
+        2
+      ],
+      "reason": "동일 날짜·대회·반경기에 대응하는 기존 기록과 캐릭터 구성 또는 맵이 다릅니다. 새 경기로 중복 추가하지 않고 원문 재검증 전까지 보류합니다."
+    },
+    {
+      "id": "bwiki-8d73824f3d1c9cb2426b",
+      "identity": [
+        "2026IVL秋季赛常规赛",
+        "TE_Wolves_1024",
+        "BO1",
+        "上"
+      ],
+      "row": [
+        "2026-10-24",
+        "돌아올 수 없는 숲",
+        "c33",
+        [
+          "c52",
+          "c39",
+          "c53",
+          "c41"
+        ],
+        "IVL",
+        "무",
+        2
+      ],
+      "reason": "동일 날짜·대회·반경기에 대응하는 기존 기록과 캐릭터 구성 또는 맵이 다릅니다. 새 경기로 중복 추가하지 않고 원문 재검증 전까지 보류합니다."
+    },
+    {
+      "id": "bwiki-2f13daeee4e6899e5023",
+      "identity": [
+        "2026IVL秋季赛常规赛",
+        "TE_Wolves_1024",
+        "BO1",
+        "下"
+      ],
+      "row": [
+        "2026-10-24",
+        "돌아올 수 없는 숲",
+        "c33",
+        [
+          "c39",
+          "c83",
+          "c53",
+          "c52"
+        ],
+        "IVL",
+        "승",
+        0
+      ],
+      "reason": "동일 날짜·대회·반경기에 대응하는 기존 기록과 캐릭터 구성 또는 맵이 다릅니다. 새 경기로 중복 추가하지 않고 원문 재검증 전까지 보류합니다."
+    },
+    {
+      "id": "320-6",
+      "row": [
+        "2026-11-08",
+        "성심 병원",
+        "c05",
+        [
+          "c50",
+          "c53",
+          "c64",
+          "c40"
+        ],
+        "IJL",
+        "패",
+        3
+      ],
+      "relatedObservationIds": [
+        "bwiki-4add1037635ab1ac84da"
+      ],
+      "reason": "신규 경기의 감시자 기록이 다른 공개 원문의 동일 반경기와 충돌합니다. 공식 반경기 원본 확인 전까지 양쪽 수치를 모두 추가 집계에서 보류합니다."
+    },
+    {
+      "id": "bwiki-7a4e245d62aede2bce02",
+      "row": [
+        "2026-12-26",
+        "달빛강 공원",
+        "c33",
+        [
+          "c52",
+          "c45",
+          "c68",
+          "c89"
+        ],
+        "IJL",
+        "승",
+        1
+      ],
+      "identity": [
+        "2026IJL秋季赛季后赛",
+        "DFM_AXIZ_1226",
+        "BO1",
+        "下"
+      ],
+      "reason": "같은 날짜·대진·세트·진영의 두 기록에서 결과가 달라 양쪽 모두 추가 집계에서 제외합니다.",
+      "relatedObservationIds": [
+        "436-2"
+      ],
+      "fields": [
+        "escaped"
+      ]
+    },
+    {
+      "id": "436-2",
+      "row": [
+        "2026-12-26",
+        "달빛강 공원",
+        "c33",
+        [
+          "c89",
+          "c45",
+          "c52",
+          "c68"
+        ],
+        "IJL",
+        "승",
+        0
+      ],
+      "reason": "같은 날짜·대진·세트·진영의 두 기록에서 결과가 달라 양쪽 모두 추가 집계에서 제외합니다.",
+      "relatedObservationIds": [
+        "bwiki-7a4e245d62aede2bce02"
+      ],
+      "fields": [
+        "escaped"
+      ]
+    },
+    {
+      "id": "bwiki-0292b1e9fd136c33866b",
+      "row": [
+        "2026-11-21",
+        "호수 마을",
+        "c36",
+        [
+          "c64",
+          "c58",
+          "c85",
+          "c80"
+        ],
+        "IJL",
+        "승",
+        0
+      ],
+      "identity": [
+        "2026IJL秋季赛常规赛",
+        "AXIZ_RC_1121",
+        "BO3",
+        "上"
+      ],
+      "reason": "같은 날짜·대진·세트·진영의 두 기록에서 감시자가 달라 양쪽 모두 추가 집계에서 제외합니다.",
+      "relatedObservationIds": [
+        "365-5"
+      ],
+      "fields": [
+        "hunter"
+      ]
+    },
+    {
+      "id": "365-5",
+      "row": [
+        "2026-11-21",
+        "호수 마을",
+        "c09",
+        [
+          "c64",
+          "c80",
+          "c85",
+          "c58"
+        ],
+        "IJL",
+        "승",
+        0
+      ],
+      "reason": "같은 날짜·대진·세트·진영의 두 기록에서 감시자가 달라 양쪽 모두 추가 집계에서 제외합니다.",
+      "relatedObservationIds": [
+        "bwiki-0292b1e9fd136c33866b"
+      ],
+      "fields": [
+        "hunter"
+      ]
+    },
+    {
+      "id": "bwiki-86caa3761cf62b792f26",
+      "row": [
+        "2026-11-28",
+        "달빛강 공원",
+        "c25",
+        [
+          "c65",
+          "c83",
+          "c85",
+          "c42"
+        ],
+        "IJL",
+        "패",
+        3
+      ],
+      "identity": [
+        "2026IJL秋季赛常规赛",
+        "QTD_SZ_1128",
+        "BO2",
+        "下"
+      ],
+      "reason": "같은 날짜·대진·세트·진영의 두 기록에서 감시자가 달라 양쪽 모두 추가 집계에서 제외합니다.",
+      "relatedObservationIds": [
+        "385-4"
+      ],
+      "fields": [
+        "hunter"
+      ]
+    },
+    {
+      "id": "385-4",
+      "row": [
+        "2026-11-28",
+        "달빛강 공원",
+        "c21",
+        [
+          "c83",
+          "c42",
+          "c65",
+          "c85"
+        ],
+        "IJL",
+        "패",
+        3
+      ],
+      "reason": "같은 날짜·대진·세트·진영의 두 기록에서 감시자가 달라 양쪽 모두 추가 집계에서 제외합니다.",
+      "relatedObservationIds": [
+        "bwiki-86caa3761cf62b792f26"
+      ],
+      "fields": [
+        "hunter"
+      ]
+    },
+    {
+      "id": "bwiki-48f4d24d913976cc6d8f",
+      "row": [
+        "2026-11-15",
+        "돌아올 수 없는 숲",
+        "c36",
+        [
+          "c65",
+          "c85",
+          "c45",
+          "c75"
+        ],
+        "IJL",
+        "승",
+        0
+      ],
+      "identity": [
+        "2026IJL秋季赛常规赛",
+        "SZ_AWG_1115",
+        "BO3",
+        "上"
+      ],
+      "reason": "같은 날짜·대진·세트·진영의 두 기록에서 감시자가 달라 양쪽 모두 추가 집계에서 제외합니다.",
+      "relatedObservationIds": [
+        "343-5"
+      ],
+      "fields": [
+        "hunter"
+      ]
+    },
+    {
+      "id": "343-5",
+      "row": [
+        "2026-11-15",
+        "돌아올 수 없는 숲",
+        "c09",
+        [
+          "c85",
+          "c75",
+          "c65",
+          "c45"
+        ],
+        "IJL",
+        "승",
+        0
+      ],
+      "reason": "같은 날짜·대진·세트·진영의 두 기록에서 감시자가 달라 양쪽 모두 추가 집계에서 제외합니다.",
+      "relatedObservationIds": [
+        "bwiki-48f4d24d913976cc6d8f"
+      ],
+      "fields": [
+        "hunter"
+      ]
+    },
+    {
+      "id": "bwiki-baba96517b2d6ba5d244",
+      "row": [
+        "2026-11-28",
+        "차이나타운",
+        "c25",
+        [
+          "c80",
+          "c64",
+          "c61",
+          "c87"
+        ],
+        "IVL",
+        "무",
+        2
+      ],
+      "identity": [
+        "2026IVL秋季赛常规赛",
+        "ASC_DOU5_1128",
+        "BO2",
+        "上"
+      ],
+      "reason": "같은 날짜·대진·세트·진영의 두 기록에서 결과가 달라 양쪽 모두 추가 집계에서 제외합니다.",
+      "relatedObservationIds": [
+        "378-3"
+      ],
+      "fields": [
+        "result",
+        "escaped"
+      ]
+    },
+    {
+      "id": "378-3",
+      "row": [
+        "2026-11-28",
+        "차이나타운",
+        "c25",
+        [
+          "c87",
+          "c61",
+          "c80",
+          "c64"
+        ],
+        "IVL",
+        "승",
+        1
+      ],
+      "reason": "같은 날짜·대진·세트·진영의 두 기록에서 결과가 달라 양쪽 모두 추가 집계에서 제외합니다.",
+      "relatedObservationIds": [
+        "bwiki-baba96517b2d6ba5d244"
+      ],
+      "fields": [
+        "result",
+        "escaped"
+      ]
+    },
+    {
+      "id": "bwiki-232d379e15d95d33649b",
+      "row": [
+        "2026-11-22",
+        "돌아올 수 없는 숲",
+        "c24",
+        [
+          "c88",
+          "c84",
+          "c80",
+          "c89"
+        ],
+        "IVL",
+        "무",
+        2
+      ],
+      "identity": [
+        "2026IVL秋季赛常规赛",
+        "DOU5_GR_1122",
+        "BO2",
+        "上"
+      ],
+      "reason": "같은 날짜·대진·세트·진영의 두 기록에서 감시자가 달라 양쪽 모두 추가 집계에서 제외합니다.",
+      "relatedObservationIds": [
+        "362-3"
+      ],
+      "fields": [
+        "hunter"
+      ]
+    },
+    {
+      "id": "362-3",
+      "row": [
+        "2026-11-22",
+        "돌아올 수 없는 숲",
+        "c33",
+        [
+          "c80",
+          "c89",
+          "c88",
+          "c84"
+        ],
+        "IVL",
+        "무",
+        2
+      ],
+      "reason": "같은 날짜·대진·세트·진영의 두 기록에서 감시자가 달라 양쪽 모두 추가 집계에서 제외합니다.",
+      "relatedObservationIds": [
+        "bwiki-232d379e15d95d33649b"
+      ],
+      "fields": [
+        "hunter"
+      ]
+    },
+    {
+      "id": "bwiki-dd21896e45403314fe8c",
+      "row": [
+        "2026-11-28",
+        "차이나타운",
+        "c22",
+        [
+          "c74",
+          "c58",
+          "c82",
+          "c38"
+        ],
+        "IVL",
+        "패",
+        3
+      ],
+      "identity": [
+        "2026IVL秋季赛常规赛",
+        "MRC_ACT_1128",
+        "BO3",
+        "上"
+      ],
+      "reason": "같은 날짜·대진·세트·진영의 두 기록에서 맵이 달라 양쪽 모두 추가 집계에서 제외합니다.",
+      "relatedObservationIds": [
+        "377-5"
+      ],
+      "fields": [
+        "map"
+      ]
+    },
+    {
+      "id": "377-5",
+      "row": [
+        "2026-11-28",
+        "달빛강 공원",
+        "c22",
+        [
+          "c38",
+          "c58",
+          "c74",
+          "c82"
+        ],
+        "IVL",
+        "패",
+        3
+      ],
+      "reason": "같은 날짜·대진·세트·진영의 두 기록에서 맵이 달라 양쪽 모두 추가 집계에서 제외합니다.",
+      "relatedObservationIds": [
+        "bwiki-dd21896e45403314fe8c"
+      ],
+      "fields": [
+        "map"
+      ]
+    },
+    {
+      "id": "bwiki-08da47688b7efc425308",
+      "row": [
+        "2026-11-28",
+        "차이나타운",
+        "c31",
+        [
+          "c58",
+          "c82",
+          "c80",
+          "c69"
+        ],
+        "IVL",
+        "패",
+        3
+      ],
+      "identity": [
+        "2026IVL秋季赛常规赛",
+        "MRC_ACT_1128",
+        "BO3",
+        "下"
+      ],
+      "reason": "같은 날짜·대진·세트·진영의 두 기록에서 맵이 달라 양쪽 모두 추가 집계에서 제외합니다.",
+      "relatedObservationIds": [
+        "377-6"
+      ],
+      "fields": [
+        "map"
+      ]
+    },
+    {
+      "id": "377-6",
+      "row": [
+        "2026-11-28",
+        "달빛강 공원",
+        "c31",
+        [
+          "c58",
+          "c82",
+          "c69",
+          "c80"
+        ],
+        "IVL",
+        "패",
+        3
+      ],
+      "reason": "같은 날짜·대진·세트·진영의 두 기록에서 맵이 달라 양쪽 모두 추가 집계에서 제외합니다.",
+      "relatedObservationIds": [
+        "bwiki-08da47688b7efc425308"
+      ],
+      "fields": [
+        "map"
+      ]
+    },
+    {
+      "id": "bwiki-c7ef3eec76512d147e4a",
+      "row": [
+        "2026-12-06",
+        "돌아올 수 없는 숲",
+        "c33",
+        [
+          "c83",
+          "c45",
+          "c39",
+          "c52"
+        ],
+        "IVL",
+        "무",
+        2
+      ],
+      "identity": [
+        "2026IVL秋季赛常规赛",
+        "MRC_DOU5_126",
+        "BO1",
+        "上"
+      ],
+      "reason": "같은 날짜·대진·세트·진영의 두 기록에서 맵이 달라 양쪽 모두 추가 집계에서 제외합니다.",
+      "relatedObservationIds": [
+        "411-1"
+      ],
+      "fields": [
+        "map"
+      ]
+    },
+    {
+      "id": "411-1",
+      "row": [
+        "2026-12-06",
+        "달빛강 공원",
+        "c33",
+        [
+          "c83",
+          "c39",
+          "c45",
+          "c52"
+        ],
+        "IVL",
+        "무",
+        2
+      ],
+      "reason": "같은 날짜·대진·세트·진영의 두 기록에서 맵이 달라 양쪽 모두 추가 집계에서 제외합니다.",
+      "relatedObservationIds": [
+        "bwiki-c7ef3eec76512d147e4a"
+      ],
+      "fields": [
+        "map"
+      ]
+    },
+    {
+      "id": "bwiki-06b966b1d0047a4803fd",
+      "row": [
+        "2026-12-06",
+        "돌아올 수 없는 숲",
+        "c12",
+        [
+          "c88",
+          "c74",
+          "c84",
+          "c68"
+        ],
+        "IVL",
+        "무",
+        2
+      ],
+      "identity": [
+        "2026IVL秋季赛常规赛",
+        "MRC_DOU5_126",
+        "BO1",
+        "下"
+      ],
+      "reason": "같은 날짜·대진·세트·진영의 두 기록에서 맵이 달라 양쪽 모두 추가 집계에서 제외합니다.",
+      "relatedObservationIds": [
+        "411-2"
+      ],
+      "fields": [
+        "map"
+      ]
+    },
+    {
+      "id": "411-2",
+      "row": [
+        "2026-12-06",
+        "달빛강 공원",
+        "c12",
+        [
+          "c68",
+          "c88",
+          "c74",
+          "c84"
+        ],
+        "IVL",
+        "무",
+        2
+      ],
+      "reason": "같은 날짜·대진·세트·진영의 두 기록에서 맵이 달라 양쪽 모두 추가 집계에서 제외합니다.",
+      "relatedObservationIds": [
+        "bwiki-06b966b1d0047a4803fd"
+      ],
+      "fields": [
+        "map"
+      ]
+    },
+    {
+      "id": "bwiki-4cc80c1785d6bda98ecf",
+      "row": [
+        "2026-12-20",
+        "호수 마을",
+        "c33",
+        [
+          "c83",
+          "c52",
+          "c39",
+          "c51"
+        ],
+        "IVL",
+        "승",
+        1
+      ],
+      "identity": [
+        "2026IVL秋季赛常规赛",
+        "MRC_TE_1220",
+        "BO1",
+        "下"
+      ],
+      "reason": "같은 날짜·대진·세트·진영의 두 기록에서 결과가 달라 양쪽 모두 추가 집계에서 제외합니다.",
+      "relatedObservationIds": [
+        "447-2"
+      ],
+      "fields": [
+        "result",
+        "escaped"
+      ]
+    },
+    {
+      "id": "447-2",
+      "row": [
+        "2026-12-20",
+        "호수 마을",
+        "c33",
+        [
+          "c51",
+          "c83",
+          "c52",
+          "c39"
+        ],
+        "IVL",
+        "무",
+        2
+      ],
+      "reason": "같은 날짜·대진·세트·진영의 두 기록에서 결과가 달라 양쪽 모두 추가 집계에서 제외합니다.",
+      "relatedObservationIds": [
+        "bwiki-4cc80c1785d6bda98ecf"
+      ],
+      "fields": [
+        "result",
+        "escaped"
+      ]
+    },
+    {
+      "id": "bwiki-06988523d7cee862f529",
+      "row": [
+        "2026-12-20",
+        "돌아올 수 없는 숲",
+        "c24",
+        [
+          "c78",
+          "c83",
+          "c71",
+          "c87"
+        ],
+        "IVL",
+        "패",
+        3
+      ],
+      "identity": [
+        "2026IVL秋季赛常规赛",
+        "MRC_TE_1220",
+        "BO2",
+        "上"
+      ],
+      "reason": "같은 날짜·대진·세트·진영의 두 기록에서 맵이 달라 양쪽 모두 추가 집계에서 제외합니다.",
+      "relatedObservationIds": [
+        "447-3"
+      ],
+      "fields": [
+        "map"
+      ]
+    },
+    {
+      "id": "447-3",
+      "row": [
+        "2026-12-20",
+        "호수 마을",
+        "c24",
+        [
+          "c71",
+          "c87",
+          "c78",
+          "c83"
+        ],
+        "IVL",
+        "패",
+        3
+      ],
+      "reason": "같은 날짜·대진·세트·진영의 두 기록에서 맵이 달라 양쪽 모두 추가 집계에서 제외합니다.",
+      "relatedObservationIds": [
+        "bwiki-06988523d7cee862f529"
+      ],
+      "fields": [
+        "map"
+      ]
+    },
+    {
+      "id": "bwiki-5c482a9569de9e4b1aa5",
+      "row": [
+        "2026-12-20",
+        "돌아올 수 없는 숲",
+        "c36",
+        [
+          "c42",
+          "c72",
+          "c84",
+          "c89"
+        ],
+        "IVL",
+        "승",
+        0
+      ],
+      "identity": [
+        "2026IVL秋季赛常规赛",
+        "MRC_TE_1220",
+        "BO2",
+        "下"
+      ],
+      "reason": "같은 날짜·대진·세트·진영의 두 기록에서 맵이 달라 양쪽 모두 추가 집계에서 제외합니다.",
+      "relatedObservationIds": [
+        "447-4"
+      ],
+      "fields": [
+        "map"
+      ]
+    },
+    {
+      "id": "447-4",
+      "row": [
+        "2026-12-20",
+        "호수 마을",
+        "c36",
+        [
+          "c72",
+          "c89",
+          "c84",
+          "c42"
+        ],
+        "IVL",
+        "승",
+        0
+      ],
+      "reason": "같은 날짜·대진·세트·진영의 두 기록에서 맵이 달라 양쪽 모두 추가 집계에서 제외합니다.",
+      "relatedObservationIds": [
+        "bwiki-5c482a9569de9e4b1aa5"
+      ],
+      "fields": [
+        "map"
+      ]
+    },
+    {
+      "id": "bwiki-ab214f1c501e43499c88",
+      "row": [
+        "2026-11-29",
+        "레오의 기억",
+        "c33",
+        [
+          "c78",
+          "c69",
+          "c42",
+          "c59"
+        ],
+        "IVL",
+        "무",
+        2
+      ],
+      "identity": [
+        "2026IVL秋季赛常规赛",
+        "Wolves_DOU5_1129",
+        "BO1",
+        "下"
+      ],
+      "reason": "같은 날짜·대진·세트·진영의 두 기록에서 감시자가 달라 양쪽 모두 추가 집계에서 제외합니다.",
+      "relatedObservationIds": [
+        "382-2"
+      ],
+      "fields": [
+        "hunter"
+      ]
+    },
+    {
+      "id": "382-2",
+      "row": [
+        "2026-11-29",
+        "레오의 기억",
+        "c20",
+        [
+          "c59",
+          "c42",
+          "c69",
+          "c78"
+        ],
+        "IVL",
+        "무",
+        2
+      ],
+      "reason": "같은 날짜·대진·세트·진영의 두 기록에서 감시자가 달라 양쪽 모두 추가 집계에서 제외합니다.",
+      "relatedObservationIds": [
+        "bwiki-ab214f1c501e43499c88"
+      ],
+      "fields": [
+        "hunter"
+      ]
+    }
+  ],
+  "omittedBans": [
+    {
+      "bwiki": "bwiki-f2ac502dd56eaf776d10",
+      "matchLog": "435-5",
+      "opening": [
+        "c39",
+        "c83"
+      ],
+      "bwikiBans": [
+        "c39",
+        "c83",
+        "c58",
+        "c71"
+      ],
+      "matchLogBans": [
+        "c39",
+        "c88",
+        "c58",
+        "c71"
+      ]
+    },
+    {
+      "bwiki": "bwiki-1a028222530e8b7714de",
+      "matchLog": "336-6",
+      "opening": [
+        "c43",
+        "c85"
+      ],
+      "bwikiBans": [
+        "c43",
+        "c85",
+        "c88",
+        "c66"
+      ],
+      "matchLogBans": [
+        "c43",
+        "c85",
+        "c88",
+        "c87"
+      ]
+    },
+    {
+      "bwiki": "bwiki-ef43827bac42a2a07b1d",
+      "matchLog": "327-1",
+      "opening": [
+        "c39",
+        "c68"
+      ],
+      "bwikiBans": [
+        "c39",
+        "c68",
+        "c83",
+        "c52"
+      ],
+      "matchLogBans": [
+        "c68",
+        "c83",
+        "c52"
+      ]
+    },
+    {
+      "bwiki": "bwiki-c0ef904d437151668213",
+      "matchLog": "447-1",
+      "opening": [
+        "c88",
+        "c62"
+      ],
+      "bwikiBans": [
+        "c88",
+        "c62",
+        "c83",
+        "c69"
+      ],
+      "matchLogBans": [
+        "c88",
+        "c62",
+        "c84",
+        "c83",
+        "c69"
+      ]
+    },
+    {
+      "bwiki": "bwiki-3e4f4b75c9fdc81c9916",
+      "matchLog": "363-2",
+      "opening": [
+        "c39",
+        "c74"
+      ],
+      "bwikiBans": [
+        "c39",
+        "c74",
+        "c78",
+        "c83"
+      ],
+      "matchLogBans": [
+        "c39",
+        "c62",
+        "c78",
+        "c83"
+      ]
+    },
+    {
+      "bwiki": "bwiki-1becee7241345975fea8",
+      "matchLog": "357-1",
+      "opening": [
+        "c74",
+        "c88"
+      ],
+      "bwikiBans": [
+        "c74",
+        "c88",
+        "c53",
+        "c85"
+      ],
+      "matchLogBans": [
+        "c62",
+        "c88",
+        "c53",
+        "c85"
+      ]
+    }
+  ],
+  "omittedMetrics": [
+    {
+      "bwiki": "bwiki-fea84c5c6e64fa641db8",
+      "matchLog": "435-2",
+      "character": "c62",
+      "field": "decode",
+      "bwikiValue": 236.0,
+      "matchLogValue": 226.0
+    },
+    {
+      "bwiki": "bwiki-fea84c5c6e64fa641db8",
+      "matchLog": "435-2",
+      "character": "c62",
+      "field": "rescues",
+      "bwikiValue": 3.0,
+      "matchLogValue": 1.0
+    },
+    {
+      "bwiki": "bwiki-fea84c5c6e64fa641db8",
+      "matchLog": "435-2",
+      "character": "c62",
+      "field": "kite",
+      "bwikiValue": 53.0,
+      "matchLogValue": 57
+    },
+    {
+      "bwiki": "bwiki-fea84c5c6e64fa641db8",
+      "matchLog": "435-2",
+      "character": "c69",
+      "field": "decode",
+      "bwikiValue": 226.0,
+      "matchLogValue": 236.0
+    },
+    {
+      "bwiki": "bwiki-fea84c5c6e64fa641db8",
+      "matchLog": "435-2",
+      "character": "c69",
+      "field": "rescues",
+      "bwikiValue": 1.0,
+      "matchLogValue": 3.0
+    },
+    {
+      "bwiki": "bwiki-fea84c5c6e64fa641db8",
+      "matchLog": "435-2",
+      "character": "c69",
+      "field": "kite",
+      "bwikiValue": 57.0,
+      "matchLogValue": 53
+    },
+    {
+      "bwiki": "bwiki-f2ac502dd56eaf776d10",
+      "matchLog": "435-5",
+      "character": "c52",
+      "field": "decode",
+      "bwikiValue": 164.0,
+      "matchLogValue": 169.0
+    },
+    {
+      "bwiki": "bwiki-f2ac502dd56eaf776d10",
+      "matchLog": "435-5",
+      "character": "c52",
+      "field": "kite",
+      "bwikiValue": 20.0,
+      "matchLogValue": 15
+    },
+    {
+      "bwiki": "bwiki-f2ac502dd56eaf776d10",
+      "matchLog": "435-5",
+      "character": "c51",
+      "field": "decode",
+      "bwikiValue": 169.0,
+      "matchLogValue": 164.0
+    },
+    {
+      "bwiki": "bwiki-f2ac502dd56eaf776d10",
+      "matchLog": "435-5",
+      "character": "c51",
+      "field": "kite",
+      "bwikiValue": 15.0,
+      "matchLogValue": 20
+    },
+    {
+      "bwiki": "bwiki-6fc552df30a7c4fdb401",
+      "matchLog": "435-9",
+      "character": "c67",
+      "field": "decode",
+      "bwikiValue": 248.0,
+      "matchLogValue": 0.0
+    },
+    {
+      "bwiki": "bwiki-6fc552df30a7c4fdb401",
+      "matchLog": "435-9",
+      "character": "c67",
+      "field": "kite",
+      "bwikiValue": 27.0,
+      "matchLogValue": 101
+    },
+    {
+      "bwiki": "bwiki-6fc552df30a7c4fdb401",
+      "matchLog": "435-9",
+      "character": "c83",
+      "field": "decode",
+      "bwikiValue": 0.0,
+      "matchLogValue": 248.0
+    },
+    {
+      "bwiki": "bwiki-6fc552df30a7c4fdb401",
+      "matchLog": "435-9",
+      "character": "c83",
+      "field": "kite",
+      "bwikiValue": 101.0,
+      "matchLogValue": 27
+    },
+    {
+      "bwiki": "bwiki-1755ef5db517f56db263",
+      "matchLog": "451-2",
+      "character": "c51",
+      "field": "decode",
+      "bwikiValue": 125.0,
+      "matchLogValue": 175.0
+    },
+    {
+      "bwiki": "bwiki-1755ef5db517f56db263",
+      "matchLog": "451-2",
+      "character": "c51",
+      "field": "kite",
+      "bwikiValue": 13.0,
+      "matchLogValue": 15
+    },
+    {
+      "bwiki": "bwiki-1755ef5db517f56db263",
+      "matchLog": "451-2",
+      "character": "c52",
+      "field": "decode",
+      "bwikiValue": 175.0,
+      "matchLogValue": 125.0
+    },
+    {
+      "bwiki": "bwiki-1755ef5db517f56db263",
+      "matchLog": "451-2",
+      "character": "c52",
+      "field": "kite",
+      "bwikiValue": 15.0,
+      "matchLogValue": 13
+    },
+    {
+      "bwiki": "bwiki-d5f714eb0881ad6a8e1a",
+      "matchLog": "437-3",
+      "character": "c68",
+      "field": "decode",
+      "bwikiValue": 99.0,
+      "matchLogValue": 199.0
+    },
+    {
+      "bwiki": "bwiki-007c431bdd2d826910b7",
+      "matchLog": "371-1",
+      "character": "c78",
+      "field": "rescues",
+      "bwikiValue": 0.0,
+      "matchLogValue": 2.0
+    },
+    {
+      "bwiki": "bwiki-007c431bdd2d826910b7",
+      "matchLog": "371-1",
+      "character": "c78",
+      "field": "kite",
+      "bwikiValue": 71.0,
+      "matchLogValue": 93
+    },
+    {
+      "bwiki": "bwiki-007c431bdd2d826910b7",
+      "matchLog": "371-1",
+      "character": "c49",
+      "field": "decode",
+      "bwikiValue": 204.0,
+      "matchLogValue": 1.0
+    },
+    {
+      "bwiki": "bwiki-007c431bdd2d826910b7",
+      "matchLog": "371-1",
+      "character": "c49",
+      "field": "kite",
+      "bwikiValue": 71.0,
+      "matchLogValue": 75
+    },
+    {
+      "bwiki": "bwiki-bdb4e42ae201cb39d8db",
+      "matchLog": "371-2",
+      "character": "c53",
+      "field": "decode",
+      "bwikiValue": 12.0,
+      "matchLogValue": 118.0
+    },
+    {
+      "bwiki": "bwiki-bdb4e42ae201cb39d8db",
+      "matchLog": "371-2",
+      "character": "c53",
+      "field": "rescues",
+      "bwikiValue": 0.0,
+      "matchLogValue": 1.0
+    },
+    {
+      "bwiki": "bwiki-bdb4e42ae201cb39d8db",
+      "matchLog": "371-2",
+      "character": "c53",
+      "field": "kite",
+      "bwikiValue": 84.0,
+      "matchLogValue": 51
+    },
+    {
+      "bwiki": "bwiki-bdb4e42ae201cb39d8db",
+      "matchLog": "371-2",
+      "character": "c84",
+      "field": "decode",
+      "bwikiValue": 118.0,
+      "matchLogValue": 12.0
+    },
+    {
+      "bwiki": "bwiki-bdb4e42ae201cb39d8db",
+      "matchLog": "371-2",
+      "character": "c84",
+      "field": "rescues",
+      "bwikiValue": 1.0,
+      "matchLogValue": 0.0
+    },
+    {
+      "bwiki": "bwiki-bdb4e42ae201cb39d8db",
+      "matchLog": "371-2",
+      "character": "c84",
+      "field": "kite",
+      "bwikiValue": 51.0,
+      "matchLogValue": 84
+    },
+    {
+      "bwiki": "bwiki-bc72b9b4b69747662b02",
+      "matchLog": "371-6",
+      "character": "c58",
+      "field": "kite",
+      "bwikiValue": 0.0,
+      "matchLogValue": 6
+    },
+    {
+      "bwiki": "bwiki-885c116363552225fab9",
+      "matchLog": "369-4",
+      "character": "c43",
+      "field": "decode",
+      "bwikiValue": 124.0,
+      "matchLogValue": 123.0
+    },
+    {
+      "bwiki": "bwiki-949bc87c03a34d793a81",
+      "matchLog": "365-2",
+      "character": "c52",
+      "field": "rescues",
+      "bwikiValue": 0.0,
+      "matchLogValue": 1.0
+    },
+    {
+      "bwiki": "bwiki-b030db52d9781caf3fee",
+      "matchLog": "430-4",
+      "character": "c83",
+      "field": "decode",
+      "bwikiValue": 290.0,
+      "matchLogValue": 190.0
+    },
+    {
+      "bwiki": "bwiki-c15207fbb93243b9d033",
+      "matchLog": "368-5",
+      "character": "c64",
+      "field": "decode",
+      "bwikiValue": 185.0,
+      "matchLogValue": 182.0
+    },
+    {
+      "bwiki": "bwiki-7d154c7dd49c29c396e6",
+      "matchLog": "432-2",
+      "character": "c68",
+      "field": "decode",
+      "bwikiValue": 0.0,
+      "matchLogValue": 200.0
+    },
+    {
+      "bwiki": "bwiki-7d154c7dd49c29c396e6",
+      "matchLog": "432-2",
+      "character": "c68",
+      "field": "rescues",
+      "bwikiValue": 0.0,
+      "matchLogValue": 1.0
+    },
+    {
+      "bwiki": "bwiki-7d154c7dd49c29c396e6",
+      "matchLog": "432-2",
+      "character": "c68",
+      "field": "kite",
+      "bwikiValue": 66.0,
+      "matchLogValue": 49
+    },
+    {
+      "bwiki": "bwiki-7d154c7dd49c29c396e6",
+      "matchLog": "432-2",
+      "character": "c68",
+      "field": "escaped",
+      "bwikiValue": false,
+      "matchLogValue": true
+    },
+    {
+      "bwiki": "bwiki-7d154c7dd49c29c396e6",
+      "matchLog": "432-2",
+      "character": "c83",
+      "field": "decode",
+      "bwikiValue": 200.0,
+      "matchLogValue": 0.0
+    },
+    {
+      "bwiki": "bwiki-7d154c7dd49c29c396e6",
+      "matchLog": "432-2",
+      "character": "c83",
+      "field": "rescues",
+      "bwikiValue": 1.0,
+      "matchLogValue": 0.0
+    },
+    {
+      "bwiki": "bwiki-7d154c7dd49c29c396e6",
+      "matchLog": "432-2",
+      "character": "c83",
+      "field": "kite",
+      "bwikiValue": 49.0,
+      "matchLogValue": 66
+    },
+    {
+      "bwiki": "bwiki-7d154c7dd49c29c396e6",
+      "matchLog": "432-2",
+      "character": "c83",
+      "field": "escaped",
+      "bwikiValue": true,
+      "matchLogValue": false
+    },
+    {
+      "bwiki": "bwiki-20de9611f37102a662e8",
+      "matchLog": "338-1",
+      "character": "c68",
+      "field": "decode",
+      "bwikiValue": 0.0,
+      "matchLogValue": 171.0
+    },
+    {
+      "bwiki": "bwiki-20de9611f37102a662e8",
+      "matchLog": "338-1",
+      "character": "c68",
+      "field": "rescues",
+      "bwikiValue": 0.0,
+      "matchLogValue": 1.0
+    },
+    {
+      "bwiki": "bwiki-20de9611f37102a662e8",
+      "matchLog": "338-1",
+      "character": "c68",
+      "field": "kite",
+      "bwikiValue": 85.0,
+      "matchLogValue": 41
+    },
+    {
+      "bwiki": "bwiki-20de9611f37102a662e8",
+      "matchLog": "338-1",
+      "character": "c52",
+      "field": "decode",
+      "bwikiValue": 171.0,
+      "matchLogValue": 0.0
+    },
+    {
+      "bwiki": "bwiki-20de9611f37102a662e8",
+      "matchLog": "338-1",
+      "character": "c52",
+      "field": "rescues",
+      "bwikiValue": 1.0,
+      "matchLogValue": 0.0
+    },
+    {
+      "bwiki": "bwiki-20de9611f37102a662e8",
+      "matchLog": "338-1",
+      "character": "c52",
+      "field": "kite",
+      "bwikiValue": 41.0,
+      "matchLogValue": 85
+    },
+    {
+      "bwiki": "bwiki-a155fb49f4acaf73125f",
+      "matchLog": "338-5",
+      "character": "c85",
+      "field": "decode",
+      "bwikiValue": 322.0,
+      "matchLogValue": 9.0
+    },
+    {
+      "bwiki": "bwiki-a155fb49f4acaf73125f",
+      "matchLog": "338-5",
+      "character": "c85",
+      "field": "rescues",
+      "bwikiValue": 1.0,
+      "matchLogValue": 0.0
+    },
+    {
+      "bwiki": "bwiki-a155fb49f4acaf73125f",
+      "matchLog": "338-5",
+      "character": "c85",
+      "field": "kite",
+      "bwikiValue": 18.0,
+      "matchLogValue": 66
+    },
+    {
+      "bwiki": "bwiki-a155fb49f4acaf73125f",
+      "matchLog": "338-5",
+      "character": "c85",
+      "field": "escaped",
+      "bwikiValue": true,
+      "matchLogValue": false
+    },
+    {
+      "bwiki": "bwiki-a155fb49f4acaf73125f",
+      "matchLog": "338-5",
+      "character": "c87",
+      "field": "decode",
+      "bwikiValue": 9.0,
+      "matchLogValue": 322.0
+    },
+    {
+      "bwiki": "bwiki-a155fb49f4acaf73125f",
+      "matchLog": "338-5",
+      "character": "c87",
+      "field": "rescues",
+      "bwikiValue": 0.0,
+      "matchLogValue": 1.0
+    },
+    {
+      "bwiki": "bwiki-a155fb49f4acaf73125f",
+      "matchLog": "338-5",
+      "character": "c87",
+      "field": "kite",
+      "bwikiValue": 66.0,
+      "matchLogValue": 18
+    },
+    {
+      "bwiki": "bwiki-a155fb49f4acaf73125f",
+      "matchLog": "338-5",
+      "character": "c87",
+      "field": "escaped",
+      "bwikiValue": false,
+      "matchLogValue": true
+    },
+    {
+      "bwiki": "bwiki-9990a1f13a9a1eb0de62",
+      "matchLog": "417-6",
+      "character": "c65",
+      "field": "decode",
+      "bwikiValue": 127.0,
+      "matchLogValue": 182.0
+    },
+    {
+      "bwiki": "bwiki-9990a1f13a9a1eb0de62",
+      "matchLog": "417-6",
+      "character": "c65",
+      "field": "kite",
+      "bwikiValue": 83.0,
+      "matchLogValue": 88
+    },
+    {
+      "bwiki": "bwiki-9990a1f13a9a1eb0de62",
+      "matchLog": "417-6",
+      "character": "c65",
+      "field": "escaped",
+      "bwikiValue": true,
+      "matchLogValue": false
+    },
+    {
+      "bwiki": "bwiki-9990a1f13a9a1eb0de62",
+      "matchLog": "417-6",
+      "character": "c81",
+      "field": "decode",
+      "bwikiValue": 182.0,
+      "matchLogValue": 127.0
+    },
+    {
+      "bwiki": "bwiki-9990a1f13a9a1eb0de62",
+      "matchLog": "417-6",
+      "character": "c81",
+      "field": "kite",
+      "bwikiValue": 88.0,
+      "matchLogValue": 83
+    },
+    {
+      "bwiki": "bwiki-9990a1f13a9a1eb0de62",
+      "matchLog": "417-6",
+      "character": "c81",
+      "field": "escaped",
+      "bwikiValue": false,
+      "matchLogValue": true
+    },
+    {
+      "bwiki": "bwiki-82a591a07ddea17845d0",
+      "matchLog": "370-2",
+      "character": "c42",
+      "field": "decode",
+      "bwikiValue": 9.0,
+      "matchLogValue": 8.0
+    },
+    {
+      "bwiki": "bwiki-f0400ac65f9b49c432e0",
+      "matchLog": "414-3",
+      "character": "c88",
+      "field": "rescues",
+      "bwikiValue": 8.0,
+      "matchLogValue": 0.0
+    },
+    {
+      "bwiki": "bwiki-f0400ac65f9b49c432e0",
+      "matchLog": "414-3",
+      "character": "c88",
+      "field": "kite",
+      "bwikiValue": 56.0,
+      "matchLogValue": 66
+    },
+    {
+      "bwiki": "bwiki-dcf307950562eae37128",
+      "matchLog": "414-5",
+      "character": "c75",
+      "field": "rescues",
+      "bwikiValue": 8.0,
+      "matchLogValue": 0.0
+    },
+    {
+      "bwiki": "bwiki-f4c1461000817032eaf5",
+      "matchLog": "414-6",
+      "character": "c80",
+      "field": "kite",
+      "bwikiValue": 46.0,
+      "matchLogValue": 45
+    },
+    {
+      "bwiki": "bwiki-ed118f5cd59574846add",
+      "matchLog": "434-2",
+      "character": "c51",
+      "field": "decode",
+      "bwikiValue": 126.0,
+      "matchLogValue": 255.0
+    },
+    {
+      "bwiki": "bwiki-ed118f5cd59574846add",
+      "matchLog": "434-2",
+      "character": "c51",
+      "field": "rescues",
+      "bwikiValue": 3.0,
+      "matchLogValue": 2.0
+    },
+    {
+      "bwiki": "bwiki-ed118f5cd59574846add",
+      "matchLog": "434-2",
+      "character": "c51",
+      "field": "kite",
+      "bwikiValue": 12.0,
+      "matchLogValue": 35
+    },
+    {
+      "bwiki": "bwiki-ed118f5cd59574846add",
+      "matchLog": "434-2",
+      "character": "c52",
+      "field": "decode",
+      "bwikiValue": 255.0,
+      "matchLogValue": 126.0
+    },
+    {
+      "bwiki": "bwiki-ed118f5cd59574846add",
+      "matchLog": "434-2",
+      "character": "c52",
+      "field": "rescues",
+      "bwikiValue": 2.0,
+      "matchLogValue": 3.0
+    },
+    {
+      "bwiki": "bwiki-ed118f5cd59574846add",
+      "matchLog": "434-2",
+      "character": "c52",
+      "field": "kite",
+      "bwikiValue": 35.0,
+      "matchLogValue": 12
+    },
+    {
+      "bwiki": "bwiki-90da836377e7f57a33ba",
+      "matchLog": "434-5",
+      "character": "c39",
+      "field": "kite",
+      "bwikiValue": 157.0,
+      "matchLogValue": 158
+    },
+    {
+      "bwiki": "bwiki-5c17190a42967ce69253",
+      "matchLog": "407-4",
+      "character": "c42",
+      "field": "kite",
+      "bwikiValue": 26.0,
+      "matchLogValue": 28
+    },
+    {
+      "bwiki": "bwiki-8d06af2630c233c0b439",
+      "matchLog": "328-2",
+      "character": "c78",
+      "field": "escaped",
+      "bwikiValue": false,
+      "matchLogValue": true
+    },
+    {
+      "bwiki": "bwiki-8d06af2630c233c0b439",
+      "matchLog": "328-2",
+      "character": "c51",
+      "field": "escaped",
+      "bwikiValue": true,
+      "matchLogValue": false
+    },
+    {
+      "bwiki": "bwiki-558038b983f550cdcd07",
+      "matchLog": "358-5",
+      "character": "c64",
+      "field": "decode",
+      "bwikiValue": 162.0,
+      "matchLogValue": 253.0
+    },
+    {
+      "bwiki": "bwiki-558038b983f550cdcd07",
+      "matchLog": "358-5",
+      "character": "c64",
+      "field": "rescues",
+      "bwikiValue": 3.0,
+      "matchLogValue": 2.0
+    },
+    {
+      "bwiki": "bwiki-558038b983f550cdcd07",
+      "matchLog": "358-5",
+      "character": "c64",
+      "field": "kite",
+      "bwikiValue": 37.0,
+      "matchLogValue": 78
+    },
+    {
+      "bwiki": "bwiki-558038b983f550cdcd07",
+      "matchLog": "358-5",
+      "character": "c64",
+      "field": "escaped",
+      "bwikiValue": false,
+      "matchLogValue": true
+    },
+    {
+      "bwiki": "bwiki-558038b983f550cdcd07",
+      "matchLog": "358-5",
+      "character": "c79",
+      "field": "decode",
+      "bwikiValue": 253.0,
+      "matchLogValue": 162.0
+    },
+    {
+      "bwiki": "bwiki-558038b983f550cdcd07",
+      "matchLog": "358-5",
+      "character": "c79",
+      "field": "rescues",
+      "bwikiValue": 2.0,
+      "matchLogValue": 3.0
+    },
+    {
+      "bwiki": "bwiki-558038b983f550cdcd07",
+      "matchLog": "358-5",
+      "character": "c79",
+      "field": "kite",
+      "bwikiValue": 78.0,
+      "matchLogValue": 37
+    },
+    {
+      "bwiki": "bwiki-558038b983f550cdcd07",
+      "matchLog": "358-5",
+      "character": "c79",
+      "field": "escaped",
+      "bwikiValue": true,
+      "matchLogValue": false
+    },
+    {
+      "bwiki": "bwiki-581c0cf9376eb92c14ba",
+      "matchLog": "405-6",
+      "character": "c82",
+      "field": "decode",
+      "bwikiValue": 182.0,
+      "matchLogValue": 130.0
+    },
+    {
+      "bwiki": "bwiki-581c0cf9376eb92c14ba",
+      "matchLog": "405-6",
+      "character": "c82",
+      "field": "rescues",
+      "bwikiValue": 1.0,
+      "matchLogValue": 2.0
+    },
+    {
+      "bwiki": "bwiki-581c0cf9376eb92c14ba",
+      "matchLog": "405-6",
+      "character": "c82",
+      "field": "kite",
+      "bwikiValue": 66.0,
+      "matchLogValue": 87
+    },
+    {
+      "bwiki": "bwiki-581c0cf9376eb92c14ba",
+      "matchLog": "405-6",
+      "character": "c47",
+      "field": "decode",
+      "bwikiValue": 130.0,
+      "matchLogValue": 182.0
+    },
+    {
+      "bwiki": "bwiki-581c0cf9376eb92c14ba",
+      "matchLog": "405-6",
+      "character": "c47",
+      "field": "rescues",
+      "bwikiValue": 2.0,
+      "matchLogValue": 1.0
+    },
+    {
+      "bwiki": "bwiki-581c0cf9376eb92c14ba",
+      "matchLog": "405-6",
+      "character": "c47",
+      "field": "kite",
+      "bwikiValue": 87.0,
+      "matchLogValue": 66
+    },
+    {
+      "bwiki": "bwiki-45ed5faaeacff997f03b",
+      "matchLog": "329-6",
+      "character": "c68",
+      "field": "kite",
+      "bwikiValue": 35.0,
+      "matchLogValue": 36
+    },
+    {
+      "bwiki": "bwiki-598720bce04438f18eab",
+      "matchLog": "374-1",
+      "character": "c39",
+      "field": "decode",
+      "bwikiValue": 145.0,
+      "matchLogValue": 300.0
+    },
+    {
+      "bwiki": "bwiki-598720bce04438f18eab",
+      "matchLog": "374-1",
+      "character": "c39",
+      "field": "rescues",
+      "bwikiValue": 2.0,
+      "matchLogValue": 0.0
+    },
+    {
+      "bwiki": "bwiki-598720bce04438f18eab",
+      "matchLog": "374-1",
+      "character": "c39",
+      "field": "kite",
+      "bwikiValue": 38.0,
+      "matchLogValue": 0
+    },
+    {
+      "bwiki": "bwiki-598720bce04438f18eab",
+      "matchLog": "374-1",
+      "character": "c39",
+      "field": "escaped",
+      "bwikiValue": false,
+      "matchLogValue": true
+    },
+    {
+      "bwiki": "bwiki-598720bce04438f18eab",
+      "matchLog": "374-1",
+      "character": "c62",
+      "field": "decode",
+      "bwikiValue": 0.0,
+      "matchLogValue": 145.0
+    },
+    {
+      "bwiki": "bwiki-598720bce04438f18eab",
+      "matchLog": "374-1",
+      "character": "c62",
+      "field": "rescues",
+      "bwikiValue": 0.0,
+      "matchLogValue": 2.0
+    },
+    {
+      "bwiki": "bwiki-598720bce04438f18eab",
+      "matchLog": "374-1",
+      "character": "c62",
+      "field": "kite",
+      "bwikiValue": 69.0,
+      "matchLogValue": 38
+    },
+    {
+      "bwiki": "bwiki-598720bce04438f18eab",
+      "matchLog": "374-1",
+      "character": "c45",
+      "field": "decode",
+      "bwikiValue": 300.0,
+      "matchLogValue": 0.0
+    },
+    {
+      "bwiki": "bwiki-598720bce04438f18eab",
+      "matchLog": "374-1",
+      "character": "c45",
+      "field": "kite",
+      "bwikiValue": 0.0,
+      "matchLogValue": 69
+    },
+    {
+      "bwiki": "bwiki-598720bce04438f18eab",
+      "matchLog": "374-1",
+      "character": "c45",
+      "field": "escaped",
+      "bwikiValue": true,
+      "matchLogValue": false
+    },
+    {
+      "bwiki": "bwiki-f5189e2e25c7eade9577",
+      "matchLog": "355-3",
+      "character": "c64",
+      "field": "decode",
+      "bwikiValue": 215.0,
+      "matchLogValue": 7.0
+    },
+    {
+      "bwiki": "bwiki-f5189e2e25c7eade9577",
+      "matchLog": "355-3",
+      "character": "c64",
+      "field": "rescues",
+      "bwikiValue": 2.0,
+      "matchLogValue": 0.0
+    },
+    {
+      "bwiki": "bwiki-f5189e2e25c7eade9577",
+      "matchLog": "355-3",
+      "character": "c64",
+      "field": "kite",
+      "bwikiValue": 64.0,
+      "matchLogValue": 79
+    },
+    {
+      "bwiki": "bwiki-9d86922100db5b4663df",
+      "matchLog": "355-5",
+      "character": "c70",
+      "field": "kite",
+      "bwikiValue": 69.0,
+      "matchLogValue": 12
+    },
+    {
+      "bwiki": "bwiki-e310bda47dc7348c02a5",
+      "matchLog": "381-5",
+      "character": "c79",
+      "field": "rescues",
+      "bwikiValue": 0.0,
+      "matchLogValue": 1.0
+    },
+    {
+      "bwiki": "bwiki-e310bda47dc7348c02a5",
+      "matchLog": "381-5",
+      "character": "c79",
+      "field": "kite",
+      "bwikiValue": 1.0,
+      "matchLogValue": 109
+    },
+    {
+      "bwiki": "bwiki-9a1dda84831148d9fa92",
+      "matchLog": "409-2",
+      "character": "c84",
+      "field": "decode",
+      "bwikiValue": 206.0,
+      "matchLogValue": 203.0
+    },
+    {
+      "bwiki": "bwiki-9a1dda84831148d9fa92",
+      "matchLog": "409-2",
+      "character": "c84",
+      "field": "rescues",
+      "bwikiValue": 1.0,
+      "matchLogValue": 0.0
+    },
+    {
+      "bwiki": "bwiki-9a1dda84831148d9fa92",
+      "matchLog": "409-2",
+      "character": "c84",
+      "field": "kite",
+      "bwikiValue": 48.0,
+      "matchLogValue": 40
+    },
+    {
+      "bwiki": "bwiki-9a1dda84831148d9fa92",
+      "matchLog": "409-2",
+      "character": "c84",
+      "field": "escaped",
+      "bwikiValue": true,
+      "matchLogValue": false
+    },
+    {
+      "bwiki": "bwiki-9a1dda84831148d9fa92",
+      "matchLog": "409-2",
+      "character": "c39",
+      "field": "decode",
+      "bwikiValue": 203.0,
+      "matchLogValue": 132.0
+    },
+    {
+      "bwiki": "bwiki-9a1dda84831148d9fa92",
+      "matchLog": "409-2",
+      "character": "c39",
+      "field": "rescues",
+      "bwikiValue": 0.0,
+      "matchLogValue": 1.0
+    },
+    {
+      "bwiki": "bwiki-9a1dda84831148d9fa92",
+      "matchLog": "409-2",
+      "character": "c39",
+      "field": "kite",
+      "bwikiValue": 40.0,
+      "matchLogValue": 72
+    },
+    {
+      "bwiki": "bwiki-9a1dda84831148d9fa92",
+      "matchLog": "409-2",
+      "character": "c45",
+      "field": "decode",
+      "bwikiValue": 132.0,
+      "matchLogValue": 206.0
+    },
+    {
+      "bwiki": "bwiki-9a1dda84831148d9fa92",
+      "matchLog": "409-2",
+      "character": "c45",
+      "field": "kite",
+      "bwikiValue": 72.0,
+      "matchLogValue": 48
+    },
+    {
+      "bwiki": "bwiki-9a1dda84831148d9fa92",
+      "matchLog": "409-2",
+      "character": "c45",
+      "field": "escaped",
+      "bwikiValue": false,
+      "matchLogValue": true
+    },
+    {
+      "bwiki": "bwiki-d29a5ed78d3deacd2678",
+      "matchLog": "413-3",
+      "character": "c69",
+      "field": "escaped",
+      "bwikiValue": true,
+      "matchLogValue": false
+    },
+    {
+      "bwiki": "bwiki-d29a5ed78d3deacd2678",
+      "matchLog": "413-3",
+      "character": "c85",
+      "field": "escaped",
+      "bwikiValue": false,
+      "matchLogValue": true
+    },
+    {
+      "bwiki": "bwiki-5090d2c63b9b59b84ab3",
+      "matchLog": "413-4",
+      "character": "c84",
+      "field": "kite",
+      "bwikiValue": 72.0,
+      "matchLogValue": 77
+    },
+    {
+      "bwiki": "bwiki-c6c0871726441ab09872",
+      "matchLog": "360-5",
+      "character": "c88",
+      "field": "kite",
+      "bwikiValue": 192.0,
+      "matchLogValue": 33
+    },
+    {
+      "bwiki": "bwiki-184cc90eff92b5843f77",
+      "matchLog": "410-6",
+      "character": "c69",
+      "field": "decode",
+      "bwikiValue": 266.0,
+      "matchLogValue": 118.0
+    },
+    {
+      "bwiki": "bwiki-184cc90eff92b5843f77",
+      "matchLog": "410-6",
+      "character": "c69",
+      "field": "rescues",
+      "bwikiValue": 0.0,
+      "matchLogValue": 2.0
+    },
+    {
+      "bwiki": "bwiki-184cc90eff92b5843f77",
+      "matchLog": "410-6",
+      "character": "c69",
+      "field": "kite",
+      "bwikiValue": 0.0,
+      "matchLogValue": 68
+    },
+    {
+      "bwiki": "bwiki-184cc90eff92b5843f77",
+      "matchLog": "410-6",
+      "character": "c64",
+      "field": "decode",
+      "bwikiValue": 118.0,
+      "matchLogValue": 266.0
+    },
+    {
+      "bwiki": "bwiki-184cc90eff92b5843f77",
+      "matchLog": "410-6",
+      "character": "c64",
+      "field": "rescues",
+      "bwikiValue": 2.0,
+      "matchLogValue": 0.0
+    },
+    {
+      "bwiki": "bwiki-184cc90eff92b5843f77",
+      "matchLog": "410-6",
+      "character": "c64",
+      "field": "kite",
+      "bwikiValue": 68.0,
+      "matchLogValue": 0
+    },
+    {
+      "bwiki": "bwiki-61aa06708c5bf87d0e84",
+      "matchLog": "439-8",
+      "character": "c64",
+      "field": "kite",
+      "bwikiValue": 119.0,
+      "matchLogValue": 105
+    },
+    {
+      "bwiki": "bwiki-61aa06708c5bf87d0e84",
+      "matchLog": "439-8",
+      "character": "c80",
+      "field": "kite",
+      "bwikiValue": 105.0,
+      "matchLogValue": 41
+    },
+    {
+      "bwiki": "bwiki-b9c7ab9699166a9d049f",
+      "matchLog": "379-2",
+      "character": "c45",
+      "field": "decode",
+      "bwikiValue": 0.0,
+      "matchLogValue": 200.0
+    },
+    {
+      "bwiki": "bwiki-b9c7ab9699166a9d049f",
+      "matchLog": "379-2",
+      "character": "c45",
+      "field": "rescues",
+      "bwikiValue": 0.0,
+      "matchLogValue": 1.0
+    },
+    {
+      "bwiki": "bwiki-b9c7ab9699166a9d049f",
+      "matchLog": "379-2",
+      "character": "c45",
+      "field": "kite",
+      "bwikiValue": 58.0,
+      "matchLogValue": 55
+    },
+    {
+      "bwiki": "bwiki-b9c7ab9699166a9d049f",
+      "matchLog": "379-2",
+      "character": "c88",
+      "field": "decode",
+      "bwikiValue": 200.0,
+      "matchLogValue": 0.0
+    },
+    {
+      "bwiki": "bwiki-b9c7ab9699166a9d049f",
+      "matchLog": "379-2",
+      "character": "c88",
+      "field": "rescues",
+      "bwikiValue": 1.0,
+      "matchLogValue": 0.0
+    },
+    {
+      "bwiki": "bwiki-b9c7ab9699166a9d049f",
+      "matchLog": "379-2",
+      "character": "c88",
+      "field": "kite",
+      "bwikiValue": 55.0,
+      "matchLogValue": 58
+    },
+    {
+      "bwiki": "bwiki-01966682cef8f84b5b7c",
+      "matchLog": "379-4",
+      "character": "c45",
+      "field": "kite",
+      "bwikiValue": 51.0,
+      "matchLogValue": 49
+    }
+  ],
+  "note": "경기 날짜, 리그, 대진, 세트, 전후반으로 대조했습니다. 신규 기록에서 밴이 서로 다르면 전체 밴을 양쪽에서 제외합니다. 선밴 명단이 다른 쪽의 전체 밴에 포함되지 않으면 선밴도 제외합니다. 개인 수치가 다르면 해당 값은 미기재로 처리합니다."
+}

@@ -84,13 +84,13 @@ function harness({reduced=false,index=0}={}){
  return {win,doc,media,root,stage,session,controls,status,selected,tasks,observers,advance,click,pointer,current,visibleIds,dispose:()=>dispose(),remount:()=>{dispose=mount();}};
 }
 
-test('all 89 characters appear once per shuffled loop, including reverse wrap',()=>{
+test('all 90 characters appear once per shuffled loop, including reverse wrap',()=>{
  const before=roster.map(c=>c.id),a=createCarouselSession(roster,seeded(1)),b=createCarouselSession(roster,seeded(2));
  assert.deepEqual(roster.map(c=>c.id),before);assert.notDeepEqual(a.roster.map(c=>c.id),before);assert.notDeepEqual(a.roster.map(c=>c.id),b.roster.map(c=>c.id));
- const sequence=Array.from({length:89},(_,index)=>carouselItems(a,index)[2].character.id);
- assert.equal(new Set(sequence).size,89);assert.deepEqual([...sequence].sort(),[...before].sort());
- assert.equal(carouselItems(a,-1)[2].character.id,sequence.at(-1));assert.equal(carouselItems(a,89)[2].character.id,sequence[0]);
- for(const index of [-1000,-1,0,88,89,1000])assert.equal(new Set(carouselItems(a,index).map(item=>item.character.id)).size,5);
+ const sequence=Array.from({length:90},(_,index)=>carouselItems(a,index)[2].character.id);
+ assert.equal(new Set(sequence).size,90);assert.deepEqual([...sequence].sort(),[...before].sort());
+ assert.equal(carouselItems(a,-1)[2].character.id,sequence.at(-1));assert.equal(carouselItems(a,90)[2].character.id,sequence[0]);
+ for(const index of [-1000,-1,0,89,90,1000])assert.equal(new Set(carouselItems(a,index).map(item=>item.character.id)).size,5);
 });
 
 test('card poses stay finite and within narrow mobile and desktop stages during a turn',()=>{
@@ -109,16 +109,16 @@ test('card poses stay finite and within narrow mobile and desktop stages during 
 });
 
 test('autoplay starts each turn three seconds apart including animation, and crosses the deck boundary',()=>{
- const h=harness({index:88});const initial=h.current().dataset.id;
+ const h=harness({index:89});const initial=h.current().dataset.id;
  const initialTransform=h.current().style.transform;
  h.advance(2999);assert.equal(h.current().style.transform,initialTransform);
- h.advance(101);assert.equal(h.session.index,88);assert.notEqual(h.current().style.transform,initialTransform);
- h.advance(900);assert.equal(h.session.index,89);assert.notEqual(h.current().dataset.id,initial);
+ h.advance(101);assert.equal(h.session.index,89);assert.notEqual(h.current().style.transform,initialTransform);
+ h.advance(900);assert.equal(h.session.index,90);assert.notEqual(h.current().dataset.id,initial);
  assert.equal(h.current().dataset.id,h.session.roster[0].id);assert.equal(new Set(h.visibleIds()).size,5);
  const settledTransform=h.current().style.transform;
  h.advance(1999);assert.equal(h.current().style.transform,settledTransform);
- h.advance(101);assert.equal(h.session.index,89);assert.notEqual(h.current().style.transform,settledTransform);
- h.advance(900);assert.equal(h.session.index,90);assert.equal(h.stage.children.length,5);h.dispose();
+ h.advance(101);assert.equal(h.session.index,90);assert.notEqual(h.current().style.transform,settledTransform);
+ h.advance(900);assert.equal(h.session.index,91);assert.equal(h.stage.children.length,5);h.dispose();
 });
 
 test('touch drags from all three visible cards survive capture transfer, track movement and suppress the release click',()=>{
@@ -164,7 +164,7 @@ test('pause and resume controls govern autoplay',()=>{
 
 test('reduced motion starts paused and manual controls change cards without animation',()=>{
  const h=harness({reduced:true});assert.equal(h.session.paused,true);h.advance(20000);assert.equal(h.session.index,0);
- h.click(h.controls.next);assert.equal(h.session.index,1);assert.equal(h.tasks.size,0);assert.match(h.status.textContent,/2 \/ 89/);
+ h.click(h.controls.next);assert.equal(h.session.index,1);assert.equal(h.tasks.size,0);assert.match(h.status.textContent,/2 \/ 90/);
  h.click(h.controls.previous);assert.equal(h.session.index,0);h.dispose();
 });
 

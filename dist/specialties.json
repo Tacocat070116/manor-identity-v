@@ -920,6 +920,20 @@
       "specialtyReasons": {
         "어그로": "갈고리로 벽과 층을 넘어 이동하며 감시자와 거리를 크게 벌립니다."
       }
+    },
+    "c90": {
+      "specialties": [
+        "어그로",
+        "커버"
+      ],
+      "specialtyReasons": {
+        "어그로": "벽에 부딪힌 쪽만 반대 방향으로 튕기는 점을 이용해 감시자와 거리를 벌립니다.",
+        "커버": "동료를 노리는 감시자를 주석에 밀어 넣어 기절시키거나 이동 경로를 바꿉니다."
+      },
+      "specialtySources": [
+        "https://www.identityvgame.com/en/news/announcement/20261209/35288_1322574.html",
+        "https://www.identityvgame.com/en/news/announcement/20261223/35288_1323798.html"
+      ]
     }
   }
 }

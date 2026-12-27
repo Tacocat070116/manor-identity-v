@@ -520,5 +520,23 @@
     "characterId": "c89",
     "name": "환자",
     "side": "생존자"
+  },
+  {
+    "originalName": "心兽",
+    "characterId": "c11",
+    "name": "마음의 짐승",
+    "side": "감시자"
+  },
+  {
+    "originalName": "神童",
+    "characterId": "c60",
+    "name": "신동",
+    "side": "생존자"
+  },
+  {
+    "originalName": "出版编辑",
+    "characterId": "c90",
+    "name": "편집자",
+    "side": "생존자"
   }
 ]

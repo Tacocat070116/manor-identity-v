@@ -1,0 +1,930 @@
+{
+  "date": "2026-12-27",
+  "baseline": "ac40006d97cbef839741d2afd975c5d2fc32d7d5",
+  "scope": "편집자 신규 등재 및 글로벌 대전 변경 조건과 실전 안내 반영",
+  "gameBalanceRevalidated": false,
+  "decisions": {
+    "c16": "벽을 무너뜨려 피해를 줬다면 다음 거울을 4초 일찍 쓸 수 있다고 계산하지 않습니다.",
+    "c32": "구출자가 의자에 붙었다면 의자 쪽으로 밀도록 조각상을 배치합니다.",
+    "c31": "창틀을 사이에 뒀다면 케이지를 넘은 뒤 실제로 공격이 닿을 위치를 먼저 확인합니다.",
+    "c68": "훌라발루를 상대할 때는 세 번째 색의 표식이 들어올 순간에 두려움 상실을 맞춥니다.",
+    "c36": "인형사가 두려움 상실을 쓸 수 있다면 마지막 색을 맞힐 시점을 늦춰 방어를 먼저 유도합니다.",
+    "c18": "탈출 마스터의 연막 너머로 지시를 짧게 누르기 전에 고양이를 보낼 경로를 다시 잡습니다.",
+    "c33": "탈출 마스터의 연막을 사이에 두고 짧게 누르면 광선 치료가 경계를 넘지 못합니다.",
+    "c78": "연막이 걷힌 뒤에도 스킬을 막을 수는 없으므로 15초가 지나기 전에 엄폐물로 이동합니다.",
+    "c11": "기자의 환영에 요격을 맞혔다면 짧아진 회복 시간에 맞춰 본체의 다음 동선을 차단합니다.",
+    "c14": "마지막 희망이 발동할 시점에는 쓰러뜨릴 상대의 탈락 진도가 눈금을 넘었는지 확인합니다.",
+    "c08": "곤충학자가 곤충 떼를 밀고 있을 때 본체에 맞힌 촉수로 떼의 내구도까지 줄어들지는 않습니다.",
+    "c38": "노란 옷의 왕을 상대할 때는 촉수가 본체와 곤충 떼 중 어디에 맞았는지 보고 남은 내구도를 판단합니다.",
+    "c17": "신동이 흙공에 올라타는 도중에도 갈퀴 사슬로 끌어올 수 있습니다.",
+    "c60": "사냥터지기 앞에서는 갈퀴 사슬이 닿는 직선에서 벗어난 뒤 탑승합니다.",
+    "c46": "마음의 짐승이 환영에 요격을 맞히면 빠르게 다음 행동을 할 수 있으니 본체의 퇴로도 확보합니다.",
+    "c52": "마술사에게 구출돼 은신 중이라면 삽을 쓰는 순간 은신이 끝납니다. 숨은 채로 빠질 수 있을 때는 삽을 아낍니다.",
+    "c67": "동료가 치료하러 오기 전 빠른 메시지로 남은 약물 증강제 수를 알려 합류할지 정합니다.",
+    "c73": "연결한 해독기에 잠시 손을 대 방전 구역을 만든 뒤, 감시자가 접근할 때 전류를 쓸 위치를 잡습니다.",
+    "c10": "교수가 비늘을 굳히면 직접 타격과 안개 칼날을 구분해, 칼날만 닿는 거리에서 노립니다.",
+    "c41": "리퍼의 안개 칼날이 날아오면 방어에 기대지 말고 진행 방향을 벗어납니다.",
+    "c90": "구역 내에서 두 대상이 함께 움직이는 제약과 반동에 따른 어그로, 기절을 이용한 커버를 구분합니다. 출시 뒤 바뀐 원고 수치를 적용하고 근거가 부족한 개별 대진은 비워 둡니다."
+  },
+  "evidence": "research/refresh/2026-12-27/guide-patch-review.json",
+  "edits": [
+    {
+      "path": "dist/data.json/characters/15/caution",
+      "after": "물거울이 유지되는 동안 본체나 거울상의 일반 공격이 빗나가면 다음 물거울의 재사용 대기 시간이 4초 줄어듭니다. 같은 공격으로 피해를 두 번 줄 수는 없으며, 위치를 바꾸기 전에는 도착한 곳에서 사냥을 이어 갈 수 있는지 살핍니다. 벽을 무너뜨려 피해를 줬다면 다음 거울을 4초 일찍 쓸 수 있다고 계산하지 않습니다.",
+      "before": "물거울이 유지되는 동안 본체나 거울상의 일반 공격이 빗나가면 다음 물거울의 재사용 대기 시간이 4초 줄어듭니다. 같은 공격으로 피해를 두 번 줄 수는 없으며, 위치를 바꾸기 전에는 도착한 곳에서 사냥을 이어 갈 수 있는지 살핍니다."
+    },
+    {
+      "path": "dist/data.json/characters/15/sources",
+      "after": [
+        "https://daigoroku.com/honntai/hanta/marhi/marhi.html",
+        "https://namu.wiki/w/%EB%B8%94%EB%9F%AC%EB%94%94%20%ED%80%B8%28%EC%A0%9C5%EC%9D%B8%EA%B2%A9%29",
+        "https://www.namu.moe/w/%EB%B8%94%EB%9F%AC%EB%94%94%20%ED%80%B8%28%EC%A0%9C5%EC%9D%B8%EA%B2%A9%29",
+        "https://wikiwiki.jp/identity5ch/血の女王",
+        "https://www.identityvgame.com/en/news/announcement/20261112/35288_1319404.html",
+        "https://www.identityvgame.com/en/news/announcement/20261119/35288_1320015.html"
+      ],
+      "before": [
+        "https://daigoroku.com/honntai/hanta/marhi/marhi.html",
+        "https://namu.wiki/w/%EB%B8%94%EB%9F%AC%EB%94%94%20%ED%80%B8%28%EC%A0%9C5%EC%9D%B8%EA%B2%A9%29",
+        "https://www.namu.moe/w/%EB%B8%94%EB%9F%AC%EB%94%94%20%ED%80%B8%28%EC%A0%9C5%EC%9D%B8%EA%B2%A9%29",
+        "https://wikiwiki.jp/identity5ch/血の女王",
+        "https://www.identityvgame.com/en/news/announcement/20261112/35288_1319404.html"
+      ]
+    },
+    {
+      "path": "dist/data.json/characters/15/gamePatchDate",
+      "after": "2026-11-19",
+      "before": "2026-11-12"
+    },
+    {
+      "path": "dist/data.json/characters/15/patchCheckedAt",
+      "after": "2026-12-27",
+      "before": "2026-11-13"
+    },
+    {
+      "path": "dist/data.json/characters/31/use",
+      "after": "의자와 주변 지형을 이용해 구출자를 끼워 맞힐 조각상 경로를 만들고 일반 공격을 연결합니다. 상형 무덤을 해금한 뒤에는 구출자가 접근하기 전의 여유를 이용해 해독기도 견제합니다. 구출자가 의자에 붙었다면 의자 쪽으로 밀도록 조각상을 배치합니다.",
+      "before": "의자와 주변 지형을 이용해 구출자를 끼워 맞힐 조각상 경로를 만들고 일반 공격을 연결합니다. 상형 무덤을 해금한 뒤에는 구출자가 접근하기 전의 여유를 이용해 해독기도 견제합니다."
+    },
+    {
+      "path": "dist/data.json/characters/31/sources",
+      "after": [
+        "https://daigoroku.com/honntai/hanta/tyoukokusi/tyoukokusi.html",
+        "https://namu.wiki/w/%EC%A1%B0%EA%B0%81%EA%B0%80%28%EC%A0%9C5%EC%9D%B8%EA%B2%A9%29",
+        "https://www.namu.moe/w/%EC%A1%B0%EA%B0%81%EA%B0%80%28%EC%A0%9C5%EC%9D%B8%EA%B2%A9%29",
+        "https://gall.dcinside.com/mgallery/board/view/?id=identity5&no=1168930",
+        "https://wikiwiki.jp/identity5ch/彫刻師",
+        "https://www.identityvgame.com/jp/news/update/20261111/35356_1319388.html",
+        "https://www.identityvgame.com/en/news/announcement/20261119/35288_1320015.html"
+      ],
+      "before": [
+        "https://daigoroku.com/honntai/hanta/tyoukokusi/tyoukokusi.html",
+        "https://namu.wiki/w/%EC%A1%B0%EA%B0%81%EA%B0%80%28%EC%A0%9C5%EC%9D%B8%EA%B2%A9%29",
+        "https://www.namu.moe/w/%EC%A1%B0%EA%B0%81%EA%B0%80%28%EC%A0%9C5%EC%9D%B8%EA%B2%A9%29",
+        "https://gall.dcinside.com/mgallery/board/view/?id=identity5&no=1168930",
+        "https://wikiwiki.jp/identity5ch/彫刻師",
+        "https://www.identityvgame.com/jp/news/update/20261111/35356_1319388.html"
+      ]
+    },
+    {
+      "path": "dist/data.json/characters/31/gamePatchDate",
+      "after": "2026-11-19",
+      "before": "2026-11-12"
+    },
+    {
+      "path": "dist/data.json/characters/31/patchCheckedAt",
+      "after": "2026-12-27",
+      "before": "2026-11-13"
+    },
+    {
+      "path": "dist/data.json/characters/30/caution",
+      "after": "케이지 안에서 피해를 주면 자신을 둘러싼 케이지가 사라집니다. 안에 자유롭게 행동할 수 있는 생존자가 있으면 다른 생존자는 밖에서 철거할 수 없습니다. 의자 근처의 빠른 철거와 양측의 경계 재이용 대기 시간도 고려해 후속 사냥을 준비합니다. 창틀을 사이에 뒀다면 케이지를 넘은 뒤 실제로 공격이 닿을 위치를 먼저 확인합니다.",
+      "before": "케이지 안에서 피해를 주면 자신을 둘러싼 케이지가 사라집니다. 안에 자유롭게 행동할 수 있는 생존자가 있으면 다른 생존자는 밖에서 철거할 수 없습니다. 의자 근처의 빠른 철거와 양측의 경계 재이용 대기 시간도 고려해 후속 사냥을 준비합니다."
+    },
+    {
+      "path": "dist/data.json/characters/30/sources",
+      "after": [
+        "https://daigoroku.com/honntai/hanta/asinaenohituzi/asinaenohituzi.html",
+        "https://namu.wiki/w/%27%EC%A0%88%EB%A6%84%EB%B0%9C%EC%9D%B4%20%ED%8C%90%27",
+        "https://www.namu.moe/w/%27%EC%A0%88%EB%A6%84%EB%B0%9C%EC%9D%B4%20%ED%8C%90%27",
+        "https://wikiwiki.jp/identity5ch/足萎えの羊",
+        "https://www.identityvgame.com/en/news/announcement/20261119/35288_1320015.html"
+      ],
+      "before": [
+        "https://daigoroku.com/honntai/hanta/asinaenohituzi/asinaenohituzi.html",
+        "https://namu.wiki/w/%27%EC%A0%88%EB%A6%84%EB%B0%9C%EC%9D%B4%20%ED%8C%90%27",
+        "https://www.namu.moe/w/%27%EC%A0%88%EB%A6%84%EB%B0%9C%EC%9D%B4%20%ED%8C%90%27",
+        "https://wikiwiki.jp/identity5ch/足萎えの羊"
+      ]
+    },
+    {
+      "path": "dist/data.json/characters/30/gamePatchDate",
+      "after": "2026-11-19",
+      "beforeMissing": true
+    },
+    {
+      "path": "dist/data.json/characters/30/patchCheckedAt",
+      "after": "2026-12-27",
+      "beforeMissing": true
+    },
+    {
+      "path": "dist/data.json/characters/67/use",
+      "after": "피하기 어려운 공격이 들어오거나 위험한 구간을 지나야 할 때 변신합니다. 버티는 동안 다음 구조물로 이동해 원래 모습으로 돌아온 뒤에도 어그로를 버틸 수 있는 자리를 잡습니다. 훌라발루를 상대할 때는 세 번째 색의 표식이 들어올 순간에 두려움 상실을 맞춥니다.",
+      "before": "피하기 어려운 공격이 들어오거나 위험한 구간을 지나야 할 때 변신합니다. 버티는 동안 다음 구조물로 이동해 원래 모습으로 돌아온 뒤에도 어그로를 버틸 수 있는 자리를 잡습니다."
+    },
+    {
+      "path": "dist/data.json/characters/67/sources",
+      "after": [
+        "https://daigoroku.com/honntai/sabaiba/ningyousi/ningyousi.html",
+        "https://namu.wiki/w/%EC%9D%B8%ED%98%95%EC%82%AC%28%EC%A0%9C5%EC%9D%B8%EA%B2%A9%29",
+        "https://www.namu.moe/w/%EC%9D%B8%ED%98%95%EC%82%AC%28%EC%A0%9C5%EC%9D%B8%EA%B2%A9%29",
+        "https://wikiwiki.jp/identity5ch/人形師",
+        "https://www.identityvgame.com/en/news/announcement/20261119/35288_1320015.html"
+      ],
+      "before": [
+        "https://daigoroku.com/honntai/sabaiba/ningyousi/ningyousi.html",
+        "https://namu.wiki/w/%EC%9D%B8%ED%98%95%EC%82%AC%28%EC%A0%9C5%EC%9D%B8%EA%B2%A9%29",
+        "https://www.namu.moe/w/%EC%9D%B8%ED%98%95%EC%82%AC%28%EC%A0%9C5%EC%9D%B8%EA%B2%A9%29",
+        "https://wikiwiki.jp/identity5ch/人形師"
+      ]
+    },
+    {
+      "path": "dist/data.json/characters/67/gamePatchDate",
+      "after": "2026-11-19",
+      "beforeMissing": true
+    },
+    {
+      "path": "dist/data.json/characters/67/patchCheckedAt",
+      "after": "2026-12-27",
+      "beforeMissing": true
+    },
+    {
+      "path": "dist/data.json/characters/35/hold",
+      "after": "이미 붙은 색으로만 다시 공격하게 되거나 색을 바꾸려다 상대를 놓칠 상황이라면 서두르지 않습니다. 먼저 거리를 좁히고 필요한 구역에 넣은 뒤 공격합니다. 인형사가 두려움 상실을 쓸 수 있다면 마지막 색을 맞힐 시점을 늦춰 방어를 먼저 유도합니다.",
+      "before": "이미 붙은 색으로만 다시 공격하게 되거나 색을 바꾸려다 상대를 놓칠 상황이라면 서두르지 않습니다. 먼저 거리를 좁히고 필요한 구역에 넣은 뒤 공격합니다."
+    },
+    {
+      "path": "dist/data.json/characters/35/sources",
+      "after": [
+        "https://daigoroku.com/honntai/hanta/hurabaru/hurabaru.html",
+        "https://namu.wiki/w/%27%ED%9B%8C%EB%9D%BC%EB%B0%9C%EB%A3%A8%27",
+        "https://www.namu.moe/w/%27%ED%9B%8C%EB%9D%BC%EB%B0%9C%EB%A3%A8%27",
+        "https://wikiwiki.jp/identity5ch/フラバルー",
+        "https://www.identityvgame.com/en/news/announcement/20261021/35288_1317338.html",
+        "https://www.identityvgame.com/jp/news/update/20241113/35356_1193446.html",
+        "https://www.identityvgame.com/en/news/announcement/20261119/35288_1320015.html"
+      ],
+      "before": [
+        "https://daigoroku.com/honntai/hanta/hurabaru/hurabaru.html",
+        "https://namu.wiki/w/%27%ED%9B%8C%EB%9D%BC%EB%B0%9C%EB%A3%A8%27",
+        "https://www.namu.moe/w/%27%ED%9B%8C%EB%9D%BC%EB%B0%9C%EB%A3%A8%27",
+        "https://wikiwiki.jp/identity5ch/フラバルー",
+        "https://www.identityvgame.com/en/news/announcement/20261021/35288_1317338.html",
+        "https://www.identityvgame.com/jp/news/update/20241113/35356_1193446.html"
+      ]
+    },
+    {
+      "path": "dist/data.json/characters/35/gamePatchDate",
+      "after": "2026-11-19",
+      "before": "2026-10-22"
+    },
+    {
+      "path": "dist/data.json/characters/35/patchCheckedAt",
+      "after": "2026-12-27",
+      "before": "2026-10-27"
+    },
+    {
+      "path": "dist/data.json/characters/17/caution",
+      "after": "고양이를 붙인 것만으로 기절이 바로 발동하지는 않습니다. 위협을 쓰면 고양이가 사라지므로 기절시켜 때릴지, 소지품과 행동을 막을지 먼저 정합니다. 위협은 신동의 공 밀기와 공연 상태도 중단시킵니다. 탈출 마스터의 연막 너머로 지시를 짧게 누르기 전에 고양이를 보낼 경로를 다시 잡습니다.",
+      "before": "고양이를 붙인 것만으로 기절이 바로 발동하지는 않습니다. 위협을 쓰면 고양이가 사라지므로 기절시켜 때릴지, 소지품과 행동을 막을지 먼저 정합니다. 위협은 신동의 공 밀기와 공연 상태도 중단시킵니다."
+    },
+    {
+      "path": "dist/data.json/characters/17/sources",
+      "after": [
+        "https://daigoroku.com/honntai/hanta/sito/sito.html",
+        "https://namu.wiki/w/%27%EC%82%AC%EB%8F%84%27",
+        "https://www.namu.moe/w/%27%EC%82%AC%EB%8F%84%27",
+        "https://wikiwiki.jp/identity5ch/使徒",
+        "https://www.identityvgame.com/jp/news/update/20261111/35356_1319388.html",
+        "https://www.identityvgame.com/en/news/announcement/20261126/35288_1320959.html"
+      ],
+      "before": [
+        "https://daigoroku.com/honntai/hanta/sito/sito.html",
+        "https://namu.wiki/w/%27%EC%82%AC%EB%8F%84%27",
+        "https://www.namu.moe/w/%27%EC%82%AC%EB%8F%84%27",
+        "https://wikiwiki.jp/identity5ch/使徒",
+        "https://www.identityvgame.com/jp/news/update/20261111/35356_1319388.html"
+      ]
+    },
+    {
+      "path": "dist/data.json/characters/17/gamePatchDate",
+      "after": "2026-11-26",
+      "before": "2026-11-12"
+    },
+    {
+      "path": "dist/data.json/characters/17/patchCheckedAt",
+      "after": "2026-12-27",
+      "before": "2026-11-13"
+    },
+    {
+      "path": "dist/data.json/characters/32/caution",
+      "after": "광선 치료 구역 안에서는 연동 공격이 장애물을 관통할 수 있습니다. 구역 밖까지 같은 판정으로 보지 말고 방향·범위와 남은 공격 횟수를 확인합니다. 방사 공격을 시작한 뒤 방향을 바꿀 수 없는 점과 이동 직후의 빈틈도 주의합니다. 탈출 마스터의 연막을 사이에 두고 짧게 누르면 광선 치료가 경계를 넘지 못합니다.",
+      "before": "광선 치료 구역 안에서는 연동 공격이 장애물을 관통할 수 있습니다. 구역 밖까지 같은 판정으로 보지 말고 방향·범위와 남은 공격 횟수를 확인합니다. 방사 공격을 시작한 뒤 방향을 바꿀 수 없는 점과 이동 직후의 빈틈도 주의합니다."
+    },
+    {
+      "path": "dist/data.json/characters/32/sources",
+      "after": [
+        "https://daigoroku.com/honntai/hanta/haisya/haisya.html",
+        "https://www.identityvgame.com/en/news/announcement/20260702/35288_1306387.html",
+        "https://namu.wiki/w/%27%EC%B9%98%EA%B3%BC%EC%9D%98%EC%82%AC%27",
+        "https://www.namu.moe/w/%27%EC%B9%98%EA%B3%BC%EC%9D%98%EC%82%AC%27",
+        "https://wikiwiki.jp/identity5ch/歯医者",
+        "https://www.identityvgame.com/en/news/announcement/20261021/35288_1317338.html",
+        "https://www.identityvgame.com/en/news/announcement/20261112/35288_1319404.html",
+        "https://www.identityvgame.com/en/news/announcement/20261126/35288_1320959.html"
+      ],
+      "before": [
+        "https://daigoroku.com/honntai/hanta/haisya/haisya.html",
+        "https://www.identityvgame.com/en/news/announcement/20260702/35288_1306387.html",
+        "https://namu.wiki/w/%27%EC%B9%98%EA%B3%BC%EC%9D%98%EC%82%AC%27",
+        "https://www.namu.moe/w/%27%EC%B9%98%EA%B3%BC%EC%9D%98%EC%82%AC%27",
+        "https://wikiwiki.jp/identity5ch/歯医者",
+        "https://www.identityvgame.com/en/news/announcement/20261021/35288_1317338.html",
+        "https://www.identityvgame.com/en/news/announcement/20261112/35288_1319404.html"
+      ]
+    },
+    {
+      "path": "dist/data.json/characters/32/gamePatchDate",
+      "after": "2026-11-26",
+      "before": "2026-11-12"
+    },
+    {
+      "path": "dist/data.json/characters/32/patchCheckedAt",
+      "after": "2026-12-27",
+      "before": "2026-11-13"
+    },
+    {
+      "path": "dist/data.json/characters/77/use",
+      "after": "감시자의 시야나 특정 공격 경로를 끊어 이동할 틈을 만들 수 있을 때 연막을 씁니다. 의자 이동은 구출자가 새 위치에 도착할 시간과 경로를 맞출 수 있을 때 선택합니다. 연막이 걷힌 뒤에도 스킬을 막을 수는 없으므로 15초가 지나기 전에 엄폐물로 이동합니다.",
+      "before": "감시자의 시야나 특정 공격 경로를 끊어 이동할 틈을 만들 수 있을 때 연막을 씁니다. 의자 이동은 구출자가 새 위치에 도착할 시간과 경로를 맞출 수 있을 때 선택합니다."
+    },
+    {
+      "path": "dist/data.json/characters/77/sources",
+      "after": [
+        "https://daigoroku.com/honntai/sabaiba/dassyutumasuta/dassyutumasuta.html",
+        "https://namu.wiki/w/%27%ED%83%88%EC%B6%9C%20%EB%A7%88%EC%8A%A4%ED%84%B0%27",
+        "https://www.namu.moe/w/%27%ED%83%88%EC%B6%9C%20%EB%A7%88%EC%8A%A4%ED%84%B0%27",
+        "https://wikiwiki.jp/identity5ch/脱出マスター",
+        "https://www.identityvgame.com/en/news/announcement/20261126/35288_1320959.html",
+        "https://www.identityvgame.com/en/news/announcement/20261217/35288_1323143.html"
+      ],
+      "before": [
+        "https://daigoroku.com/honntai/sabaiba/dassyutumasuta/dassyutumasuta.html",
+        "https://namu.wiki/w/%27%ED%83%88%EC%B6%9C%20%EB%A7%88%EC%8A%A4%ED%84%B0%27",
+        "https://www.namu.moe/w/%27%ED%83%88%EC%B6%9C%20%EB%A7%88%EC%8A%A4%ED%84%B0%27",
+        "https://wikiwiki.jp/identity5ch/脱出マスター"
+      ]
+    },
+    {
+      "path": "dist/data.json/characters/77/gamePatchDate",
+      "after": "2026-12-17",
+      "beforeMissing": true
+    },
+    {
+      "path": "dist/data.json/characters/77/patchCheckedAt",
+      "after": "2026-12-27",
+      "beforeMissing": true
+    },
+    {
+      "path": "dist/data.json/characters/10/use",
+      "after": "상대의 이동 방향을 읽고 접근해 추적 표식을 붙입니다. 표식은 28초간 유지되므로, 사라지기 전에 후속 공격이 닿을 동선과 흔적을 밟을 경로를 함께 살핍니다. 기자의 환영에 요격을 맞혔다면 짧아진 회복 시간에 맞춰 본체의 다음 동선을 차단합니다.",
+      "before": "상대의 이동 방향을 읽고 접근해 추적 표식을 붙입니다. 표식은 28초간 유지되므로, 사라지기 전에 후속 공격이 닿을 동선과 흔적을 밟을 경로를 함께 살핍니다."
+    },
+    {
+      "path": "dist/data.json/characters/10/sources",
+      "after": [
+        "https://daigoroku.com/honntai/hanta/kokoronokemono/kokoronokemono.html",
+        "https://www.identityvgame.com/en/news/announcement/20260903/35288_1313028.html",
+        "https://www.identityvgame.com/jp/news/update/20260902/35356_1313001.html",
+        "https://namu.wiki/w/'마음의 짐승'",
+        "https://www.namu.moe/w/'마음의 짐승'",
+        "https://wikiwiki.jp/identity5ch/心の獣",
+        "https://www.identityvgame.com/en/news/announcement/20261112/35288_1319404.html",
+        "https://www.identityvgame.com/en/news/announcement/20261126/35288_1320959.html"
+      ],
+      "before": [
+        "https://daigoroku.com/honntai/hanta/kokoronokemono/kokoronokemono.html",
+        "https://www.identityvgame.com/en/news/announcement/20260903/35288_1313028.html",
+        "https://www.identityvgame.com/jp/news/update/20260902/35356_1313001.html",
+        "https://namu.wiki/w/'마음의 짐승'",
+        "https://www.namu.moe/w/'마음의 짐승'",
+        "https://wikiwiki.jp/identity5ch/心の獣",
+        "https://www.identityvgame.com/en/news/announcement/20261112/35288_1319404.html"
+      ]
+    },
+    {
+      "path": "dist/data.json/characters/10/gamePatchDate",
+      "after": "2026-11-26",
+      "before": "2026-11-12"
+    },
+    {
+      "path": "dist/data.json/characters/10/patchCheckedAt",
+      "after": "2026-12-27",
+      "before": "2026-11-13"
+    },
+    {
+      "path": "dist/data.json/characters/13/caution",
+      "after": "과부하가 되면 이동 속도가 낮아지고 보조 특성도 잠시 사용할 수 없습니다. 생존자를 쓰러뜨린 뒤에도 회복해 일어날 수 있으므로 다른 곳으로 떠나기 전 위치와 회복 여유를 살핍니다. 충전을 끝내지 않은 충전 공격도 신동의 큰 흙공을 터뜨릴 수 있습니다. 마지막 희망이 발동할 시점에는 쓰러뜨릴 상대의 탈락 진도가 눈금을 넘었는지 확인합니다.",
+      "before": "과부하가 되면 이동 속도가 낮아지고 보조 특성도 잠시 사용할 수 없습니다. 생존자를 쓰러뜨린 뒤에도 회복해 일어날 수 있으므로 다른 곳으로 떠나기 전 위치와 회복 여유를 살핍니다. 충전을 끝내지 않은 충전 공격도 신동의 큰 흙공을 터뜨릴 수 있습니다."
+    },
+    {
+      "path": "dist/data.json/characters/13/sources",
+      "after": [
+        "https://daigoroku.com/honntai/hanta/anndetto/anndetto.html",
+        "https://namu.wiki/w/%27%EB%B0%95%EC%82%AC%27",
+        "https://www.namu.moe/w/%27%EB%B0%95%EC%82%AC%27",
+        "https://wikiwiki.jp/identity5ch/アンデッド",
+        "https://www.identityvgame.com/jp/news/update/20261111/35356_1319388.html",
+        "https://www.identityvgame.com/en/news/announcement/20261223/35288_1323798.html"
+      ],
+      "before": [
+        "https://daigoroku.com/honntai/hanta/anndetto/anndetto.html",
+        "https://namu.wiki/w/%27%EB%B0%95%EC%82%AC%27",
+        "https://www.namu.moe/w/%27%EB%B0%95%EC%82%AC%27",
+        "https://wikiwiki.jp/identity5ch/アンデッド",
+        "https://www.identityvgame.com/jp/news/update/20261111/35356_1319388.html"
+      ]
+    },
+    {
+      "path": "dist/data.json/characters/13/gamePatchDate",
+      "after": "2026-12-24",
+      "before": "2026-11-12"
+    },
+    {
+      "path": "dist/data.json/characters/13/patchCheckedAt",
+      "after": "2026-12-27",
+      "before": "2026-11-13"
+    },
+    {
+      "path": "dist/data.json/characters/7/caution",
+      "after": "기본 촉수 공격은 촉수에서 가장 가까운 생존자를 향하므로 여러 명이 겹치면 의도한 상대를 놓칠 수 있습니다. 생존자가 묶인 의자 주변의 촉수는 20초 뒤 사라집니다. 구출 직전의 배치와 남은 시간을 확인합니다. 곤충학자가 곤충 떼를 밀고 있을 때 본체에 맞힌 촉수로 떼의 내구도까지 줄어들지는 않습니다.",
+      "before": "기본 촉수 공격은 촉수에서 가장 가까운 생존자를 향하므로 여러 명이 겹치면 의도한 상대를 놓칠 수 있습니다. 생존자가 묶인 의자 주변의 촉수는 20초 뒤 사라집니다. 구출 직전의 배치와 남은 시간을 확인합니다."
+    },
+    {
+      "path": "dist/data.json/characters/7/sources",
+      "after": [
+        "https://daigoroku.com/honntai/hanta/ika/ika.html",
+        "https://namu.wiki/w/%EB%85%B8%EB%9E%80%20%EC%98%B7%EC%9D%98%20%EC%99%95%28%EC%A0%9C5%EC%9D%B8%EA%B2%A9%29",
+        "https://www.namu.moe/w/%EB%85%B8%EB%9E%80%20%EC%98%B7%EC%9D%98%20%EC%99%95%28%EC%A0%9C5%EC%9D%B8%EA%B2%A9%29",
+        "https://wikiwiki.jp/identity5ch/黄衣の王",
+        "https://www.identityvgame.com/en/news/announcement/20261203/35288_1321915.html"
+      ],
+      "before": [
+        "https://daigoroku.com/honntai/hanta/ika/ika.html",
+        "https://namu.wiki/w/%EB%85%B8%EB%9E%80%20%EC%98%B7%EC%9D%98%20%EC%99%95%28%EC%A0%9C5%EC%9D%B8%EA%B2%A9%29",
+        "https://www.namu.moe/w/%EB%85%B8%EB%9E%80%20%EC%98%B7%EC%9D%98%20%EC%99%95%28%EC%A0%9C5%EC%9D%B8%EA%B2%A9%29",
+        "https://wikiwiki.jp/identity5ch/黄衣の王"
+      ]
+    },
+    {
+      "path": "dist/data.json/characters/7/gamePatchDate",
+      "after": "2026-12-03",
+      "beforeMissing": true
+    },
+    {
+      "path": "dist/data.json/characters/7/patchCheckedAt",
+      "after": "2026-12-27",
+      "beforeMissing": true
+    },
+    {
+      "path": "dist/data.json/characters/37/caution",
+      "after": "곤충 떼를 타고 있어도 일반 공격은 본체에 맞습니다. 곤충 떼가 일부 스킬을 가로막는 효과와 구분하고, 회수하거나 상태를 바꾼 뒤 이용할 판자와 창틀을 먼저 확보합니다. 노란 옷의 왕을 상대할 때는 촉수가 본체와 곤충 떼 중 어디에 맞았는지 보고 남은 내구도를 판단합니다.",
+      "before": "곤충 떼를 타고 있어도 일반 공격은 본체에 맞습니다. 곤충 떼가 일부 스킬을 가로막는 효과와 구분하고, 회수하거나 상태를 바꾼 뒤 이용할 판자와 창틀을 먼저 확보합니다."
+    },
+    {
+      "path": "dist/data.json/characters/37/sources",
+      "after": [
+        "https://daigoroku.com/honntai/sabaiba/konntyuugakusya/konntyuugakusya.html",
+        "https://namu.wiki/w/%EA%B3%A4%EC%B6%A9%ED%95%99%EC%9E%90%28%EC%A0%9C5%EC%9D%B8%EA%B2%A9%29",
+        "https://www.namu.moe/w/%EA%B3%A4%EC%B6%A9%ED%95%99%EC%9E%90%28%EC%A0%9C5%EC%9D%B8%EA%B2%A9%29",
+        "https://wikiwiki.jp/identity5ch/昆虫学者",
+        "https://www.identityvgame.com/en/news/announcement/20261203/35288_1321915.html"
+      ],
+      "before": [
+        "https://daigoroku.com/honntai/sabaiba/konntyuugakusya/konntyuugakusya.html",
+        "https://namu.wiki/w/%EA%B3%A4%EC%B6%A9%ED%95%99%EC%9E%90%28%EC%A0%9C5%EC%9D%B8%EA%B2%A9%29",
+        "https://www.namu.moe/w/%EA%B3%A4%EC%B6%A9%ED%95%99%EC%9E%90%28%EC%A0%9C5%EC%9D%B8%EA%B2%A9%29",
+        "https://wikiwiki.jp/identity5ch/昆虫学者"
+      ]
+    },
+    {
+      "path": "dist/data.json/characters/37/gamePatchDate",
+      "after": "2026-12-03",
+      "beforeMissing": true
+    },
+    {
+      "path": "dist/data.json/characters/37/patchCheckedAt",
+      "after": "2026-12-27",
+      "beforeMissing": true
+    },
+    {
+      "path": "dist/data.json/characters/16/use",
+      "after": "상대가 창틀이나 좁은 통로에 들어가 옆으로 피하기 어려울 때 조준합니다. 끌어온 뒤 일반 공격을 이어 갈 수 있는지, 주변 판자에 맞을 위험은 없는지 확인합니다. 신동이 흙공에 올라타는 도중에도 갈퀴 사슬로 끌어올 수 있습니다.",
+      "before": "상대가 창틀이나 좁은 통로에 들어가 옆으로 피하기 어려울 때 조준합니다. 끌어온 뒤 일반 공격을 이어 갈 수 있는지, 주변 판자에 맞을 위험은 없는지 확인합니다."
+    },
+    {
+      "path": "dist/data.json/characters/16/sources",
+      "after": [
+        "https://daigoroku.com/honntai/hanta/dannzaikariudo/dannzaikariudo.html",
+        "https://namu.wiki/w/사냥터지기(제5인격)",
+        "https://www.namu.moe/w/사냥터지기(제5인격)",
+        "https://wikiwiki.jp/identity5ch/断罪狩人",
+        "https://www.identityvgame.com/en/news/announcement/20260702/35288_1306387.html",
+        "https://www.identityvgame.com/en/news/announcement/20261203/35288_1321915.html"
+      ],
+      "before": [
+        "https://daigoroku.com/honntai/hanta/dannzaikariudo/dannzaikariudo.html",
+        "https://namu.wiki/w/사냥터지기(제5인격)",
+        "https://www.namu.moe/w/사냥터지기(제5인격)",
+        "https://wikiwiki.jp/identity5ch/断罪狩人",
+        "https://www.identityvgame.com/en/news/announcement/20260702/35288_1306387.html"
+      ]
+    },
+    {
+      "path": "dist/data.json/characters/16/gamePatchDate",
+      "after": "2026-12-03",
+      "beforeMissing": true
+    },
+    {
+      "path": "dist/data.json/characters/16/patchCheckedAt",
+      "after": "2026-12-27",
+      "beforeMissing": true
+    },
+    {
+      "path": "dist/data.json/characters/59/hold",
+      "after": "바로 공격받을 거리이거나 공을 굴릴 공간이 부족하다면 크기를 더 키우는 데 집착하지 않습니다. 이미 확보한 지형을 이용해 빠지고 다음에 준비할 여유를 만듭니다. 사냥터지기 앞에서는 갈퀴 사슬이 닿는 직선에서 벗어난 뒤 탑승합니다.",
+      "before": "바로 공격받을 거리이거나 공을 굴릴 공간이 부족하다면 크기를 더 키우는 데 집착하지 않습니다. 이미 확보한 지형을 이용해 빠지고 다음에 준비할 여유를 만듭니다."
+    },
+    {
+      "path": "dist/data.json/characters/59/sources",
+      "after": [
+        "https://daigoroku.com/honntai/sabaiba/sinndou/sinndou.html",
+        "https://namu.wiki/w/%27%EC%8B%A0%EB%8F%99%27",
+        "https://www.namu.moe/w/%27%EC%8B%A0%EB%8F%99%27",
+        "https://www.identityvgame.com/jp/news/update/20260929/35356_1315506.html",
+        "https://wikiwiki.jp/identity5ch/神童",
+        "https://www.identityvgame.com/en/news/announcement/20261021/35288_1317338.html",
+        "https://www.identityvgame.com/jp/news/update/20261111/35356_1319388.html",
+        "https://www.identityvgame.com/en/news/announcement/20261203/35288_1321915.html"
+      ],
+      "before": [
+        "https://daigoroku.com/honntai/sabaiba/sinndou/sinndou.html",
+        "https://namu.wiki/w/%27%EC%8B%A0%EB%8F%99%27",
+        "https://www.namu.moe/w/%27%EC%8B%A0%EB%8F%99%27",
+        "https://www.identityvgame.com/jp/news/update/20260929/35356_1315506.html",
+        "https://wikiwiki.jp/identity5ch/神童",
+        "https://www.identityvgame.com/en/news/announcement/20261021/35288_1317338.html",
+        "https://www.identityvgame.com/jp/news/update/20261111/35356_1319388.html"
+      ]
+    },
+    {
+      "path": "dist/data.json/characters/59/gamePatchDate",
+      "after": "2026-12-03",
+      "before": "2026-11-12"
+    },
+    {
+      "path": "dist/data.json/characters/59/patchCheckedAt",
+      "after": "2026-12-27",
+      "before": "2026-11-13"
+    },
+    {
+      "path": "dist/data.json/characters/45/hold",
+      "after": "보낼 길이 막혔거나 조작 중 본체가 바로 맞을 상황이라면 먼저 자리를 옮깁니다. 직접 안전하게 판자를 내릴 수 있다면 환영을 남겨 다음 어그로에 대비합니다. 마음의 짐승이 환영에 요격을 맞히면 빠르게 다음 행동을 할 수 있으니 본체의 퇴로도 확보합니다.",
+      "before": "보낼 길이 막혔거나 조작 중 본체가 바로 맞을 상황이라면 먼저 자리를 옮깁니다. 직접 안전하게 판자를 내릴 수 있다면 환영을 남겨 다음 어그로에 대비합니다."
+    },
+    {
+      "path": "dist/data.json/characters/45/sources",
+      "after": [
+        "https://daigoroku.com/honntai/sabaiba/kisya/kisya.html",
+        "https://namu.wiki/w/%EA%B8%B0%EC%9E%90%28%EC%A0%9C5%EC%9D%B8%EA%B2%A9%29",
+        "https://www.namu.moe/w/%EA%B8%B0%EC%9E%90%28%EC%A0%9C5%EC%9D%B8%EA%B2%A9%29",
+        "https://wikiwiki.jp/identity5ch/記者",
+        "https://www.identityvgame.com/en/news/announcement/20261126/35288_1320959.html",
+        "https://www.identityvgame.com/en/news/announcement/20261203/35288_1321915.html"
+      ],
+      "before": [
+        "https://daigoroku.com/honntai/sabaiba/kisya/kisya.html",
+        "https://namu.wiki/w/%EA%B8%B0%EC%9E%90%28%EC%A0%9C5%EC%9D%B8%EA%B2%A9%29",
+        "https://www.namu.moe/w/%EA%B8%B0%EC%9E%90%28%EC%A0%9C5%EC%9D%B8%EA%B2%A9%29",
+        "https://wikiwiki.jp/identity5ch/記者"
+      ]
+    },
+    {
+      "path": "dist/data.json/characters/45/gamePatchDate",
+      "after": "2026-12-03",
+      "beforeMissing": true
+    },
+    {
+      "path": "dist/data.json/characters/45/patchCheckedAt",
+      "after": "2026-12-27",
+      "beforeMissing": true
+    },
+    {
+      "path": "dist/data.json/characters/51/hold",
+      "after": "걸어서 안전하게 접근할 수 있거나 나와도 구출을 시작하기에 너무 먼 거리라면 사용을 미룹니다. 짧은 이동에 먼저 소모하기보다 실제로 공격을 받을 구간까지 남깁니다. 마술사에게 구출돼 은신 중이라면 삽을 쓰는 순간 은신이 끝납니다. 숨은 채로 빠질 수 있을 때는 삽을 아낍니다.",
+      "before": "걸어서 안전하게 접근할 수 있거나 나와도 구출을 시작하기에 너무 먼 거리라면 사용을 미룹니다. 짧은 이동에 먼저 소모하기보다 실제로 공격을 받을 구간까지 남깁니다."
+    },
+    {
+      "path": "dist/data.json/characters/51/sources",
+      "after": [
+        "https://daigoroku.com/honntai/sabaiba/hakamori/hakamori.html",
+        "https://namu.wiki/w/%EB%AC%98%EC%A7%80%EA%B8%B0%28%EC%A0%9C5%EC%9D%B8%EA%B2%A9%29",
+        "https://www.namu.moe/w/%EB%AC%98%EC%A7%80%EA%B8%B0%28%EC%A0%9C5%EC%9D%B8%EA%B2%A9%29",
+        "https://wikiwiki.jp/identity5ch/墓守",
+        "https://www.identityvgame.com/en/news/announcement/20261209/35288_1322574.html"
+      ],
+      "before": [
+        "https://daigoroku.com/honntai/sabaiba/hakamori/hakamori.html",
+        "https://namu.wiki/w/%EB%AC%98%EC%A7%80%EA%B8%B0%28%EC%A0%9C5%EC%9D%B8%EA%B2%A9%29",
+        "https://www.namu.moe/w/%EB%AC%98%EC%A7%80%EA%B8%B0%28%EC%A0%9C5%EC%9D%B8%EA%B2%A9%29",
+        "https://wikiwiki.jp/identity5ch/墓守"
+      ]
+    },
+    {
+      "path": "dist/data.json/characters/51/gamePatchDate",
+      "after": "2026-12-10",
+      "beforeMissing": true
+    },
+    {
+      "path": "dist/data.json/characters/51/patchCheckedAt",
+      "after": "2026-12-27",
+      "beforeMissing": true
+    },
+    {
+      "path": "dist/data.json/characters/66/use",
+      "after": "동료와 안전하게 합류할 수 있을 때 소수점 피해까지 치료해 다음 어그로와 구출을 준비합니다. 본체가 쫓길 때는 내려 둔 판자나 모서리로 확보한 틈에서 자가 치료를 이어 갑니다. 동료가 치료하러 오기 전 빠른 메시지로 남은 약물 증강제 수를 알려 합류할지 정합니다.",
+      "before": "동료와 안전하게 합류할 수 있을 때 소수점 피해까지 치료해 다음 어그로와 구출을 준비합니다. 본체가 쫓길 때는 내려 둔 판자나 모서리로 확보한 틈에서 자가 치료를 이어 갑니다."
+    },
+    {
+      "path": "dist/data.json/characters/66/sources",
+      "after": [
+        "https://daigoroku.com/honntai/sabaiba/isi/isi.html",
+        "https://www.identityvgame.com/jp/news/update/20260701/35356_1306358.html",
+        "https://namu.wiki/w/%EC%9D%98%EC%82%AC%28%EC%A0%9C5%EC%9D%B8%EA%B2%A9%29",
+        "https://www.namu.moe/w/%EC%9D%98%EC%82%AC%28%EC%A0%9C5%EC%9D%B8%EA%B2%A9%29",
+        "https://wikiwiki.jp/identity5ch/医師",
+        "https://www.identityvgame.com/en/news/announcement/20261217/35288_1323143.html"
+      ],
+      "before": [
+        "https://daigoroku.com/honntai/sabaiba/isi/isi.html",
+        "https://www.identityvgame.com/jp/news/update/20260701/35356_1306358.html",
+        "https://namu.wiki/w/%EC%9D%98%EC%82%AC%28%EC%A0%9C5%EC%9D%B8%EA%B2%A9%29",
+        "https://www.namu.moe/w/%EC%9D%98%EC%82%AC%28%EC%A0%9C5%EC%9D%B8%EA%B2%A9%29",
+        "https://wikiwiki.jp/identity5ch/医師"
+      ]
+    },
+    {
+      "path": "dist/data.json/characters/66/gamePatchDate",
+      "after": "2026-12-17",
+      "beforeMissing": true
+    },
+    {
+      "path": "dist/data.json/characters/66/patchCheckedAt",
+      "after": "2026-12-27",
+      "beforeMissing": true
+    },
+    {
+      "path": "dist/data.json/characters/72/use",
+      "after": "동료가 돌리는 해독기와 남은 진행도를 확인한 뒤 필요한 곳으로 전송합니다. 본체가 쫓길 때는 짧은 기절로 다음 판자나 창틀까지 도달할 틈을 만듭니다. 연결한 해독기에 잠시 손을 대 방전 구역을 만든 뒤, 감시자가 접근할 때 전류를 쓸 위치를 잡습니다.",
+      "before": "동료가 돌리는 해독기와 남은 진행도를 확인한 뒤 필요한 곳으로 전송합니다. 본체가 쫓길 때는 짧은 기절로 다음 판자나 창틀까지 도달할 틈을 만듭니다."
+    },
+    {
+      "path": "dist/data.json/characters/72/sources",
+      "after": [
+        "https://daigoroku.com/honntai/sabaiba/syuuzinn/syuuzinn.html",
+        "https://namu.wiki/w/%27%EC%A3%84%EC%88%98%27",
+        "https://www.namu.moe/w/%27%EC%A3%84%EC%88%98%27",
+        "https://wikiwiki.jp/identity5ch/囚人",
+        "https://www.identityvgame.com/en/news/announcement/20261223/35288_1323798.html"
+      ],
+      "before": [
+        "https://daigoroku.com/honntai/sabaiba/syuuzinn/syuuzinn.html",
+        "https://namu.wiki/w/%27%EC%A3%84%EC%88%98%27",
+        "https://www.namu.moe/w/%27%EC%A3%84%EC%88%98%27",
+        "https://wikiwiki.jp/identity5ch/囚人"
+      ]
+    },
+    {
+      "path": "dist/data.json/characters/72/gamePatchDate",
+      "after": "2026-12-24",
+      "beforeMissing": true
+    },
+    {
+      "path": "dist/data.json/characters/72/patchCheckedAt",
+      "after": "2026-12-27",
+      "beforeMissing": true
+    },
+    {
+      "path": "dist/data.json/characters/9/use",
+      "after": "상대가 창틀을 넘거나 좁은 직선 통로로 들어갈 때 칼날을 노립니다. 피해를 준 뒤에는 남은 안개를 밟는 경로로 따라붙어 다음 공격까지 거리를 좁힙니다. 조준선 표시는 설정에서 조절할 수 있으므로 거리와 공격 각도를 익힐 때 활용합니다. 교수가 비늘을 굳히면 직접 타격과 안개 칼날을 구분해, 칼날만 닿는 거리에서 노립니다.",
+      "before": "상대가 창틀을 넘거나 좁은 직선 통로로 들어갈 때 칼날을 노립니다. 피해를 준 뒤에는 남은 안개를 밟는 경로로 따라붙어 다음 공격까지 거리를 좁힙니다. 조준선 표시는 설정에서 조절할 수 있으므로 거리와 공격 각도를 익힐 때 활용합니다."
+    },
+    {
+      "path": "dist/data.json/characters/9/sources",
+      "after": [
+        "https://daigoroku.com/honntai/hanta/rippa/rippa.html",
+        "https://namu.wiki/w/%EB%A6%AC%ED%8D%BC%28%EC%A0%9C5%EC%9D%B8%EA%B2%A9%29",
+        "https://www.namu.moe/w/%EB%A6%AC%ED%8D%BC%28%EC%A0%9C5%EC%9D%B8%EA%B2%A9%29",
+        "https://wikiwiki.jp/identity5ch/リッパー",
+        "https://www.identityvgame.com/en/news/announcement/20261112/35288_1319404.html",
+        "https://www.identityvgame.com/en/news/announcement/20261223/35288_1323798.html"
+      ],
+      "before": [
+        "https://daigoroku.com/honntai/hanta/rippa/rippa.html",
+        "https://namu.wiki/w/%EB%A6%AC%ED%8D%BC%28%EC%A0%9C5%EC%9D%B8%EA%B2%A9%29",
+        "https://www.namu.moe/w/%EB%A6%AC%ED%8D%BC%28%EC%A0%9C5%EC%9D%B8%EA%B2%A9%29",
+        "https://wikiwiki.jp/identity5ch/リッパー",
+        "https://www.identityvgame.com/en/news/announcement/20261112/35288_1319404.html"
+      ]
+    },
+    {
+      "path": "dist/data.json/characters/9/gamePatchDate",
+      "after": "2026-12-24",
+      "before": "2026-11-12"
+    },
+    {
+      "path": "dist/data.json/characters/9/patchCheckedAt",
+      "after": "2026-12-27",
+      "before": "2026-11-13"
+    },
+    {
+      "path": "dist/data.json/characters/40/caution",
+      "after": "비늘 경화가 켜진 동안 일반 공격이나 강한 방해 효과를 받지 않았다면 8초 안에 한 번 더 사용할 수 있습니다. 스킬 피해를 모두 막는 것은 아니며, 비늘 표피도 사진 정산과 가시 폭발은 막지 못합니다. 리퍼의 안개 칼날이 날아오면 방어에 기대지 말고 진행 방향을 벗어납니다.",
+      "before": "비늘 경화가 켜진 동안 일반 공격이나 강한 방해 효과를 받지 않았다면 8초 안에 한 번 더 사용할 수 있습니다. 스킬 피해를 모두 막는 것은 아니며, 비늘 표피도 사진 정산과 가시 폭발은 막지 못합니다."
+    },
+    {
+      "path": "dist/data.json/characters/40/sources",
+      "after": [
+        "https://daigoroku.com/honntai/sabaiba/kyouzyu/kyouzyu.html",
+        "https://namu.wiki/w/%EA%B5%90%EC%88%98%28%EC%A0%9C5%EC%9D%B8%EA%B2%A9%29",
+        "https://www.namu.moe/w/%EA%B5%90%EC%88%98%28%EC%A0%9C5%EC%9D%B8%EA%B2%A9%29",
+        "https://www.taptap.cn/moment/278582869343866642",
+        "https://wikiwiki.jp/identity5ch/教授",
+        "https://www.identityvgame.com/en/news/announcement/20261223/35288_1323798.html"
+      ],
+      "before": [
+        "https://daigoroku.com/honntai/sabaiba/kyouzyu/kyouzyu.html",
+        "https://namu.wiki/w/%EA%B5%90%EC%88%98%28%EC%A0%9C5%EC%9D%B8%EA%B2%A9%29",
+        "https://www.namu.moe/w/%EA%B5%90%EC%88%98%28%EC%A0%9C5%EC%9D%B8%EA%B2%A9%29",
+        "https://www.taptap.cn/moment/278582869343866642",
+        "https://wikiwiki.jp/identity5ch/教授"
+      ]
+    },
+    {
+      "path": "dist/data.json/characters/40/gamePatchDate",
+      "after": "2026-12-24",
+      "beforeMissing": true
+    },
+    {
+      "path": "dist/data.json/characters/40/patchCheckedAt",
+      "after": "2026-12-27",
+      "beforeMissing": true
+    },
+    {
+      "path": "dist/data.json/characters/89",
+      "after": {
+        "id": "c90",
+        "name": "편집자",
+        "side": "생존자",
+        "difficulty": 4,
+        "difficultyReason": "방향을 고를 때 감시자와 자신의 착지 위치를 함께 계산해야 합니다. 지형에 따른 반동과 주석 위치까지 읽어야 해 조작 난이도를 잠정 4단계로 평가했습니다.",
+        "persona": "3·9시 | 마지막 희망 + 무릎 반사",
+        "alternative": "3·12시 | 마지막 희망 + 플라이휠 효과",
+        "personaReason": "방향 수정으로 벌린 거리를 판자와 창틀까지 이어 가는 구성입니다. 두 번째 방향 수정이 돌아오기 전에 공격받기 쉬운 지형에서는 플라이휠 효과로 한 번 더 피하는 방법도 있습니다.",
+        "hard": [],
+        "easy": [],
+        "skill": "원고로 수정 구역을 만들고 구역 안의 감시자와 자신을 같은 방향으로 움직입니다. 감시자를 주석에 밀어 넣으면 기절시키고 다음 방향 수정을 더 빨리 쓸 수 있습니다.",
+        "use": "먼저 빠져나갈 판자나 창틀을 정합니다. 감시자의 이동 경로에는 주석이, 내 경로에는 빈 공간이 오도록 방향을 고릅니다. 감시자만 벽에 부딪히게 하면 서로 반대 방향으로 거리를 벌릴 수 있습니다.",
+        "hold": "감시자와 내가 모두 탁 트인 곳에 있다면 같은 방향으로 5.5m씩 이동해도 거리가 그대로입니다. 벽이나 주석을 이용해 한쪽의 경로만 바꿀 수 있을 때까지 두 번째 사용 기회를 남겨 둡니다.",
+        "caution": "내가 먼저 주석이나 벽에 닿으면 감시자 쪽으로 되돌아갈 수 있습니다. 감시자 반경 12.6m 안에 다른 생존자가 있으면 방향 수정의 재사용 대기 시간이 7초로 늘어납니다.",
+        "response": "주석과 벽이 등 뒤로 오지 않도록 비스듬히 접근합니다. 편집자가 방향 수정을 두 번 썼다면 다음 구역이 생기기 전에 거리를 좁힙니다.",
+        "adjustment": "판자와 창틀이 많으면 무릎 반사로 이동을 이어 가고, 열린 공간에서는 플라이휠 효과로 공격 시점에 맞춰 피합니다.",
+        "tips": [
+          "위치 선정 · 주석을 정면에 두고 직선으로 따라가면 방향 수정을 맞고 기절하기 쉽습니다. 주석이 옆으로 비켜나도록 접근 각도를 바꿉니다.",
+          "사용 횟수 · 한 구역에서 방향 수정을 두 번 쓸 수 있습니다. 첫 이동으로 주석에 밀려났다면 다음 사용까지 3초가 줄어드니 곧바로 같은 길을 밟지 않습니다."
+        ],
+        "strengths": [
+          "주석에 밀어 넣어 감시자 기절",
+          "벽을 이용해 반대 방향으로 이탈",
+          "해독 진행도 50% 초과 시 속도 증가"
+        ],
+        "weaknesses": [
+          "잘못 잡은 방향으로 본인도 이동",
+          "동료가 가까우면 방향 수정 간격 증가",
+          "해독 진행도 50% 미만 시 속도 감소"
+        ],
+        "sources": [
+          "https://www.identityvgame.com/en/news/announcement/20261209/35288_1322574.html",
+          "https://www.identityvgame.com/en/news/announcement/20261223/35288_1323798.html",
+          "https://www.identityvgame.com/jp/news/update/20261209/35356_1322567.html",
+          "https://www.identityvgame.com/jp/news/update/20261223/35356_1323797.html",
+          "https://www.youtube.com/watch?v=yOziCKC01qQ",
+          "https://www.namu.moe/w/편집자(제5인격)",
+          "https://wiki.biligame.com/dwrg/出版编辑"
+        ],
+        "reviewedAt": "2026-12-27",
+        "portrait": "assets/c90.png",
+        "matchupReviewedAt": null,
+        "patchCheckedAt": "2026-12-27",
+        "gamePatchDate": "2026-12-24"
+      },
+      "beforeMissing": true
+    },
+    {
+      "path": "dist/introductions.json/characters/c90",
+      "after": "원고로 수정 구역을 펼치고 구역 안의 감시자와 함께 같은 방향으로 이동합니다. 벽에 부딪힐 때의 반동으로 거리를 벌리거나 감시자를 주석에 밀어 넣어 동료가 빠져나갈 시간을 법니다.",
+      "beforeMissing": true
+    },
+    {
+      "path": "dist/specialties.json/characters/c90",
+      "after": {
+        "specialties": [
+          "어그로",
+          "커버"
+        ],
+        "specialtyReasons": {
+          "어그로": "벽에 부딪힌 쪽만 반대 방향으로 튕기는 점을 이용해 감시자와 거리를 벌립니다.",
+          "커버": "동료를 노리는 감시자를 주석에 밀어 넣어 기절시키거나 이동 경로를 바꿉니다."
+        },
+        "specialtySources": [
+          "https://www.identityvgame.com/en/news/announcement/20261209/35288_1322574.html",
+          "https://www.identityvgame.com/en/news/announcement/20261223/35288_1323798.html"
+        ]
+      },
+      "beforeMissing": true
+    },
+    {
+      "path": "dist/data.json/matchups/238/summary",
+      "after": "리퍼가 날린 안개 칼날은 교수가 비늘 경화를 쓴 동안에도 피해를 줍니다.",
+      "before": "날아오는 안개 칼날은 비늘 경화의 일반 공격 방어를 우회합니다."
+    },
+    {
+      "path": "dist/data.json/matchups/238/condition",
+      "after": "차가운 안개의 근접 타격은 일반 공격으로 판정돼 비늘로 막을 수 있습니다. 칼날의 경로에서는 옆으로 벗어납니다.",
+      "before": "차가운 안개의 근접 타격은 일반 공격 판정이므로 비늘로 막을 수 있습니다. 원거리 칼날과 직접 타격을 구분합니다."
+    },
+    {
+      "path": "dist/data.json/matchups/238/reviewedAt",
+      "after": "2026-12-27",
+      "before": "2026-10-19"
+    },
+    {
+      "path": "dist/data.json/matchups/238/sourceSupport",
+      "after": [
+        {
+          "url": "https://wikiwiki.jp/identity5ch/リッパー",
+          "support": "direct",
+          "note": "차가운 안개 직접 타격은 비늘 반발 적용.",
+          "sourceFamily": "identity5ch"
+        },
+        {
+          "url": "https://www.taptap.cn/moment/278582869343866642",
+          "support": "mechanic",
+          "note": "비늘은 일반 공격 방어; 스킬 공격과 분리.",
+          "sourceFamily": "netease-official"
+        },
+        {
+          "url": "https://www.identityvgame.com/en/news/announcement/20261223/35288_1323798.html",
+          "support": "mechanic",
+          "note": "비늘 경화 중 안개 칼날의 피해가 누락되던 오류를 수정했습니다.",
+          "sourceFamily": "netease-official"
+        }
+      ],
+      "before": [
+        {
+          "url": "https://wikiwiki.jp/identity5ch/リッパー",
+          "support": "direct",
+          "note": "차가운 안개 직접 타격은 비늘 반발 적용.",
+          "sourceFamily": "identity5ch"
+        },
+        {
+          "url": "https://www.taptap.cn/moment/278582869343866642",
+          "support": "mechanic",
+          "note": "비늘은 일반 공격 방어; 스킬 공격과 분리.",
+          "sourceFamily": "netease-official"
+        }
+      ]
+    },
+    {
+      "path": "dist/data.json/characters/9/easy/0/reason",
+      "after": "[사냥] 리퍼가 날린 안개 칼날은 교수가 비늘 경화를 쓴 동안에도 피해를 줍니다.\n조건: 차가운 안개의 근접 타격은 일반 공격으로 판정돼 비늘로 막을 수 있습니다. 칼날의 경로에서는 옆으로 벗어납니다.",
+      "before": "[사냥] 날아오는 안개 칼날은 비늘 경화의 일반 공격 방어를 우회합니다.\n조건: 차가운 안개의 근접 타격은 일반 공격 판정이므로 비늘로 막을 수 있습니다. 원거리 칼날과 직접 타격을 구분합니다."
+    },
+    {
+      "path": "dist/data.json/characters/40/hard/0/reason",
+      "after": "[어그로] 리퍼가 날린 안개 칼날은 교수가 비늘 경화를 쓴 동안에도 피해를 줍니다.\n조건: 차가운 안개의 근접 타격은 일반 공격으로 판정돼 비늘로 막을 수 있습니다. 칼날의 경로에서는 옆으로 벗어납니다.",
+      "before": "[어그로] 날아오는 안개 칼날은 비늘 경화의 일반 공격 방어를 우회합니다.\n조건: 차가운 안개의 근접 타격은 일반 공격 판정이므로 비늘로 막을 수 있습니다. 원거리 칼날과 직접 타격을 구분합니다."
+    },
+    {
+      "path": "dist/data.json/matchups/332/summary",
+      "after": "연막 경계가 시야를 가립니다. 치과의사가 광선 치료를 짧게 눌러 사용해도 연막 너머로 통과하지 못합니다.",
+      "before": "연막 경계가 방사 경로와 시야를 가려 원거리 구강경 조준을 어렵게 합니다."
+    },
+    {
+      "path": "dist/data.json/matchups/332/condition",
+      "after": "연막이 사라지면 차단도 끝납니다. 치과의사가 연막 안으로 들어오거나 이미 광선 치료 구역에 잡혔다면 장애물 뒤에서도 연동 공격을 피해야 합니다.",
+      "before": "치과의사가 연막 안으로 들어오거나 광선 치료 구역에 잡힌 뒤에는 별도로 피해야 합니다. 구역 안의 장애물이 연동 공격을 막아 준다고 기대하지 않습니다."
+    },
+    {
+      "path": "dist/data.json/matchups/332/reviewedAt",
+      "after": "2026-12-27",
+      "before": "2026-11-13"
+    },
+    {
+      "path": "dist/data.json/matchups/332/sourceSupport",
+      "after": [
+        {
+          "url": "https://wikiwiki.jp/identity5ch/歯医者",
+          "support": "direct",
+          "note": "연막 벽 판정·광막 투시 불가",
+          "sourceFamily": "identity5ch"
+        },
+        {
+          "url": "https://wikiwiki.jp/identity5ch/脱出マスター",
+          "support": "exception",
+          "note": "연막 경계와 내부의 차이",
+          "sourceFamily": "identity5ch"
+        },
+        {
+          "url": "https://www.namu.moe/w/'탈출 마스터'",
+          "support": "mechanic",
+          "note": "일부 투사체·지정 위치 차단",
+          "sourceFamily": "namuwiki"
+        },
+        {
+          "url": "https://www.identityvgame.com/en/news/announcement/20261112/35288_1319404.html",
+          "support": "exception",
+          "note": "연막의 조준 방해와 광선 치료 구역 안의 장애물 관통을 구분.",
+          "sourceFamily": "netease-official"
+        },
+        {
+          "url": "https://www.identityvgame.com/en/news/announcement/20261126/35288_1320959.html",
+          "support": "mechanic",
+          "note": "짧게 누르는 조작으로 연막을 통과하는 문제가 수정됐습니다.",
+          "sourceFamily": "netease-official"
+        }
+      ],
+      "before": [
+        {
+          "url": "https://wikiwiki.jp/identity5ch/歯医者",
+          "support": "direct",
+          "note": "연막 벽 판정·광막 투시 불가",
+          "sourceFamily": "identity5ch"
+        },
+        {
+          "url": "https://wikiwiki.jp/identity5ch/脱出マスター",
+          "support": "exception",
+          "note": "연막 경계와 내부의 차이",
+          "sourceFamily": "identity5ch"
+        },
+        {
+          "url": "https://www.namu.moe/w/'탈출 마스터'",
+          "support": "mechanic",
+          "note": "일부 투사체·지정 위치 차단",
+          "sourceFamily": "namuwiki"
+        },
+        {
+          "url": "https://www.identityvgame.com/en/news/announcement/20261112/35288_1319404.html",
+          "support": "exception",
+          "note": "연막의 조준 방해와 광선 치료 구역 안의 장애물 관통을 구분.",
+          "sourceFamily": "netease-official"
+        }
+      ]
+    },
+    {
+      "path": "dist/data.json/characters/32/hard/1/reason",
+      "after": "[사냥·커버] 연막 경계가 시야를 가립니다. 치과의사가 광선 치료를 짧게 눌러 사용해도 연막 너머로 통과하지 못합니다.\n조건: 연막이 사라지면 차단도 끝납니다. 치과의사가 연막 안으로 들어오거나 이미 광선 치료 구역에 잡혔다면 장애물 뒤에서도 연동 공격을 피해야 합니다.",
+      "before": "[사냥·커버] 연막 경계가 방사 경로와 시야를 가려 원거리 구강경 조준을 어렵게 합니다.\n조건: 치과의사가 연막 안으로 들어오거나 광선 치료 구역에 잡힌 뒤에는 별도로 피해야 합니다. 구역 안의 장애물이 연동 공격을 막아 준다고 기대하지 않습니다."
+    },
+    {
+      "path": "dist/data.json/characters/77/easy/0/reason",
+      "after": "[어그로·커버] 연막 경계가 시야를 가립니다. 치과의사가 광선 치료를 짧게 눌러 사용해도 연막 너머로 통과하지 못합니다.\n조건: 연막이 사라지면 차단도 끝납니다. 치과의사가 연막 안으로 들어오거나 이미 광선 치료 구역에 잡혔다면 장애물 뒤에서도 연동 공격을 피해야 합니다.",
+      "before": "[어그로·커버] 연막 경계가 방사 경로와 시야를 가려 원거리 구강경 조준을 어렵게 합니다.\n조건: 치과의사가 연막 안으로 들어오거나 광선 치료 구역에 잡힌 뒤에는 별도로 피해야 합니다. 구역 안의 장애물이 연동 공격을 막아 준다고 기대하지 않습니다."
+    },
+    {
+      "path": "dist/data.json/meta/gamePatchDate",
+      "after": "2026-12-24",
+      "before": "2026-11-12"
+    },
+    {
+      "path": "dist/data.json/meta/gamePatchCheckedAt",
+      "after": "2026-12-27",
+      "before": "2026-11-13"
+    },
+    {
+      "path": "dist/data.json/meta/matchupPatchDate",
+      "after": "2026-12-24",
+      "before": "2026-11-12"
+    }
+  ]
+}

@@ -112,8 +112,15 @@ def main():
     assert not raw['errors'], raw['errors']
     report['sources'].append(dict(id='match-log', url=raw['source'], sha256=sha(match_path), snapshotPath=str(match_path.relative_to(ROOT)),
                                   matches=len(raw['matches']), records=sum(len(m['rounds']) for m in raw['matches'])))
+    leagues = {'IVL': ('4', '7', '11', '12', '21', '23'),
+               'IJL': ('1', '2', '3', '5', '13', '20'),
+               'IVT': ('14', '16', '22'), 'IVC': ('17', '18', '19')}
+    labels = {code: label for label, codes in leagues.items() for code in codes}
     for match in raw['matches']:
-        tournament = 'IVL' if match['league'] in ['4','7','11','12'] else 'IJL'
+        # Unknown or newly added leagues need a reviewed mapping.
+        if not match['rounds']:
+            continue
+        tournament = labels[match['league']]
         for r in match['rounds']:
             try:
                 hunter, survivors = names[clean(r['hunter'])], [names[clean(p['name'])] for p in r['survivors']]
@@ -229,7 +236,34 @@ def main():
         detail_at[candidates[0]] = d
     known_ids = {d['id'] for d in details}
     review_path = out/'source-disagreements.json'
-    held = {r['id']:r for r in read(review_path)['records']} if review_path.exists() else {}
+    review_data = read(review_path) if review_path.exists() else {}
+    held = {r['id']:r for r in review_data.get('records', [])}
+    # Reapply the field-level review only to the exact sources and values checked.
+    by_id = {item['id']: item for group in groups.values() for item in group}
+    assert held.keys() <= by_id.keys()
+    for pair in review_data.get('resolved', []):
+        x, y = (by_id[rid]['row'] for rid in pair['ids'])
+        assert core_key(x) == core_key(y) and x[5:] == y[5:]
+    for entry in review_data.get('omittedBans', []):
+        left, right = by_id[entry['bwiki']], by_id[entry['matchLog']]
+        assert core_key(left['row']) == core_key(right['row'])
+        left_bans = left.pop('observed')
+        assert left_bans[3] == entry['bwikiBans']
+        right_bans = right.pop('observed')
+        assert right_bans[3] == entry['matchLogBans']
+        if not set(entry['opening']).issubset(entry['matchLogBans']):
+            first = left.pop('opening')
+            assert first[3] == entry['opening']
+        report['conflicts'].append(dict(id=left['id'], other=right['id'], field='newObservedBans'))
+    for entry in review_data.get('omittedMetrics', []):
+        field = entry['field']
+        assert field in ('decode', 'rescues', 'kite', 'escaped')
+        for provider in ('bwiki', 'matchLog'):
+            row = by_id[entry[provider]]['detail']
+            player = next(p for p in row['players'] if p['id'] == entry['character'])
+            assert player[field] == entry[provider+'Value']
+            player[field] = None
+    report['newPersonalValuesWithheld'] = len(review_data.get('omittedMetrics', []))
     for source_group, observations in groups.items():
         available = defaultdict(list)
         for i,r in enumerate(matches): available[core_key(r)].append(i)
@@ -240,7 +274,7 @@ def main():
             if item['id'] in held:
                 review = held[item['id']]
                 assert row == review['row'] and item.get('identity') == review.get('identity')
-                report['conflicts'].append(dict(id=item['id'],field='compositionOrMap',reason=review['reason']))
+                report['conflicts'].append(dict(id=item['id'],field='outcome' if 'escaped' in review.get('fields', []) else 'compositionOrMap',reason=review['reason']))
                 continue
             bucket = available[core_key(row)]
             if bucket:
@@ -290,9 +324,10 @@ def main():
                   personalObservations={k:sum(p[k] is not None for d in details for p in d['players']) for k in ['decode','rescues','kite','escaped']})
     facts = out/'normalized-observations.json.gz'
     write(facts,dict(checkedAt=args.date,sources=report['sources'],observations=groups))
-    coverage = '공개 전사본에서 확인된 IVL·IJL·IVC 기록을 수록했습니다. 원문에 누락되거나 미완성인 경기는 제외했으며 대회 전체를 완전 수록한 자료는 아닙니다.'
+    events = '·'.join(key for key in leagues if any(item['row'][4] == key for item in additions['addedMatches']))
+    coverage = f'{events} 공개 기록 중 확인된 반경기를 추가했습니다. 미완성 기록과 출처 간 대진·결과가 일치하지 않는 추가 기록은 제외했습니다.'
     write(out/'verified-additions.json',dict(checkedAt=args.date, baseline=args.base, before=before,after=after,
-          sourceFacts=dict(path=str(facts.relative_to(ROOT)),sha256=sha(facts)),stage='2026-11-12 public-source refresh',
+          sourceFacts=dict(path=str(facts.relative_to(ROOT)),sha256=sha(facts)),stage=args.date+' public-source refresh',
           coverage=coverage,personalObservations=report['personalObservations'],**additions))
     write(out/'reconciliation.json',report)
     print(json.dumps(dict(before=before,after=after,additions={k:len(v) for k,v in additions.items()},

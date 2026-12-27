@@ -136,6 +136,32 @@
         }
       ],
       "correctedTitles": 1
+    },
+    {
+      "requestedBy": "owner",
+      "requestedAt": "2026-12-27",
+      "reason": "운영자 요청으로 현재 카테고리에서 제외한 게임 관련 공지를 모두 삭제하고 재게시하지 않음.",
+      "noAnnouncement": true,
+      "version": "1.13.0",
+      "beforeSha256": "6428e16dc63863dffbbe3cfc55e9cc8661cd83e64a90ca7870e49aefb18948f7",
+      "sourceCommit": "ac40006d97cbef839741d2afd975c5d2fc32d7d5",
+      "releaseId": "beta-1-13-0",
+      "removedChangeIndexes": [
+        0,
+        1,
+        2,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25
+      ],
+      "correctedTitles": 1,
+      "afterSha256": "faf176c6b1d00501f4e08e408ce00b0536853daeaabc6a2f54c22ad7ec6c34b2"
     }
   ],
   "policy": {

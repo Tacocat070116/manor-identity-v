@@ -1,7 +1,7 @@
 """Collect publicly rendered match facts; no private endpoints or credentials.
 Run from the repository root. HTML cache is outside the repository.
 """
-import argparse, concurrent.futures, hashlib, json, os, re, tempfile, time, urllib.request
+import argparse, concurrent.futures, gzip, hashlib, json, os, re, tempfile, time, urllib.request
 from html.parser import HTMLParser
 from pathlib import Path
 CACHE=Path(os.environ.get('MANOR_MATCH_CACHE', str(Path(tempfile.gettempdir())/'manor-match-log-cache'))); CACHE.mkdir(parents=True,exist_ok=True)
@@ -36,8 +36,11 @@ def fetch(path):
 def numeric(s):
  s=s.strip().replace('%','')
  return float(s) if re.fullmatch(r'\d+(?:\.\d+)?',s) else None
+def read_snapshot(path):
+ data=path.read_bytes()
+ return json.loads(gzip.decompress(data) if path.suffix=='.gz' else data)
 def previous_matches(path):
- snapshot=json.loads(path.read_text())
+ snapshot=read_snapshot(path)
  parent=snapshot.get('incremental',{}).get('previousPath')
  matches={}
  if parent:
@@ -80,7 +83,7 @@ if __name__=='__main__':
  args=args.parse_args()
  assert re.fullmatch(r'\d{4}-\d{2}-\d{2}',args.date)
  OUT=Path('research/refresh')/args.date; OUT.mkdir(parents=True,exist_ok=True)
- previous=json.loads(args.previous.read_text()) if args.previous else None
+ previous=read_snapshot(args.previous) if args.previous else None
  retained={mid:m for mid,m in previous_matches(args.previous).items() if m['rounds']} if previous else {}
  leagues=sorted(set(re.findall(r'href="(/leagues/\d+)"',fetch('/'))))
  pages=list(concurrent.futures.ThreadPoolExecutor(3).map(fetch,leagues))

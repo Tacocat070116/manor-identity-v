@@ -1,11 +1,11 @@
-import {loadFeature} from './feature-loader.js?v=e5207983183c';
-import './typography.js?v=1f2b416d86f0';
-import {tournamentRelations,observedDetails,expandTournamentDetails,characterEvidence,contextEvidence,summaryEvidence,evidenceDetail} from './compendium-model.js?v=9e3ed7876027';
+import {loadFeature} from './feature-loader.js?v=8398a5fd318f';
+import './typography.js?v=a6075c927b70';
+import {tournamentRelations,observedDetails,expandTournamentDetails,characterEvidence,contextEvidence,summaryEvidence,evidenceDetail} from './compendium-model.js?v=8e3881e97a0e';
 import {mountNavigation} from './navigation.js?v=d2f36fe32cec';
 import {colorThemes,resolveTheme,readTheme,applyTheme,themeOptions} from './themes.js?v=65355b51cf70';
 import {mountSeasonalEffects} from './seasonal-effects.js?v=24bf19695f6d';
 import {createPreferenceSync} from './preferences.js?v=5095557af69a';
-import {chaseActivity, situationLabel, statsFor, queryBanRecords, banRecordPage, pairEvidence, REFERENCE_DATE, matchesCharacter, sortCharacters, characterSortOptions} from './model.js?v=89308651af5f';
+import {chaseActivity, situationLabel, statsFor, queryBanRecords, banRecordPage, pairEvidence, REFERENCE_DATE, matchesCharacter, sortCharacters, characterSortOptions} from './model.js?v=60df53155bc6';
 import {createCarouselSession,carouselItems,mountHeroCarousel} from './carousel.js?v=98b4e768f28e';
 import {SYNERGY_SITUATIONS,RESEARCH_TOPICS,synergyGroups} from './synergy-model.js?v=0deba77bab30';
 import {releaseLabel,releaseNotesPage,releaseNotesList,releaseTypes,openLatestRelease} from './releases.js?v=7fa13d49cd71';
@@ -90,7 +90,7 @@ function cachedJSON(url,message,transform=value=>value){
  let pending;
  return ()=>pending||=loadJSON(url,message).then(transform).catch(error=>{pending=null;throw error;});
 }
-const loadRankedIndex=cachedJSON('ranked/index.json?v=d927dcac7331','랭킹전 자료를 불러오지 못했습니다.');
+const loadRankedIndex=cachedJSON('ranked/index.json?v=d65301101817','랭킹전 자료를 불러오지 못했습니다.');
 async function prepareStatistics(){
  if(statisticsUI)return;
  const {createStatisticsUI,createRankedLoader}=await loadFeature('statistics');
@@ -100,18 +100,18 @@ async function prepareStatistics(){
 function loadRanked(filters={...state.statistics}){
  return prepareStatistics().then(()=>rankedSource.load(filters));
 }
-const loadGuideData=cachedJSON('data.json?v=7f8d8d93b7b0','공략 자료를 불러오지 못했습니다.');
+const loadGuideData=cachedJSON('data.json?v=3cc73ef5fc2c','공략 자료를 불러오지 못했습니다.');
 async function ensureGuides(){
  if(db.matchups)return;
  const data=await loadGuideData();
  for(const c of data.characters)for(const [key,value] of Object.entries(c))if(!Object.hasOwn(byId[c.id],key))byId[c.id][key]=value;
  db.matchups=data.matchups;db.links=data.links;
 }
-const loadCharacterSkills=cachedJSON('character-skills.json?v=9eedb2ca0482','캐릭터 스킬을 불러오지 못했습니다.');
-const loadMatches=cachedJSON('matches.json?v=d7d33990fe4f','경기 자료를 불러오지 못했습니다.');
-const loadBans=cachedJSON('bans.json?v=f1ed94886731','밴 자료를 불러오지 못했습니다.');
-const loadDetails=cachedJSON('tournament-details.json?v=e06de6ad145b','세부 대회 기록을 불러오지 못했습니다.',value=>expandTournamentDetails(value));
-const loadObservedBans=cachedJSON('bans-observed.json?v=bc7becaf982c','공개 밴 기록을 불러오지 못했습니다.');
+const loadCharacterSkills=cachedJSON('character-skills.json?v=e78703f7cd52','캐릭터 스킬을 불러오지 못했습니다.');
+const loadMatches=cachedJSON('matches.json?v=b7bdabd45f94','경기 자료를 불러오지 못했습니다.');
+const loadBans=cachedJSON('bans.json?v=16996ede5747','밴 자료를 불러오지 못했습니다.');
+const loadDetails=cachedJSON('tournament-details.json?v=29aeb5b0aefb','세부 대회 기록을 불러오지 못했습니다.',value=>expandTournamentDetails(value));
+const loadObservedBans=cachedJSON('bans-observed.json?v=f81cee8a8fee','공개 밴 기록을 불러오지 못했습니다.');
 const portrait=(c,priority=false)=>`<img src="${esc(c.portrait)}" alt="${esc(c.name)}" width="200" height="200" ${priority?'fetchpriority="high"':'loading="lazy"'} decoding="async">`;
 const personaTalents={
  '히든카드':{id:'trump-card',side:'감시자'},
@@ -243,9 +243,11 @@ function heroCarousel(){
  return `<div class="hero-art hero-carousel" id="hero-carousel" role="region" aria-roledescription="캐러셀" aria-label="장원의 캐릭터" aria-describedby="hero-carousel-hint"><div class="hero-stage-frame"><div class="art-orbit" aria-hidden="true"></div><div class="hero-stage">${carouselItems(heroSession).map(({index,character:c})=>`<button class="art-card" type="button" data-id="${c.id}" data-index="${index}" aria-label="${esc(c.name)} 공략 보기" tabindex="${index===heroSession.index?0:-1}">${portrait(c,index===heroSession.index)}<span>${esc(c.name)}</span></button>`).join('')}</div></div><div class="hero-carousel-footer"><span id="hero-carousel-hint">드래그해서 둘러보기</span><div class="carousel-controls"><button type="button" class="carousel-control" data-carousel="previous" aria-label="이전 캐릭터">${icon('back')}</button><button type="button" class="carousel-control" data-carousel="toggle" aria-label="자동 넘김" aria-pressed="${heroSession.paused!==true}">${icon(heroSession.paused?'play':'pause')}</button><button type="button" class="carousel-control" data-carousel="next" aria-label="다음 캐릭터">${icon('arrow')}</button></div></div><span class="visually-hidden carousel-status" role="status" aria-live="polite" aria-atomic="true"></span></div>`;
 }
 function explore(){
+ const hunters=db.characters.filter(c=>c.side==='감시자').length;
+ const survivors=db.characters.filter(c=>c.side==='생존자').length;
  return `<section class="hero"><div><div class="eyebrow">A CLEARER WAY TO PLAY</div><h1>캐릭터 공략과<br><span>대회·랭킹전 통계</span></h1><p>캐릭터별 스킬과 운영법, 상대별 상성과 대응 방법을 확인하세요.</p><div class="hero-actions"><a class="btn primary" href="#characters" data-action="scroll-characters">캐릭터 살펴보기 ${icon('arrow')}</a><a class="btn" href="#v=matchup">상대 대응 찾기 ${icon('swords')}</a></div></div>${heroCarousel()}</section>
- <div class="meta-strip"><span><strong>89</strong>캐릭터</span><span><strong>36</strong>감시자</span><span><strong>53</strong>생존자</span></div>
- <section id="characters" class="scroll-target"><div class="section-heading"><div><h2>캐릭터 도감</h2></div><span class="meta">36 감시자 · 53 생존자</span></div><div class="toolbar"><div class="segmented" aria-label="진영 필터">${['전체','감시자','생존자'].map(s=>`<button data-action="side" data-side="${s}" class="${state.side===s&&!state.favoriteOnly?'active':''}" aria-pressed="${state.side===s&&!state.favoriteOnly}">${s}</button>`).join('')}<button data-action="favorites" class="${state.favoriteOnly?'active':''}" aria-pressed="${state.favoriteOnly}">즐겨찾기</button></div><label class="search-box">${icon('search')}<input id="character-search" type="search" placeholder="캐릭터 검색" aria-label="캐릭터 이름 검색" maxlength="120" spellcheck="false" value="${esc(state.search)}" autocomplete="off"></label><select id="character-sort" class="filter-select push-right" aria-label="캐릭터 정렬">${characterSortOptions.map(([v,t])=>`<option value="${v}" ${state.sort===v?'selected':''}>${t}</option>`).join('')}</select></div><p class="search-help">본명·별명·초성·영문 자판 검색 <span class="search-help-secondary">글로벌 서버 출시순</span></p>${specialtyFilters()}<div id="explorer-results"></div></section>
+ <div class="meta-strip"><span><strong>${db.characters.length}</strong>캐릭터</span><span><strong>${hunters}</strong>감시자</span><span><strong>${survivors}</strong>생존자</span></div>
+ <section id="characters" class="scroll-target"><div class="section-heading"><div><h2>캐릭터 도감</h2></div><span class="meta">${hunters} 감시자 · ${survivors} 생존자</span></div><div class="toolbar"><div class="segmented" aria-label="진영 필터">${['전체','감시자','생존자'].map(s=>`<button data-action="side" data-side="${s}" class="${state.side===s&&!state.favoriteOnly?'active':''}" aria-pressed="${state.side===s&&!state.favoriteOnly}">${s}</button>`).join('')}<button data-action="favorites" class="${state.favoriteOnly?'active':''}" aria-pressed="${state.favoriteOnly}">즐겨찾기</button></div><label class="search-box">${icon('search')}<input id="character-search" type="search" placeholder="캐릭터 검색" aria-label="캐릭터 이름 검색" maxlength="120" spellcheck="false" value="${esc(state.search)}" autocomplete="off"></label><select id="character-sort" class="filter-select push-right" aria-label="캐릭터 정렬">${characterSortOptions.map(([v,t])=>`<option value="${v}" ${state.sort===v?'selected':''}>${t}</option>`).join('')}</select></div><p class="search-help">본명·별명·초성·영문 자판 검색 <span class="search-help-secondary">글로벌 서버 출시순</span></p>${specialtyFilters()}<div id="explorer-results"></div></section>
  <div class="quick-links"><a class="quick-link" href="#v=matchup">${icon('swords')}<div><strong>상대별 상성과 대응법</strong><p>대진별 상성과 적용 조건</p></div></a><a class="quick-link" href="#v=bans">${icon('shield')}<div><strong>밴 조합별 대회 기록</strong><p>선택한 생존자 밴 조합의 감시자 출전 기록</p></div></a><a class="quick-link" href="#v=compare">${icon('compare')}<div><strong>캐릭터 비교</strong><p>장단점과 대회·랭킹전 기록 비교</p></div></a></div>`;
 }
 function updateExplorer(){
@@ -644,7 +646,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 document.addEventListener('error',e=>{if(e.target.tagName==='IMG'&&!e.target.dataset.fallback){e.target.dataset.fallback='true';e.target.src='fallback.svg';}},true);
 async function boot(){try{
  seasonalEffects=mountSeasonalEffects({document,storage:themeStorage,media:matchMedia('(prefers-reduced-motion:reduce)')});
- const responses=await Promise.all([fetch('catalog.json?v=3b0433809082'),fetch('specialties.json?v=500dcc06d1f1'),fetch('introductions.json?v=41a16fbff6b9'),fetch('releases.json?v=3dadd11ceba6')]);
+ const responses=await Promise.all([fetch('catalog.json?v=930dda3a2307'),fetch('specialties.json?v=ea20d265e25a'),fetch('introductions.json?v=7c11a6e7eb0b'),fetch('releases.json?v=0fff7734f563')]);
  if(responses.some(r=>!r.ok))throw Error('사이트 자료를 불러오지 못했습니다.');
  const [data,specialties,introductions,releases]=await Promise.all(responses.map(r=>r.json()));
  if(releases.stage!=='BETA'||!releases.version||!releases.releases?.length)throw Error('사이트 버전 정보를 확인하지 못했습니다.');

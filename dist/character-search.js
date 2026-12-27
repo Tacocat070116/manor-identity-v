@@ -1,4 +1,4 @@
-import {characterSearchData} from './character-search-data.js?v=9ee9452bd59e';
+import {characterSearchData} from './character-search-data.js?v=088b256ddaca';
 
 const initial='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
 const initialKeys=['r','R','s','e','E','f','a','q','Q','t','T','d','w','W','c','z','x','v','g'];

@@ -1,5 +1,5 @@
 {
-  "collectedAt": "2026-11-13",
+  "collectedAt": "2026-12-27",
   "ranked": [
     {
       "path": "research/refresh/2026-10-29/china/ranked-additions.json.gz"
@@ -29,6 +29,12 @@
     },
     {
       "path": "research/refresh/2026-11-13/china/ranked-additions.json.gz"
+    },
+    {
+      "path": "research/refresh/2026-12-27/china/ranked-additions.json.gz"
+    },
+    {
+      "path": "research/refresh/2026-12-27/asia/s44.json.gz"
     }
   ],
   "excludedStatuses": [

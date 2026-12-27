@@ -1,5 +1,5 @@
-export {createRankedLoader} from './ranked-data.js?v=bd30b51b89b3';
-import {SERVER_LABELS,TIER_LABELS,METRIC_LABELS,selectRanked,sortStatistics,createTournamentStatistics,rankedCharacter,cohortLabel,snapshotLabel,resultPercentages} from './statistics-model.js?v=da7a6f69a1d6';
+export {createRankedLoader} from './ranked-data.js?v=38c9bb459b0d';
+import {SERVER_LABELS,TIER_LABELS,METRIC_LABELS,selectRanked,sortStatistics,createTournamentStatistics,rankedCharacter,cohortLabel,snapshotLabel,resultPercentages} from './statistics-model.js?v=2f38f3c74053';
 
 export function createStatisticsUI({characters,esc,num,portrait,icon,commonFilters}){
  const byId=Object.fromEntries(characters.map(c=>[c.id,c]));
@@ -14,7 +14,7 @@ export function createStatisticsUI({characters,esc,num,portrait,icon,commonFilte
   if(!kind||!end)return d.timeLabel||snapshotLabel(d);
   const date=value=>value.replaceAll('-','.');
   const period=start&&start!==end?date(start)+'–'+date(start.slice(0,4)===end.slice(0,4)?end.slice(5):end):date(end);
-  return `${d.alsoPublishedAs?.includes('weekly')?'일별·주별 동일 자료':kind} · ${period}`;
+  return `${d.alsoPublishedAs?.includes('weekly')?(d.periodKind==='season-cumulative'?'시즌 누적·주간 동일 자료':'일별·주별 동일 자료'):kind} · ${period}`;
  }
  const noData=(message='선택한 조건의 공개 통계가 없습니다.')=>`<div class="statistics-empty">${icon('chart')}<p>${esc(message)}</p></div>`;
  function scopeSwitch(scope){return `<div class="statistics-switch segmented" role="group" aria-label="통계 종류">${[['all','전체'],['tournament','대회'],['ranked','랭킹전']].map(([v,t])=>`<button type="button" data-action="statistics-scope" data-value="${v}" class="${scope===v?'active':''}" aria-pressed="${scope===v}">${t}</button>`).join('')}</div>`;}
