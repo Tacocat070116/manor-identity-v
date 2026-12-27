@@ -1,0 +1,42 @@
+{
+  "checkedAt": "2026-12-27",
+  "counts": {
+    "matches": 2953,
+    "sets": 8781,
+    "setsInMatches": 8431,
+    "halves": 17932,
+    "survivorDrafts": 17739,
+    "hunterDrafts": 11516,
+    "noHunterSlot": 6206,
+    "globalRestrictions": 5754
+  },
+  "checks": {
+    "uniquelyLinkedArchivedDrafts": 33,
+    "unlinkedSurvivorBans": 8,
+    "invalidBanList": 79,
+    "hunterBanOverlapsPick": 6,
+    "conflictingHunterBans": 12,
+    "ambiguousSlots": 17,
+    "missingHalfOrTeam": 226,
+    "noVerifiedSet": 20,
+    "partialSeries": 158,
+    "invalidSet": 1,
+    "inconsistentGlobalRestriction": 170
+  },
+  "leagueCounts": {
+    "IVL": 1344,
+    "IVS": 72,
+    "IVC": 240,
+    "COA": 664,
+    "IVT": 107,
+    "IJL": 526
+  },
+  "inputs": {
+    "series-input.json.gz": "ad45cb8e62c710c57c0b0771cd6e6c2893115b89bc806914a3c03f4928b27ad6",
+    "normalized-observations.json.gz": "3573d9b1f60d0eb2b9b2cd732c22995ab667f88e649f48706cc40e1475496485",
+    "match-log.json.gz": "5427c8529fd017d0dda19104d59c87cebb63c82be68cd602ace5a462ebb694b0",
+    "matches.json": "b7bdabd45f94274e10506d41ffeb7d79e46ecb32aff003326df138d87b326b2f",
+    "bans-observed.json": "f81cee8a8fee3ef3db81291c052090087c90e261e04c9966b14ab4a65ae82d4c"
+  },
+  "outputSha256": "8998e5c7430900d6d22b4c0839312811abed6b6c9ef7f49350bcb444632d5dc2"
+}

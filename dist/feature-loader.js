@@ -34,7 +34,7 @@ export function createFeatureLoader(definitions,loadStyle){
 
 export const loadFeature=createFeatureLoader({
  arcade:{load:()=>import('./arcade-lobby.js?v=badae7318f9b'),styles:['arcade','arcade-lobby']},
- statistics:{load:()=>import('./statistics.js?v=3292e617486d'),styles:[]},
+ statistics:{load:()=>import('./statistics.js?v=da3dcaa07c7a'),styles:[]},
  feedback:{load:()=>import('./feedback.js?v=1f4e90a9cd4b'),styles:['participation','feedback']},
  laboratory:{load:()=>import('./synergy.js?v=8eac5935e567'),styles:['participation','synergy']},
  tips:{load:()=>import('./matchup-tips.js?v=c1249200e175'),styles:['participation','matchup-tips']},

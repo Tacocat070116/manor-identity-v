@@ -276,7 +276,7 @@ test('startup loads the compact catalogue and hydrates full guides once on deman
 test('ranked-only views never download hidden tournament records and preserve overview totals',async()=>{
  for(const route of ['#v=statistics','#v=character&c=c16&tab=stats','#v=compare&a=c16&b=c15']){
   const {context,app,fetches,nodes}=runtime();context.location.hash=route+'&scope=ranked';await app.boot();
-  assert.ok(!fetches.some(url=>/^(matches|bans|tournament-details)\.json/.test(url)),route);
+  assert.ok(!fetches.some(url=>/^(matches|bans|bans-observed|tournament-series|tournament-details)\.json/.test(url)),route);
   const html=nodes.get(route.includes('v=character')?'#character-content':'#page-body').innerHTML;
   assert.match(html,/랭킹전/);assert.doesNotMatch(html,/undefined|NaN/);
   if(route==='#v=statistics'){assert.match(html,/17,932/);assert.match(html,/2026-12-27/);}
@@ -350,4 +350,27 @@ test('Asia S44 and China S46 preserve missing characters, the latest snapshot an
  assert.equal(week.length,9);
  assert.equal(week.reduce((n,d)=>n+d.rows.length,0),717);
  assert.ok(week.every(d=>d.periodKind==='season-cumulative'&&d.alsoPublishedAs.includes('weekly')));
+});
+
+test('full matches are the default across statistics and ban search, and older URLs no longer select opening bans',async()=>{
+ const {context,app,fetches,nodes}=runtime();
+ context.location.hash='#v=statistics&scope=tournament';await app.boot();
+ const html=()=>nodes.get('#page-body').innerHTML;
+ assert.equal(app.state.statistics.unit,'match');
+ assert.match(html(),/2,953/);assert.match(html(),/8,781/);
+ assert.match(html(),/5,879/);assert.match(html(),/5,860/);
+ assert.match(html(),/매치별 밴픽/);assert.match(html(),/감시자 밴/);
+ assert.ok(fetches.some(url=>url.startsWith('tournament-series.json')));
+ assert.ok(!fetches.some(url=>/^bans(-observed)?\.json/.test(url)));
+ for(const [route,pattern] of [
+  ['#v=statistics&scope=tournament&unit=set&tour=IJL',/세트별 밴픽/],
+  ['#v=bans&banSource=legacy&bans=c64&hb=c33&tour=',/일치 <strong>9건/],
+  ['#v=statistics&scope=tournament&unit=half&tour=',/11,516/],
+  ['#v=bans&unit=half',/17,778/]
+ ]){
+  context.location.hash=route;app.readRoute();await app.render();
+  assert.match(html(),pattern);assert.doesNotMatch(html(),/NaN|undefined|선밴 기준/);
+ }
+ assert.ok(fetches.some(url=>url.startsWith('bans-observed.json')));
+ assert.ok(!fetches.some(url=>url.startsWith('bans.json')));
 });

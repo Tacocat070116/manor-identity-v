@@ -1,11 +1,11 @@
-import {loadFeature} from './feature-loader.js?v=8398a5fd318f';
+import {loadFeature} from './feature-loader.js?v=99beccf59ff2';
 import './typography.js?v=a6075c927b70';
 import {tournamentRelations,observedDetails,expandTournamentDetails,characterEvidence,contextEvidence,summaryEvidence,evidenceDetail} from './compendium-model.js?v=8e3881e97a0e';
 import {mountNavigation} from './navigation.js?v=d2f36fe32cec';
 import {colorThemes,resolveTheme,readTheme,applyTheme,themeOptions} from './themes.js?v=65355b51cf70';
 import {mountSeasonalEffects} from './seasonal-effects.js?v=24bf19695f6d';
 import {createPreferenceSync} from './preferences.js?v=5095557af69a';
-import {chaseActivity, situationLabel, statsFor, queryBanRecords, banRecordPage, pairEvidence, REFERENCE_DATE, matchesCharacter, sortCharacters, characterSortOptions} from './model.js?v=60df53155bc6';
+import {chaseActivity, situationLabel, statsFor, banRecordPage, pairEvidence, REFERENCE_DATE, matchesCharacter, sortCharacters, characterSortOptions} from './model.js?v=60df53155bc6';
 import {createCarouselSession,carouselItems,mountHeroCarousel} from './carousel.js?v=98b4e768f28e';
 import {SYNERGY_SITUATIONS,RESEARCH_TOPICS,synergyGroups} from './synergy-model.js?v=0deba77bab30';
 import {releaseLabel,releaseNotesPage,releaseNotesList,releaseTypes,openLatestRelease} from './releases.js?v=7fa13d49cd71';
@@ -61,7 +61,7 @@ function readFavorites(){
   return Array.isArray(saved)&&saved.every(id=>typeof id==='string'&&id.trim())?new Set(saved):null;
  }catch{return null;}
 }
-const state={view:'explore',character:'',tab:'overview',own:'',opponent:'',a:'',b:'',search:'',side:'전체',specialty:'',sort:'release',favoriteOnly:false,stats:{days:0,map:'',tournament:''},statistics:{scope:'all',side:'감시자',server:'asia',season:'',tier:'all',snapshot:'',sort:'pick',direction:'desc',search:''},banSource:'observed',banFilters:{days:0,map:'',tournament:'',excluded:[]},bans:['','',''],banPage:1,banRecordHunter:'',situation:'',favorites:readFavorites()||new Set(),theme:'light'};
+const state={view:'explore',character:'',tab:'overview',own:'',opponent:'',a:'',b:'',search:'',side:'전체',specialty:'',sort:'release',favoriteOnly:false,stats:{days:0,map:'',tournament:''},statistics:{scope:'all',unit:'match',seriesPage:1,side:'감시자',server:'asia',season:'',tier:'all',snapshot:'',sort:'pick',direction:'desc',search:''},banUnit:'match',hunterBans:['','',''],banFilters:{days:0,map:'',tournament:'',excluded:[]},bans:['','',''],banPage:1,banRecordHunter:'',situation:'',favorites:readFavorites()||new Set(),theme:'light'};
 let themeStorage;
 try{themeStorage=localStorage;}catch{}
 state.theme=readTheme(themeStorage,matchMedia('(prefers-color-scheme:dark)').matches).id;
@@ -109,7 +109,15 @@ async function ensureGuides(){
 }
 const loadCharacterSkills=cachedJSON('character-skills.json?v=e78703f7cd52','캐릭터 스킬을 불러오지 못했습니다.');
 const loadMatches=cachedJSON('matches.json?v=b7bdabd45f94','경기 자료를 불러오지 못했습니다.');
-const loadBans=cachedJSON('bans.json?v=16996ede5747','밴 자료를 불러오지 못했습니다.');
+const loadSeries=cachedJSON('tournament-series.json?v=8998e5c74309','대회 매치와 밴픽을 불러오지 못했습니다.',index=>{
+ if(index?.schema!==1||!Array.isArray(index.drafts)||!Array.isArray(index.series))throw Error('매치 자료 형식을 확인하지 못했습니다.');
+ return index;
+});
+async function loadTournament(unit=state.statistics.unit){
+ const [rows,index,archive]=await Promise.all([loadMatches(),loadSeries(),unit==='half'?loadObservedBans():null]);
+ if(index.drafts.length!==rows.length)throw Error('경기 자료의 버전이 다릅니다. 다시 불러와 주세요.');
+ return {rows,index,archive};
+}
 const loadDetails=cachedJSON('tournament-details.json?v=29aeb5b0aefb','세부 대회 기록을 불러오지 못했습니다.',value=>expandTournamentDetails(value));
 const loadObservedBans=cachedJSON('bans-observed.json?v=f81cee8a8fee','공개 밴 기록을 불러오지 못했습니다.');
 const portrait=(c,priority=false)=>`<img src="${esc(c.portrait)}" alt="${esc(c.name)}" width="200" height="200" ${priority?'fetchpriority="high"':'loading="lazy"'} decoding="async">`;
@@ -166,6 +174,11 @@ function readRoute(){
  state.researchQuery=(p.get('q')||'').slice(0,100);
  state.researchSort=p.get('sort')==='discussed'?'discussed':'new';
  if(['statistics','character','compare'].includes(state.view))for(const [param,key] of [['scope','scope'],['server','server'],['season','season'],['tier','tier'],['snap','snapshot'],['rs','side'],['sort','sort'],['order','direction'],['q','search']])if(p.has(param))state.statistics[key]=p.get(param);
+ if(['statistics','compare','character','bans','matchup'].includes(state.view)){
+  const unit=['match','set','half'].includes(p.get('unit'))?p.get('unit'):'match';
+  if(state.view==='bans')state.banUnit=unit;else state.statistics.unit=unit;
+  state.statistics.seriesPage=Math.max(1,parseInt(p.get('seriesPage'),10)||1);
+ }
  if(!['all','tournament','ranked'].includes(state.statistics.scope))state.statistics.scope='all';
  if(!['생존자','감시자'].includes(state.statistics.side))state.statistics.side='생존자';
  if(!['pick','win','draw','loss','ban','appearances','name'].includes(state.statistics.sort))state.statistics.sort='pick';
@@ -176,11 +189,19 @@ function readRoute(){
  if(p.has('days')&&[0,30,90,365].includes(Number(p.get('days'))))f.days=Number(p.get('days'));
  if(p.has('map'))f.map=db.maps.includes(p.get('map'))?p.get('map'):'';
  if(p.has('tour'))f.tournament=['COA','IVL','IJL','IVC','IVT','IVS'].includes(p.get('tour'))?p.get('tour'):'';
- if(state.view==='bans'&&p.has('banSource'))state.banSource=p.get('banSource')==='legacy'?'legacy':'observed';
  if(state.view==='bans'&&p.has('ex'))state.banFilters.excluded=p.get('ex').split(',').filter(id=>byId[id]?.side==='감시자').slice(0,2);
  if(state.view==='matchup')state.situation=p.get('situation')||'';
  if(state.view==='bans'){state.banPage=Math.max(1,parseInt(p.get('page'),10)||1);state.banRecordHunter=byId[p.get('recordHunter')]?.side==='감시자'?p.get('recordHunter'):'';}
- if(p.has('bans')){const used=new Set();state.bans=p.get('bans').split(',').slice(0,3).map(id=>{if(byId[id]?.side!=='생존자'||used.has(id))return '';used.add(id);return id;}).concat(['','','']).slice(0,3);}
+ if(state.view==='bans'){
+  const parse=(name,side,max)=>{const used=new Set();return (p.get(name)||'').split(',').slice(0,max).map(id=>{if(byId[id]?.side!==side||used.has(id))return '';used.add(id);return id;});};
+  const slots=parse('bans','생존자',7);
+  while(slots.length>3&&!slots.at(-1)&&!slots.at(-2))slots.pop();
+  if(slots.length<7&&slots.every(Boolean))slots.push('');
+  while(slots.length<3)slots.push('');
+  state.bans=slots;
+  state.hunterBans=parse('hb','감시자',3).concat(['','','']).slice(0,3);
+  if(!p.has('ex'))state.banFilters.excluded=[];
+ }
  if(byId[state.own]?.side===byId[state.opponent]?.side)state.opponent='';
  if(byId[state.a]?.side!==byId[state.b]?.side||state.a===state.b)state.b=db.characters.find(c=>c.side===byId[state.a]?.side&&c.id!==state.a)?.id||'';
 }
@@ -375,14 +396,15 @@ function characterMatchups(c){
 }
 function commonFilters(scope){
  const f=scope==='bans'?state.banFilters:state.stats;
- return `<div class="toolbar common-filters"><label class="filter-label">기간<select class="filter-select" data-filter="days" data-scope="${scope}">${[[365,'최근 1년'],[90,'최근 90일'],[30,'최근 30일'],[0,'전체 보유 기록']].map(([v,t])=>`<option value="${v}" ${Number(f.days)===v?'selected':''}>${t}</option>`).join('')}</select></label><label class="filter-label">맵<select class="filter-select" data-filter="map" data-scope="${scope}">${options(db.maps,f.map,'전체 맵')}</select></label><label class="filter-label">대회<select class="filter-select" data-filter="tournament" data-scope="${scope}">${options(['COA','IVL','IJL','IVC','IVT','IVS'],f.tournament,'전체 대회')}</select></label><span class="date-pill push-right">${icon('clock')}기록 최신 ${scope==='bans'?(state.banSource==='legacy'?db.meta.banLatest:db.meta.observedBanLatest):db.meta.recordLatest}</span></div>`;
+ return `<div class="toolbar common-filters"><label class="filter-label">기간<select class="filter-select" data-filter="days" data-scope="${scope}">${[[365,'최근 1년'],[90,'최근 90일'],[30,'최근 30일'],[0,'전체 보유 기록']].map(([v,t])=>`<option value="${v}" ${Number(f.days)===v?'selected':''}>${t}</option>`).join('')}</select></label><label class="filter-label">맵<select class="filter-select" data-filter="map" data-scope="${scope}">${options(db.maps,f.map,'전체 맵')}</select></label><label class="filter-label">대회<select class="filter-select" data-filter="tournament" data-scope="${scope}">${options(['COA','IVL','IJL','IVC','IVT','IVS'],f.tournament,'전체 대회')}</select></label><span class="date-pill push-right">${icon('clock')}기록 최신 ${scope==='bans'?db.meta.observedBanLatest:db.meta.recordLatest}</span></div>`;
 }
 function resultChart(s){
  if(!s.results)return `<div class="note">확인된 경기 결과가 없습니다.</div>`;
- return `${s.results<50?`<p class="statistics-caption">적은 표본 · 결과 ${num(s.results)}경기. 한 경기로도 비율이 크게 달라질 수 있습니다.</p>`:''}<div class="stack-bar" role="img" aria-label="승 ${pct(s.win/s.results)}, 무승부 ${pct(s.draw/s.results)}, 패 ${pct(s.loss/s.results)}"><span class="stack-win" style="width:${s.win/s.results*100}%"></span><span class="stack-draw" style="width:${s.draw/s.results*100}%"></span><span class="stack-loss" style="width:${s.loss/s.results*100}%"></span></div><div class="bar-legend"><span><i class="stack-win"></i>승 ${pct(s.win/s.results)}</span><span><i class="stack-draw"></i>무 ${pct(s.draw/s.results)}</span><span><i class="stack-loss"></i>패 ${pct(s.loss/s.results)}</span></div>`;
+ return `${s.results<50?`<p class="statistics-caption">적은 표본 · 결과 ${num(s.results)}건. 한 건으로도 비율이 크게 달라질 수 있습니다.</p>`:''}<div class="stack-bar" role="img" aria-label="승 ${pct(s.win/s.results)}, 무승부 ${pct(s.draw/s.results)}, 패 ${pct(s.loss/s.results)}"><span class="stack-win" style="width:${s.win/s.results*100}%"></span><span class="stack-draw" style="width:${s.draw/s.results*100}%"></span><span class="stack-loss" style="width:${s.loss/s.results*100}%"></span></div><div class="bar-legend"><span><i class="stack-win"></i>승 ${pct(s.win/s.results)}</span><span><i class="stack-draw"></i>무 ${pct(s.draw/s.results)}</span><span><i class="stack-loss"></i>패 ${pct(s.loss/s.results)}</span></div>`;
 }
-function statisticsParams(){const s=state.statistics;return {scope:s.scope,server:s.server,season:s.season,tier:s.tier,snap:s.snapshot,rs:s.side,sort:s.sort,order:s.direction,q:s.search};}
+function statisticsParams(){const s=state.statistics;return {scope:s.scope,unit:s.unit,seriesPage:s.seriesPage>1?s.seriesPage:'',server:s.server,season:s.season,tier:s.tier,snap:s.snapshot,rs:s.side,sort:s.sort,order:s.direction,q:s.search};}
 function syncStatisticsRoute(){
+ if(state.view==='matchup'){window.history?.replaceState(null,'',route(currentViewParams()));return;}
  if(!['statistics','compare'].includes(state.view)&&!(state.view==='character'&&state.tab==='stats'))return;
  const p={v:state.view,...statisticsParams(),days:state.stats.days,map:state.stats.map,tour:state.stats.tournament};
  if(state.view==='character'){p.c=state.character;p.tab='stats';}if(state.view==='compare'){p.a=state.a;p.b=state.b;}
@@ -393,9 +415,16 @@ function refreshStatistics(){
  const pending=render(),token=renderToken;
  return pending.then(()=>{if(token!==renderToken)return;syncStatisticsRoute();window.scrollTo(0,y);const input=id?document.getElementById?.(id):null;if(input){input.focus({preventScroll:true});if(typeof start==='number')input.setSelectionRange?.(start,end);}});
 }
-function statsPanel(c,rows,details=null,detailError=''){
- const s=statsFor(rows,c,state.stats),relations=tournamentRelations(rows,c,state.stats);
- return `${commonFilters('stats')}<div class="note">${c.side==='감시자'?'감시자':'생존자 팀'}의 대회 결과입니다. 같은 팀·대진의 기록에는 선수·밴픽·맵의 영향이 함께 포함됩니다. 최근 기간은 ${REFERENCE_DATE} 기준입니다.</div><div class="stats-grid"><div class="stat-box"><label>출전 경기</label><strong>${num(s.appearances)}</strong><small>경기</small></div><div class="stat-box"><label>팀 승률 · 무승부 포함</label><strong>${s.winRate===null?'—':pct(s.winRate)}</strong></div><div class="stat-box"><label>결과 확인</label><strong>${num(s.results)}</strong><small>${s.smallSample?'적은 표본':'경기'}</small></div></div><div class="panel"><div class="chart-heading"><h3>승 · 무 · 패</h3><small>${esc(c.name)} 관점</small></div>${resultChart(s)}<p class="statistics-caption">${num(s.win)}승 · ${num(s.draw)}무 · ${num(s.loss)}패. 결과 미확인 ${num(s.unknown)}경기는 비율에서 제외합니다.</p></div><div class="two-col section-gap"><section class="panel"><h2 class="panel-title">${icon('swords')}${c.side==='감시자'?'상대 팀에 포함된 생존자':'상대한 감시자'}</h2><p class="statistics-caption">1:1 ${chaseActivity(c.side)} 승률이 아닌 해당 대진의 팀 결과입니다.</p>${relationTable(relations.opponents,'상대')}</section><section class="panel"><h2 class="panel-title">${icon(c.side==='생존자'?'globe':'chart')}${c.side==='생존자'?'함께 출전한 생존자':'맵별 결과'}</h2><p class="statistics-caption">${c.side==='생존자'?'동반 출전 빈도와 팀 결과입니다. 승률 상승 효과를 측정한 값은 아닙니다.':'같은 기간·대회·맵 필터를 적용한 결과입니다.'}</p>${relationTable(c.side==='생존자'?relations.companions:relations.maps,c.side==='생존자'?'동료':'맵')}</section></div>${c.side==='생존자'?`<details class="methodology section-gap"><summary>맵별 출전·결과 보기</summary>${relationTable(relations.maps,'맵')}</details>`:''}${details?observationPanel(c,details):detailError?`<div class="note section-gap">${esc(detailError)} <button class="btn small" data-action="retry">다시 불러오기</button></div>`:''}`;
+function tournamentResult(bundle,c){
+ const stats=statisticsUI.series.compute(bundle,state.stats,state.statistics.unit);
+ const row=stats.rows.find(r=>r.id===c.id);
+ return {...row,winRate:row.win===null?null:row.win/100,win:row.wins,draw:row.draws,loss:row.losses,smallSample:row.results>0&&row.results<50};
+}
+function statsPanel(c,bundle,details=null,detailError=''){
+ const s=tournamentResult(bundle,c),relations=tournamentRelations(bundle.rows,c,state.stats);
+ const series=statisticsUI.series,summary=series.compute(bundle,state.stats,state.statistics.unit);
+ return `${series.controls(state.statistics.unit)}${commonFilters('stats')}${series.heading(summary,state.stats)}${series.card(s)}<div class="stats-grid"><div class="stat-box"><label>출전 횟수</label><strong>${num(s.appearances)}</strong><small>회</small></div><div class="stat-box"><label>팀 승률 · 무승부 포함</label><strong>${s.winRate===null?'—':pct(s.winRate)}</strong></div><div class="stat-box"><label>결과 확인</label><strong>${num(s.results)}</strong><small>${s.smallSample?'적은 표본':'건'}</small></div></div><div class="panel"><div class="chart-heading"><h3>승 · 무 · 패</h3><small>${esc(c.name)} 관점</small></div>${resultChart(s)}<p class="statistics-caption">${num(s.win)}승 · ${num(s.draw)}무 · ${num(s.loss)}패. 결과 미확인 ${num(s.unknown)}건은 비율에서 제외합니다.</p></div>${series.method(summary)}
+ <h3 class="section-gap">전·후반별 상세 기록</h3><p class="statistics-caption">같은 진영으로 실제 함께 출전하거나 상대했던 전·후반의 결과입니다. 인격과 개인 기록도 해당 시점의 관측값을 씁니다.</p><div class="two-col section-gap"><section class="panel"><h2 class="panel-title">${icon('swords')}${c.side==='감시자'?'상대 팀에 포함된 생존자':'상대한 감시자'}</h2><p class="statistics-caption">1:1 ${chaseActivity(c.side)} 승률이 아닌 해당 대진의 팀 결과입니다.</p>${relationTable(relations.opponents,'상대')}</section><section class="panel"><h2 class="panel-title">${icon(c.side==='생존자'?'globe':'chart')}${c.side==='생존자'?'함께 출전한 생존자':'맵별 결과'}</h2><p class="statistics-caption">${c.side==='생존자'?'동반 출전 빈도와 팀 결과입니다. 승률 상승 효과를 측정한 값은 아닙니다.':'같은 기간·대회·맵 필터를 적용한 결과입니다.'}</p>${relationTable(c.side==='생존자'?relations.companions:relations.maps,c.side==='생존자'?'동료':'맵')}</section></div>${c.side==='생존자'?`<details class="methodology section-gap"><summary>맵별 출전·결과 보기</summary>${relationTable(relations.maps,'맵')}</details>`:''}${details?observationPanel(c,details):detailError?`<div class="note section-gap">${esc(detailError)} <button class="btn small" data-action="retry">다시 불러오기</button></div>`:''}`;
 }
 function relationTable(rows,label){
  if(!rows.length)return '<p class="muted">선택한 조건의 기록이 없습니다. 기간·맵·대회를 넓혀 보세요.</p>';
@@ -428,26 +457,44 @@ function matchupPage(){
  <details class="matchup-basics section-gap"><summary>기본 스킬·공통 대응 보기</summary><p class="muted">공통 대응법입니다. 대진별 유불리는 위의 적용 조건을 확인하세요.</p><div class="briefing"><article class="brief-card"><div class="brief-step">01 · 먼저 볼 것 ${icon('search')}</div><h3>경계할 핵심 스킬</h3><p>${guide(opp.skill,opp.id)}</p></article><article class="brief-card"><div class="brief-step">02 · 움직이는 방법 ${icon('arrow')}</div><h3>상대에게 대응하기</h3><p>${guide(opp.response,opp.id)}</p></article><article class="brief-card"><div class="brief-step">03 · 남겨 둘 자원 ${icon('clock')}</div><h3>내 스킬을 아낄 때</h3><p>${guide(own.hold,own.id)}</p></article></div> <div class="two-col section-gap"><div class="panel"><h2 class="panel-title">${icon('spark')}상대 대응 팁</h2>${opp.tips.map((t,i)=>`<p class="prose ${i?'section-gap':''}">${guide(t,opp.id)}</p>`).join('')}</div><div class="panel"><h2 class="panel-title">${icon('shield')}내 인격 기준</h2>${personaBuild(own)}<p class="muted section-gap">${guide(own.personaReason,own.id)}</p><div class="divider"></div><p class="muted">기본 인격입니다. 대진·팀 역할·맵·시작 위치에 맞춰 조정하세요.</p></div></div></details>`}`;
 }
 function miniCharacters(c,kind){const html=c[kind].map(item=>matchupSummary(c,item,kind)).join('');return html?`<div class="matchup-summaries">${html}</div>`:'<p class="muted small">확인된 상성이 없습니다.</p>';}
-function compareColumn(c,rows){
- const s=statsFor(rows,c,state.stats);
+function compareColumn(c,bundle){
+ const s=bundle?tournamentResult(bundle,c):null;
  return `<div class="compare-column"><div class="panel"><div class="compare-header">다루는 난이도</div><div class="compare-stars"><strong>${c.difficulty} <small>/ 5</small></strong>${difficulty(c.difficulty)}</div><p class="muted">${guide(c.difficultyReason,c.id)}</p></div>${statisticsUI.compareCharacter(c,{data:rankedData,settings:state.statistics,tournament:s})}${listPanel('장점',c.strengths,'green','plus',c.id)}${listPanel('단점',c.weaknesses,'warm','info',c.id)}<div class="panel"><h2 class="panel-title">${icon('spark')}기본 인격</h2>${personaBuild(c)}<p class="muted section-gap">${guide(c.personaReason,c.id)}</p></div></div>`;
 }
 function compareMatchups(c){return `<section class="panel compare-matchups">${characterHeading(c)}<h2 class="panel-title">${matchupLabel(c,'hard')}</h2>${miniCharacters(c,'hard')}<div class="divider"></div><h2 class="panel-title">${matchupLabel(c,'easy')}</h2>${miniCharacters(c,'easy')}<p class="muted small section-gap">상성 검토 ${esc(c.matchupReviewedAt||c.reviewedAt)}. 표시된 상황에 한해 읽고, 적용 조건을 펼쳐 확인하세요.</p></section>`;}
-function comparePage(rows){const a=char(state.a),b=char(state.b,'붉은 나비');state.a=a.id;state.b=b.id;return `${title('SIDE BY SIDE','캐릭터 비교','같은 진영의 난이도·장단점·통계를 비교하세요.')}<div class="selection-board">${selectionCard(a,'compare-a','캐릭터 A')}${selectionSwap('compare')}${selectionCard(b,'compare-b','캐릭터 B')}</div>${statisticsUI.scopeSwitch(state.statistics.scope)}${state.statistics.scope!=='ranked'?commonFilters('compare'):''}${state.statistics.scope!=='tournament'?statisticsUI.rankFilters(rankedData,state.statistics):''}<div class="note">대회와 랭킹전은 각각의 집계 조건으로 비교합니다. 승률에는 실력·조합·맵·밴픽의 영향이 포함됩니다.${rankedError?' '+esc(rankedError):''}</div><div class="compare-grid section-gap">${compareColumn(a,rows)}${compareColumn(b,rows)}</div><section class="section-gap"><div class="section-heading"><div><h2>상황별 상성 비교</h2></div></div><div class="compare-matchup-grid">${compareMatchups(a)}${compareMatchups(b)}</div></section>`;}
+function comparePage(rows){const a=char(state.a),b=char(state.b,'붉은 나비');state.a=a.id;state.b=b.id;return `${title('SIDE BY SIDE','캐릭터 비교','같은 진영의 난이도·장단점·통계를 비교하세요.')}<div class="selection-board">${selectionCard(a,'compare-a','캐릭터 A')}${selectionSwap('compare')}${selectionCard(b,'compare-b','캐릭터 B')}</div>${statisticsUI.scopeSwitch(state.statistics.scope)}${state.statistics.scope!=='ranked'?statisticsUI.series.controls(state.statistics.unit)+commonFilters('compare')+statisticsUI.series.heading(statisticsUI.series.compute(rows,state.stats,state.statistics.unit),state.stats):''}${state.statistics.scope!=='tournament'?statisticsUI.rankFilters(rankedData,state.statistics):''}<div class="note">대회와 랭킹전은 각각의 집계 조건으로 비교합니다. 승률에는 실력·조합·맵·밴픽의 영향이 포함됩니다.${rankedError?' '+esc(rankedError):''}</div><div class="compare-grid section-gap">${compareColumn(a,rows)}${compareColumn(b,rows)}</div><section class="section-gap"><div class="section-heading"><div><h2>상황별 상성 비교</h2></div></div><div class="compare-matchup-grid">${compareMatchups(a)}${compareMatchups(b)}</div></section>`;}
 function statisticsSections(active){return `<nav class="statistics-sections" aria-label="통계 메뉴"><a href="#v=statistics" ${active==='characters'?'aria-current="page"':''}>캐릭터 통계</a><a href="#v=bans" ${active==='bans'?'aria-current="page"':''}>밴 조합 기록</a></nav>`;}
-function banPage(rows){
- const r=queryBanRecords(rows,state.bans,state.banFilters);
- const visibleRows=state.banRecordHunter?r.rows.filter(row=>row[2]===state.banRecordHunter):r.rows;
- const page=banRecordPage(visibleRows,state.banPage);state.banPage=page.page;
- const rowList=page.rows.map(row=>`<li><div><strong>${esc(byId[row[2]]?.name||row[2])}</strong><span>${esc(row[0])} · ${esc(row[4])} · ${esc(row[1])}</span></div><p><span class="muted">생존자 밴</span> ${row[3].map(id=>esc(byId[id]?.name||id)).join(' · ')}</p></li>`).join('');
- return `${statisticsSections('bans')}${title('TOURNAMENT RECORDS','밴 조합별 대회 기록','선택한 생존자가 모두 밴 목록에 포함된 경기에서, 실제로 출전한 감시자를 확인합니다. 최대 3명까지 선택할 수 있습니다.')}<div class="ban-slots">${state.bans.map((id,i)=>{const c=byId[id];return `<div class="ban-slot"><button data-action="picker" data-mode="ban-${i}" aria-label="생존자 밴 ${i+1} ${c?esc(c.name):'선택'}"><span class="label">생존자 밴 ${i+1}</span>${c?portrait(c):`<span class="slot-empty">${icon('plus')}</span>`}<strong>${c?esc(c.name):'생존자 선택'}</strong></button>${c?`<button class="remove" data-action="remove-ban" data-index="${i}" aria-label="밴 ${i+1} ${esc(c.name)} 선택 해제">${icon('close')}<span>해제</span></button>`:''}</div>`;}).join('')}</div><label class="filter-label section-gap">밴 기록 범위<select id="ban-source" class="filter-select"><option value="observed" ${state.banSource==='observed'?'selected':''}>공개 전체 밴 · 2025–2026</option><option value="legacy" ${state.banSource==='legacy'?'selected':''}>기존 보관 · 생존자 선밴</option></select></label><p class="statistics-caption">${state.banSource==='observed'?'2025 가을·2026 여름 IJL, 2026 여름·가을 IVL. 원문에 기재된 전체 생존자 밴이며 선밴만을 뜻하지 않습니다.':'기존에 수록한 생존자 선밴 기록입니다.'} 두 자료는 밴 단계와 수집 범위가 달라 합산하지 않습니다.</p>${commonFilters('bans')}<details><summary>조회에서 제외할 감시자</summary><div class="toolbar section-gap">${[0,1].map(i=>`<label class="filter-label">제외 감시자 ${i+1}<select class="filter-select" data-filter="excluded-${i}" data-scope="bans">${options(db.characters.filter(c=>c.side==='감시자').map(c=>c.name),byId[state.banFilters.excluded[i]]?.name,'없음')}</select></label>`).join('')}</div></details>
- ${r.error?`<div class="empty section-gap">${icon('shield')}<h3>${esc(r.error)}</h3><p>나머지 칸은 비워 두어도 됩니다.</p></div>`:`<section class="section-gap" aria-label="밴 조합 조회 결과"><div class="heading-inline"><h2>함께 관측된 감시자</h2><button class="btn small share-btn" data-action="share" aria-label="밴 조합 기록 공유">${icon('share')}<span>공유</span></button></div><p class="ban-result-summary" role="status">조회 범위 <strong>${num(r.base)}경기</strong> 중 선택한 밴을 모두 포함한 기록 <strong>${num(r.matched)}경기</strong>${r.matched?` · 감시자 ${r.groups.length}명`:''}</p>${r.matched?`<p class="muted small">일치 기록 기간 ${esc(r.firstDate)} – ${esc(r.lastDate)} · 다른 생존자 밴이 함께 포함될 수 있습니다.</p><div class="ban-observations">${r.groups.map(x=>{const c=byId[x.id];return `<article class="ban-observation"><button class="mini-character" data-action="character" data-id="${c.id}" aria-label="${esc(c.name)} 공략 보기">${portrait(c)}<span>${esc(c.name)}</span></button><div class="ban-observation-count"><strong>${num(x.count)}경기</strong><span>일치 기록의 ${pct(x.share)}</span></div><button class="btn small" data-action="ban-records" data-id="${c.id}" aria-label="${esc(c.name)}의 일치 경기 ${x.count}개 보기">기록 보기</button></article>`;}).join('')}</div>`:`<div class="empty">${icon('book')}<h3>일치하는 대회 기록이 없습니다.</h3><p>선택한 밴을 줄이거나 기간·맵·대회 조건을 넓혀 보세요.</p></div>`}</section>`}
- <div class="note section-gap">관측 횟수와 비중은 수집된 대회 기록 안에서만 계산합니다. 일반 랭킹전의 출전 확률이나 추천 순위를 뜻하지 않습니다. 세트 구분 없이 기록을 사용하며, 같은 선수·팀의 반복 출전이 포함될 수 있습니다.</div>
- ${r.matched?`<section class="panel section-gap ban-records" id="ban-records"><div class="section-heading"><div><h2>일치 경기 목록</h2><p>날짜가 최근인 순서 · 페이지당 20경기</p></div><label class="filter-label">감시자<select id="ban-record-hunter" class="filter-select"><option value="">전체 감시자</option>${r.groups.map(x=>`<option value="${x.id}" ${state.banRecordHunter===x.id?'selected':''}>${esc(byId[x.id].name)} · ${num(x.count)}경기</option>`).join('')}</select></label></div>${rowList?`<ol class="ban-record-list" start="${(page.page-1)*20+1}">${rowList}</ol>`:'<p class="muted">선택한 감시자의 일치 기록이 없습니다. 전체 감시자로 바꿔 확인하세요.</p>'}<div class="ban-pagination"><button class="btn small" data-action="ban-page" data-page="${page.page-1}" ${page.page===1?'disabled':''}>이전</button><span role="status">${page.page} / ${page.pages} · ${num(page.total)}경기</span><button class="btn small" data-action="ban-page" data-page="${page.page+1}" ${page.page===page.pages?'disabled':''}>다음</button></div></section>`:''}`;
+function banPage(bundle){
+ const unit=state.banUnit,half=unit==='half',label=half?'전·후반':unit==='set'?'세트':'매치';
+ const selected=[...state.bans,...state.hunterBans].some(Boolean);
+ const view=statisticsUI.series;
+ const r=view.draftRecords(bundle,unit,state.banFilters,state.bans,state.hunterBans);
+ const visible=r.hits.filter(x=>!state.banRecordHunter||x.ids.has(state.banRecordHunter)).map(x=>x.record);
+ const page=banRecordPage(visible,state.banPage);
+ state.banPage=page.page;
+ const slot=(id,i)=>{
+  const c=byId[id];
+  return `<div class="ban-slot"><button data-action="picker" data-mode="ban-${i}" aria-label="생존자 밴 ${i+1} ${c?esc(c.name):'선택'}"><span class="label">생존자 밴 ${i+1}</span>${c?portrait(c):`<span class="slot-empty">${icon('plus')}</span>`}<strong>${c?esc(c.name):'생존자 선택'}</strong></button>${c?`<button class="remove" data-action="remove-ban" data-index="${i}" aria-label="밴 ${i+1} ${esc(c.name)} 선택 해제">${icon('close')}<span>해제</span></button>`:''}</div>`;
+ };
+ const hunterSelect=(id,i)=>`<label class="filter-label">감시자 밴 ${i+1}<select class="filter-select" data-scope="bans" data-filter="hunterBan-${i}"><option value="">선택 안 함</option>${db.characters.filter(c=>c.side==='감시자'&&(!state.hunterBans.includes(c.id)||c.id===id)).map(c=>`<option value="${c.id}" ${c.id===id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>`;
+ const names=ids=>ids?ids.map(id=>esc(byId[id].name)).join(' · ')||'밴 기회 없음':'미확인';
+ const rowList=half?page.rows.map(row=>`<li><div><strong>${esc(byId[row[2]].name)}</strong><span>${esc(row[0])} · ${esc(row[4])} · ${esc(row[1])}</span></div><div><p><span class="muted">생존자 밴</span> ${names(row[3])}</p><p><span class="muted">감시자 밴</span> ${names(row[5])}</p></div></li>`).join(''):'';
+ return `${statisticsSections('bans')}${title('TOURNAMENT RECORDS','밴 조합별 대회 기록','양 팀의 전체 밴픽을 확인하세요. 같은 밴픽에서 제외된 생존자와 감시자를 함께 검색할 수 있습니다.')}
+ <div class="ban-slots">${state.bans.map(slot).join('')}</div>
+ <div class="toolbar section-gap hunter-ban-select">${state.hunterBans.map(hunterSelect).join('')}</div>
+ <p class="statistics-caption">생존자는 최대 7명, 감시자는 최대 3명까지 선택할 수 있습니다. 선밴과 이후 밴을 모두 포함합니다.</p>
+ ${view.controls(unit)}${commonFilters('bans')}
+ <details><summary>조회에서 제외할 감시자</summary><div class="toolbar section-gap">${[0,1].map(i=>`<label class="filter-label">제외 감시자 ${i+1}<select class="filter-select" data-filter="excluded-${i}" data-scope="bans">${options(db.characters.filter(c=>c.side==='감시자').map(c=>c.name),byId[state.banFilters.excluded[i]]?.name,'없음')}</select></label>`).join('')}</div></details>
+ <section class="section-gap" aria-label="밴 조합 조회 결과"><div class="heading-inline"><h2>${selected?'함께 관측된 감시자':'전체 밴 기록'}</h2><button class="btn small share-btn" data-action="share" aria-label="밴 조합 기록 공유">${icon('share')}<span>공유</span></button></div>
+ <p class="ban-result-summary" role="status">${label} <strong>${num(r.base)}건</strong> 중 일치 <strong>${num(r.matched)}건</strong></p>
+ ${r.matched&&selected?`<p class="statistics-caption">해당 밴 조합에서 실제로 출전한 감시자입니다. 한 ${label}에 여러 감시자가 일치할 수 있습니다.</p><div class="ban-observations">${r.groups.map(x=>`<article class="ban-observation"><button class="mini-character" data-action="character" data-id="${x.id}">${portrait(byId[x.id])}<span>${esc(byId[x.id].name)}</span></button><div class="ban-observation-count"><strong>${num(x.count)}건</strong><span>일치 기록의 ${pct(x.share)}</span></div><button class="btn small" data-action="ban-records" data-id="${x.id}" aria-label="${esc(byId[x.id].name)}의 일치 기록 보기">기록 보기</button></article>`).join('')}</div>`:''}
+ ${!r.matched?'<div class="empty"><h3>일치하는 대회 기록이 없습니다.</h3><p>선택한 밴을 줄이거나 기간·맵·대회 조건을 넓혀 보세요.</p></div>':''}</section>
+ ${r.matched?`<section class="panel section-gap ban-records" id="ban-records"><div class="section-heading"><h2>일치 경기 목록</h2><label class="filter-label">출전 감시자<select id="ban-record-hunter" class="filter-select"><option value="">전체 감시자</option>${r.groups.map(x=>`<option value="${x.id}" ${state.banRecordHunter===x.id?'selected':''}>${esc(byId[x.id].name)} · ${num(x.count)}건</option>`).join('')}</select></label></div>
+ ${!visible.length?'<p class="muted">출전 감시자를 전체로 변경해 주세요.</p>':half?`<ol class="ban-record-list" start="${(page.page-1)*20+1}">${rowList}</ol><div class="ban-pagination"><button class="btn small" data-action="ban-page" data-page="${page.page-1}" ${page.page===1?'disabled':''}>이전</button><span role="status">${page.page} / ${page.pages} · ${num(page.total)}건</span><button class="btn small" data-action="ban-page" data-page="${page.page+1}" ${page.page===page.pages?'disabled':''}>다음</button></div>`:view.directory(bundle,visible,unit,state.statistics.seriesPage)}</section>`:''}`;
 }
 function refreshBanRecords({focusRecords=false}={}){
  const active=document.activeElement,scrollY=window.scrollY;
- const focus=active?.id==='ban-source'?'#ban-source':active?.dataset?.scope==='bans'?`[data-filter="${active.dataset.filter}"][data-scope="bans"]`:'';
+ const focus=active?.dataset?.scope==='bans'?`[data-filter="${active.dataset.filter}"][data-scope="bans"]`:'';
  const hash=route(currentViewParams());window.history.replaceState(null,'',hash);
  const pending=render(),token=renderToken;
  return pending.then(()=>{
@@ -465,7 +512,7 @@ async function render({scroll=false}={}){
  $('#main').innerHTML='<div class="shell"><div class="page" id="page-body"></div></div>';const body=$('#page-body');
  const feature=({feedback:'feedback',laboratory:'laboratory',recovery:'recovery',arcade:'arcade'}[state.view])||(state.view==='character'?(state.tab==='tips'?'tips':state.tab==='overview'?'highlights':''):state.view==='matchup'&&state.opponent?'tips':'');
  const needsGuides=['character','matchup','compare'].includes(state.view)||(state.view==='explore'&&state.favoriteOnly);
- const needsStatistics=state.view==='statistics'||state.view==='compare'||state.view==='character'&&state.tab==='stats';
+ const needsStatistics=(state.view==='matchup'&&state.opponent)||state.view==='bans'||state.view==='statistics'||state.view==='compare'||state.view==='character'&&state.tab==='stats';
  let featureModule;
  if(feature||(needsGuides&&!db.matchups)||(needsStatistics&&!statisticsUI)){
   body.innerHTML='<div class="loading-screen"><span class="loading-orbit" aria-hidden="true"></span><p>화면을 준비하고 있습니다.</p></div>';
@@ -486,14 +533,14 @@ async function render({scroll=false}={}){
    }).catch(error=>{if(token===renderToken)placeholder.innerHTML=loadError(error);});
   }
   if(state.tab==='overview'){const highlights=$('#research-highlights');disposeView=mountResearchHighlights(highlights,{characterId:state.character,characters:byId});}if(state.tab==='tips')disposeView=mountMatchupTips($('#matchup-tips'),{characters:byId,ownId:state.character});if(state.tab==='stats'){
-  const [t,r,d]=await Promise.allSettled([state.statistics.scope==='ranked'?Promise.resolve([]):loadMatches(),state.statistics.scope==='tournament'?Promise.resolve(null):loadRanked(),state.statistics.scope==='ranked'?Promise.resolve(null):loadDetails()]);if(token!==renderToken)return;
+  const [t,r,d]=await Promise.allSettled([state.statistics.scope==='ranked'?Promise.resolve(null):loadTournament(),state.statistics.scope==='tournament'?Promise.resolve(null):loadRanked(),state.statistics.scope==='ranked'?Promise.resolve(null):loadDetails()]);if(token!==renderToken)return;
   rankedData=r.status==='fulfilled'?r.value:null;rankedError=r.status==='rejected'?r.reason.message:'';
   $('#character-content').innerHTML=statisticsUI.character(char(state.character),{data:r.status==='fulfilled'?r.value:null,settings:state.statistics,tournamentHTML:state.statistics.scope==='ranked'?'':t.status==='fulfilled'?statsPanel(char(state.character),t.value,d.status==='fulfilled'?d.value:null,d.status==='rejected'?d.reason.message:''):loadError(t.reason),rankError:rankedError});
  }}
  else if(state.view==='statistics'){
   body.innerHTML='<div class="loading-screen"><span class="loading-orbit" aria-hidden="true"></span><p>대회·랭킹전 통계를 불러오고 있습니다.</p></div>';
-  const [t,b,r]=await Promise.allSettled([state.statistics.scope==='ranked'?Promise.resolve([]):loadMatches(),state.statistics.scope==='ranked'?Promise.resolve([]):loadBans(),state.statistics.scope==='tournament'?loadRankedIndex():loadRanked()]);if(token!==renderToken)return;
-  body.innerHTML=statisticsSections('characters')+statisticsUI.page({data:r.status==='fulfilled'?r.value:null,matches:t.status==='fulfilled'?t.value:[],bans:b.status==='fulfilled'?b.value:[],settings:state.statistics,tournamentFilters:state.stats,summary:db.meta,coverageNote:db.meta.statisticsRefresh?.latestCoverage,errors:{tournament:t.status==='rejected'?t.reason.message:b.status==='rejected'?b.reason.message:'',ranked:r.status==='rejected'?r.reason.message:''}});
+  const [t,r]=await Promise.allSettled([state.statistics.scope==='ranked'?null:loadTournament(),state.statistics.scope==='tournament'?loadRankedIndex():loadRanked()]);if(token!==renderToken)return;
+  body.innerHTML=statisticsSections('characters')+statisticsUI.page({data:r.status==='fulfilled'?r.value:null,bundle:t.status==='fulfilled'?t.value:null,settings:state.statistics,tournamentFilters:state.stats,summary:db.meta,errors:{tournament:t.status==='rejected'?t.reason.message:'',ranked:r.status==='rejected'?r.reason.message:''}});
  }
  else if(state.view==='matchup'){
   body.innerHTML=matchupPage();
@@ -501,8 +548,12 @@ async function render({scroll=false}={}){
   if(opp){
    body.innerHTML+='<div id="matchup-tips"></div><section class="panel section-gap" id="pair-observations"><p class="muted">두 캐릭터가 만난 대회 기록을 불러오고 있습니다.</p></section>';
    disposeView=mountMatchupTips($('#matchup-tips'),{characters:byId,ownId:own.id,opponentId:opp.id});
-   try{const rows=await loadMatches();if(token!==renderToken)return;const s=statsFor(rows,own,{...state.stats,opponent:opp.id});
-    $('#pair-observations').innerHTML=`<h2 class="panel-title">${icon('chart')}대회에서 만난 두 캐릭터</h2>${commonFilters('matchup')}<p class="muted">${esc(own.name)} 관점 · 출전 ${num(s.appearances)}경기 · 결과 ${num(s.results)}경기</p>${resultChart(s)}<p class="statistics-caption">${num(s.win)}승 · ${num(s.draw)}무 · ${num(s.loss)}패. 해당 생존자가 팀에 포함된 경기 결과이며, 개인 ${chaseActivity(own.side)} 승률이나 위 상성 설명의 검증 점수가 아닙니다.</p>`;
+   try{
+    const unit=state.statistics.unit,series=statisticsUI.series;
+    const bundle=unit==='half'?{rows:await loadMatches()}:await loadTournament(unit);
+    if(token!==renderToken)return;
+    const s=unit==='half'?statsFor(bundle.rows,own,{...state.stats,opponent:opp.id}):series.encounters(bundle,state.stats,unit,own,opp);
+    $('#pair-observations').innerHTML=`<h2 class="panel-title">${icon('chart')}대회에서 만난 두 캐릭터</h2>${series.controls(unit)}${commonFilters('matchup')}<p class="statistics-caption">${unit==='half'?'전·후반별로 두 캐릭터가 실제 상대했던 기록을 셉니다.':'두 캐릭터가 실제로 상대했던 '+(unit==='match'?'매치':'세트')+'에서 같은 팀의 대결은 한 번만 세고, 그 팀의 '+(unit==='match'?'매치':'세트')+' 결과를 반영합니다.'}</p><p class="muted">${esc(own.name)} 관점 · 대결 ${num(s.appearances)}회 · 결과 ${num(s.results)}건</p>${resultChart(s)}<p class="statistics-caption">${num(s.win)}승 · ${num(s.draw)}무 · ${num(s.loss)}패. 해당 팀의 결과이며, 개인 ${chaseActivity(own.side)} 승률이나 위 상성 설명의 검증 점수가 아닙니다.</p>`;
    }catch(e){if(token===renderToken)$('#pair-observations').innerHTML=loadError(e);}
   }
  }
@@ -520,7 +571,7 @@ async function render({scroll=false}={}){
   const view=state.view;
   body.innerHTML='<div class="loading-screen"><span class="loading-orbit" aria-hidden="true"></span><p>조건에 맞는 기록을 준비하고 있습니다.</p></div>';
   try{
-   const [records,ranked]=await Promise.allSettled([view==='bans'?(state.banSource==='legacy'?loadBans():loadObservedBans()):state.statistics.scope==='ranked'?Promise.resolve([]):loadMatches(),view==='compare'&&state.statistics.scope!=='tournament'?loadRanked():Promise.resolve(null)]);
+   const [records,ranked]=await Promise.allSettled([view==='bans'?loadTournament(state.banUnit):state.statistics.scope==='ranked'?Promise.resolve(null):loadTournament(),view==='compare'&&state.statistics.scope!=='tournament'?loadRanked():Promise.resolve(null)]);
    if(token!==renderToken)return;
    if(records.status==='rejected')throw records.reason;
    if(view==='compare'){rankedData=ranked.status==='fulfilled'?ranked.value:null;rankedError=ranked.status==='rejected'?ranked.reason.message:'';}
@@ -545,14 +596,14 @@ function selectCharacter(id){
  if(m==='opponent'){state.opponent=id;state.situation='';navigate({v:'matchup',own:state.own,opp:id});return;}
  if(m==='compare-a'){state.a=id;if(byId[state.b]?.side!==byId[id].side||state.b===id)state.b=db.characters.find(c=>c.side===byId[id].side&&c.id!==id).id;navigate({v:'compare',a:id,b:state.b});return;}
  if(m==='compare-b'){state.b=id;navigate({v:'compare',a:state.a,b:id});return;}
- if(m.startsWith('ban-')){state.bans[Number(m.split('-')[1])]=id;state.banPage=1;state.banRecordHunter='';navigate(currentViewParams());}
+ if(m.startsWith('ban-')){state.bans[Number(m.split('-')[1])]=id;state.banPage=1;state.statistics.seriesPage=1;state.banRecordHunter='';navigate(currentViewParams());}
 }
 function currentViewParams(){
- const p={v:state.view};if(state.view==='character'){p.c=state.character;p.tab=state.tab;}if(state.view==='matchup'){p.own=state.own;if(state.opponent)p.opp=state.opponent;}if(state.view==='compare'){p.a=state.a;p.b=state.b;}if(state.view==='bans'){p.bans=state.bans.join(',');if(state.banPage>1)p.page=state.banPage;if(state.banRecordHunter)p.recordHunter=state.banRecordHunter;}
- if(['bans','compare'].includes(state.view)||(state.view==='character'&&state.tab==='stats')){const f=state.view==='bans'?state.banFilters:state.stats;p.days=f.days;p.map=f.map;p.tour=f.tournament;if(state.view==='bans'){p.ex=f.excluded.filter(Boolean).join(',');p.banSource=state.banSource;}}
+ const p={v:state.view};if(state.view==='character'){p.c=state.character;p.tab=state.tab;}if(state.view==='matchup'){p.own=state.own;if(state.opponent)p.opp=state.opponent;}if(state.view==='compare'){p.a=state.a;p.b=state.b;}if(state.view==='bans'){p.bans=state.bans.join(',');p.hb=state.hunterBans.join(',');if(state.banPage>1)p.page=state.banPage;if(state.banRecordHunter)p.recordHunter=state.banRecordHunter;}
+ if(['bans','compare'].includes(state.view)||(state.view==='character'&&state.tab==='stats')){const f=state.view==='bans'?state.banFilters:state.stats;p.days=f.days;p.map=f.map;p.tour=f.tournament;if(state.view==='bans'){p.ex=f.excluded.filter(Boolean).join(',');p.unit=state.banUnit;if(state.statistics.seriesPage>1)p.seriesPage=state.statistics.seriesPage;}}
  if(state.view==='statistics'){p.days=state.stats.days;p.map=state.stats.map;p.tour=state.stats.tournament;}
  if(['statistics','compare'].includes(state.view)||(state.view==='character'&&state.tab==='stats'))Object.assign(p,statisticsParams());
- if(state.view==='matchup')p.situation=state.situation;
+ if(state.view==='matchup')Object.assign(p,{situation:state.situation,unit:state.statistics.unit,days:state.stats.days,map:state.stats.map,tour:state.stats.tournament});
  return p;
 }
 async function share(){
@@ -626,16 +677,27 @@ document.addEventListener('click',e=>{
  if(a==='pick')selectCharacter(b.dataset.id);
  if(a==='close-dialog')$('#'+b.dataset.dialog).close();
  if(a==='share')share();
- if(a==='remove-ban'){state.bans[Number(b.dataset.index)]='';state.banPage=1;state.banRecordHunter='';navigate(currentViewParams());}
+ if(a==='remove-ban'){state.bans[Number(b.dataset.index)]='';state.banPage=1;state.statistics.seriesPage=1;state.banRecordHunter='';navigate(currentViewParams());}
+ if(a==='see-series')$('#series-records')?.scrollIntoView({block:'start'});
+ if(a==='series-page'){
+  state.statistics.seriesPage=Math.max(1,Number(b.dataset.page)||1);
+  const change=state.view==='bans'?refreshBanRecords():refreshStatistics();
+  const token=renderToken;change.then(()=>{if(token===renderToken)$('#series-records')?.scrollIntoView({block:'start',behavior:'instant'});});
+ }
+ if(a==='tour-unit'&&['match','set','half'].includes(b.dataset.value)){
+  state.statistics.seriesPage=1;
+  if(state.view==='bans'){state.banUnit=b.dataset.value;state.banPage=1;state.statistics.seriesPage=1;state.banRecordHunter='';refreshBanRecords();}
+  else{state.statistics.unit=b.dataset.value;refreshStatistics();}
+ }
  if(a==='statistics-scope'&&['all','tournament','ranked'].includes(b.dataset.value)){state.statistics.scope=b.dataset.value;refreshStatistics();}
  if(a==='statistics-side'&&['생존자','감시자'].includes(b.dataset.value)){state.statistics.side=b.dataset.value;refreshStatistics();}
  if(a==='statistics-sort'){const v=b.dataset.value;if(['pick','win','draw','loss','ban','appearances','name'].includes(v)){state.statistics.direction=state.statistics.sort===v&&state.statistics.direction==='desc'?'asc':'desc';state.statistics.sort=v;refreshStatistics();}}
- if(a==='ban-records'){state.banRecordHunter=b.dataset.id;state.banPage=1;refreshBanRecords({focusRecords:true});}
+ if(a==='ban-records'){state.banRecordHunter=b.dataset.id;state.banPage=1;state.statistics.seriesPage=1;refreshBanRecords({focusRecords:true});}
  if(a==='ban-page'){state.banPage=Number(b.dataset.page);refreshBanRecords({focusRecords:true});}
  if(a==='retry')render();
 });
 document.addEventListener('input',e=>{if(!db)return;if(e.target.id==='release-search'){releaseFilters.query=e.target.value;updateReleaseNotes();}if(e.target.id==='statistics-search'){state.statistics.search=e.target.value;clearTimeout(statisticsSearchTimer);statisticsSearchTimer=setTimeout(refreshStatistics,220);}if(e.target.id==='character-search'){state.search=e.target.value;updateExplorer();}if(e.target.id==='picker-search')updatePicker(e.target.value);});
-document.addEventListener('change',e=>{if(!db)return;const el=e.target;if(el.id==='ban-source'){state.banSource=el.value==='legacy'?'legacy':'observed';state.banPage=1;state.banRecordHunter='';refreshBanRecords();return;}if(el.id==='ban-record-hunter'){state.banRecordHunter=el.value;state.banPage=1;refreshBanRecords({focusRecords:true});return;}if(el.name==='color-theme'){selectColorTheme(el.value);return;}if(el.id==='release-type'){releaseFilters.type=releaseTypes.includes(el.value)?el.value:'전체';updateReleaseNotes();return;}if(el.dataset.statFilter){const k=el.dataset.statFilter;if(['server','season','tier','snapshot','sort'].includes(k)){state.statistics[k]=el.value;if(k==='server'){state.statistics.season='';state.statistics.snapshot='';}if(['season','tier'].includes(k))state.statistics.snapshot='';if(k==='sort')state.statistics.direction=el.value==='name'?'asc':'desc';refreshStatistics();}return;}if(el.id==='character-sort'){state.sort=el.value;updateExplorer();}if(el.id==='picker-sort'){pickerContext.sort=el.value;updatePicker($('#picker-search').value);}if(el.id==='situation-filter'){state.situation=el.value;render();}if(el.dataset.filter){const f=el.dataset.scope==='bans'?state.banFilters:state.stats,n=el.dataset.filter;if(n.startsWith('excluded-'))f.excluded[Number(n.split('-')[1])]=byName[el.value]?.id||'';else f[n]=n==='days'?Number(el.value):el.value;if(el.dataset.scope==='bans'){state.banPage=1;state.banRecordHunter='';refreshBanRecords();}else refreshStatistics();}});
+document.addEventListener('change',e=>{if(!db)return;const el=e.target;if(el.id==='ban-record-hunter'){state.banRecordHunter=el.value;state.banPage=1;state.statistics.seriesPage=1;refreshBanRecords({focusRecords:true});return;}if(el.name==='color-theme'){selectColorTheme(el.value);return;}if(el.id==='release-type'){releaseFilters.type=releaseTypes.includes(el.value)?el.value:'전체';updateReleaseNotes();return;}if(el.dataset.statFilter){const k=el.dataset.statFilter;if(['server','season','tier','snapshot','sort'].includes(k)){state.statistics[k]=el.value;if(k==='server'){state.statistics.season='';state.statistics.snapshot='';}if(['season','tier'].includes(k))state.statistics.snapshot='';if(k==='sort')state.statistics.direction=el.value==='name'?'asc':'desc';refreshStatistics();}return;}if(el.id==='character-sort'){state.sort=el.value;updateExplorer();}if(el.id==='picker-sort'){pickerContext.sort=el.value;updatePicker($('#picker-search').value);}if(el.id==='situation-filter'){state.situation=el.value;render();}if(el.dataset.filter){state.statistics.seriesPage=1;const f=el.dataset.scope==='bans'?state.banFilters:state.stats,n=el.dataset.filter;if(n.startsWith('hunterBan-'))state.hunterBans[Number(n.split('-')[1])]=byId[el.value]?.side==='감시자'?el.value:'';else if(n.startsWith('excluded-'))f.excluded[Number(n.split('-')[1])]=byName[el.value]?.id||'';else f[n]=n==='days'?Number(el.value):el.value;if(el.dataset.scope==='bans'){state.banPage=1;state.statistics.seriesPage=1;state.banRecordHunter='';refreshBanRecords();}else refreshStatistics();}});
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&db){e.preventDefault();if(!$('#picker').open&&!$('#theme-picker').open)openPicker();}});
 for(const d of[$('#picker'),$('#share-dialog'),$('#theme-picker')])d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();}});
 window.addEventListener('hashchange',()=>{if(!db||location.hash==='#characters')return;readRoute();render({scroll:true});});

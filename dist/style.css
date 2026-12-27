@@ -348,3 +348,58 @@ small{font-size:var(--text-body)}button:disabled{cursor:default;opacity:.45}butt
 @media (max-width:380px){
  .compare-column .statistics-metrics.compact{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Tournament units share the same controls in the table, profiles and comparisons. */
+.series-units{width:fit-content;max-width:100%;margin:var(--space-4) 0}
+.series-units button{padding:10px 20px;white-space:nowrap}
+.series-source{margin:12px 0 4px;align-items:center}
+.series-source strong{color:var(--ink);font-size:var(--text-subheading);font-variant-numeric:tabular-nums}
+.series-caption{margin:4px 0 18px}
+.statistics-table td small{display:block;font-size:.6875rem;font-weight:400;color:var(--muted);margin-top:4px}
+.series-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:var(--space-4) 0}
+.series-metrics>div{display:grid;gap:5px;min-width:0;padding:16px;border-radius:var(--radius-small);border:1px solid var(--line);background:var(--surface-soft)}
+.series-metrics span,.series-metrics small,.series-date,.series-tally{color:var(--muted);font-size:var(--text-caption);font-weight:500}
+.series-metrics strong{font-size:1.375rem;font-weight:650;font-variant-numeric:tabular-nums}
+#series-records{scroll-margin-top:24px;min-width:0}
+.series-game{padding:0;margin:10px 0;overflow:hidden;border:1px solid var(--line);border-radius:var(--radius-small);font-variant-numeric:tabular-nums;background:var(--surface)}
+.series-game>summary{display:grid;grid-template-columns:minmax(142px,auto) minmax(120px,1fr) minmax(90px,auto) auto 14px;align-items:center;gap:14px;min-width:0;padding:17px 20px;color:var(--ink);cursor:pointer;list-style:none}
+.series-game>summary::-webkit-details-marker{display:none}
+.series-game>summary::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);justify-self:center}
+.series-game[open]>summary::after{transform:rotate(225deg)}
+.series-game[open]>summary{margin:0}
+.series-game>summary:focus-visible{outline-offset:-4px}
+.series-game>summary strong,.series-result,.series-tally,.series-score,.series-half{overflow-wrap:anywhere}
+.series-result{color:var(--accent)}
+.series-set{padding:16px 20px 20px;border-top:1px solid var(--line)}
+.series-score{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;align-items:center;margin-bottom:12px}
+.series-score span{font-weight:650}
+.series-halves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.series-half{word-break:keep-all;padding:14px 16px;border-radius:var(--radius-small);background:var(--surface-soft)}
+.series-half b{color:var(--accent);font-size:var(--text-caption)}
+.series-half p{display:grid;grid-template-columns:minmax(90px,28%) 1fr;gap:10px;color:var(--ink);font-size:.8125rem;line-height:1.6;margin:9px 0 0}
+.series-half p span{color:var(--muted);font-size:var(--text-caption)}
+.series-pager{display:flex;justify-content:center;align-items:center;gap:18px;margin:20px auto 0;font-size:var(--text-caption);font-variant-numeric:tabular-nums}
+.hunter-ban-select{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-4)}
+.hunter-ban-select .filter-select{min-width:0;width:100%}
+@media(max-width:850px){
+ .series-game>summary{grid-template-columns:minmax(0,1fr) auto 12px;grid-template-areas:"date date arrow" "teams winner arrow" "score score arrow";gap:4px 8px;padding:14px 16px}
+ .series-game>summary::after{grid-area:arrow}
+ .series-date{grid-area:date}
+ .series-game>summary strong{grid-area:teams}
+ .series-result{grid-area:winner;text-align:right}
+ .series-tally{grid-area:score}
+ .series-halves{grid-template-columns:1fr}
+ .series-set{padding:14px}
+}
+@media(max-width:640px){
+ .series-units{width:100%;gap:3px}
+ .series-units button{flex:1;min-width:0;padding:10px 4px;font-size:.8125rem}
+ .series-source{gap:2px 12px}
+ .series-half{padding:12px}
+ .series-half p{grid-template-columns:minmax(70px,31%) 1fr;gap:8px}
+ .hunter-ban-select{gap:6px}
+ .hunter-ban-select .filter-label{min-width:0}
+ .hunter-ban-select .filter-select{padding-inline:7px;font-size:.8125rem}
+ .series-metrics>div{padding:11px}
+ .series-metrics small{font-size:.6875rem}
+}

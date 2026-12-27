@@ -212,7 +212,7 @@ function checkSkillGuide(id,skills,html,escape){
 const nodes=new Map();
 const handlers={};
 function node(){return {innerHTML:'',textContent:'',dataset:{},classList:{add(){},remove(){}},addEventListener(){},showModal(){this.open=true;},close(){this.open=false;},focus(){},select(){}};}
-const context={checkSkillGuide,chaseActivity,situationLabel,...synergyModel,...compendium,...themeUI,matchesCharacter,sortCharacters,characterSortOptions,...releaseUI,createStatisticsUI,createCarouselSession,carouselItems,mountNavigation:()=>({update(){}}),mountHeroCarousel:()=>()=>{},console,URL,URLSearchParams,Intl,Set,Map,Date,Math,Object,Number,String,JSON,Error,Array,setTimeout,clearTimeout,document:{querySelectorAll(){return [];},documentElement:{dataset:{}},querySelector(selector){if(!nodes.has(selector))nodes.set(selector,node());return nodes.get(selector);},addEventListener(type,handler){handlers[type]=handler;}},window:{addEventListener(){},scrollTo(){},scrollY:0},navigator:{},location:{hash:'',origin:'https://example.test',pathname:'/'},localStorage:{getItem(){return null;},setItem(){}},matchMedia(){return {matches:false};},statsFor,queryBanRecords,banRecordPage,pairEvidence,safeUrl,REFERENCE_DATE:'2026-10-27',__data:db,__skills:skillData,__matches:matches,__bans:bans,__releases:releases,__handlers:handlers};
+const context={checkSkillGuide,chaseActivity,situationLabel,...synergyModel,...compendium,...themeUI,matchesCharacter,sortCharacters,characterSortOptions,...releaseUI,createStatisticsUI,createCarouselSession,carouselItems,mountNavigation:()=>({update(){}}),mountHeroCarousel:()=>()=>{},console,URL,URLSearchParams,Intl,Set,Map,Date,Math,Object,Number,String,JSON,Error,Array,setTimeout,clearTimeout,document:{querySelectorAll(){return [];},documentElement:{dataset:{}},querySelector(selector){if(!nodes.has(selector))nodes.set(selector,node());return nodes.get(selector);},addEventListener(type,handler){handlers[type]=handler;}},window:{addEventListener(){},scrollTo(){},scrollY:0},navigator:{},location:{hash:'',origin:'https://example.test',pathname:'/'},localStorage:{getItem(){return null;},setItem(){}},matchMedia(){return {matches:false};},statsFor,queryBanRecords,banRecordPage,pairEvidence,safeUrl,REFERENCE_DATE:'2026-10-27',__data:db,__skills:skillData,__tournament:{rows:matches,index:read('tournament-series.json'),archive:read('bans-observed.json')},__releases:releases,__handlers:handlers};
 let source=fs.readFileSync('dist/app.js','utf8').replace(/^import[^\n]*\n/gm,'').replace(/\nboot\(\);\s*$/,'');
 source+=`
 db=__data;releaseLog=__releases;characterSkills=__skills;byId=Object.fromEntries(db.characters.map(c=>[c.id,c]));byName=Object.fromEntries(db.characters.map(c=>[c.name,c]));
@@ -222,19 +222,19 @@ globalThis.audit={templates:[],checked:0,roleCards:[],personaGuides:[]};
 for(const c of db.characters){audit.personaGuides.push({id:c.id,build:personaBuild(c),guide:playGuide(c),overview:characterOverview(c),copy:[c.use,c.hold,c.caution].map(esc)});}
 audit.unmappedPersona=personaBuild({side:'생존자',persona:'새 인격 + 확인 중'});
 for(const c of db.characters){audit.roleCards.push({id:c.id,card:card(c),selection:selectionCard(c,'compare-a','캐릭터 A'),valid:validSpecialties(c.side,c)});}
-audit.templates.push(explore(),matchupPage(),comparePage(__matches),banPage(__bans));
+audit.templates.push(explore(),matchupPage(),comparePage(__tournament),banPage(__tournament));
 audit.summaries=[];
 for(const c of db.characters)for(const kind of ['easy','hard'])for(const item of c[kind])audit.summaries.push({c:c.id,kind,item,html:matchupSummary(c,item,kind)});
 state.own=byName['묘지기'].id;state.opponent=byName['사도'].id;state.situation='';audit.pairFirst=matchupPage();
-state.view='bans';state.banSource='legacy';state.bans=[byName['의사'].id,byName['샤먼'].id,''];audit.banRecords=banPage(__bans);
-audit.openingBanFilters=commonFilters('bans');state.banSource='observed';audit.observedBanFilters=commonFilters('bans');state.banSource='legacy';
+state.view='bans';state.banUnit='match';state.bans=[byName['의사'].id,byName['샤먼'].id,''];audit.banRecords=banPage(__tournament);
+audit.matchBanFilters=commonFilters('bans');state.banUnit='half';audit.halfBanFilters=commonFilters('bans');state.banUnit='match';
 state.view='explore';
 for(const c of db.characters){state.character=c.id;for(const t of ['overview','skills','matchups','tips','stats']){state.tab=t;const html=characterPage();if(html.includes('undefined')||html.includes('NaN'))throw Error(c.name+' '+t);if(t==='overview'&&/class="(?:guide-skill-summary|skill-entry|guide-sheet skill-(?:sheet|loading))"/.test(html))throw Error(c.name+' overview contains skill information');if(t==='skills')checkSkillGuide(c.id,characterSkills[c.id],html,esc);if(t==='matchups'){const opponent=c.side==='생존자'?'감시자':'생존자';if(!html.includes('상대하기 어려운 '+opponent)||!html.includes('상대하기 쉬운 '+opponent))throw Error(c.name+' opposing faction headings');}audit.templates.push(html);audit.checked++;}}
 state.own=byName['신동'].id;state.opponent=byName['마음의 짐승'].id;audit.templates.push(matchupPage());
 state.own=byName['사도'].id;state.opponent=byName['탐사원'].id;audit.templates.push(matchupPage());
 state.own=byName['블러디 퀸'].id;state.opponent=byName['기상학자'].id;audit.heldMatchup=matchupPage();audit.templates.push(audit.heldMatchup);
-state.bans=[byName['의사'].id,byName['샤먼'].id,''];state.banFilters.days=0;audit.templates.push(banPage(__bans));
-audit.templates.push(statsPanel(byName['훌라발루'],__matches));
+state.bans=[byName['의사'].id,byName['샤먼'].id,''];state.banFilters.days=0;audit.templates.push(banPage(__tournament));
+audit.templates.push(statsPanel(byName['훌라발루'],__tournament));
 state.favoriteOnly=true;state.favorites=new Set([byName['거미'].id,byName['사도'].id]);audit.templates.push(favoriteInsight([byName['거미'],byName['사도']]));
 audit.condition=cleanCondition('추가 공개 자료 1문서: 오른쪽 P:S 및 [커뮤니티 근거] 참조. 구버전 중국어 글은 일반화하지 않습니다.');
 audit.escape=esc('<img src=x onerror=alert(1)>');
@@ -286,7 +286,7 @@ for(const result of context.audit.personaGuides){
  assert.equal(result.overview.split(result.copy[2]).length-1,1,ch.name+' caution appears once');
 }
 assert.ok(context.audit.unmappedPersona.includes('새 인격 + 확인 중')&&!context.audit.unmappedPersona.includes('<img'),'unknown builds preserve readable text');
-for(const html of [context.audit.openingBanFilters,context.audit.observedBanFilters]){
+for(const html of [context.audit.matchBanFilters,context.audit.halfBanFilters]){
  assert.match(html,/기록 최신 2026-12-27/,'both ban ranges show the current latest record');
  assert.doesNotMatch(html,/2026-10-26|2026-10-05/,'dated collection history is not used as the current latest record');
 }

@@ -36,9 +36,10 @@ npm run release -- --announce patch "업데이트 제목" "수정: 바뀐 내용
 | 상황별 상성 근거 | matchups — 상태·조건·출처 함께 기록 |
 | 검토 출처 | characters.sources, matchups.sourceSupport, links.sources — 현재 연결 URL |
 | 과거 출처·커뮤니티 근거 | research/refresh/2026-10-27/retired-public-data.json — 현재 데이터에 다시 넣지 않음 |
+| 대회 매치·세트·양 진영 전체 밴 | dist/tournament-series.json, scripts/build-tournament-series.py |
 | 대회 반경기 | dist/matches.json |
 | 반경기별 개인 지표·인격 상세 | dist/tournament-details.json의 rows와 columns |
-| 생존자 선밴·전체 생존자 밴 | dist/bans.json, dist/bans-observed.json — 별도 집계 |
+| 생존자 전체 밴·과거 선밴 | dist/bans-observed.json으로 전체 밴 조회. dist/bans.json은 선밴 이력 보존 |
 | 랭킹전 수록 수·범위·수집일 | dist/ranked/index.json의 meta와 datasets |
 | 공략 검토일·자료 범위 | meta 및 해당 캐릭터 reviewedAt |
 | 상성 검토일·공식 패치 기준 | meta.matchupReviewedAt, meta.matchupPatchDate 및 캐릭터 matchupReviewedAt; 부분 변경은 해당 matchups.reviewedAt |
@@ -78,6 +79,8 @@ npm run release -- --announce patch "업데이트 제목" "수정: 바뀐 내용
 
 캐릭터 ID는 다른 자료에서 참조하므로 기존 ID를 바꾸지 않습니다. 경기 행은 `[날짜, 맵, 감시자ID, 생존자ID목록, 대회, 감시자결과, 탈출수]`, 밴 행은 `[날짜, 맵, 감시자ID, 생존자밴ID목록, 대회]` 구조입니다. 경기 1행은 양 팀이 진영을 교대하기 전의 반경기입니다. 밴 1행은 캐릭터 하나의 밴 횟수가 아니라 해당 반경기의 밴 목록입니다. 결과가 불명확하면 null을 보존하고 승·무·패를 추정하지 않습니다.
 
+매치와 세트는 기존 행 번호를 참조합니다. 대회 원본이나 순서가 바뀌면 검토한 연결 정보도 함께 갱신합니다. `python3 scripts/build-statistics-expansion.py` 다음에 `python3 scripts/build-tournament-series.py`를 실행하고 `node --test tournament-series.test.mjs`로 출처별 중복·점수·밴 표본을 검증합니다. [연결 보고서](research/refresh/2026-12-27/tournament/series-coverage.json)에 입력 해시와 제외 내역을 기록합니다.
+
 `dist/model.js`의 `REFERENCE_DATE`는 현재 2026-12-27입니다. 기간 필터의 기준일이며 모든 자료가 그날까지 빠짐없이 수집되었다는 뜻은 아닙니다. 기간 필터를 새 자료 기준으로 갱신할 때 날짜와 실제 수록 범위를 함께 검토합니다.
 
 ## 현재 통계 운영 기준 · 2026-12-27 확인
@@ -88,9 +91,11 @@ npm run release -- --announce patch "업데이트 제목" "수정: 바뀐 내용
 | --- | ---: | --- |
 | 랭킹전 비율 | 146,150행·1,745묶음 | ranked/index.json과 분할 파일 |
 | 중국 / 아시아 | 144,091행·1,721묶음 / 2,059행·24묶음 | 서버별 자료 묶음·행 합계 |
+| 대회 전체 매치 / 세트 | 2,953 / 8,781 | 전체 매치 소속 8,431세트와 별도 확인 350세트 |
 | 대회 반경기 / 결과 확인 | 17,932 / 17,911 | matches.json 전체 / 결과 확인 행 |
 | 대회 상세 | 17,806반경기 | tournament-details.json |
 | 생존자 선밴 / 전체 생존자 밴 | 17,527 / 17,747목록 | bans.json / bans-observed.json — 합산 금지 |
+| 감시자 밴 | 11,516목록 | 기회 없음 6,206건과 미확인 210건은 분모에서 제외 |
 
 중국의 최신 집계일은 12월 26일, 대회·상세·선밴·전체 생존자 밴의 최신 경기일은 12월 27일입니다. 아시아 S44는 종료 시점만 알려져 있습니다. 자료별 집계일과 수집일을 구분합니다. 결과 미확인 21건을 유지합니다.
 
