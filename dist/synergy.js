@@ -1,6 +1,6 @@
 import {situationLabel} from './model.js?v=60df53155bc6';
 import {requestId as uuid} from './request-id.js?v=58ef88b53202';
-import {participation} from './participation.js?v=8a4b3087a8ed';
+import {participation} from './participation.js?v=f697188dd7bf';
 import {SYNERGY_SITUATIONS,researchSide,SYNERGY_REPORTS,RESEARCH_TOPICS,PROPOSAL_STATES,synergyEscape as e,synergyRoute,validateSynergyDraft} from './synergy-model.js?v=0deba77bab30';
 const ORIGIN='https://manor-feedback.tacocat070116.chatgpt.site';
 const dateFormat=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});

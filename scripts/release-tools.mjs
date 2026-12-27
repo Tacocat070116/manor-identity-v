@@ -13,15 +13,20 @@ export function compareVersions(a,b){
  return 0;
 }
 export function validateReleaseLog(log,packageVersion){
- assert.equal(log.stage,'BETA','모든 공개 버전에는 BETA 표시가 필요합니다.');
+ assert.ok(['BETA','STABLE'].includes(log.stage),'사이트 공개 단계를 확인하세요.');
  assert.match(log.version,versionPattern);
  assert.equal(log.version,packageVersion,'패치노트와 package.json 버전이 다릅니다.');
  const validDate=date=>typeof date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&Number.isFinite(Date.parse(date))&&new Date(date).toISOString().slice(0,10)===date;
  assert.ok(validDate(log.openedAt),'오픈일을 확인하세요.');
  assert.ok(Array.isArray(log.releases)&&log.releases.length>0,'패치노트가 필요합니다.');
  assert.equal(log.releases[0].version,log.version,'최신 패치노트의 버전이 일치해야 합니다.');
+ assert.equal(log.releases[0].stage??'BETA',log.stage,'최신 공지와 사이트의 공개 단계가 다릅니다.');
+ let inBeta=false;
  const ids=new Set(),versions=new Set(),commits=new Set();let previousDate='9999-12-31',previousVersion=null;
  for(const release of log.releases){
+  const stage=release.stage??'BETA';
+  assert.ok(['BETA','STABLE'].includes(stage)&&!(inBeta&&stage==='STABLE'),'정식 공개 이후의 공지를 베타로 되돌릴 수 없습니다.');
+  inBeta=stage==='BETA';
   assert.match(release.id,/^[a-z0-9-]+$/);assert.ok(!ids.has(release.id),'중복 패치노트 ID');ids.add(release.id);
   assert.ok(validDate(release.date)&&release.date>=log.openedAt&&release.date<=previousDate,'패치노트는 최신 날짜부터 정렬해야 합니다.');previousDate=release.date;
   assert.ok(typeof release.title==='string'&&release.title.trim(),'업데이트 제목이 필요합니다.');
@@ -82,6 +87,29 @@ export function validateReleaseUpdate(current,previous,{copyEdits=[],consolidati
  if(consolidation){validateConsolidation(current,previous,consolidation);return;}
  if(current.version===previous.version){
   const edit=copyEdits.find(entry=>entry.requestedBy==='owner'&&entry.reason?.trim()&&entry.noAnnouncement===true&&entry.version===current.version&&entry.beforeSha256===releaseDigest(previous)&&entry.afterSha256===releaseDigest(current));
+  if(edit?.stageTransition){
+   // This amendment can only graduate the existing latest release in place.
+   // Reconstruct it from the reviewed replacements and additions, preserving
+   // every earlier release, the original IDs, dates, types and opening record.
+   const message='정식 전환은 최신 공지와 승인된 변경 항목만 수정할 수 있습니다.';
+   const expected=structuredClone(previous),latest=expected.releases[0];
+   const change=edit.stageTransition;
+   assert.equal(expected.stage,'BETA',message);
+   assert.equal(latest.stage??'BETA','BETA',message);
+   assert.equal(latest.id,edit.releaseId,message);
+   assert.deepEqual([change.from,change.to],['BETA','STABLE'],message);
+   expected.stage=latest.stage=change.to;
+   const seen=new Set();
+   for(const {index,before,after} of change.replacements){
+    assert.ok(Number.isInteger(index)&&!seen.has(index)&&latest.changes[index]&&after?.trim(),message);
+    assert.equal(latest.changes[index].text,before,message);
+    latest.changes[index].text=after;
+    seen.add(index);
+   }
+   latest.changes.push(...change.additions);
+   assert.deepEqual(current,expected,message);
+   return;
+  }
   if(edit){
    const message='문구 교정의 항목 제외는 원래 위치·내용·사유를 정확히 기록해야 합니다.';
    const omissions=new Map();
@@ -101,7 +129,8 @@ export function validateReleaseUpdate(current,previous,{copyEdits=[],consolidati
   assert.deepEqual(current,previous,'공지 대기 중에는 공개 버전과 기존 패치 기록을 그대로 유지하세요.');
   return;
  }
- assert.ok(compareVersions(current.version,previous.version)>0,'공개 공지의 BETA 버전을 이전보다 높게 지정하세요.');
+ assert.ok(compareVersions(current.version,previous.version)>0,'공개 공지의 버전을 이전보다 높게 지정하세요.');
+ assert.equal(current.stage,previous.stage,'공개 단계 변경은 별도 요청과 기록이 필요합니다.');
  assert.ok(!previous.releases.some(release=>release.id===current.releases[0].id),'새 업데이트 기록을 추가하세요.');
  const currentIds=new Set(current.releases.map(release=>release.id));
  for(const release of previous.releases)assert.ok(currentIds.has(release.id),'기존 패치노트를 삭제할 수 없습니다: '+release.id);

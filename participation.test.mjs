@@ -118,6 +118,7 @@ test('recovery screens keep secrets out of markup and require explicit backup co
   if(revealed){assert.match(html,/data-recovery-confirm/);assert.match(html,/data-recovery="saved" disabled/);}
  }
  const restored=recoveryPanel({current:a,mode:'connect',profiles:[{token:a,createdAt:Date.now()},{token:b,createdAt:Date.now()}]});
+ assert.doesNotMatch(restored,/유튜브|채널|youtube/i);assert.match(restored,/피드백, 유저 상대법, 연구실/);
  assert(!restored.includes(a));assert(!restored.includes(b));assert.match(restored,/type="password"/);
  assert.match(recoveryPanel({persistent:false}),/role="alert"/);
 });

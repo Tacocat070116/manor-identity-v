@@ -1,4 +1,4 @@
-import {loadFeature} from './feature-loader.js?v=99beccf59ff2';
+import {loadFeature} from './feature-loader.js?v=eb17f52eacf3';
 import './typography.js?v=a6075c927b70';
 import {tournamentRelations,observedDetails,expandTournamentDetails,characterEvidence,contextEvidence,summaryEvidence,evidenceDetail} from './compendium-model.js?v=8e3881e97a0e';
 import {mountNavigation} from './navigation.js?v=d2f36fe32cec';
@@ -8,7 +8,7 @@ import {createPreferenceSync} from './preferences.js?v=5095557af69a';
 import {chaseActivity, situationLabel, statsFor, banRecordPage, pairEvidence, REFERENCE_DATE, matchesCharacter, sortCharacters, characterSortOptions} from './model.js?v=60df53155bc6';
 import {createCarouselSession,carouselItems,mountHeroCarousel} from './carousel.js?v=98b4e768f28e';
 import {SYNERGY_SITUATIONS,RESEARCH_TOPICS,synergyGroups} from './synergy-model.js?v=0deba77bab30';
-import {releaseLabel,releaseNotesPage,releaseNotesList,releaseTypes,openLatestRelease} from './releases.js?v=7fa13d49cd71';
+import {releaseLabel,releaseNotesPage,releaseNotesList,releaseTypes,openLatestRelease} from './releases.js?v=fb34c7cb0a73';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const guide=(value,...ids)=>`<span data-skill-characters="${ids.flat().filter(Boolean).join(' ')}">${esc(value)}</span>`;
@@ -708,10 +708,10 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 document.addEventListener('error',e=>{if(e.target.tagName==='IMG'&&!e.target.dataset.fallback){e.target.dataset.fallback='true';e.target.src='fallback.svg';}},true);
 async function boot(){try{
  seasonalEffects=mountSeasonalEffects({document,storage:themeStorage,media:matchMedia('(prefers-reduced-motion:reduce)')});
- const responses=await Promise.all([fetch('catalog.json?v=930dda3a2307'),fetch('specialties.json?v=ea20d265e25a'),fetch('introductions.json?v=7c11a6e7eb0b'),fetch('releases.json?v=0fff7734f563')]);
+ const responses=await Promise.all([fetch('catalog.json?v=930dda3a2307'),fetch('specialties.json?v=ea20d265e25a'),fetch('introductions.json?v=7c11a6e7eb0b'),fetch('releases.json?v=3a16937801ef')]);
  if(responses.some(r=>!r.ok))throw Error('사이트 자료를 불러오지 못했습니다.');
  const [data,specialties,introductions,releases]=await Promise.all(responses.map(r=>r.json()));
- if(releases.stage!=='BETA'||!releases.version||!releases.releases?.length)throw Error('사이트 버전 정보를 확인하지 못했습니다.');
+ if(releases.stage!=='STABLE'||!releases.version||releases.releases?.[0]?.stage!==releases.stage||releases.releases[0].version!==releases.version)throw Error('사이트 버전 정보를 확인하지 못했습니다.');
  releaseLog=releases;db=data;Object.assign(db.meta,specialties.meta);
  for(const c of db.characters){const role=specialties.characters[c.id];if(!validSpecialties(c.side,role))throw Error('캐릭터 역할 태그 자료를 확인하지 못했습니다.');Object.assign(c,role);const introduction=introductions.characters[c.id];if(typeof introduction!=='string'||!introduction.trim())throw Error('캐릭터 소개 자료를 확인하지 못했습니다.');c.introduction=introduction;}
  byId=Object.fromEntries(db.characters.map(c=>[c.id,c]));byName=Object.fromEntries(db.characters.map(c=>[c.name,c]));state.character=byName['블러디 퀸'].id;state.own=state.character;state.a=state.character;state.b=byName['붉은 나비'].id;

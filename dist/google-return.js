@@ -1,6 +1,6 @@
 // Clear the credential before loading dependencies, including when they fail.
 // No analytics or third-party scripts run on this callback page.
-export async function completeGoogleReturn({view=globalThis,location=globalThis.location,history=globalThis.history,document=globalThis.document,load=()=>Promise.all([import('./google-redirect.js?v=ed402332fa0c'),import('./participation.js?v=8a4b3087a8ed'),import('./google-account.js?v=d8f8d27ca539')])}={}){
+export async function completeGoogleReturn({view=globalThis,location=globalThis.location,history=globalThis.history,document=globalThis.document,load=()=>Promise.all([import('./google-redirect.js?v=ed402332fa0c'),import('./participation.js?v=f697188dd7bf'),import('./google-account.js?v=69718773cac7')])}={}){
  const status=document.getElementById('login-status');
  try{
   const fragment=location.hash;

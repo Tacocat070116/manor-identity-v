@@ -18,7 +18,9 @@ npm run release -- --refresh
 npm run release -- --announce patch "업데이트 제목" "수정: 바뀐 내용" "개선: 개선한 내용"
 ```
 
-`--announce` 없이 버전을 올리는 명령은 거절됩니다. `npm test`와 `node scripts/check-release.mjs --base <이전 공개 커밋>`은 공지를 그대로 둔 수정 배포를 허용하면서 BETA 표기·버전 일치·기존 이력 보존을 검사합니다. `data.json`의 기존 `meta.version`은 공략 데이터 기준이며 사이트 공지 버전으로 쓰지 않습니다.
+`--announce` 없이 버전을 올리는 명령은 거절됩니다. `npm test`와 `node scripts/check-release.mjs --base <이전 공개 커밋>`은 공지를 그대로 둔 수정 배포를 허용하면서 공개 단계와 버전 일치, 기존 이력 보존을 검사합니다. `data.json`의 기존 `meta.version`은 공략 데이터 기준이며 사이트 공지 버전으로 쓰지 않습니다.
+
+2026-12-27 운영자 요청으로 v1.14.0부터 정식 버전을 표시합니다. `dist/releases.json`의 공개 단계와 새 공지의 `stage`는 `STABLE`입니다. 이전 공지는 당시 베타 표기와 ID를 보존합니다. v1.14.0의 단계 변경과 대회 통계 개편 내용은 `operations/release-copy-edits.json`에 수정 전후의 해시와 함께 기록했습니다.
 
 공개 오픈일은 첫 GitHub Pages 배포 성공 기록에 따라 **2026-10-16**입니다. 당시 사이트 준비·최초 공개 확인은 오픈 기록으로 묶고, 이후 모든 변경은 날짜순으로 보존했습니다. 2026-10-19 버전 관리 도입 이전의 패치에는 당시 사용하지 않았던 버전 번호를 소급해서 붙이지 않습니다. 공략 검토일·경기 자료일·게임 패치일은 사이트 업데이트 날짜와 별개입니다.
 

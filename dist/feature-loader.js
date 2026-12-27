@@ -35,9 +35,9 @@ export function createFeatureLoader(definitions,loadStyle){
 export const loadFeature=createFeatureLoader({
  arcade:{load:()=>import('./arcade-lobby.js?v=badae7318f9b'),styles:['arcade','arcade-lobby']},
  statistics:{load:()=>import('./statistics.js?v=da3dcaa07c7a'),styles:[]},
- feedback:{load:()=>import('./feedback.js?v=1f4e90a9cd4b'),styles:['participation','feedback']},
- laboratory:{load:()=>import('./synergy.js?v=8eac5935e567'),styles:['participation','synergy']},
- tips:{load:()=>import('./matchup-tips.js?v=c1249200e175'),styles:['participation','matchup-tips']},
- recovery:{load:()=>import('./participation.js?v=8a4b3087a8ed'),styles:['participation']},
+ feedback:{load:()=>import('./feedback.js?v=0b4e2c521fb6'),styles:['participation','feedback']},
+ laboratory:{load:()=>import('./synergy.js?v=711cce82efe9'),styles:['participation','synergy']},
+ tips:{load:()=>import('./matchup-tips.js?v=1f89cfdc8fed'),styles:['participation','matchup-tips']},
+ recovery:{load:()=>import('./participation.js?v=f697188dd7bf'),styles:['participation']},
  highlights:{load:()=>import('./research-highlights.js?v=c95920abee23'),styles:['synergy']}
 },createStyleLoader());

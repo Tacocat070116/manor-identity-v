@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import {releaseLabel} from '../dist/releases.js';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {validateReleaseLog,validateReleaseUpdate,compareVersions} from './release-tools.mjs';
@@ -26,4 +27,4 @@ if(base&&!/^0+$/.test(base)){
   else assert.ok(compareVersions(log.version,JSON.parse(git('show',base+':package.json')).version)>0,'버전 관리 도입 시 사이트 버전을 올려야 합니다.');
  }
 }
-console.log(`PASS: BETA v${log.version}, ${log.releases.length}개 패치노트와 버전 일치 확인.`);
+console.log(`PASS: ${releaseLabel(log)}, ${log.releases.length}개 패치노트와 버전 일치 확인.`);

@@ -21,13 +21,19 @@ test('unannounced deployments preserve the complete public history',()=>{
  assert.throws(()=>validateReleaseUpdate(removed,log),/공지 대기/);
 });
 
-test('release validation rejects missing BETA, stale versions and lost history',()=>{
+test('release validation rejects stage changes, stale versions and lost history',()=>{
  validateReleaseLog(log,JSON.parse(fs.readFileSync('package.json')).version);
- assert.throws(()=>validateReleaseLog({...log,stage:'stable'},log.version),/BETA/);
+ assert.equal(log.stage,'STABLE');
+ assert.throws(()=>validateReleaseLog({...log,stage:'unknown'},log.version),/공개 단계/);
+ assert.throws(()=>validateReleaseLog({...log,stage:'BETA'},log.version),/공개 단계/);
+ const changed=structuredClone(log);delete changed.releases[0].stage;
+ assert.throws(()=>validateReleaseLog(changed,log.version),/공개 단계/);
+ const mixed=structuredClone(log);mixed.releases.at(-1).stage='STABLE';
+ assert.throws(()=>validateReleaseLog(mixed,log.version),/정식 공개/);
  assert.throws(()=>validateReleaseLog(log,'0.0.0'),/버전/);
  const older={...log,version:'0.0.0'};assert.throws(()=>validateReleaseUpdate(older,log),/버전/);
  const next=structuredClone(log),parts=next.version.split('.').map(Number);parts[2]++;
- next.version=parts.join('.');next.releases.unshift({id:'test-update',version:next.version,date:log.releases[0].date,title:'새 업데이트',changes:[{type:'수정',text:'오류 수정'}],commits:[]});
+ next.version=parts.join('.');next.releases.unshift({id:'test-update',stage:'STABLE',version:next.version,date:log.releases[0].date,title:'새 업데이트',changes:[{type:'수정',text:'오류 수정'}],commits:[]});
  validateReleaseLog(next,next.version);validateReleaseUpdate(next,log);
  next.releases.pop();assert.throws(()=>validateReleaseUpdate(next,log),/삭제/);
 });
@@ -151,14 +157,17 @@ test('consolidated notes adjust old version references only with an exact copy r
 test('history lists every entry, searches with type filters and escapes text',()=>{
  const all=releaseUI.releaseNotesList(log);
  assert.equal((all.match(/<article class="panel release-card/g)||[]).length,log.releases.length);
- assert.ok(all.includes('BETA 오픈'));assert.ok(all.includes('BETA v'+log.version));
+ assert.ok(all.includes('BETA 오픈'));assert.ok(all.includes('BETA v1.13.0'));
+ assert.ok(all.includes('>v'+log.version+'<'));assert.ok(!all.includes('BETA v'+log.version));
  assert.ok(!all.includes('<h3'));
  assert.equal((all.match(/class="release-kind"/g)||[]).length,log.releases.reduce((sum,release)=>sum+release.changes.length,0),'every patch item keeps its change-type badge');
  const removals=releaseUI.selectReleases(log,{type:'삭제'});assert.ok(removals.length>0);
  assert.ok(removals.every(release=>release.changes.some(change=>change.type==='삭제')));
  assert.ok(releaseUI.releaseNotesList(log,{type:'삭제'}).includes('data-kind="삭제"'));
  assert.ok(releaseUI.releaseNotesPage(log,{query:'',type:'삭제'},{icon:()=>''}).includes('<option value="삭제" selected>삭제</option>'));
- assert.equal(releaseUI.selectReleases(log,{query:'BETA v'+log.version}).length,1);
+ assert.equal(releaseUI.selectReleases(log,{query:'BETA v'+log.version}).length,0);
+ assert.equal(releaseUI.selectReleases(log,{query:'v'+log.version})[0].version,log.version);
+ assert.ok(releaseUI.selectReleases(log,{query:'BETA v1.13.0'}).some(r=>r.version==='1.13.0'));
  const matches=releaseUI.selectReleases(log,{query:'상성',type:'데이터'});assert.ok(matches.length>0);
  assert.ok(matches.every(release=>release.changes.some(change=>change.type==='데이터')));
  assert.ok(releaseUI.releaseNotesList(log,{query:'존재하지않는검색어12345'}).includes('일치하는 업데이트가 없습니다'));
@@ -214,7 +223,11 @@ test('patchnotes deep link, shared version, filters and return navigation work i
  const {nodes,handlers,fetches,views,recoveryMounts,recoveryDisposals,context}=manorRuntime('#v=patchnotes');
  await context.app.boot();
  assert.equal(context.document.title,'MANOR 업데이트 · MANOR');
- for(const selector of ['#header','#footer','#page-body'])assert.ok(nodes.get(selector).innerHTML.includes('BETA v'+log.version),selector);
+ for(const selector of ['#header','#footer','#page-body']){
+  const html=nodes.get(selector).innerHTML;
+  assert.ok(html.includes('>v'+log.version+'<'),selector);
+  assert.ok(!html.includes('BETA v'+log.version),selector);
+ }
  const header=nodes.get('#header').innerHTML;
  assert.equal((header.match(/class="nav-item /g)||[]).length,7,'desktop and mobile share all seven categories');
  assert.ok(header.includes('href="#v=recovery"'));
@@ -297,6 +310,7 @@ test('cache refresh fingerprints transitive module imports and propagates change
 
 test('the megaphone shows only the latest announced update and links to the complete history',()=>{
  const html=releaseUI.latestReleaseContent(log);
+ assert.ok(html.includes('>v'+log.version+'<'));assert.doesNotMatch(html,/BETA v/);
  assert.doesNotMatch(html,/이전 내역 살펴보기/);assert.match(html,/href="#v=patchnotes"/);
  assert.equal((html.match(/class="release-kind"/g)||[]).length,log.releases[0].changes.length);
  assert.ok(html.includes(log.releases[0].changes[0].text));
@@ -337,4 +351,38 @@ test('the December edit removes only the requested items and keeps them out of t
   assert.doesNotMatch(file,excluded);
   assert.doesNotMatch(fs.readFileSync(path.join('operations',file),'utf8'),excluded);
  }
+});
+
+test('v1.14.0 graduates in place with the tournament additions and no edits to earlier notes',()=>{
+ const receipt=JSON.parse(fs.readFileSync('operations/release-copy-edits.json','utf8')).edits.find(e=>e.version==='1.14.0'&&e.stageTransition);
+ const before=JSON.parse(execFileSync('git',['show',receipt.sourceCommit+':dist/releases.json'],{encoding:'utf8'}));
+ const current=structuredClone(before);
+ current.stage='STABLE';
+ current.releases[0]=log.releases.find(r=>r.id===receipt.releaseId);
+ assert.equal(releaseDigest(before),receipt.beforeSha256);
+ assert.equal(releaseDigest(current),receipt.afterSha256);
+ assert.throws(()=>validateReleaseUpdate(current,before),/공지 대기/);
+ validateReleaseUpdate(current,before,{copyEdits:[receipt]});
+ assert.deepEqual(log.releases.slice(log.releases.indexOf(current.releases[0])+1),before.releases.slice(1));
+ for(const change of [
+  c=>c.releases[0].date='2026-12-28',
+  c=>c.releases[0].changes[0].text='unreviewed',
+  c=>c.releases[0].changes.pop(),
+  c=>c.releases[0].changes[6].type='추가',
+  c=>c.releases[1].stage='STABLE',
+  c=>c.openedAt='2026-12-01'
+ ]){
+  const invalid=structuredClone(current);change(invalid);
+  const alteredReceipt={...receipt,afterSha256:releaseDigest(invalid)};
+  assert.throws(()=>validateReleaseUpdate(invalid,before,{copyEdits:[alteredReceipt]}),/정식 전환/);
+ }
+ const html=releaseUI.latestReleaseContent(current);
+ assert.doesNotMatch(html,/BETA|선밴 기록 461건과 전체 생존자 밴 기록 628건|두 범위를 나눠/);
+ for(const term of ['v1.14.0','전체 매치','2,953','8,781','17,932','17,747','11,516','경기별 밴픽 보기','글로벌 밴','최대 7명','최대 3명']){
+  assert.ok(html.includes(term),term);
+ }
+ const queue=JSON.parse(fs.readFileSync('operations/pending-changes.json','utf8'));
+ const item=queue.entries.find(e=>e.scope==='tournament-full-series-and-bans');
+ assert.equal(item.announcement,'announced');assert.equal(item.announcedVersion,'1.14.0');
+ assert.deepEqual(item.summary,item.releaseChangeIndexes.map(i=>current.releases[0].changes[i].text));
 });

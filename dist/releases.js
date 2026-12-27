@@ -8,14 +8,15 @@ export const releaseTypeDescriptions={
 };
 export const releaseTypes=Object.keys(releaseTypeDescriptions);
 export const orderedReleaseChanges=changes=>changes.map((change,index)=>({change,index})).sort((a,b)=>releaseTypes.indexOf(a.change.type)-releaseTypes.indexOf(b.change.type)||a.index-b.index).map(({change})=>change);
-export const releaseLabel=log=>`BETA v${log.version}`;
+// Entries predating the end of beta have no stage. Their IDs stay immutable.
+export const releaseLabel=({stage,version})=>`${stage==='STABLE'?'':'BETA '}v${version}`;
 const dateLabel=date=>date.replaceAll('-','.');
 const normalize=value=>String(value).normalize('NFKC').toLocaleLowerCase('ko-KR').replace(/\s+/g,' ').trim();
 
 export function selectReleases(log,{query='',type='전체'}={}){
  const terms=normalize(query).split(' ').filter(Boolean);
  return log.releases.filter(release=>{
-  const haystack=normalize([release.date,dateLabel(release.date),release.version?'BETA v'+release.version:'',...release.changes.map(c=>c.type+' '+c.text)].join(' '));
+  const haystack=normalize([release.date,dateLabel(release.date),release.version?releaseLabel(release):'',...release.changes.map(c=>c.type+' '+c.text)].join(' '));
   return (type==='전체'||release.changes.some(change=>change.type===type))&&terms.every(term=>haystack.includes(term));
  });
 }
@@ -27,7 +28,7 @@ export function releaseNotesList(log,filters={}){
 }
 
 export function releaseNotesPage(log,filters,{icon}){
- return `<div class="page-title"><div class="eyebrow">MANOR UPDATES</div><h1>MANOR 업데이트</h1><p>버전과 날짜별로 사이트에서 바뀐 내용을 확인하세요.</p></div><section class="panel release-summary" aria-label="사이트 버전과 오픈일"><div><span class="release-summary-label">현재 버전</span><strong class="release-version">${esc(releaseLabel(log))}</strong></div><dl><div><dt>베타 오픈</dt><dd><time datetime="${log.openedAt}">${dateLabel(log.openedAt)}</time></dd></div><div><dt>최근 업데이트</dt><dd><time datetime="${log.releases[0].date}">${dateLabel(log.releases[0].date)}</time></dd></div></dl></section><div class="toolbar release-toolbar"><label class="search-box">${icon('search')}<input id="release-search" type="search" value="${esc(filters.query)}" placeholder="업데이트 내용 검색" aria-label="MANOR 업데이트 검색" autocomplete="off"></label><label class="filter-label">변경 유형<select id="release-type" class="filter-select">${['전체',...releaseTypes].map(type=>`<option value="${type}" ${filters.type===type?'selected':''}>${type}</option>`).join('')}</select></label></div><p class="release-guide">${esc(log.historyNote)}</p><div id="release-results">${releaseNotesList(log,filters)}</div>`;
+ return `<div class="page-title"><div class="eyebrow">MANOR UPDATES</div><h1>MANOR 업데이트</h1><p>버전과 날짜별로 사이트에서 바뀐 내용을 확인하세요.</p></div><section class="panel release-summary" aria-label="사이트 버전과 오픈일"><div><span class="release-summary-label">현재 버전</span><strong class="release-version">${esc(releaseLabel(log))}</strong></div><dl><div><dt>최초 공개</dt><dd><time datetime="${log.openedAt}">${dateLabel(log.openedAt)}</time></dd></div><div><dt>최근 업데이트</dt><dd><time datetime="${log.releases[0].date}">${dateLabel(log.releases[0].date)}</time></dd></div></dl></section><div class="toolbar release-toolbar"><label class="search-box">${icon('search')}<input id="release-search" type="search" value="${esc(filters.query)}" placeholder="업데이트 내용 검색" aria-label="MANOR 업데이트 검색" autocomplete="off"></label><label class="filter-label">변경 유형<select id="release-type" class="filter-select">${['전체',...releaseTypes].map(type=>`<option value="${type}" ${filters.type===type?'selected':''}>${type}</option>`).join('')}</select></label></div><p class="release-guide">${esc(log.historyNote)}</p><div id="release-results">${releaseNotesList(log,filters)}</div>`;
 }
 
 export function latestReleaseContent(log){

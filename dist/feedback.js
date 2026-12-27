@@ -1,5 +1,5 @@
 import {requestId} from './request-id.js?v=58ef88b53202';
-import {participation} from './participation.js?v=8a4b3087a8ed';
+import {participation} from './participation.js?v=f697188dd7bf';
 export const FEEDBACK_ORIGIN='https://manor-feedback.tacocat070116.chatgpt.site';
 export const FEEDBACK_STATUSES={open:'의견 수렴',reviewing:'검토 중',planned:'반영 예정',completed:'반영 완료',hold:'보류'};
 export const FEEDBACK_STATUS_HELP={

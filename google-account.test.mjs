@@ -55,7 +55,8 @@ test('auth transport sends credentials only in headers or JSON, with redirects a
 
 test('account screens distinguish login, legacy import and separate records while escaping supplied identifiers',()=>{
  const page=accountPanel({legacy:true});assert.match(page,/Google로 로그인/);assert.match(page,/기존 작성 기록/);assert(!page.includes(guest));
- const connected=accountPanel({session:login(),profiles:[{id:'" onclick="bad',feedback:2},{id:'normal'}]});
+ const connected=accountPanel({session:login(),profiles:[{id:'" onclick="bad',feedback:2,channels:7},{id:'normal'}]});
+ assert.doesNotMatch(page+connected,/유튜브|채널|youtube/i);assert.match(connected,/피드백 2/);
  assert.match(connected,/이전에 쓴 기록 추가 연결/);assert.match(connected,/원래 글과 별명을 보존/);assert(!connected.includes('onclick="bad'));
  assert(!connected.includes(session));
 });
