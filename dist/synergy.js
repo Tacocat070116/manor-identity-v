@@ -1,4 +1,4 @@
-import {situationLabel} from './model.js?v=60df53155bc6';
+import {situationLabel} from './model.js?v=cac3a02b78cb';
 import {requestId as uuid} from './request-id.js?v=58ef88b53202';
 import {participation} from './participation.js?v=f697188dd7bf';
 import {SYNERGY_SITUATIONS,researchSide,SYNERGY_REPORTS,RESEARCH_TOPICS,PROPOSAL_STATES,synergyEscape as e,synergyRoute,validateSynergyDraft} from './synergy-model.js?v=0deba77bab30';

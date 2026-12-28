@@ -16,7 +16,8 @@ import sqlite3
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / 'dist'
-SOURCE = ROOT / 'research/refresh/2026-12-27/tournament'
+BASE = ROOT / 'research/refresh/2026-12-27/tournament'
+SOURCE = ROOT / 'research/refresh/2026-12-28/tournament'
 ARCHIVE = SOURCE / 'series-input.json.gz'
 POINTS = [(5, 0), (3, 1), (2, 2), (1, 3), (0, 5)]  # hunter, survivor
 
@@ -43,9 +44,10 @@ def clean(name):
     return re.sub('[「」『』“”"\\s]', '', name or '')
 
 
-def import_snapshot(raw_dir, sources, match_log):
+def import_snapshot(raw_dir, sources, match_log, prior):
     # Do not redistribute raw pages or databases. Capture only the columns used below.
     bw = []
+    scope = load(SOURCE / 'scope.json')
     for source in sources:
         if source['id'] == 'match-log':
             continue
@@ -77,12 +79,16 @@ def import_snapshot(raw_dir, sources, match_log):
             def present(items):
                 return [v for v in items if clean(v) not in ('', '-', '空', '0')]
             games[key][4].append([label, half, hunter, present(hb), present(gs), present(gh)])
-        bw.extend(games.values())
+        # Only replace headers for fixtures whose reviewed rows changed.
+        for key in dict.fromkeys(tuple(x[:2]) for x in scope['bwiki'][source['id']]):
+            bw.append(games[key])
         con.close()
 
     headers = {}
     for match in match_log['matches']:
         if not match['rounds']:
+            continue
+        if str(match['id']) in prior['matchLog']:
             continue
         file = raw_dir / 'matches' / ('matches-' + str(match['id']))
         assert digest(file) == match['sha256'], file
@@ -106,10 +112,33 @@ def import_snapshot(raw_dir, sources, match_log):
 
 def build(raw_dir):
     source = load(SOURCE / 'normalized-observations.json.gz')
-    match_log = load(SOURCE.parent / 'match-log.json.gz')
+    match_log = load(SOURCE / 'match-log.json.gz')
+    prior = load(BASE / 'series-input.json.gz')
     if raw_dir:
-        import_snapshot(raw_dir, source['sources'], match_log)
+        import_snapshot(raw_dir, source['sources'], match_log, prior)
     snap = load(ARCHIVE)
+    # Preserve earlier match IDs and join the new scoreboards by provider
+    # keys. Round 436-2 was withheld previously, so its header already exists.
+    old = load(BASE / 'normalized-observations.json.gz')
+    for key, records in source['observations'].items():
+        records[:0] = old['observations'][key]
+    combined = {tuple(g[:2]):g for g in prior['bwiki']}
+    for g in snap['bwiki']:
+        key = tuple(g[:2])
+        if key in combined:
+            assert combined[key] == g, key
+        combined[key] = g
+    snap['bwiki'] = list(combined.values())
+    snap['matchLog'] = {**prior['matchLog'], **snap['matchLog']}
+    prior_log = load(BASE.parent / 'match-log.json.gz')
+    logs = {m['id']:m for m in prior_log['matches']}
+    for m in match_log['matches']:
+        if m['id'] in logs and logs[m['id']]['rounds']:
+            assert m['sha256'] == logs[m['id']]['sha256']
+            assert all(x in logs[m['id']]['rounds'] for x in m['rounds'])
+        else:
+            logs[m['id']] = m
+    match_log['matches'] = list(logs.values())
     matches = load(DIST / 'matches.json')
     roster = {c['id']: c['side'] for c in load(DIST / 'data.json')['characters']}
     names = {clean(n): cid for cid, c in load(ROOT / 'research/search/characters.json')['characters'].items()
@@ -347,10 +376,12 @@ def export(games, matches, survivor, hb, global_bans, issues):
                  globalRestrictions=len(global_bans))
     save(DIST / 'tournament-series.json', dict(schema=1, counts=sizes, series=series, drafts=drafts))
     save(SOURCE / 'series-sources.json.gz', source_map)
-    report = dict(checkedAt='2026-12-27', counts=sizes, checks=issues,
+    report = dict(checkedAt='2026-12-28', counts=sizes, checks=issues,
                   leagueCounts=dict(Counter(matches[s[3][0][1]][4] for s in complete)),
                   inputs={p.name: digest(p) for p in (ARCHIVE, SOURCE / 'normalized-observations.json.gz',
-                          SOURCE.parent / 'match-log.json.gz', DIST / 'matches.json', DIST / 'bans-observed.json')},
+                          SOURCE / 'match-log.json.gz', DIST / 'matches.json', DIST / 'bans-observed.json')},
+                  baselineInputs={str(p.relative_to(ROOT)):digest(p) for p in (BASE/'series-input.json.gz',
+                                  BASE/'normalized-observations.json.gz', BASE.parent/'match-log.json.gz')},
                   outputSha256=digest(DIST / 'tournament-series.json'))
     (SOURCE / 'series-coverage.json').write_text(json.dumps(report, ensure_ascii=False, indent=2)+'\n')
     print(sizes, issues, report['leagueCounts'])

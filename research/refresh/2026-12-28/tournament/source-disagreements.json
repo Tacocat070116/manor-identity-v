@@ -1,0 +1,16 @@
+{
+  "checkedAt": "2026-12-28",
+  "previous": "research/refresh/2026-12-27/tournament/source-disagreements.json",
+  "resolved": [
+    {
+      "ids": [
+        "436-2",
+        "bwiki-7a4e245d62aede2bce02"
+      ],
+      "reason": "12월 28일 정정된 BWIKI의 탈출 수 0명이 MatchLog와 일치합니다."
+    }
+  ],
+  "records": [],
+  "omittedBans": [],
+  "omittedMetrics": []
+}

@@ -9,7 +9,7 @@ const read=path=>JSON.parse(fs.readFileSync(path,'utf8'));
 const {characters}=read('dist/data.json');
 const byId=Object.fromEntries(characters.map(c=>[c.id,c]));
 const rows=read('dist/matches.json'),archive=read('dist/bans-observed.json'),index=read('dist/tournament-series.json');
-const source='research/refresh/2026-12-27/tournament/';
+const source='research/refresh/2026-12-28/tournament/';
 const bundle={rows,archive,index};
 const hash=path=>createHash('sha256').update(fs.readFileSync(path)).digest('hex');
 
@@ -18,7 +18,8 @@ test('the match index is tied to the audited data, with one owner per distinct h
  assert.deepEqual(index.counts,coverage.counts);
  assert.equal(hash('dist/tournament-series.json'),coverage.outputSha256);
  for(const name of ['matches.json','bans-observed.json'])assert.equal(hash('dist/'+name),coverage.inputs[name]);
- for(const name of ['series-input.json.gz','normalized-observations.json.gz'])assert.equal(hash(source+name),coverage.inputs[name]);
+ for(const [path,expected] of Object.entries(coverage.baselineInputs))assert.equal(hash(path),expected);
+ for(const name of ['series-input.json.gz','normalized-observations.json.gz','match-log.json.gz'])assert.equal(hash(source+name),coverage.inputs[name]);
  const refs=JSON.parse(gunzipSync(fs.readFileSync(source+'series-sources.json.gz')));
  assert.equal(refs.length,index.series.length);
  assert.equal(new Set(refs.map(r=>JSON.stringify(r))).size,refs.length);
@@ -52,8 +53,8 @@ test('the match index is tied to the audited data, with one owner per distinct h
   complete++;inComplete+=sets.length;
   leagues[first[4]]=(leagues[first[4]]||0)+1;
  }
- assert.deepEqual([complete,inComplete,all,used.size],[2953,8431,8781,17562]);
- assert.deepEqual(leagues,{IVL:1344,IVS:72,IVC:240,COA:664,IVT:107,IJL:526});
+ assert.deepEqual([complete,inComplete,all,used.size],[2956,8444,8791,17582]);
+ assert.deepEqual(leagues,{IVL:1344,IVS:72,IVC:240,COA:664,IVT:107,IJL:529});
 });
 
 test('all recorded survivor bans match the original multiset and neither faction bans its actual picks',()=>{
@@ -75,15 +76,15 @@ test('all recorded survivor bans match the original multiset and neither faction
    assert.ok(h.length<=3&&new Set(h).size===h.length&&h.every(id=>byId[id].side==='감시자'&&id!==r[2]));
   }
  }
- assert.deepEqual([linked,hunters,unused,missing],[17739,11516,6206,210]);
+ assert.deepEqual([linked,hunters,unused,missing],[17758,11530,6211,210]);
  assert.equal([...bank.values()].reduce((a,b)=>a+b,0),8);
 });
 
 test('match, set and individual periods are overlapping views, with independent denominators and filters',()=>{
- for(const [unit,expected] of [['match',[2953,2953,5860,5879,71047]],['set',[8781,8781,17515,11357,87810]],['half',[17932,17911,17747,11516,89660]]]){
+ for(const [unit,expected] of [['match',[2956,2956,5866,5885,71177]],['set',[8791,8791,17535,11371,87910]],['half',[17951,17930,17766,11530,89755]]]){
   const s=seriesStatistics(rows,index,characters,{},unit,archive);
   assert.deepEqual([s.games,s.results,s.survivorBase,s.hunterBase,s.rows.reduce((n,r)=>n+r.appearances,0)],expected);
-  assert.equal(s.last,'2026-12-27');
+  assert.equal(s.last,'2026-12-28');
   for(const r of s.rows){
    assert.equal(r.appearances,r.wins+r.draws+r.losses+r.unknown);
    assert.equal(r.banBase,r.side==='감시자'?s.hunterBase:s.survivorBase);
@@ -93,15 +94,15 @@ test('match, set and individual periods are overlapping views, with independent 
   const empty=seriesStatistics(rows,index,characters,{map:'no matches'},unit,archive);
   assert.ok(empty.rows.every(r=>r.pick===null&&r.win===null&&r.ban===null));
  }
- assert.equal(tournamentGroups(rows,index,{tournament:'IJL'}).length,526);
+ assert.equal(tournamentGroups(rows,index,{tournament:'IJL'}).length,529);
  const recent=tournamentGroups(rows,index,{days:30,tournament:'IVL'});
- assert.ok(recent.length&&recent.every(g=>rows[g[3][0][1]][0]>='2026-11-27'&&rows[g[3][0][1]][4]==='IVL'));
+ assert.ok(recent.length&&recent.every(g=>rows[g[3][0][1]][0]>='2026-11-28'&&rows[g[3][0][1]][4]==='IVL'));
  const full=draftRecords(bundle,'half',{},[],[]);
- assert.equal(full.base,17778);assert.equal(full.matched,17778);
- assert.equal(full.hits.filter(x=>x.record[3]?.length).length,17747);
- assert.equal(full.hits.filter(x=>x.record[5]?.length).length,11516);
- assert.equal(draftRecords(bundle,'half',{},['c64'],[]).base,17747);
- assert.equal(draftRecords(bundle,'half',{},[],['c33']).base,11516);
+ assert.equal(full.base,17797);assert.equal(full.matched,17797);
+ assert.equal(full.hits.filter(x=>x.record[3]?.length).length,17766);
+ assert.equal(full.hits.filter(x=>x.record[5]?.length).length,11530);
+ assert.equal(draftRecords(bundle,'half',{},['c64'],[]).base,17766);
+ assert.equal(draftRecords(bundle,'half',{},[],['c33']).base,11530);
  assert.equal(draftRecords(bundle,'match',{},['c64'],['c33']).matched,9);
 });
 
@@ -143,4 +144,68 @@ test('a selected draft must be present together, including the map and any hunte
  assert.equal(query(['x'],[]).matched,1);
  assert.equal(tournamentGroups(sampleRows,sampleIndex,{map:'A'})[0][3].length,2);
  assert.equal(tournamentGroups(sampleRows,sampleIndex,{map:'A'},'set').length,1);
+});
+
+test('published player aliases bind to the exact hunter and ordered survivor slots, preserving gaps',()=>{
+ const players=read('dist/tournament-players.json'),coverage=read(source+'player-coverage.json');
+ assert.equal(players.schema,1);
+ assert.equal(players.rows.length,rows.length);
+ assert.equal(hash('dist/tournament-players.json'),coverage.outputSha256);
+ for(const [path,expected] of Object.entries(coverage.inputs))assert.equal(hash(path),expected);
+ assert.equal(new Set(players.names).size,players.names.length);
+ assert.ok(players.names.every(n=>typeof n==='string'&&n&&n.trim()===n&&!['-','空','0','资料缺失','弃赛','求生者缺赛'].includes(n)));
+ const linked=new Set(),totals={rows:0,completeRows:0,hunterSlots:0,survivorSlots:0};
+ for(const slots of players.rows){
+  if(slots===null)continue;
+  assert.equal(slots.length,5);
+  const aliases=slots.filter(i=>i!==null);
+  assert.ok(aliases.length>0);
+  assert.equal(new Set(aliases).size,aliases.length);
+  for(const id of aliases){assert.ok(Number.isInteger(id)&&id>=0&&id<players.names.length);linked.add(id);}
+  totals.rows++;totals.completeRows+=aliases.length===5;
+  totals.hunterSlots+=slots[0]!==null;
+  totals.survivorSlots+=slots.slice(1).filter(v=>v!==null).length;
+ }
+ assert.equal(linked.size,coverage.aliases);
+ assert.equal(linked.size,players.names.length);
+ assert.deepEqual(totals,{rows:17773,completeRows:17663,hunterSlots:17768,survivorSlots:70727});
+ for(const [field,count] of Object.entries(totals))assert.equal(count,coverage[field]);
+ const teamNames=new Set();
+ let teamSlots=0;
+ for(const [,,,sets] of index.series)for(const [,x,y] of sets)for(const i of [x,y]){
+  assert.ok(players.rows[i]);
+  for(const id of players.rows[i])if(id!==null){teamNames.add(id);teamSlots++;}
+ }
+ assert.deepEqual([teamNames.size,teamSlots],[2456,87553]);
+ const additions=read(source+'verified-additions.json');
+ const final=additions.before.matches+additions.addedMatches.findIndex(r=>r.id==='454-1');
+ assert.deepEqual(rows[final].slice(0,5),['2026-12-28','레오의 기억','c33',['c89','c69','c52','c68'],'IJL']);
+ assert.deepEqual(players.rows[final].map(i=>players.names[i]),['toma','katsuki','appai','takoyaki','nerisu']);
+ const [a,b,winner,sets]=index.series.find(([, , ,s])=>s[0][1]===final);
+ assert.deepEqual([a,b,winner,sets.length,sets[0][3]],['DFM','AXIZ',1,5,1]);
+});
+
+test('December 28 adds only the corrected IJL half and newly completed playoff rounds',()=>{
+ const v=read(source+'verified-additions.json');
+ assert.equal(v.sourceFacts.path,source+'normalized-observations.json.gz');
+ assert.equal(v.sourceFacts.sha256,hash(v.sourceFacts.path));
+ const {observations}=JSON.parse(gunzipSync(fs.readFileSync(v.sourceFacts.path)));
+ const held=read('research/refresh/2026-12-27/tournament/source-disagreements.json');
+ const [resolution]=read(source+'source-disagreements.json').resolved;
+ assert.equal(v.before.matches,17932);
+ assert.equal(v.addedOpeningBans.length,11);
+ assert.equal(v.addedObservedBans.length,19);
+ assert.equal(resolution.ids[0],'436-2');
+ assert.ok(held.records.some(x=>x.id===resolution.ids[0]));
+ const [ml,bw]=resolution.ids.map(id=>Object.values(observations).flat().find(r=>r.id===id));
+ assert.equal(ml.coreIndex,bw.coreIndex);
+ const ordered=row=>row.map((value,i)=>i===3?[...value].sort():value);
+ assert.deepEqual(ordered(ml.row),ordered(bw.row));
+ assert.equal(ml.row[6],0);
+ assert.equal(v.addedMatches.length,19);
+ assert.deepEqual(['2026-12-26','2026-12-27','2026-12-28'].map(date=>v.addedMatches.filter(x=>x.row[0]===date).length),[1,8,10]);
+ assert.ok(v.addedMatches.every(x=>x.row[4]==='IJL'));
+ assert.deepEqual(rows.slice(v.before.matches),v.addedMatches.map(x=>x.row));
+ assert.deepEqual(archive.slice(v.before.observedBans),v.addedObservedBans.map(x=>x.row));
+ assert.deepEqual(read('dist/bans.json').slice(v.before.openingBans),v.addedOpeningBans.map(x=>x.row));
 });

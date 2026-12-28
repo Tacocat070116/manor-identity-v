@@ -1,0 +1,25 @@
+{
+  "date": "2026-12-28",
+  "bwiki": {
+    "d415412b110bd307": [
+      [
+        "2026IJL秋季赛季后赛",
+        "DFM_AXIZ_1226",
+        "BO1",
+        "下"
+      ],
+      [
+        "2026IJL秋季赛季后赛",
+        "DFM_AXIZ_1228"
+      ]
+    ]
+  },
+  "indexUrl": "https://ossmatchdata.homeworkkun.top/matchdata/v1/index.json",
+  "indexGenerated": "2026-12-28T14:14:38",
+  "matchLog": [
+    436,
+    453,
+    454
+  ],
+  "note": "MatchLog 436번의 이전 보류 기록과 453·454번의 새 기록을 확인했습니다. BWIKI의 12월 28일 자료에서 정정된 12월 26일 1세트 후반과 12월 28일 전체 5세트를 대조했습니다. 452번의 8~10번째 기록은 기존 BWIKI에서 이미 확인한 전·후반으로 중복 추가하지 않았습니다."
+}

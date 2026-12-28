@@ -1,5 +1,5 @@
-import {cutoff,filterRows} from './model.js?v=60df53155bc6';
-import {tournamentStatistics} from './statistics-model.js?v=2f38f3c74053';
+import {cutoff,filterRows} from './model.js?v=cac3a02b78cb';
+import {tournamentStatistics} from './statistics-model.js?v=30a995a2e126';
 
 const points=[5,3,2,1,0];
 const validUnit=unit=>['match','set','half'].includes(unit)?unit:'match';

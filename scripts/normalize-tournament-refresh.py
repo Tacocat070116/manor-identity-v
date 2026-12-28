@@ -105,7 +105,11 @@ def main():
         elif ids:
             report['excluded'].append(dict(id=item['id'], field=label, reason='Invalid/overlapping ban characters'))
 
-    match_path = out.parent / 'match-log.json'
+    # Incremental reviews name the provider scopes they cover. Other dates
+    # continue to use the complete collection, including the historical DB.
+    scope_path = out/'scope.json'
+    scope = read(scope_path) if scope_path.is_file() else None
+    match_path = (out if scope else out.parent) / 'match-log.json'
     if not match_path.exists():
         match_path = match_path.with_suffix('.json.gz')
     raw = read(match_path)
@@ -148,6 +152,9 @@ def main():
     downloads = read(args.raw_dir / 'bwiki-overlay-downloads.json')
     assert all('error' not in d for d in downloads)
     databases = [dict(localFile=str(args.raw_dir/'bwiki-all.db'), url='https://website.homeworkkun.top/赛事数据展示/data/sqlite/all.db')]+downloads
+    if scope:
+        databases = [r for r in downloads if Path(r['localFile']).stem in scope['bwiki']]
+        assert len(databases) == len(scope['bwiki'])
     overlay_slugs = {d['slug'] for d in downloads}
     for download in databases:
         path = Path(download['localFile'])
@@ -167,6 +174,8 @@ def main():
             if path.name == 'bwiki-all.db' and r['tournament'] in overlay_slugs:
                 continue
             identity = [r[k] for k in ['tournament','match_id','match_num','half']]
+            if scope and not any(identity[:len(prefix)] == prefix for prefix in scope['bwiki'][path.stem]):
+                continue
             rid = 'bwiki-' + hashlib.sha256(json.dumps(identity,ensure_ascii=False).encode()).hexdigest()[:20]
             try:
                 m = metas[(r['tournament'],r['match_id'])]
@@ -299,6 +308,24 @@ def main():
         # Match exact ban observations first, then preserve unresolved same-key
         # discrepancies. Only excess half-game observations are added.
         for kind, bank in banks.items():
+            if scope:
+                # The incremental scope contains only reviewed new games, so
+                # bind each draft to its own unique half, even when an older
+                # encounter had the same hunter, map and date.
+                added = additions['addedOpeningBans' if kind=='opening' else 'addedObservedBans']
+                seen = {d['coreIndex']:d['row'] for d in added}
+                for item in accepted:
+                    if kind not in item:
+                        continue
+                    i = item['coreIndex']
+                    assert i >= before['matches'], ('Unexpected historical row', i)
+                    if i in seen:
+                        assert sorted(seen[i][3]) == sorted(item[kind][3])
+                        continue
+                    bank.append(item[kind])
+                    seen[i] = item[kind]
+                    added.append(dict(id=item['id'],coreIndex=i,row=item[kind],source=item['source']))
+                continue
             candidates = defaultdict(list)
             existing = defaultdict(list)
             for item in accepted:

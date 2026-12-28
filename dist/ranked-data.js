@@ -1,4 +1,4 @@
-import {selectRanked} from './statistics-model.js?v=2f38f3c74053';
+import {selectRanked,comparisonWindows} from './statistics-model.js?v=30a995a2e126';
 
 // One repository per app session owns partition requests and hydrated rows.
 // Failed requests are evicted; successful requests retain no raw tuple arrays.
@@ -34,6 +34,20 @@ export function createRankedLoader({characters,loadIndex,loadJSON}){
   async load(filters={}){
    const data=await loadIndex(),selection=selectRanked(data,filters);
    await hydrate(selection.dataset,data.datasets,data.assetVersions,rankedRow,'선택한 시즌 자료를 불러오지 못했습니다.','선택한 통계 항목을 확인하지 못했습니다.');
+   if(['change','trend'].includes(filters.rankMode)){
+    const windows=comparisonWindows(data,filters);
+    const extra=filters.rankMode==='change'?[windows.baseline]:windows.timeline;
+    const missing=[...new Map(extra.filter(d=>d&&!d.rows).map(d=>[d.path,d])).values()];
+    // Only the requested comparison needs older seasons. Keep the primary table
+    // usable if a second partition fails, and allow an explicit retry.
+    let failed=false;
+    for(let i=0;i<missing.length;i+=2){
+     const block=missing.slice(i,i+2);
+     const results=await Promise.allSettled(block.map(d=>hydrate(d,data.datasets,data.assetVersions,rankedRow,'비교 시즌을 불러오지 못했습니다.','비교 자료를 확인하지 못했습니다.')));
+     if(results.some(r=>r.status==='rejected'))failed=true;
+    }
+    if(failed)return {...data,compareError:true};
+   }
    return data;
   }
  };

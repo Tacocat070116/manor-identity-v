@@ -1,11 +1,11 @@
-import {loadFeature} from './feature-loader.js?v=eb17f52eacf3';
+import {loadFeature} from './feature-loader.js?v=7a3737644f91';
 import './typography.js?v=a6075c927b70';
-import {tournamentRelations,observedDetails,expandTournamentDetails,characterEvidence,contextEvidence,summaryEvidence,evidenceDetail} from './compendium-model.js?v=8e3881e97a0e';
+import {tournamentRelations,observedDetails,expandTournamentDetails,characterEvidence,contextEvidence,summaryEvidence,evidenceDetail} from './compendium-model.js?v=18485f4cf5fc';
 import {mountNavigation} from './navigation.js?v=d2f36fe32cec';
 import {colorThemes,resolveTheme,readTheme,applyTheme,themeOptions} from './themes.js?v=65355b51cf70';
 import {mountSeasonalEffects} from './seasonal-effects.js?v=24bf19695f6d';
 import {createPreferenceSync} from './preferences.js?v=5095557af69a';
-import {chaseActivity, situationLabel, statsFor, banRecordPage, pairEvidence, REFERENCE_DATE, matchesCharacter, sortCharacters, characterSortOptions} from './model.js?v=60df53155bc6';
+import {chaseActivity, situationLabel, statsFor, banRecordPage, pairEvidence, REFERENCE_DATE, matchesCharacter, sortCharacters, characterSortOptions} from './model.js?v=cac3a02b78cb';
 import {createCarouselSession,carouselItems,mountHeroCarousel} from './carousel.js?v=98b4e768f28e';
 import {SYNERGY_SITUATIONS,RESEARCH_TOPICS,synergyGroups} from './synergy-model.js?v=0deba77bab30';
 import {releaseLabel,releaseNotesPage,releaseNotesList,releaseTypes,openLatestRelease} from './releases.js?v=fb34c7cb0a73';
@@ -61,7 +61,10 @@ function readFavorites(){
   return Array.isArray(saved)&&saved.every(id=>typeof id==='string'&&id.trim())?new Set(saved):null;
  }catch{return null;}
 }
-const state={view:'explore',character:'',tab:'overview',own:'',opponent:'',a:'',b:'',search:'',side:'전체',specialty:'',sort:'release',favoriteOnly:false,stats:{days:0,map:'',tournament:''},statistics:{scope:'all',unit:'match',seriesPage:1,side:'감시자',server:'asia',season:'',tier:'all',snapshot:'',sort:'pick',direction:'desc',search:''},banUnit:'match',hunterBans:['','',''],banFilters:{days:0,map:'',tournament:'',excluded:[]},bans:['','',''],banPage:1,banRecordHunter:'',situation:'',favorites:readFavorites()||new Set(),theme:'light'};
+const reportDefaults={rankMode:'board',tourMode:'board',rankPeriod:'',tracked:'',metric:'win',rankSpan:'',baseSnap:'',changeSort:'up',
+ comboSize:'4',comboSurvivor:'',comboHunter:'',comboMin:'1',comboSort:'count',comboPage:'1',
+ team:'',rival:'',tourYear:'',proQuery:'',proMin:'1',proSide:'',proCharacter:'',proSort:'games',proPage:'1'};
+const state={view:'explore',character:'',tab:'overview',own:'',opponent:'',a:'',b:'',search:'',side:'전체',specialty:'',sort:'release',favoriteOnly:false,stats:{days:0,map:'',tournament:''},statistics:{...reportDefaults,scope:'all',unit:'match',seriesPage:1,side:'감시자',server:'asia',season:'',tier:'all',snapshot:'',sort:'pick',direction:'desc',search:''},banUnit:'match',hunterBans:['','',''],banFilters:{days:0,map:'',tournament:'',excluded:[]},bans:['','',''],banPage:1,banRecordHunter:'',situation:'',favorites:readFavorites()||new Set(),theme:'light'};
 let themeStorage;
 try{themeStorage=localStorage;}catch{}
 state.theme=readTheme(themeStorage,matchMedia('(prefers-color-scheme:dark)').matches).id;
@@ -90,7 +93,7 @@ function cachedJSON(url,message,transform=value=>value){
  let pending;
  return ()=>pending||=loadJSON(url,message).then(transform).catch(error=>{pending=null;throw error;});
 }
-const loadRankedIndex=cachedJSON('ranked/index.json?v=d65301101817','랭킹전 자료를 불러오지 못했습니다.');
+const loadRankedIndex=cachedJSON('ranked/index.json?v=072c0eddea4e','랭킹전 자료를 불러오지 못했습니다.');
 async function prepareStatistics(){
  if(statisticsUI)return;
  const {createStatisticsUI,createRankedLoader}=await loadFeature('statistics');
@@ -98,9 +101,10 @@ async function prepareStatistics(){
  rankedSource??=createRankedLoader({characters:byId,loadIndex:loadRankedIndex,loadJSON});
 }
 function loadRanked(filters={...state.statistics}){
+ if(state.view!=='statistics')filters={...filters,rankMode:'board'};
  return prepareStatistics().then(()=>rankedSource.load(filters));
 }
-const loadGuideData=cachedJSON('data.json?v=3cc73ef5fc2c','공략 자료를 불러오지 못했습니다.');
+const loadGuideData=cachedJSON('data.json?v=25f58d347147','공략 자료를 불러오지 못했습니다.');
 async function ensureGuides(){
  if(db.matchups)return;
  const data=await loadGuideData();
@@ -108,8 +112,12 @@ async function ensureGuides(){
  db.matchups=data.matchups;db.links=data.links;
 }
 const loadCharacterSkills=cachedJSON('character-skills.json?v=e78703f7cd52','캐릭터 스킬을 불러오지 못했습니다.');
-const loadMatches=cachedJSON('matches.json?v=b7bdabd45f94','경기 자료를 불러오지 못했습니다.');
-const loadSeries=cachedJSON('tournament-series.json?v=8998e5c74309','대회 매치와 밴픽을 불러오지 못했습니다.',index=>{
+const loadMatches=cachedJSON('matches.json?v=f7934b853832','경기 자료를 불러오지 못했습니다.');
+const loadPlayers=cachedJSON('tournament-players.json?v=b15f529fc148','대회 선수 기록을 불러오지 못했습니다.',data=>{
+ if(data?.schema!==1||!Array.isArray(data.names)||!Array.isArray(data.rows))throw Error('선수 자료 형식을 확인하지 못했습니다.');
+ return data;
+});
+const loadSeries=cachedJSON('tournament-series.json?v=c3949b6c4d19','대회 매치와 밴픽을 불러오지 못했습니다.',index=>{
  if(index?.schema!==1||!Array.isArray(index.drafts)||!Array.isArray(index.series))throw Error('매치 자료 형식을 확인하지 못했습니다.');
  return index;
 });
@@ -118,8 +126,8 @@ async function loadTournament(unit=state.statistics.unit){
  if(index.drafts.length!==rows.length)throw Error('경기 자료의 버전이 다릅니다. 다시 불러와 주세요.');
  return {rows,index,archive};
 }
-const loadDetails=cachedJSON('tournament-details.json?v=29aeb5b0aefb','세부 대회 기록을 불러오지 못했습니다.',value=>expandTournamentDetails(value));
-const loadObservedBans=cachedJSON('bans-observed.json?v=f81cee8a8fee','공개 밴 기록을 불러오지 못했습니다.');
+const loadDetails=cachedJSON('tournament-details.json?v=aa941c174407','세부 대회 기록을 불러오지 못했습니다.',value=>expandTournamentDetails(value));
+const loadObservedBans=cachedJSON('bans-observed.json?v=979576805469','공개 밴 기록을 불러오지 못했습니다.');
 const portrait=(c,priority=false)=>`<img src="${esc(c.portrait)}" alt="${esc(c.name)}" width="200" height="200" ${priority?'fetchpriority="high"':'loading="lazy"'} decoding="async">`;
 const personaTalents={
  '히든카드':{id:'trump-card',side:'감시자'},
@@ -178,6 +186,17 @@ function readRoute(){
   const unit=['match','set','half'].includes(p.get('unit'))?p.get('unit'):'match';
   if(state.view==='bans')state.banUnit=unit;else state.statistics.unit=unit;
   state.statistics.seriesPage=Math.max(1,parseInt(p.get('seriesPage'),10)||1);
+ }
+ if(state.view==='statistics'){
+  for(const [key,fallback] of Object.entries(reportDefaults)){
+   state.statistics[key]=p.get(key)?.slice(0,key==='proQuery'?50:120)||fallback;
+  }
+  if(!['board','trend','tier','change'].includes(state.statistics.rankMode))state.statistics.rankMode='board';
+  if(!['board','teams','players','lineups','splits'].includes(state.statistics.tourMode))state.statistics.tourMode='board';
+  if(!['','감시자','생존자'].includes(state.statistics.proSide))state.statistics.proSide='';
+  if(!Object.hasOwn(byId,state.statistics.proCharacter)||state.statistics.proSide&&byId[state.statistics.proCharacter].side!==state.statistics.proSide)state.statistics.proCharacter='';
+  if(!/^20[0-9]{2}$/.test(state.statistics.tourYear))state.statistics.tourYear='';
+  if(state.statistics.team===state.statistics.rival)state.statistics.rival='';
  }
  if(!['all','tournament','ranked'].includes(state.statistics.scope))state.statistics.scope='all';
  if(!['생존자','감시자'].includes(state.statistics.side))state.statistics.side='생존자';
@@ -402,13 +421,30 @@ function resultChart(s){
  if(!s.results)return `<div class="note">확인된 경기 결과가 없습니다.</div>`;
  return `${s.results<50?`<p class="statistics-caption">적은 표본 · 결과 ${num(s.results)}건. 한 건으로도 비율이 크게 달라질 수 있습니다.</p>`:''}<div class="stack-bar" role="img" aria-label="승 ${pct(s.win/s.results)}, 무승부 ${pct(s.draw/s.results)}, 패 ${pct(s.loss/s.results)}"><span class="stack-win" style="width:${s.win/s.results*100}%"></span><span class="stack-draw" style="width:${s.draw/s.results*100}%"></span><span class="stack-loss" style="width:${s.loss/s.results*100}%"></span></div><div class="bar-legend"><span><i class="stack-win"></i>승 ${pct(s.win/s.results)}</span><span><i class="stack-draw"></i>무 ${pct(s.draw/s.results)}</span><span><i class="stack-loss"></i>패 ${pct(s.loss/s.results)}</span></div>`;
 }
-function statisticsParams(){const s=state.statistics;return {scope:s.scope,unit:s.unit,seriesPage:s.seriesPage>1?s.seriesPage:'',server:s.server,season:s.season,tier:s.tier,snap:s.snapshot,rs:s.side,sort:s.sort,order:s.direction,q:s.search};}
+function statisticsParams(){
+ const s=state.statistics;
+ const report=state.view==='statistics'?Object.fromEntries(Object.keys(reportDefaults).filter(k=>s[k]!==reportDefaults[k]).map(k=>[k,s[k]])):{rankPeriod:s.rankPeriod};
+ return {...report,scope:s.scope,unit:s.unit,seriesPage:s.seriesPage>1?s.seriesPage:'',server:s.server,season:s.season,tier:s.tier,snap:s.snapshot,rs:s.side,sort:s.sort,order:s.direction,q:s.search};}
 function syncStatisticsRoute(){
  if(state.view==='matchup'){window.history?.replaceState(null,'',route(currentViewParams()));return;}
  if(!['statistics','compare'].includes(state.view)&&!(state.view==='character'&&state.tab==='stats'))return;
  const p={v:state.view,...statisticsParams(),days:state.stats.days,map:state.stats.map,tour:state.stats.tournament};
  if(state.view==='character'){p.c=state.character;p.tab='stats';}if(state.view==='compare'){p.a=state.a;p.b=state.b;}
  window.history?.replaceState(null,'',route(p));
+}
+function resetReportPages(){Object.assign(state.statistics,{seriesPage:1,comboPage:'1',proPage:'1'});}
+function changeStatFilter(k,value){
+ const s=state.statistics;
+ if(!Object.hasOwn(reportDefaults,k)&&!['server','season','tier','snapshot','sort'].includes(k))return;
+ if(!['comboPage','proPage'].includes(k))resetReportPages();
+ s[k]=value;
+ if(k==='server'){s.season='';s.rankPeriod='';}
+ if(['server','season','tier','rankPeriod'].includes(k))s.snapshot='';
+ if(['server','season','tier','rankPeriod','snapshot'].includes(k)){s.baseSnap='';s.rankSpan='';}
+ if(k==='sort')s.direction=value==='name'?'asc':'desc';
+ if(k==='proSide')s.proCharacter='';
+ if(k==='team'&&s.team===s.rival)s.rival='';
+ refreshStatistics();
 }
 function refreshStatistics(){
  const focused=document.activeElement,id=focused?.id,start=focused?.selectionStart,end=focused?.selectionEnd,y=window.scrollY;
@@ -539,7 +575,14 @@ async function render({scroll=false}={}){
  }}
  else if(state.view==='statistics'){
   body.innerHTML='<div class="loading-screen"><span class="loading-orbit" aria-hidden="true"></span><p>대회·랭킹전 통계를 불러오고 있습니다.</p></div>';
-  const [t,r]=await Promise.allSettled([state.statistics.scope==='ranked'?null:loadTournament(),state.statistics.scope==='tournament'?loadRankedIndex():loadRanked()]);if(token!==renderToken)return;
+  const wantPlayers=state.statistics.scope!=='ranked'&&state.statistics.tourMode==='players';
+  const [t,r,players]=await Promise.allSettled([state.statistics.scope==='ranked'?null:loadTournament(),state.statistics.scope==='tournament'?loadRankedIndex():loadRanked(),wantPlayers?loadPlayers():null]);if(token!==renderToken)return;
+  if(t.status==='fulfilled'&&t.value){
+   const s=state.statistics;
+   if(s.tourYear&&!t.value.rows.some(r=>r[0].startsWith(s.tourYear+'-')))s.tourYear='';
+   for(const k of ['team','rival'])if(s[k]&&!t.value.index.series.some(g=>g[0]===s[k]||g[1]===s[k]))s[k]='';
+  }
+  if(t.status==='fulfilled'&&t.value&&players.status==='fulfilled'&&players.value?.rows.length===t.value.rows.length)t.value.players=players.value;
   body.innerHTML=statisticsSections('characters')+statisticsUI.page({data:r.status==='fulfilled'?r.value:null,bundle:t.status==='fulfilled'?t.value:null,settings:state.statistics,tournamentFilters:state.stats,summary:db.meta,errors:{tournament:t.status==='rejected'?t.reason.message:'',ranked:r.status==='rejected'?r.reason.message:''}});
  }
  else if(state.view==='matchup'){
@@ -678,6 +721,32 @@ document.addEventListener('click',e=>{
  if(a==='close-dialog')$('#'+b.dataset.dialog).close();
  if(a==='share')share();
  if(a==='remove-ban'){state.bans[Number(b.dataset.index)]='';state.banPage=1;state.statistics.seriesPage=1;state.banRecordHunter='';navigate(currentViewParams());}
+ if(a==='report-mode'&&['rankMode','tourMode'].includes(b.dataset.key)){
+  const key=b.dataset.key;
+  state.statistics[key]=b.dataset.value;resetReportPages();
+  if(state.statistics.scope==='all')state.statistics.scope=key==='rankMode'?'ranked':'tournament';
+  const section=key==='rankMode'?'#ranked-title':'#tournament-title';
+  const change=refreshStatistics(),token=renderToken;
+  change.then(()=>{if(token===renderToken)$(section)?.closest?.('section')?.scrollIntoView({block:'start',behavior:'instant'});});
+ }
+ if(a==='report-results'){
+  const section=b.closest('.statistics-section');
+  const target=section?.querySelector('.stat-figure,#pro-results,#lineup-results,.statistics-table-wrap,.statistics-empty,.note.warm');
+  if(target){if(!target.hasAttribute('tabindex'))target.setAttribute('tabindex','-1');target.focus({preventScroll:true});target.scrollIntoView({block:'start'});}
+ }
+ if(a==='rank-track'){
+  Object.assign(state.statistics,{rankMode:'trend',tracked:b.dataset.id,rankSpan:''});
+  refreshStatistics().then(()=>$('.stat-figure')?.scrollIntoView({block:'center',behavior:'instant'}));
+ }
+ if(a==='team-record'){
+  state.statistics.team=b.dataset.value;state.statistics.proPage='1';state.statistics.seriesPage=1;
+  refreshStatistics().then(()=>$('#pro-results')?.scrollIntoView({block:'start',behavior:'instant'}));
+ }
+ if(a==='combo-page'||a==='pro-page'){
+  const combo=a==='combo-page';state.statistics[combo?'comboPage':'proPage']=b.dataset.page;
+  const change=refreshStatistics(),token=renderToken;
+  change.then(()=>{if(token===renderToken)$(combo?'#lineup-results':'#pro-results')?.scrollIntoView({block:'start',behavior:'instant'});});
+ }
  if(a==='see-series')$('#series-records')?.scrollIntoView({block:'start'});
  if(a==='series-page'){
   state.statistics.seriesPage=Math.max(1,Number(b.dataset.page)||1);
@@ -685,7 +754,7 @@ document.addEventListener('click',e=>{
   const token=renderToken;change.then(()=>{if(token===renderToken)$('#series-records')?.scrollIntoView({block:'start',behavior:'instant'});});
  }
  if(a==='tour-unit'&&['match','set','half'].includes(b.dataset.value)){
-  state.statistics.seriesPage=1;
+  resetReportPages();
   if(state.view==='bans'){state.banUnit=b.dataset.value;state.banPage=1;state.statistics.seriesPage=1;state.banRecordHunter='';refreshBanRecords();}
   else{state.statistics.unit=b.dataset.value;refreshStatistics();}
  }
@@ -696,8 +765,9 @@ document.addEventListener('click',e=>{
  if(a==='ban-page'){state.banPage=Number(b.dataset.page);refreshBanRecords({focusRecords:true});}
  if(a==='retry')render();
 });
-document.addEventListener('input',e=>{if(!db)return;if(e.target.id==='release-search'){releaseFilters.query=e.target.value;updateReleaseNotes();}if(e.target.id==='statistics-search'){state.statistics.search=e.target.value;clearTimeout(statisticsSearchTimer);statisticsSearchTimer=setTimeout(refreshStatistics,220);}if(e.target.id==='character-search'){state.search=e.target.value;updateExplorer();}if(e.target.id==='picker-search')updatePicker(e.target.value);});
-document.addEventListener('change',e=>{if(!db)return;const el=e.target;if(el.id==='ban-record-hunter'){state.banRecordHunter=el.value;state.banPage=1;state.statistics.seriesPage=1;refreshBanRecords({focusRecords:true});return;}if(el.name==='color-theme'){selectColorTheme(el.value);return;}if(el.id==='release-type'){releaseFilters.type=releaseTypes.includes(el.value)?el.value:'전체';updateReleaseNotes();return;}if(el.dataset.statFilter){const k=el.dataset.statFilter;if(['server','season','tier','snapshot','sort'].includes(k)){state.statistics[k]=el.value;if(k==='server'){state.statistics.season='';state.statistics.snapshot='';}if(['season','tier'].includes(k))state.statistics.snapshot='';if(k==='sort')state.statistics.direction=el.value==='name'?'asc':'desc';refreshStatistics();}return;}if(el.id==='character-sort'){state.sort=el.value;updateExplorer();}if(el.id==='picker-sort'){pickerContext.sort=el.value;updatePicker($('#picker-search').value);}if(el.id==='situation-filter'){state.situation=el.value;render();}if(el.dataset.filter){state.statistics.seriesPage=1;const f=el.dataset.scope==='bans'?state.banFilters:state.stats,n=el.dataset.filter;if(n.startsWith('hunterBan-'))state.hunterBans[Number(n.split('-')[1])]=byId[el.value]?.side==='감시자'?el.value:'';else if(n.startsWith('excluded-'))f.excluded[Number(n.split('-')[1])]=byName[el.value]?.id||'';else f[n]=n==='days'?Number(el.value):el.value;if(el.dataset.scope==='bans'){state.banPage=1;state.statistics.seriesPage=1;state.banRecordHunter='';refreshBanRecords();}else refreshStatistics();}});
+document.addEventListener('input',e=>{if(!db)return;if(e.target.id==='release-search'){releaseFilters.query=e.target.value;updateReleaseNotes();}if(e.target.id==='pro-search'){state.statistics.proQuery=e.target.value;resetReportPages();clearTimeout(statisticsSearchTimer);statisticsSearchTimer=setTimeout(refreshStatistics,220);}
+ if(e.target.id==='statistics-search'){state.statistics.search=e.target.value;clearTimeout(statisticsSearchTimer);statisticsSearchTimer=setTimeout(refreshStatistics,220);}if(e.target.id==='character-search'){state.search=e.target.value;updateExplorer();}if(e.target.id==='picker-search')updatePicker(e.target.value);});
+document.addEventListener('change',e=>{if(!db)return;const el=e.target;if(el.id==='ban-record-hunter'){state.banRecordHunter=el.value;state.banPage=1;state.statistics.seriesPage=1;refreshBanRecords({focusRecords:true});return;}if(el.name==='color-theme'){selectColorTheme(el.value);return;}if(el.id==='release-type'){releaseFilters.type=releaseTypes.includes(el.value)?el.value:'전체';updateReleaseNotes();return;}if(el.dataset.statFilter){changeStatFilter(el.dataset.statFilter,el.value);return;}if(el.id==='character-sort'){state.sort=el.value;updateExplorer();}if(el.id==='picker-sort'){pickerContext.sort=el.value;updatePicker($('#picker-search').value);}if(el.id==='situation-filter'){state.situation=el.value;render();}if(el.dataset.filter){resetReportPages();const f=el.dataset.scope==='bans'?state.banFilters:state.stats,n=el.dataset.filter;if(n.startsWith('hunterBan-'))state.hunterBans[Number(n.split('-')[1])]=byId[el.value]?.side==='감시자'?el.value:'';else if(n.startsWith('excluded-'))f.excluded[Number(n.split('-')[1])]=byName[el.value]?.id||'';else f[n]=n==='days'?Number(el.value):el.value;if(el.dataset.scope==='bans'){state.banPage=1;state.statistics.seriesPage=1;state.banRecordHunter='';refreshBanRecords();}else refreshStatistics();}});
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&db){e.preventDefault();if(!$('#picker').open&&!$('#theme-picker').open)openPicker();}});
 for(const d of[$('#picker'),$('#share-dialog'),$('#theme-picker')])d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();}});
 window.addEventListener('hashchange',()=>{if(!db||location.hash==='#characters')return;readRoute();render({scroll:true});});
@@ -708,7 +778,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 document.addEventListener('error',e=>{if(e.target.tagName==='IMG'&&!e.target.dataset.fallback){e.target.dataset.fallback='true';e.target.src='fallback.svg';}},true);
 async function boot(){try{
  seasonalEffects=mountSeasonalEffects({document,storage:themeStorage,media:matchMedia('(prefers-reduced-motion:reduce)')});
- const responses=await Promise.all([fetch('catalog.json?v=930dda3a2307'),fetch('specialties.json?v=ea20d265e25a'),fetch('introductions.json?v=7c11a6e7eb0b'),fetch('releases.json?v=3a16937801ef')]);
+ const responses=await Promise.all([fetch('catalog.json?v=6004b0078e41'),fetch('specialties.json?v=ea20d265e25a'),fetch('introductions.json?v=7c11a6e7eb0b'),fetch('releases.json?v=3a16937801ef')]);
  if(responses.some(r=>!r.ok))throw Error('사이트 자료를 불러오지 못했습니다.');
  const [data,specialties,introductions,releases]=await Promise.all(responses.map(r=>r.json()));
  if(releases.stage!=='STABLE'||!releases.version||releases.releases?.[0]?.stage!==releases.stage||releases.releases[0].version!==releases.version)throw Error('사이트 버전 정보를 확인하지 못했습니다.');

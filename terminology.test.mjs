@@ -110,7 +110,7 @@ test('every replacement has provenance and the audit only touches editorial fiel
  assert.equal(db.characters.length,90);assert.equal(db.matchups.length,496);assert.equal(db.links.length,128);
  assert.equal(files['data.json'].links.length,275,'reversing the duo replacement restores every previous recommendation');
  assert.equal(files['data.json'].matchups.length,463,'reversing editorial additions restores the original evidence list');
- assert.equal(db.meta.recordLatest,'2026-12-27');
+ assert.equal(db.meta.recordLatest,'2026-12-28');
 });
 
 test('official item introductions and contextual weather terms stay distinct',()=>{

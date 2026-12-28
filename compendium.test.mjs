@@ -11,6 +11,7 @@ const db=read('dist/data.json'),matches=read('dist/matches.json'),details=expand
 const expansion=JSON.parse(gunzipSync(fs.readFileSync('research/refresh/2026-10-29/tournament/update-delta.json.gz')));
 const official=read('research/refresh/2026-10-31/tournament/verified-additions.json');
 const december=read('research/refresh/2026-12-27/tournament/verified-additions.json');
+const latestTournament=read('research/refresh/2026-12-28/tournament/verified-additions.json');
 const decemberGuide=read('research/refresh/2026-12-27/guide-patch-review.json');
 const november=read('research/refresh/2026-11-12/tournament/verified-additions.json');
 const report=read('research/refresh/2026-10-21/reconciliation.json');
@@ -64,26 +65,26 @@ test('refresh reconciliation adds only nonduplicate valid rounds and resolves ex
  assert.equal(report.duplicateRounds+report.added.length+report.excluded.length,report.collectedRounds);
  assert.equal(report.added.length,94);assert.equal(report.filledResults.length,12);assert.equal(report.conflictingResults.length,1);
  assert.equal(report.added.filter(r=>r.row[0]>'2026-10-05').length,90);
- assert.equal(matches.length,16757+94+october.added.length+expansion.addedMatches.length+official.addedMatches.length+november.addedMatches.length+december.addedMatches.length);
- assert.equal(matches.filter(r=>r[5]!==null).length,16725+94+12-1+october.added.length+expansion.addedMatches.length+official.addedMatches.length+november.addedMatches.length+december.addedMatches.length);
+ assert.equal(matches.length,16757+94+october.added.length+expansion.addedMatches.length+official.addedMatches.length+november.addedMatches.length+december.addedMatches.length+latestTournament.addedMatches.length);
+ assert.equal(matches.filter(r=>r[5]!==null).length,16725+94+12-1+october.added.length+expansion.addedMatches.length+official.addedMatches.length+november.addedMatches.length+december.addedMatches.length+latestTournament.addedMatches.length);
  for(const r of report.filledResults)assert.deepEqual(matches[r.index].slice(5),r.result);
  for(const r of report.conflictingResults)assert.deepEqual(matches[r.index].slice(5),[null,null]);
  for(const {row} of report.added){assert.equal(new Set(row[3]).size,4);assert.ok(row[0]<='2026-10-21');}
 });
 
 test('detail source identities and talent side mappings are valid; old and full bans stay separate',()=>{
- assert.equal(details.rows.length,december.after.details);assert.equal(new Set(details.rows.map(r=>r.id )).size,december.after.details);
+ assert.equal(details.rows.length,latestTournament.after.details);assert.equal(new Set(details.rows.map(r=>r.id )).size,latestTournament.after.details);
  const talents=read('research/persona-icons.json').talents;
  const byId=new Map(db.characters.map(c=>[c.id,c]));
  for(const r of details.rows){
   assert.equal(byId.get(r.hunter).side,'감시자');assert.equal(new Set(r.survivors).size,4);
-  assert.ok(r.id.startsWith('weibo-')?official.addedDetails.some(d=>d.id===r.id&&d.source===r.source):r.id.startsWith('bwiki-')?(r.source.startsWith('https://website.homeworkkun.top/赛事数据展示/data/')||december.addedDetails.some(d=>d.id===r.id&&d.source===r.source)||november.addedDetails.some(d=>d.id===r.id&&d.source===r.source)):r.source.endsWith('/'+r.id.split('-')[0]));
+  assert.ok(r.id.startsWith('weibo-')?official.addedDetails.some(d=>d.id===r.id&&d.source===r.source):r.id.startsWith('bwiki-')?(r.source.startsWith('https://website.homeworkkun.top/赛事数据展示/data/')||latestTournament.addedDetails.some(d=>d.id===r.id&&d.source===r.source)||december.addedDetails.some(d=>d.id===r.id&&d.source===r.source)||november.addedDetails.some(d=>d.id===r.id&&d.source===r.source)):r.source.endsWith('/'+r.id.split('-')[0]));
   r.hunterTalents.forEach(t=>assert.ok(talents.some(x=>x.name===t&&x.side==='감시자')));
   for(const p of r.players){assert.ok(r.survivors.includes(p.id));p.talents.forEach(t=>assert.ok(talents.some(x=>x.name===t&&x.side==='생존자')));}
  }
  const full=read('dist/bans-observed.json'),legacy=read('dist/bans.json');
- assert.equal(legacy.length,december.after.openingBans);assert.equal(full.length,db.meta.statisticsRefresh.after.observedBans);
-  for(const r of full){assert.ok(r[0]<=december.after.latestMatch);assert.equal(new Set(r[3]).size,r[3].length);r[3].forEach(id=>assert.equal(byId.get(id).side,'생존자'));}
+ assert.equal(legacy.length,latestTournament.after.openingBans);assert.equal(full.length,db.meta.statisticsRefresh.after.observedBans);
+  for(const r of full){assert.ok(r[0]<=latestTournament.after.latestMatch);assert.equal(new Set(r[3]).size,r[3].length);r[3].forEach(id=>assert.equal(byId.get(id).side,'생존자'));}
 });
 
 test('all 90 characters have consistent team totals and source-backed updated core descriptions',()=>{
@@ -226,7 +227,7 @@ test('October refresh preserves existing records and reconciles every newly coll
  const rounds=raw.matches.flatMap(m=>m.rounds);
  assert.equal(rounds.length,102);
  assert.deepEqual([...new Set(rounds.map(r=>r.id))].sort(),[...october.addedRoundIds].sort());
- assert.equal(db.meta.recordLatest,december.after.latestMatch);
+ assert.equal(db.meta.recordLatest,latestTournament.after.latestMatch);
  for(const entry of october.added){
   const original=rounds.find(r=>r.id===entry.id);
   assert.equal(entry.row[0],original.date);
@@ -238,7 +239,7 @@ test('October refresh preserves existing records and reconciles every newly coll
   assert.equal(c.gamePatchDate,decemberGuide.characterPatches[c.id]?.patchDate??guidePatch.characterPatches[c.id]?.patchDate??(changed?'2026-10-22':undefined));
   assert.equal(c.patchCheckedAt,decemberGuide.characterPatches[c.id]?decemberGuide.date:guidePatch.characterPatches[c.id]?guidePatch.date:changed?'2026-10-27':undefined);
  }
- assert.equal(read('dist/ranked/index.json').meta.collectedAt,'2026-12-27');
+ assert.equal(read('dist/ranked/index.json').meta.collectedAt,'2026-12-28');
  for(const name of ['statistics.zip','badges.csv','manifest.json'])assert.ok(!fs.existsSync('dist/ranked/'+name));
 });
 
@@ -249,10 +250,10 @@ test('expanded tournament records round-trip compact data and preserve reviewed 
  for(const row of expansion.addedDetails)assert.deepEqual(byId.get(row.id),row);
  for(const fix of expansion.detailCorrections)assert.deepEqual(byId.get(fix.id),fix.after);
  for(const fix of expansion.dateCorrections){assert.deepEqual(matches[fix.coreIndex],fix.afterRow);assert.equal(byId.get(fix.detailId).date,fix.verifiedMatchDate);for(const ban of fix.observedBans)assert.deepEqual(read('dist/bans-observed.json')[ban.index],ban.after);}
- assert.equal(matches.filter(r=>r[5]===null).length,21);assert.ok(matches.every(r=>r[0]<=december.after.latestMatch));
- assert.equal(read('dist/bans-observed.json').length,december.after.observedBans);
+ assert.equal(matches.filter(r=>r[5]===null).length,21);assert.ok(matches.every(r=>r[0]<=latestTournament.after.latestMatch));
+ assert.equal(read('dist/bans-observed.json').length,latestTournament.after.observedBans);
  const counts=Object.fromEntries(['decode','rescues','kite','escaped'].map(k=>[k,details.rows.reduce((n,r)=>n+r.players.filter(p=>p[k]!==null).length,0)]));
- assert.deepEqual(counts,december.personalObservations);
+ assert.deepEqual(counts,latestTournament.personalObservations);
  const allNull=expansion.addedDetails.find(r=>r.players.every(p=>p.decode===null));assert.ok(allNull);assert.equal(observedDetails([allNull],{id:allNull.survivors[0],side:'생존자'}).metrics.decode.count,0);
  assert.equal(expandTournamentDetails({meta:{},rows:[]}).rows.length,0);
 });
@@ -266,7 +267,7 @@ test('official October 30 set observations preserve partial coverage and unknown
   assert.equal(d.date,'2026-10-30');assert.equal(d.result,'무');assert.deepEqual(d.hunterTalents,[]);
   for(const p of d.players){assert.deepEqual(p.talents,[]);for(const key of ['decode','rescues','kite','escaped'])assert.equal(p[key],null);}
  }
- assert.equal(read('dist/bans.json').length,december.after.openingBans);
+ assert.equal(read('dist/bans.json').length,latestTournament.after.openingBans);
  assert.equal(official.legacyOpeningBansAdded,0);assert.equal(official.individualMetricValuesAdded,0);
  assert.match(official.coverage,/2세트 두 반경기만/);
 });
@@ -300,7 +301,7 @@ test('November statistics preserve deployed observations and add only reviewed s
   assert.ok(!item.row[3].some(id=>matches[item.coreIndex][3].includes(id)));
  }
  assert.deepEqual(Object.fromEntries(['IVL','IJL','IVC'].map(t=>[t,november.addedMatches.filter(x=>x.row[4]===t).length])),{IVL:100,IJL:88,IVC:52});
- assert.equal(details.meta.latestCoverage,december.coverage);
+ assert.equal(details.meta.latestCoverage,latestTournament.coverage);
 });
 
 test('November patch review keeps uncertain matchups out of both representative lists',()=>{
@@ -316,16 +317,16 @@ test('November patch review keeps uncertain matchups out of both representative 
  assert.equal(db.meta.gamePatchDate,decemberGuide.latestPatchDate);assert.equal(db.meta.gamePatchCheckedAt,decemberGuide.date);
 });
 
-test('December additions preserve deployed rows and exclude disputed rounds from every new sample',()=>{
- const original=name=>JSON.parse(execFileSync('git',['show',december.baseline+':dist/'+name],{encoding:'utf8',maxBuffer:20*1024*1024}));
- const facts=JSON.parse(gunzipSync(fs.readFileSync(december.sourceFacts.path)));
+for(const increment of [december, latestTournament])test(increment.checkedAt+' additions preserve deployed rows and exclude disputed rounds from every new sample',()=>{
+ const original=name=>JSON.parse(execFileSync('git',['show',increment.baseline+':dist/'+name],{encoding:'utf8',maxBuffer:20*1024*1024}));
+ const facts=JSON.parse(gunzipSync(fs.readFileSync(increment.sourceFacts.path)));
  const observations=new Map(Object.values(facts.observations).flat().map(x=>[x.id,x]));
- const held=new Set(read('research/refresh/2026-12-27/tournament/source-disagreements.json').records.map(x=>x.id));
+ const held=new Set(read('research/refresh/'+increment.checkedAt+'/tournament/source-disagreements.json').records.map(x=>x.id));
  for(const [name,field,kind] of [['matches.json','addedMatches','row'],['bans.json','addedOpeningBans','opening'],['bans-observed.json','addedObservedBans','observed']]){
   const before=original(name),current=read('dist/'+name);
   assert.deepEqual(current.slice(0,before.length),before);
-  assert.deepEqual(current.slice(before.length),december[field].map(x=>x.row));
-  for(const item of december[field]){
+  assert.deepEqual(current.slice(before.length,before.length+increment[field].length),increment[field].map(x=>x.row));
+  for(const item of increment[field]){
    assert.ok(!held.has(item.id));
    assert.deepEqual(item.row,observations.get(item.id)[kind]);
    assert.equal(item.source,observations.get(item.id).source);
@@ -335,10 +336,10 @@ test('December additions preserve deployed rows and exclude disputed rounds from
  }
  const previous=expandTournamentDetails(original('tournament-details.json')).rows;
  assert.deepEqual(details.rows.slice(0,previous.length),previous);
- assert.deepEqual(details.rows.slice(previous.length),december.addedDetails);
- for(const d of december.addedDetails)assert.deepEqual(d,observations.get(d.id).detail);
- assert.equal(december.addedDetails.length,december.addedMatches.length);
- assert.equal(db.meta.recordLatest,'2026-12-27');
+ assert.deepEqual(details.rows.slice(previous.length,increment.after.details),increment.addedDetails);
+ for(const d of increment.addedDetails)assert.deepEqual(d,observations.get(d.id).detail);
+ assert.equal(increment.addedDetails.length,increment.addedMatches.length);
+ assert.equal(db.meta.recordLatest,'2026-12-28');
 });
 
 test('Chief Editor guide reflects December 24 charges and separates manuscript and direction cooldowns',()=>{

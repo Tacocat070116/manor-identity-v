@@ -1,0 +1,88 @@
+{
+  "checkedAt": "2026-12-28",
+  "url": "https://website.homeworkkun.top/%E8%83%9C%E7%8E%87%E6%95%B0%E6%8D%AE/data/manifest.json",
+  "generatedAt": "2026-12-28T05:43:19Z",
+  "sha256": "dddf57396044ae813ad52f7fc699e485dc7c7b7e484acdc4fc945a7746d2a90a",
+  "seasons": {
+    "naeu-S36": {
+      "unchanged": 2,
+      "overlappingRows": 158,
+      "season-cumulative": 2,
+      "addedRows": 158,
+      "documents": 1,
+      "newDatasets": 2
+    },
+    "naeu-S37": {
+      "unchanged": 2,
+      "overlappingRows": 162,
+      "season-cumulative": 2,
+      "addedRows": 162,
+      "documents": 1,
+      "newDatasets": 2
+    },
+    "naeu-S38": {
+      "unchanged": 2,
+      "overlappingRows": 164,
+      "season-cumulative": 2,
+      "addedRows": 164,
+      "documents": 1,
+      "newDatasets": 2
+    },
+    "cn-S41": {
+      "equivalentPeriod": 16,
+      "overlappingRows": 13829,
+      "season-cumulative": 597,
+      "addedRows": 49681,
+      "oneSideOnly": 4,
+      "unchanged": 154,
+      "documents": 87,
+      "newDatasets": 597
+    },
+    "cn-S42": {
+      "equivalentPeriod": 16,
+      "overlappingRows": 14866,
+      "season-cumulative": 627,
+      "addedRows": 52674,
+      "oneSideOnly": 4,
+      "unchanged": 166,
+      "documents": 91,
+      "newDatasets": 627
+    },
+    "cn-S43": {
+      "equivalentPeriod": 16,
+      "overlappingRows": 14898,
+      "season-cumulative": 588,
+      "addedRows": 50126,
+      "oneSideOnly": 2,
+      "unchanged": 163,
+      "documents": 87,
+      "newDatasets": 588
+    },
+    "cn-S45": {
+      "equivalentPeriod": 16,
+      "overlappingRows": 31356,
+      "season-cumulative": 407,
+      "addedRows": 35582,
+      "unchanged": 342,
+      "documents": 87,
+      "newDatasets": 407
+    },
+    "cn-S46": {
+      "unchanged": 348,
+      "overlappingRows": 31147,
+      "season-cumulative": 9,
+      "addedRows": 5415,
+      "equivalentPeriod": 9,
+      "daily": 54,
+      "oneSideOnly": 2,
+      "documents": 48,
+      "newDatasets": 63
+    }
+  },
+  "notes": [
+    "동일 서버·시즌·기간·랭크의 기존 자료는 캐릭터와 다섯 비율이 모두 일치할 때만 중복으로 확인했습니다.",
+    "원문의 승률·무승부율·선택 비중·밴 비중을 백분율로 바꾸고 패배율은 100에서 승률과 무승부율을 뺐습니다.",
+    "북미·유럽은 원문 area=naeu만 반영하고 같은 표의 area=asia는 기존 기록과 대조만 했습니다.",
+    "중국 S44 누적 자료는 출처의 오류 경고로 제외했습니다. 미기재 수치를 채우거나 경기 수를 추정하지 않습니다."
+  ]
+}

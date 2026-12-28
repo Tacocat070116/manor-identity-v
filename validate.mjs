@@ -35,7 +35,7 @@ for(const ch of db.characters)Object.assign(ch,specialties.characters[ch.id]);
 const c=n=>db.characters.find(x=>x.name===n),ids=new Set(db.characters.map(c=>c.id));
 const allowedSpecialties={생존자:['어그로','커버','구출','운영','해독'],감시자:['사냥','캠핑','운영']};
 assert.equal(db.characters.length,90);assert.equal(ids.size,90);
-assert.equal(matches.length,17932);assert.equal(bans.length,17527);
+assert.equal(matches.length,17951);assert.equal(bans.length,17538);
 const matchupReview=JSON.parse(fs.readFileSync('research/matchups/2026-10-19/summary.json','utf8'));
 const situationReview=JSON.parse(fs.readFileSync('research/matchups/2026-10-27/situation-review.json','utf8'));
 const decemberGuide=JSON.parse(fs.readFileSync('research/refresh/2026-12-27/guide-patch-review.json','utf8'));
@@ -104,9 +104,9 @@ for(const ch of db.characters){
 for(const row of matches){assert.ok(ids.has(row[2]));assert.equal(row[3].length,4);assert.equal(new Set(row[3]).size,4);row[3].forEach(id=>assert.ok(ids.has(id)));}
 for(const row of bans){assert.ok(ids.has(row[2]));row[3].forEach(id=>assert.ok(ids.has(id)));assert.ok(row[3].length>=1);}
 const hull=statsFor(matches,c('훌라발루'),{days:0});
-assert.equal(hull.appearances,772);assert.equal(hull.results,772);assert.equal(hull.win,327);assert.equal(hull.draw,325);assert.equal(hull.loss,120);assert.equal(hull.unknown,0);
+assert.equal(hull.appearances,773);assert.equal(hull.results,773);assert.equal(hull.win,327);assert.equal(hull.draw,325);assert.equal(hull.loss,121);assert.equal(hull.unknown,0);
 const prediction=queryBanRecords(bans,[c('의사').id,c('샤먼').id],{days:0});
-assert.equal(prediction.base,17527);assert.equal(prediction.matched,11);
+assert.equal(prediction.base,17538);assert.equal(prediction.matched,11);
 assert.equal(prediction.groups[0].id,c('광기의 눈').id);
 assert.equal(prediction.groups[0].count,3);
 assert.equal(prediction.groups.reduce((n,x)=>n+x.count,0),11);
@@ -287,7 +287,7 @@ for(const result of context.audit.personaGuides){
 }
 assert.ok(context.audit.unmappedPersona.includes('새 인격 + 확인 중')&&!context.audit.unmappedPersona.includes('<img'),'unknown builds preserve readable text');
 for(const html of [context.audit.matchBanFilters,context.audit.halfBanFilters]){
- assert.match(html,/기록 최신 2026-12-27/,'both ban ranges show the current latest record');
+ assert.match(html,/기록 최신 2026-12-28/,'both ban ranges show the current latest record');
  assert.doesNotMatch(html,/2026-10-26|2026-10-05/,'dated collection history is not used as the current latest record');
 }
 assert.equal(context.audit.retiredSourceRoute,'explore','retired source routes return to the catalog');

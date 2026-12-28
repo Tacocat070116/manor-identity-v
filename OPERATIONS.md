@@ -39,6 +39,7 @@ npm run release -- --announce patch "업데이트 제목" "수정: 바뀐 내용
 | 검토 출처 | characters.sources, matchups.sourceSupport, links.sources — 현재 연결 URL |
 | 과거 출처·커뮤니티 근거 | research/refresh/2026-10-27/retired-public-data.json — 현재 데이터에 다시 넣지 않음 |
 | 대회 매치·세트·양 진영 전체 밴 | dist/tournament-series.json, scripts/build-tournament-series.py |
+| 대회 선수명 | dist/tournament-players.json, scripts/build-tournament-players.py |
 | 대회 반경기 | dist/matches.json |
 | 반경기별 개인 지표·인격 상세 | dist/tournament-details.json의 rows와 columns |
 | 생존자 전체 밴·과거 선밴 | dist/bans-observed.json으로 전체 밴 조회. dist/bans.json은 선밴 이력 보존 |
@@ -81,29 +82,46 @@ npm run release -- --announce patch "업데이트 제목" "수정: 바뀐 내용
 
 캐릭터 ID는 다른 자료에서 참조하므로 기존 ID를 바꾸지 않습니다. 경기 행은 `[날짜, 맵, 감시자ID, 생존자ID목록, 대회, 감시자결과, 탈출수]`, 밴 행은 `[날짜, 맵, 감시자ID, 생존자밴ID목록, 대회]` 구조입니다. 경기 1행은 양 팀이 진영을 교대하기 전의 반경기입니다. 밴 1행은 캐릭터 하나의 밴 횟수가 아니라 해당 반경기의 밴 목록입니다. 결과가 불명확하면 null을 보존하고 승·무·패를 추정하지 않습니다.
 
-매치와 세트는 기존 행 번호를 참조합니다. 대회 원본이나 순서가 바뀌면 검토한 연결 정보도 함께 갱신합니다. `python3 scripts/build-statistics-expansion.py` 다음에 `python3 scripts/build-tournament-series.py`를 실행하고 `node --test tournament-series.test.mjs`로 출처별 중복·점수·밴 표본을 검증합니다. [연결 보고서](research/refresh/2026-12-27/tournament/series-coverage.json)에 입력 해시와 제외 내역을 기록합니다.
+매치와 세트는 기존 행 번호를 참조합니다. 대회 원본이나 순서가 바뀌면 검토한 연결 정보도 함께 갱신합니다. `python3 scripts/build-statistics-expansion.py` 다음에 `python3 scripts/build-tournament-series.py`를 실행하고 `node --test tournament-series.test.mjs`로 출처별 중복·점수·밴 표본을 검증합니다. [연결 보고서](research/refresh/2026-12-28/tournament/series-coverage.json)에 입력 해시와 제외 내역을 기록합니다.
 
-`dist/model.js`의 `REFERENCE_DATE`는 현재 2026-12-27입니다. 기간 필터의 기준일이며 모든 자료가 그날까지 빠짐없이 수집되었다는 뜻은 아닙니다. 기간 필터를 새 자료 기준으로 갱신할 때 날짜와 실제 수록 범위를 함께 검토합니다.
+`dist/model.js`의 `REFERENCE_DATE`는 현재 2026-12-28입니다. 기간 필터의 기준일이며 모든 자료가 그날까지 빠짐없이 수집되었다는 뜻은 아닙니다. 기간 필터를 새 자료 기준으로 갱신할 때 날짜와 실제 수록 범위를 함께 검토합니다.
 
-## 현재 통계 운영 기준 · 2026-12-27 확인
+## 현재 통계 운영 기준 · 2026-12-28 확인
 
-이번 갱신은 공개 원문을 다시 수집한 결과입니다. 이전 확장·배포 이력은 [statistics-expansion.json](operations/statistics-expansion.json)에 보존하고, 이번 입력·변경·한계는 [statistics-refresh-2026-12-27.json](operations/statistics-refresh-2026-12-27.json)에 기록합니다.
+이전 확장·배포 이력은 [확장 기록](operations/statistics-expansion.json)과 [12월 27일 수집 기록](operations/statistics-refresh-2026-12-27.json)에 보존합니다. 12월 28일 갱신분은 [랭킹전 수집 기록](research/refresh/2026-12-28/ranked/coverage.json)과 [통합 기록](research/refresh/2026-12-28/integration.json)을 기준으로 대조합니다.
 
 | 자료 | 현재 수록 수 | 검증 기준 |
 | --- | ---: | --- |
-| 랭킹전 비율 | 146,150행·1,745묶음 | ranked/index.json과 분할 파일 |
-| 중국 / 아시아 | 144,091행·1,721묶음 / 2,059행·24묶음 | 서버별 자료 묶음·행 합계 |
-| 대회 전체 매치 / 세트 | 2,953 / 8,781 | 전체 매치 소속 8,431세트와 별도 확인 350세트 |
-| 대회 반경기 / 결과 확인 | 17,932 / 17,911 | matches.json 전체 / 결과 확인 행 |
-| 대회 상세 | 17,806반경기 | tournament-details.json |
-| 생존자 선밴 / 전체 생존자 밴 | 17,527 / 17,747목록 | bans.json / bans-observed.json — 합산 금지 |
-| 감시자 밴 | 11,516목록 | 기회 없음 6,206건과 미확인 210건은 분모에서 제외 |
+| 랭킹전 비율 | 340,112행·4,033묶음 | ranked/index.json과 분할 파일 |
+| 중국 / 아시아 / 북미·유럽 | 337,569행·4,003묶음 / 2,059행·24묶음 / 484행·6묶음 | 서버별 자료 묶음·행 합계 |
+| 대회 전체 매치 / 세트 | 2,956 / 8,791 | 전체 매치 소속 8,444세트와 별도 확인 347세트 |
+| 대회 반경기 / 결과 확인 | 17,951 / 17,930 | matches.json 전체 / 결과 확인 행 |
+| 대회 상세 | 17,825반경기 | tournament-details.json |
+| 생존자 선밴 / 전체 생존자 밴 | 17,538 / 17,766목록 | bans.json / bans-observed.json — 합산 금지 |
+| 감시자 밴 | 11,530목록 | 기회 없음 6,211건과 미확인 210건은 분모에서 제외 |
+| 선수명 확인 / 5명 모두 확인 | 17,773 / 17,663반경기 | [선수명 연결 보고서](research/refresh/2026-12-28/tournament/player-coverage.json) 감시자 17,768자리·생존자 70,727자리 |
 
-중국의 최신 집계일은 12월 26일, 대회·상세·선밴·전체 생존자 밴의 최신 경기일은 12월 27일입니다. 아시아 S44는 종료 시점만 알려져 있습니다. 자료별 집계일과 수집일을 구분합니다. 결과 미확인 21건을 유지합니다.
+중국의 최신 집계일은 12월 27일, 대회·상세·선밴·전체 생존자 밴의 최신 경기일은 12월 28일입니다. 아시아는 S44까지, 북미·유럽은 S38까지 수록합니다. 아시아 S44의 정확한 집계일은 미상입니다. 자료별 집계일과 수집일을 구분합니다. 결과 미확인 21건을 유지합니다.
 
 인지 점수는 운영자 요청으로 화면·공개 파일·수집 및 빌드 대상에서 제외했습니다. 과거 배포·감사 기록은 당시 사실을 남기는 이력이므로 덮어쓰지 않습니다.
 
-중국 S44 오류 자료 1,575행과 동일 관측 중복 1,273행은 계속 제외합니다. 아시아 S36~S38·S43에 S44 양 진영 자료를 추가했습니다. 미완성 대회 기록과 출처 충돌 항목은 추가 수치로 계산하지 않습니다. 세부 한계와 단위는 [통계 자료 안내](research/ranked/README.md)를 참고합니다.
+중국 S44 오류 자료 1,575행과 동일 관측 중복 1,273행은 계속 제외합니다. 북미·유럽은 서버 코드가 확인된 S36~S38만 반영합니다. 미완성 대회 기록과 출처 충돌 항목은 추가 수치로 계산하지 않습니다. 세부 한계와 단위는 [통계 자료 안내](research/ranked/README.md)를 참고합니다.
+
+### 저장된 통계 자료 재생성 및 검증
+
+저장소 루트에서 반경기 자료를 먼저 생성한 뒤 매치·세트와 선수명 색인을 같은 행 순서로 생성합니다.
+
+```sh
+python3 scripts/build-ranked.py
+python3 scripts/build-statistics-expansion.py
+python3 scripts/build-tournament-series.py
+python3 scripts/build-tournament-players.py
+npm run release -- --refresh
+node --test ranked-data.test.mjs statistics.test.mjs tournament-series.test.mjs lineups.test.mjs
+npm test
+```
+
+랭킹전 색인의 각 `rowCount`를 해당 분할 파일의 실제 행 수와 비교하고 서버별로 합산합니다. 대회는 세트 8,444 + 347 = 8,791건, 결과 확인 17,930 + 미확인 21 = 17,951반경기인지 대조합니다. 전체 생존자 밴 17,766목록 중 반경기에 연결된 17,758목록만 매치·세트 집계에 사용할 수 있습니다. 선수명은 총 88,495자리가 확인되며 원문 닉네임 2,550개를 실인원으로 환산하지 않습니다.
 
 ## 대문 캐러셀
 
@@ -166,7 +184,7 @@ Google 계정 연결·환경설정 저장·운영자 관리는 기존 참여 서
 
 ## 전체 도감·대회 갱신 · 2026-10-21
 
-이 절은 2026-10-21 당시의 작업 이력입니다. 아래 수치는 현재 수록 수가 아니며, 현재 값은 위의 2026-12-27 확인 자료를 기준으로 확인합니다. 당시 문서에서 ‘세트’로 부르던 경기 기록의 집계 단위는 반경기입니다.
+이 절은 2026-10-21 당시의 작업 이력입니다. 아래 수치는 현재 수록 수가 아니며, 현재 값은 위의 2026-12-28 확인 자료를 기준으로 확인합니다. 당시 문서에서 ‘세트’로 부르던 경기 기록의 집계 단위는 반경기입니다.
 
 `research/refresh/2026-10-21/`에는 89명 스킬 열람 범위, 편집 내용, 대회 사실 추출본과 중복 대조 보고서가 있습니다. 재현은 `python scripts/build-compendium-refresh.py`입니다. 이 스크립트는 명시한 v1.7.6 커밋을 기준으로 해당 날짜의 갱신을 재현하므로 향후 릴리스에 무심코 다시 실행하지 않습니다. 종전 `build-matchup-review.mjs`는 10월 19일 정책을 재현하는 역사 자료이며 현재 표시 정책을 덮어쓰지 않도록 주의합니다.
 

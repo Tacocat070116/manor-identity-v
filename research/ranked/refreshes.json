@@ -1,5 +1,5 @@
 {
-  "collectedAt": "2026-12-27",
+  "collectedAt": "2026-12-28",
   "ranked": [
     {
       "path": "research/refresh/2026-10-29/china/ranked-additions.json.gz"
@@ -35,6 +35,30 @@
     },
     {
       "path": "research/refresh/2026-12-27/asia/s44.json.gz"
+    },
+    {
+      "path": "research/refresh/2026-12-28/ranked/cn-s41.json.gz"
+    },
+    {
+      "path": "research/refresh/2026-12-28/ranked/cn-s42.json.gz"
+    },
+    {
+      "path": "research/refresh/2026-12-28/ranked/cn-s43.json.gz"
+    },
+    {
+      "path": "research/refresh/2026-12-28/ranked/cn-s45.json.gz"
+    },
+    {
+      "path": "research/refresh/2026-12-28/ranked/cn-s46.json.gz"
+    },
+    {
+      "path": "research/refresh/2026-12-28/ranked/naeu-s36.json.gz"
+    },
+    {
+      "path": "research/refresh/2026-12-28/ranked/naeu-s37.json.gz"
+    },
+    {
+      "path": "research/refresh/2026-12-28/ranked/naeu-s38.json.gz"
     }
   ],
   "excludedStatuses": [

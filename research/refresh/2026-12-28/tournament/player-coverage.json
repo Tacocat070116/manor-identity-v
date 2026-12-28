@@ -1,0 +1,334 @@
+{
+  "checkedAt": "2026-12-28",
+  "aliases": 2550,
+  "rows": 17773,
+  "completeRows": 17663,
+  "hunterSlots": 17768,
+  "survivorSlots": 70727,
+  "sources": {
+    "bwiki": 17503,
+    "matchLog": 270
+  },
+  "matchLogPages": [
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/43",
+      "sha256": "2012993a91374a3750f489f26f4977bb8607d2179f1db3b82872b317f5ec55cf",
+      "rows": 6
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/44",
+      "sha256": "14adef807152df40a0af995afa3a487dd366f2ebe476a26718a965f9ddd3cd9b",
+      "rows": 6
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/55",
+      "sha256": "53a8c76575a88744bc8cbfd9a167eb1d7c3782ad2c3b21e91c3a3970e93b01ef",
+      "rows": 2
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/74",
+      "sha256": "74397b975f95be559a7271fa5de76189a609e6614767dbb5ed644877a7cfbd50",
+      "rows": 6
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/77",
+      "sha256": "e0b7d1e0ea794fa28f55efb516f8576021ab23a89f033399139b62c3883ab574",
+      "rows": 6
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/83",
+      "sha256": "36623297edd906cb661fb288fd22627e6d17e4b7624a550072abe718c537a027",
+      "rows": 6
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/84",
+      "sha256": "82137763366c9758042925577f4259b8874402d811e885fb0902d271738e790c",
+      "rows": 6
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/87",
+      "sha256": "9e5ac0f47c00e183716c4429bdf8cb11cf384caeb2e47085a7dd212b34648621",
+      "rows": 6
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/88",
+      "sha256": "fb01a54ddcdd4707cde3dac6eb2b78aae9dcdcac69a8939985de3a0a50ee97d8",
+      "rows": 8
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/126",
+      "sha256": "8fe2c0f4b35f04a2394f45fb7423b5b51c5bb2e2aa3183f04214aba57c9cd983",
+      "rows": 6
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/137",
+      "sha256": "71831c74ddf235cafbd32a20c158895ebde9f6bbdcc6c607a360553791d9d862",
+      "rows": 2
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/148",
+      "sha256": "c377ef113172343489260e06bb8a009082f1edfaf3a83732d9f3c32a648293a6",
+      "rows": 1
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/149",
+      "sha256": "e1a14becebabede17fdd1cde341b99565c1cb6ed92bafac2356b85944725d31c",
+      "rows": 1
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/153",
+      "sha256": "56c519484dd6d855ae51d5cc8563b8a5b898b09683ea6108cbec47fedc0001fa",
+      "rows": 1
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/158",
+      "sha256": "93375856776d45761e29f8aa8ec84935af825ace7ccddfb627de14de81692a9e",
+      "rows": 2
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/165",
+      "sha256": "6ce36a99a4648dca8c2a941973a6d23bbd0d32ee37587f9fd5df7837ece11710",
+      "rows": 1
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/182",
+      "sha256": "ac9e98b7be74b0b68a99687c0db4038d501f59cb3695ad5be453c62596695669",
+      "rows": 2
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/192",
+      "sha256": "53f08eceac54436b4dde33c7ffabfbf0f62a42e4f1e45352b7b4c946b78ff5ba",
+      "rows": 2
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/207",
+      "sha256": "64d19d0ae16b4337b1da2beb422038fd1083ad4df20b0bfb783deb0f3d1d0baf",
+      "rows": 1
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/212",
+      "sha256": "3d8e65ceb1f1c71e0405bd9b03caba366b2d10db0b812c99d9ef64440942e691",
+      "rows": 2
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/218",
+      "sha256": "d53a5b4d5bcbf3452db1111c2272b1d246cee944037f86c99439d01d3e744b0c",
+      "rows": 1
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/236",
+      "sha256": "0877978fa8932ec6ffdb776f30f842a4111587eb98aa9260cc66083dad38571f",
+      "rows": 1
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/237",
+      "sha256": "c13f2e84ea119b18426cc5ee62588b2cdc86fd52b31cfd7aa3be4653ffe8091e",
+      "rows": 2
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/280",
+      "sha256": "f162382b60e210217e4554fa90ec55687c9515c12e04e6d7242ef7025721a570",
+      "rows": 1
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/281",
+      "sha256": "556831ffc7b5f114d7e7d74d58d397d27e77710e577c0278f41b6180c43fa87c",
+      "rows": 2
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/282",
+      "sha256": "9cd4eb9ed6d6be6fc7c4b123a2659f5209553592bfedd53ed2b734dd66316cea",
+      "rows": 2
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/291",
+      "sha256": "edd753cfc176234b5c857aa9033a340cf0ac0e972f00faff6eb1a473421df415",
+      "rows": 2
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/323",
+      "sha256": "90523bcc3ebb78bc6e9ba691bd6f17384b63abed19ad5c58c9013e5c1050eca8",
+      "rows": 5
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/324",
+      "sha256": "e9df373b928ddc55651bf82b28bbb79aa3ab60889d768935851401eab2367c18",
+      "rows": 5
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/325",
+      "sha256": "22e683f0dbf2102e45775f838f5f239e318c163998b1b1f4d9b780af36e0b7a3",
+      "rows": 4
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/326",
+      "sha256": "37bdb158b7be437099b85f8dd53299c486d95b3f714e7cd2889ee6c4614caf83",
+      "rows": 6
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/345",
+      "sha256": "73aee275ea9d4f7b3840162d2780513f97cd16663074d249d06daa5e61d26832",
+      "rows": 5
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/346",
+      "sha256": "794f34b02853e627641cc4a8d54bd4dc9a1a0666e58ad680f0ad0affab1015c8",
+      "rows": 4
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/347",
+      "sha256": "651ec14108e4872143466723155e715661e788683d19642c815eadc6869a88b7",
+      "rows": 9
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/348",
+      "sha256": "ac6b7120955e1d3e63528e3c51d9ad9bb944136368e2a9a72ee65375def92098",
+      "rows": 6
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/349",
+      "sha256": "a13737041e185d7fbbeb33830a546192ff957f05e7f9b4e9c9b5d54051ff3198",
+      "rows": 4
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/350",
+      "sha256": "06061573244f17b692df4a6879dbce8b53939ccedbb700799fce9b65d5a8f988",
+      "rows": 4
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/351",
+      "sha256": "916c93f2c5a5c0d62dd1234d6efa9a524f3ad7cbb4b8a86ed127a4a50ad1f442",
+      "rows": 4
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/352",
+      "sha256": "c4e631e462f0029de1e68781ba420d25889a09e1128c0508c3246bd3c0ef0a04",
+      "rows": 5
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/353",
+      "sha256": "3ff2433bee049f96ff9ca465d024e54a50cbd4b0f5a40d77d99077e7c2f1c265",
+      "rows": 5
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/354",
+      "sha256": "3e79c66f083f80339d206256f2b46d39d38a2de47617bdb899ccd7a323c3bb4c",
+      "rows": 8
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/395",
+      "sha256": "b6430d6c6656829282b50e1352b466527bcd3ebf37fb263323eec43d2e2a1fc3",
+      "rows": 6
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/396",
+      "sha256": "64bc44cf75b573cc0ab5d57903b3c17f227c1207e233001a2928bcc32515be2d",
+      "rows": 4
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/397",
+      "sha256": "a0028b5756d556d1ffc957c096064b7023d3b10187b03f947eef1e61041ced8e",
+      "rows": 4
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/398",
+      "sha256": "288bd3612029f5e73350324fb417f4bddf96729fc20623a7eea77612a06dab69",
+      "rows": 6
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/399",
+      "sha256": "ea470a0bdfcc983389a14cd68932584e605c34fef9af88a7bcd1d2014bbd0ae1",
+      "rows": 6
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/400",
+      "sha256": "448dd2ae2a05717531f13b9823da032d8f27a37bd4c2efc88e770c11a495dce0",
+      "rows": 4
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/418",
+      "sha256": "39e81c34d2d3bb0f92cf498d8e0b17476803b1eb8207ab4d8a51876bfeebceac",
+      "rows": 4
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/419",
+      "sha256": "1c62e71747bc8c1f8fb9e0cc03d08f0797863b0fafa898bd2c762735a66ab297",
+      "rows": 8
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/421",
+      "sha256": "497e086455b88402942a38b521fd3dc247f7189cb9f1e64bd2e628d71d89fde6",
+      "rows": 4
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/422",
+      "sha256": "9a8254ded69b77be28011c6333e80e7d88408aa6a4f56b8cb2d1154f69c49a09",
+      "rows": 4
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/426",
+      "sha256": "57b7a2f03ebdc1ebc4e7183ac57f7766669e312d07fe5143ab9df6b753167e75",
+      "rows": 5
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/429",
+      "sha256": "144106eb68352a3fc3c5b9c2ce3f9474b867cb0a8e702000f94e0fa8381558f4",
+      "rows": 6
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/440",
+      "sha256": "2565810f3072bcb33cf736e20942d816e535276617c8db76582b336bf70e2d59",
+      "rows": 5
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/441",
+      "sha256": "6c144ad2cb6e4eb59fa168611be76769952f2c65272732d54a9148802b5eafdd",
+      "rows": 6
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/442",
+      "sha256": "815b05d5af20cb40a0d104b0d4560c737ab9af47c8e0587d5dac23c4d260b47a",
+      "rows": 4
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/443",
+      "sha256": "bf3b87f9db989155692f653b99de6ece40f160fb44a40f2ab93122f3540ab7fb",
+      "rows": 6
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/444",
+      "sha256": "b4c6555663b6ea66c3ccc04c455678aa3a5371b6c6c540b7476365ea2176835d",
+      "rows": 8
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/445",
+      "sha256": "6540ce4c9b2d51b45be5af6154ebbe5ad2e0ea466c18d4dd509e6d2a3cddf3b3",
+      "rows": 4
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/446",
+      "sha256": "09c2ad63020c9724efb2f329be67b52d0a7d546fb4dfde40a553e9d3cfb10087",
+      "rows": 10
+    },
+    {
+      "url": "https://identityv-match-log.vercel.app/matches/453",
+      "sha256": "1960c1e08ae5e9fd5a88203e81a3ede95205e19e81d5ff2f4ee7637937b80cd9",
+      "rows": 8
+    }
+  ],
+  "omitted": {
+    "duplicateAlias": 32,
+    "unmatchedRole": 317,
+    "unspecifiedAlias": 21
+  },
+  "noLinkedSource": 178,
+  "inputs": {
+    "research/refresh/2026-12-27/tournament/normalized-observations.json.gz": "3573d9b1f60d0eb2b9b2cd732c22995ab667f88e649f48706cc40e1475496485",
+    "research/refresh/2026-12-28/tournament/normalized-observations.json.gz": "364426fb803177daca2b6cddd99fe7ace937841eb51bae9af78ada1a582a3588",
+    "research/refresh/2026-12-28/tournament/player-observations.json.gz": "1689cf11dc1117796a5f754365ac634e2f38d1e85a3df6ad63bc9a0f424c095f",
+    "dist/matches.json": "f7934b8538326b6882c520d9a3c25cbc736630ceed14db16f1a9543fe15088dd",
+    "dist/tournament-series.json": "c3949b6c4d19c7a2ae90970476212cad5b0600a0500fc085d48158ed14a17ee3"
+  },
+  "outputSha256": "b15f529fc148f1120de0a6512636eed8619d9d3f887cb3fe43f6d075cc4da5cc",
+  "note": "공개 대회 닉네임의 표기를 기준으로 집계합니다. 동명이인과 닉네임 변경을 구분할 수 없습니다. 팀명과 연결된 MatchLog 접두사만 제거하며 원문 대소문자를 유지합니다."
+}
