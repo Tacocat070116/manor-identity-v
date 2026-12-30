@@ -27,12 +27,12 @@ class Element extends Target{
  getBoundingClientRect(){return {width:335};}
  focus(){this.ownerDocument.activeElement=this;}
 }
-function harness({reduced=false,index=0}={}){
+function harness({reduced=false,index=0,frameMs=()=>16}={}){
  let time=0,serial=0;const tasks=new Map(),observers=[];
  const win=new Target(),doc=new Target(),media=new Target();
  media.matches=reduced;doc.hidden=false;doc.defaultView=win;
  const enqueue=(fn,delay,raf=false)=>{const id=++serial;tasks.set(id,{fn,at:time+delay,raf});return id;};
- Object.assign(win,{performance:{now:()=>time},setTimeout:(fn,delay)=>enqueue(fn,delay),clearTimeout:id=>tasks.delete(id),requestAnimationFrame:fn=>enqueue(fn,16,true),cancelAnimationFrame:id=>tasks.delete(id),matchMedia:()=>media,Image:class{}});
+ Object.assign(win,{performance:{now:()=>time},setTimeout:(fn,delay)=>enqueue(fn,delay),clearTimeout:id=>tasks.delete(id),requestAnimationFrame:fn=>enqueue(fn,frameMs(time),true),cancelAnimationFrame:id=>tasks.delete(id),matchMedia:()=>media,Image:class{}});
  for(const name of ['ResizeObserver','IntersectionObserver'])win[name]=class{constructor(callback){this.callback=callback;this.name=name;this.connected=false;observers.push(this);}observe(){this.connected=true;}disconnect(){this.connected=false;}};
  function advance(ms){
   const end=time+ms;let count=0;
@@ -180,6 +180,49 @@ test('hover and keyboard focus pause autoplay, and arrows announce and focus the
  h.root.emit('pointerleave',{pointerType:'mouse'});const card=h.current();card.keyboard=true;h.root.emit('focusin',{target:card});h.advance(10000);assert.equal(h.session.index,0);
  h.root.emit('keydown',{key:'ArrowRight',target:card});h.advance(900);assert.equal(h.session.index,1);assert.equal(h.doc.activeElement,h.current());assert.ok(h.status.textContent.includes(h.session.roster[1].name));
  h.root.emit('focusout',{relatedTarget:null});h.advance(6500);assert.equal(h.session.index,2);h.dispose();
+});
+
+test('the same swipe releases to the same card across input and display rates',()=>{
+ for(const hz of [30,60,75,90,120,144,165,240,360,500]){
+  for(const [distance,expected] of [[30,0],[36,1],[-36,-1]]){
+   const interval=1000/hz,h=harness({frameMs:()=>interval});
+   h.pointer('pointerdown',160,80,{timeStamp:0});
+   const count=Math.round(hz*.12);
+   for(let i=1;i<=count;i++){
+    h.advance(120/count);
+    h.pointer('pointermove',160-distance*i/count,80,{timeStamp:120*i/count});
+   }
+   h.pointer('pointerup',160-distance,80,{timeStamp:120});
+   h.advance(760);
+   assert.equal(h.session.index,expected,hz+' Hz, '+distance+' px');
+   h.dispose();assert.equal(h.tasks.size,0);
+  }
+ }
+});
+
+test('manual and automatic turns keep their duration across display changes',()=>{
+ for(const frameMs of [()=>1000/60,()=>1000/240,()=>1000/480,t=>1000/(t<210||t>3450?60:240)]){
+  const h=harness({frameMs});
+  h.advance(3899);assert.equal(h.session.index,0);
+  h.advance(19);assert.equal(h.session.index,1);
+  h.dispose();
+  const m=harness({frameMs});
+  m.click(m.controls.next);m.advance(549);assert.equal(m.session.index,0);
+  m.advance(19);assert.equal(m.session.index,1);
+  m.dispose();
+ }
+});
+
+test('a burst of coalesced pointer events needs one paint and none while hidden',()=>{
+ const h=harness({frameMs:()=>1000/360});
+ h.pointer('pointerdown',160,80,{timeStamp:0});
+ for(let i=0;i<9;i++)h.pointer('pointermove',150-i,80,{timeStamp:1});
+ assert.equal([...h.tasks.values()].filter(t=>t.raf).length,1);
+ h.advance(4);assert.doesNotMatch(h.current().style.transform,/NaN|Infinity/);
+ h.pointer('pointermove',135,80,{timeStamp:4});
+ h.doc.hidden=true;h.doc.emit('visibilitychange');
+ assert.equal(h.tasks.size,0);
+ h.dispose();
 });
 
 test('cancellation and cleanup remove gesture capture, listeners, observers, timers and frames',()=>{

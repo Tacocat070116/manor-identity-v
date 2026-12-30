@@ -28,13 +28,15 @@ export function mountHeroCarousel(root,session,{onSelect,icon}){
  const status=root.querySelector('.carousel-status');
  const media=win.matchMedia('(prefers-reduced-motion: reduce)');
  if(media.matches||session.paused===null)session.paused=media.matches;
- let position=session.index,width=0,cardWidth=0,cardHeight=0,paintFrame=0,motionFrame=0,autoTimer=0;
+ let position=session.index,width=0,cardWidth=0,cardHeight=0,paintFrame=null,motionFrame=null,autoTimer=0;
  let destroyed=false,inView=true,hovered=false,keyboardFocus=false,drag=null,blockedClickUntil=0,resumeAt=0;
  const removers=[],preloaded=new Set();
  const now=()=>win.performance.now();
+ const inputTime=e=>Number.isFinite(e.timeStamp)&&e.timeStamp>=0?e.timeStamp:now();
  const listen=(target,type,handler,options)=>{target.addEventListener(type,handler,options);removers.push(()=>target.removeEventListener(type,handler,options));};
  const clearAuto=()=>{win.clearTimeout(autoTimer);autoTimer=0;};
- const stopMotion=()=>{win.cancelAnimationFrame(motionFrame);motionFrame=0;};
+ const cancelPaint=()=>{if(paintFrame!==null)win.cancelAnimationFrame(paintFrame);paintFrame=null;};
+ const stopMotion=()=>{cancelPaint();if(motionFrame!==null)win.cancelAnimationFrame(motionFrame);motionFrame=null;};
  const canPlay=()=>!destroyed&&!session.paused&&!hovered&&!keyboardFocus&&!drag&&inView&&!doc.hidden;
  function updateToggle(){
   toggle.innerHTML=icon(session.paused?'play':'pause');
@@ -43,7 +45,7 @@ export function mountHeroCarousel(root,session,{onSelect,icon}){
  }
  function scheduleAuto(delay=AUTO_INTERVAL){
   clearAuto();
-  if(canPlay()&&!motionFrame)autoTimer=win.setTimeout(()=>{autoTimer=0;if(canPlay())animateTo(Math.round(position)+1,{automatic:true});},Math.max(delay,resumeAt-now()));
+  if(canPlay()&&motionFrame===null)autoTimer=win.setTimeout(()=>{autoTimer=0;if(canPlay())animateTo(Math.round(position)+1,{automatic:true});},Math.max(delay,resumeAt-now()));
  }
  function preload(index){
   const c=session.roster[wrap(index,session.roster.length)];
@@ -72,8 +74,9 @@ export function mountHeroCarousel(root,session,{onSelect,icon}){
   }
   preload(center-3);preload(center+3);
  }
- function queuePaint(){if(!paintFrame)paintFrame=win.requestAnimationFrame(()=>{paintFrame=0;paint();});}
+ function queuePaint(){if(paintFrame===null)paintFrame=win.requestAnimationFrame(()=>{paintFrame=null;paint();});}
  function measure(){
+  cancelPaint();
   width=stage.getBoundingClientRect().width;cardWidth=cards[0].element.offsetWidth;cardHeight=cards[0].element.offsetHeight;
   if(drag){drag.origin=position;drag.startX=drag.lastX;drag.startY=drag.lastY;drag.step=Math.max(90,width*.43);}
   paint();
@@ -93,9 +96,8 @@ export function mountHeroCarousel(root,session,{onSelect,icon}){
    if(destroyed)return;
    const t=clamp((time-started)/duration,0,1);
    const eased=automatic?t*t*(3-2*t):1-Math.pow(1-t,3);
-   position=from+(target-from)*eased;paint();
-   if(t<1)motionFrame=win.requestAnimationFrame(frame);
-   else{motionFrame=0;finish(target,{announce,focusCard,delay:automatic?Math.max(0,AUTO_INTERVAL-(time-started)):AUTO_INTERVAL});}
+   if(t<1){position=from+(target-from)*eased;paint();motionFrame=win.requestAnimationFrame(frame);}
+   else{motionFrame=null;finish(target,{announce,focusCard,delay:automatic?Math.max(0,AUTO_INTERVAL-(time-started)):AUTO_INTERVAL});}
   }
   motionFrame=win.requestAnimationFrame(frame);
  }
@@ -109,7 +111,7 @@ export function mountHeroCarousel(root,session,{onSelect,icon}){
  function pointerDown(e){
   if(drag||e.isPrimary===false||(e.button!==undefined&&e.button!==0))return;
   clearAuto();stopMotion();
-  drag={id:e.pointerId,startX:e.clientX,startY:e.clientY,lastX:e.clientX,lastY:e.clientY,origin:position,lastPosition:position,lastTime:now(),velocity:0,step:Math.max(90,width*.43),moving:false};
+  drag={id:e.pointerId,startX:e.clientX,startY:e.clientY,lastX:e.clientX,lastY:e.clientY,origin:position,lastPosition:position,lastTime:inputTime(e),velocity:0,step:Math.max(90,width*.43),moving:false};
  }
  function pointerMove(e){
   if(!drag||e.pointerId!==drag.id)return;
@@ -120,17 +122,24 @@ export function mountHeroCarousel(root,session,{onSelect,icon}){
    drag.moving=true;root.classList.add('is-dragging');stage.setPointerCapture?.(e.pointerId);
   }
   if(e.cancelable)e.preventDefault();
-  const time=now();position=drag.origin-dx/drag.step;
-  const elapsed=Math.max(8,time-drag.lastTime);
-  drag.velocity=drag.velocity*.45+(position-drag.lastPosition)/elapsed*.55;
-  drag.lastPosition=position;drag.lastTime=time;drag.lastX=e.clientX;drag.lastY=e.clientY;
+  const time=inputTime(e),elapsed=time-drag.lastTime;
+  position=drag.origin-dx/drag.step;
+  // Smooth in elapsed milliseconds, independent of input and display frequency.
+  // Events with equal timestamps contribute to the next distinct sample.
+  if(elapsed>0){
+   const weight=-Math.expm1(-elapsed/21);
+   drag.velocity+=((position-drag.lastPosition)/elapsed-drag.velocity)*weight;
+   drag.lastPosition=position;drag.lastTime=time;
+  }
+  drag.lastX=e.clientX;drag.lastY=e.clientY;
   queuePaint();
  }
  function pointerEnd(e,cancelled=false){
   if(!drag||(e.pointerId!==undefined&&e.pointerId!==drag.id))return;
   const previous=releasePointer();
   if(previous.moving)blockedClickUntil=now()+500;
-  const momentum=!cancelled&&previous.moving&&now()-previous.lastTime<100?clamp(previous.velocity*150,-1.1,1.1):0;
+  const age=inputTime(e)-previous.lastTime;
+  const momentum=!cancelled&&previous.moving&&age>=0&&age<100?clamp(previous.velocity*150,-1.1,1.1):0;
   resumeAt=now()+6000;
   animateTo(Math.round(position+momentum),{announce:previous.moving});
  }
@@ -177,5 +186,5 @@ export function mountHeroCarousel(root,session,{onSelect,icon}){
  }
  for(const card of cards){card.image.draggable=false;preloaded.add(card.element.dataset.id);}
  measure();updateToggle();scheduleAuto();
- return ()=>{destroyed=true;clearAuto();stopMotion();win.cancelAnimationFrame(paintFrame);releasePointer();session.index=Math.round(position);removers.forEach(remove=>remove());};
+ return ()=>{destroyed=true;clearAuto();stopMotion();releasePointer();session.index=Math.round(position);removers.forEach(remove=>remove());};
 }

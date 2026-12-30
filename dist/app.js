@@ -6,7 +6,7 @@ import {colorThemes,resolveTheme,readTheme,applyTheme,themeOptions} from './them
 import {mountSeasonalEffects} from './seasonal-effects.js?v=24bf19695f6d';
 import {createPreferenceSync} from './preferences.js?v=5095557af69a';
 import {chaseActivity, situationLabel, statsFor, banRecordPage, pairEvidence, REFERENCE_DATE, matchesCharacter, sortCharacters, characterSortOptions} from './model.js?v=cac3a02b78cb';
-import {createCarouselSession,carouselItems,mountHeroCarousel} from './carousel.js?v=98b4e768f28e';
+import {createCarouselSession,carouselItems,mountHeroCarousel} from './carousel.js?v=dda03dbadaa3';
 import {SYNERGY_SITUATIONS,RESEARCH_TOPICS,synergyGroups} from './synergy-model.js?v=0deba77bab30';
 import {releaseLabel,releaseNotesPage,releaseNotesList,releaseTypes,openLatestRelease} from './releases.js?v=fb34c7cb0a73';
 const $=(s,r=document)=>r.querySelector(s);

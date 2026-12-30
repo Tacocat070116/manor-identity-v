@@ -893,6 +893,14 @@
         "MANOR PC 앱에서 기본 브라우저로 Google 로그인을 진행한 뒤 앱으로 돌아올 수 있습니다."
       ],
       "announcement": "pending"
+    },
+    {
+      "date": "2026-12-31",
+      "scope": "display-timing",
+      "summary": [
+        "홈 화면의 캐릭터 카드를 같은 속도로 밀면 화면 주사율과 관계없이 같은 거리만큼 넘어가도록 조정했습니다."
+      ],
+      "announcement": "pending"
     }
   ]
 }
