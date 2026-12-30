@@ -901,6 +901,14 @@
         "홈 화면의 캐릭터 카드를 같은 속도로 밀면 화면 주사율과 관계없이 같은 거리만큼 넘어가도록 조정했습니다."
       ],
       "announcement": "pending"
+    },
+    {
+      "date": "2026-12-31",
+      "scope": "carousel-rendering",
+      "summary": [
+        "캐릭터 카드를 넘길 때 다음 초상화를 미리 준비하고, 바뀐 부분만 화면에 반영하도록 개선했습니다."
+      ],
+      "announcement": "pending"
     }
   ]
 }

@@ -225,6 +225,39 @@ test('a burst of coalesced pointer events needs one paint and none while hidden'
  h.dispose();
 });
 
+test('a turn only updates changed card state across high and varying refresh rates',()=>{
+ for(const interval of [()=>1000/60,()=>1000/144,()=>1000/240,()=>1000/360,t=>t<250?1000/240:1000/75]){
+  const h=harness({frameMs:interval});
+  let tabindex=0,labels=0,identities=0,moves=0;
+  for(const card of h.stage.children){
+   let current=card.tabIndex;
+   Object.defineProperty(card,'tabIndex',{get:()=>current,set(n){current=n;tabindex++;}});
+   const set=card.setAttribute.bind(card);
+   card.setAttribute=(key,value)=>{
+    if(key==='aria-hidden')labels++;
+    if(key==='aria-label')identities++;
+    set(key,value);
+   };
+   card.style=new Proxy(card.style,{set(o,k,v){if(k==='transform')moves++;o[k]=v;return true;}});
+  }
+  const first=h.current();
+  h.click(h.controls.next);
+  h.advance(580);
+  assert.equal(h.session.index,1);
+  assert.notEqual(h.current(),first);
+  assert.equal(h.stage.children.filter(c=>c.tabIndex===0).length,1);
+  assert.equal(tabindex,2);
+  assert.equal(identities,1);
+  assert.equal(labels,2);
+  assert(moves>120);
+  for(const card of h.stage.children){
+   assert.equal(card.attributes['aria-hidden'],String(Number(card.style.opacity)<.01));
+   assert.equal(card.style.pointerEvents,Number(card.style.opacity)>.5?'auto':'none');
+  }
+  h.dispose();
+ }
+});
+
 test('cancellation and cleanup remove gesture capture, listeners, observers, timers and frames',()=>{
  const h=harness();h.pointer('pointerdown',200,80);h.advance(16);h.pointer('pointermove',120,80);h.advance(16);h.pointer('pointercancel',120,80);h.advance(900);
  assert.equal(h.stage.hasPointerCapture(1),false);assert.equal(h.root.classes.has('is-dragging'),false);assert.ok(Number.isInteger(h.session.index));

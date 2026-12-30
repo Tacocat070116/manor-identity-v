@@ -52,27 +52,46 @@ export function mountHeroCarousel(root,session,{onSelect,icon}){
   if(preloaded.has(c.id))return;
   preloaded.add(c.id);
   const image=new win.Image();image.decoding='async';image.src=c.portrait;
+  // Decode the next portrait ahead of the edge crossing. A failed prefetch
+  // leaves the existing in-card fallback handling untouched.
+  if(typeof image.decode==='function')image.decode().catch(()=>{});
  }
+ let paintedCenter;
  function paint(){
-  if(destroyed)return;
-  const center=Math.round(position),wanted=carouselItems(session,center);
-  const missing=wanted.filter(item=>!cards.some(card=>card.index===item.index));
-  const recycled=cards.filter(card=>!wanted.some(item=>item.index===card.index));
-  missing.forEach((item,i)=>{
-   const card=recycled[i],c=item.character;
-   card.index=item.index;card.element.dataset.index=String(item.index);card.element.dataset.id=c.id;
-   card.element.setAttribute('aria-label',c.name+' 공략 보기');
-   delete card.image.dataset.fallback;card.image.src=c.portrait;card.image.alt=c.name;card.label.textContent=c.name;
-  });
-  for(const card of cards){
-   const offset=card.index-position,p=carouselPose(offset,width,cardWidth,cardHeight);
-   card.element.style.transform=`translate3d(calc(-50% + ${p.x.toFixed(2)}px),calc(-50% + ${p.y.toFixed(2)}px),${p.z.toFixed(2)}px) rotateY(${p.tilt.toFixed(2)}deg) rotateZ(${p.rotation.toFixed(2)}deg) scale(${p.scale.toFixed(4)})`;
-   card.element.style.opacity=String(p.opacity);card.element.style.zIndex=String(p.layer);
-   card.element.style.pointerEvents=p.opacity>.5?'auto':'none';
-   card.element.tabIndex=card.index===center?0:-1;
-   card.element.setAttribute('aria-hidden',String(p.opacity<.01));
-  }
-  preload(center-3);preload(center+3);
+   if(destroyed)return;
+   const center=Math.round(position);
+   if(center!==paintedCenter){
+     // Card identities and adjacent image URLs only change at a center crossing.
+     const wanted=carouselItems(session,center);
+     const missing=wanted.filter(item=>!cards.some(card=>card.index===item.index));
+     const recycled=cards.filter(card=>!wanted.some(item=>item.index===card.index));
+     missing.forEach((item,i)=>{
+       const card=recycled[i],c=item.character;
+       card.index=item.index;
+       card.element.dataset.index=String(item.index);
+       card.element.dataset.id=c.id;
+       card.element.setAttribute('aria-label',c.name+' 공략 보기');
+       delete card.image.dataset.fallback;
+       card.image.src=c.portrait;
+       card.image.alt=c.name;
+       card.label.textContent=c.name;
+     });
+     paintedCenter=center;
+     preload(center-3);
+     preload(center+3);
+   }
+   for(const card of cards){
+     const p=carouselPose(card.index-position,width,cardWidth,cardHeight);
+     const element=card.element,style=element.style;
+     const transform=`translate3d(calc(-50% + ${p.x.toFixed(2)}px),calc(-50% + ${p.y.toFixed(2)}px),${p.z.toFixed(2)}px) rotateY(${p.tilt.toFixed(2)}deg) rotateZ(${p.rotation.toFixed(2)}deg) scale(${p.scale.toFixed(4)})`;
+     if(card.transform!==transform)style.transform=card.transform=transform;
+     if(card.alpha!==p.opacity){card.alpha=p.opacity;style.opacity=String(p.opacity);}
+     if(card.layer!==p.layer){card.layer=p.layer;style.zIndex=String(p.layer);}
+     const hit=p.opacity>.5,active=card.index===center,hidden=p.opacity<.01;
+     if(card.hit!==hit){card.hit=hit;style.pointerEvents=hit?'auto':'none';}
+     if(card.active!==active){card.active=active;element.tabIndex=active?0:-1;}
+     if(card.hidden!==hidden){card.hidden=hidden;element.setAttribute('aria-hidden',String(hidden));}
+   }
  }
  function queuePaint(){if(paintFrame===null)paintFrame=win.requestAnimationFrame(()=>{paintFrame=null;paint();});}
  function measure(){
