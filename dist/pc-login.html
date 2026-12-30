@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src https://accounts.google.com/gsi/ https://manor-feedback.tacocat070116.chatgpt.site; img-src 'self' data: https://accounts.google.com; base-uri 'none'; object-src 'none'; form-action http://127.0.0.1:*">
+<title>PC 앱 로그인 · MANOR</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=2bd9ebb7f430">
+<link rel="stylesheet" href="google-return.css?v=1439877da5e2">
+<link rel="stylesheet" href="pc-login.css?v=ba7ff68159bf">
+<script type="module" src="pc-login.js?v=2e78596f0100"></script>
+</head>
+<body>
+<main>
+  <div class="brand"><img src="favicon.svg?v=2bd9ebb7f430" width="34" height="34" alt="">MANOR</div>
+  <h1>MANOR PC 로그인</h1>
+  <p id="status" role="status" aria-live="polite">PC 앱에서 보낸 로그인 요청을 확인하고 있습니다.</p>
+  <div id="google"></div>
+  <p id="notice" hidden>이 PC에서 직접 로그인을 시작한 경우에만 계속하세요. 계정 선택을 마치면 MANOR 앱으로 돌아갑니다.</p>
+  <button type="button" id="cancel" hidden>로그인 취소</button>
+  <a id="home" class="return-link" href="./" hidden>MANOR 웹으로 이동</a>
+  <noscript>PC 앱 로그인을 계속하려면 브라우저에서 JavaScript를 켜 주세요.</noscript>
+</main>
+</body>
+</html>

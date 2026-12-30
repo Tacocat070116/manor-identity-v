@@ -167,7 +167,7 @@ export function refreshPackage(root=process.cwd()){
   const offline=[];
   for(const [file,digest] of done){
    const relative=path.relative(dist,file).split(path.sep).join('/');
-   if(relative.startsWith('google-return.')||relative.startsWith('florabyss-login.'))continue;
+   if(relative.startsWith('google-return.')||relative.startsWith('florabyss-login.')||relative.startsWith('pc-login.'))continue;
    if(coreData.has(relative)||/\.(?:js|css|svg)$/.test(relative))offline.push(relative+'?v='+digest.slice(0,12));
   }
   const arcadeAssets=['conservatory.png','pixel.woff'].map(name=>'assets/arcade/'+name);
